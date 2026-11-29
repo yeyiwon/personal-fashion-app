@@ -32,7 +32,13 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
     () =>
       garments.map((g) =>
         g.image?.startsWith('/media/capsule/')
-          ? { ...g, image: g.image.replace('/media/capsule/', '/media/stage/') }
+          ? {
+              ...g,
+              // BASE_URL을 붙여 하위 경로에 올린 미리보기에서도 그림을 찾는다.
+              image:
+                import.meta.env.BASE_URL +
+                g.image.replace('/media/capsule/', 'media/stage/'),
+            }
           : g,
       ),
     [garments],
