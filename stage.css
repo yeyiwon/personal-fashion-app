@@ -1,0 +1,388 @@
+/* 홈: 오늘의 코디. 주인공은 실제 의류 사진이고, 조작부만 어둡게 눌러 대비를 잡는다. */
+.stage {
+  --ice: #f4f7fc;
+  --mist: #c6d2e4;
+  --aqua: #91d5dd;
+  --slate: #293244;
+  --ink: #101520;
+  --column: min(100vw, 480px);
+  --gutter: calc((100vw - var(--column)) / 2);
+
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  padding: max(14px, env(safe-area-inset-top)) var(--gutter)
+    max(14px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  background: linear-gradient(180deg, #fbfcfe 0%, var(--ice) 44%, #e7ecf5 100%);
+  color: var(--ink);
+  font-family:
+    'Pretendard Variable',
+    Pretendard,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Apple SD Gothic Neo',
+    'Noto Sans KR',
+    sans-serif;
+  font-feature-settings: 'ss06', 'tnum';
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.stage button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* 머리글 */
+.stage-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 8px 22px 0;
+}
+.stage-head h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+.stage-head p {
+  margin: 6px 0 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--slate);
+}
+.stage-menu {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 1px rgb(41 50 68 / 0.1),
+    0 6px 14px -8px rgb(16 21 32 / 0.35);
+}
+.stage-menu:active {
+  transform: scale(0.95);
+}
+
+/* 옷이 놓이는 바닥 */
+.figure {
+  position: relative;
+  z-index: 0;
+  min-height: 0;
+  margin-top: 6px;
+}
+.glow {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 128%;
+  height: 80%;
+  transform: translate(-50%, -50%);
+  background-color: var(--tint);
+  z-index: -2;
+  opacity: 0.16;
+  -webkit-mask-image: radial-gradient(closest-side, #000, transparent);
+  mask-image: radial-gradient(closest-side, #000, transparent);
+  transition: background-color 0.9s ease;
+  pointer-events: none;
+}
+.floor {
+  position: absolute;
+  left: 50%;
+  bottom: 0.5%;
+  z-index: -2;
+  width: 52%;
+  height: 7%;
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgb(16 21 32 / 0.2), transparent);
+  pointer-events: none;
+}
+
+/* 한 줄씩 옆으로 밀어 바꾸는 옷 */
+.reel {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+  outline: 0;
+  transition: opacity 0.25s ease;
+}
+/* 키보드 초점은 줄 전체가 아니라 지금 고른 옷에 표시한다. */
+.reel:focus-visible .piece:not([aria-hidden])::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--ink);
+  border-radius: 20px;
+}
+.reel:focus-visible .piece.none span {
+  border: 2px solid var(--ink);
+}
+.reel.off {
+  opacity: 0;
+}
+.piece {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--w);
+  height: 100%;
+  margin-left: calc(var(--w) / -2);
+  pointer-events: auto;
+  touch-action: pan-y;
+  cursor: grab;
+  will-change: transform;
+}
+.reel.off .piece {
+  pointer-events: none;
+}
+.piece:active {
+  cursor: grabbing;
+}
+.piece img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgb(16 21 32 / 0.16))
+    drop-shadow(0 14px 18px rgb(16 21 32 / 0.15));
+}
+.piece .photoFallback {
+  position: absolute;
+  inset: 18% 12%;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--slate);
+  font-size: 14px;
+}
+
+.reel-outer {
+  --w: 68%;
+  top: 0;
+  height: 47%;
+  z-index: 1;
+  transform: translateX(-19%) rotate(-6deg);
+}
+.reel-outer img {
+  object-position: center top;
+}
+/* 겉옷은 뒤에 깔리므로 고른 한 벌만 보이고, 넘기는 동안에만 옆 옷이 드러난다. */
+.reel-outer .piece {
+  opacity: var(--focus, 1);
+}
+.reel-top {
+  --w: 58%;
+  top: 5%;
+  height: 39%;
+}
+.reel-top img {
+  object-position: center bottom;
+}
+.reel-top .piece.dress {
+  height: 215%;
+}
+.reel-top .piece.dress img {
+  object-position: center top;
+}
+.reel-bottom {
+  --w: 46%;
+  top: 41%;
+  height: 46%;
+}
+.reel-bottom img {
+  object-position: center top;
+}
+.reel-shoes {
+  --w: 34%;
+  top: 86%;
+  height: 13%;
+}
+
+/* 겉옷을 입지 않았을 때 */
+.piece.none {
+  pointer-events: none;
+}
+.piece.none span {
+  position: absolute;
+  left: 8%;
+  top: 36%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 60px;
+  padding: 10px 0 9px;
+  border: 1.5px dashed rgb(41 50 68 / 0.45);
+  border-radius: 18px;
+  color: var(--slate);
+  font-size: 14px;
+  font-weight: 600;
+  transform: rotate(6deg);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* 지금 만지는 옷 */
+.caption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 8px 22px 12px;
+}
+.caption > div {
+  flex: 1;
+  min-width: 0;
+}
+.caption strong {
+  display: block;
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.caption span {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  color: var(--slate);
+}
+.caption .strip {
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.swatches {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.swatches li {
+  width: 24px;
+  height: 24px;
+  margin-left: -7px;
+  border: 2px solid var(--ice);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(41 50 68 / 0.14);
+}
+.swatches li:first-child {
+  margin-left: 0;
+}
+
+/* 조작부 */
+.stage-dock {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 66px;
+  margin: 0 14px;
+  padding: 8px;
+  border-radius: 22px;
+  background: var(--ink);
+  box-shadow: 0 18px 30px -14px rgb(16 21 32 / 0.6);
+  color: var(--ice);
+}
+.stage-dock button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 50px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: transform 0.12s ease;
+}
+.stage-dock button:active {
+  transform: scale(0.96);
+}
+.stage-dock button:disabled {
+  opacity: 0.45;
+}
+.stage-dock .mix {
+  padding: 0 22px;
+  background: var(--aqua);
+  color: var(--ink);
+  font-weight: 700;
+}
+.stage button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.stage-dock button:focus-visible {
+  outline-color: var(--ice);
+  outline-offset: -4px;
+}
+
+/* 옷이 없을 때 */
+.stage-empty {
+  grid-row: 2 / 4;
+  align-self: center;
+  padding: 0 22px;
+}
+.stage-empty h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.stage-empty p {
+  margin: 10px 0 22px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--slate);
+}
+.stage-empty button {
+  height: 52px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--ink);
+  color: var(--ice);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* 홈에서는 알림이 옷 이름과 조작부를 가리지 않게 위에서 보여 준다. */
+body:has(.stage) .toast {
+  top: calc(max(14px, env(safe-area-inset-top)) + 6px);
+  bottom: auto;
+  padding: 13px 20px;
+  border-radius: 16px;
+  background: #101520;
+  font-family: 'Pretendard Variable', Pretendard, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow,
+  .reel,
+  .stage-dock button {
+    transition: none;
+  }
+}

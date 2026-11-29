@@ -7,6 +7,7 @@ import Looks from './Looks';
 import Atelier from './Atelier';
 import Settings from './Settings';
 import Home from './Home';
+import Stage from './Stage';
 import Space from './Space';
 import Lookbook from './Lookbook';
 import { capabilities } from './featureStatus';
@@ -204,7 +205,7 @@ function App() {
     );
   }
   let content =
-    page === 'home' ? (
+    page === 'home-classic' ? (
       <Home {...props} />
     ) : page === 'connections' ? (
       <section className="connections">
@@ -257,6 +258,8 @@ function App() {
         </button>
       </section>
     );
+  // 새 홈은 기존 머리글·탭 없이 화면 전체를 쓴다. 이전 홈은 #/home-classic에 남겨 둔다.
+  if (page === 'home') return <Stage go={go} />;
   return (
     <>
       <a
