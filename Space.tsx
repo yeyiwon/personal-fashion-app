@@ -1,390 +1,255 @@
-import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type PointerEvent,
-} from 'react';
-import { flushSync } from 'react-dom';
-import { useStudio, type PageProps } from './studio';
-import { GarmentPhoto, Icon } from './presentation';
-import { CATEGORIES } from './domain';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './space.css';
+import { useStudio } from './studio';
+import { GarmentPhoto, Icon, haptic, message } from './presentation';
+import { Space, slotName, type Mode, type Slot } from './spaceEngine';
 
-function morph(change: () => void) {
-  if (
-    document.startViewTransition &&
-    !matchMedia('(prefers-reduced-motion: reduce)').matches
-  ) {
-    document.startViewTransition(() => flushSync(change));
-  } else change();
-}
-export default function Space({ go }: PageProps) {
-  const {
-    garments,
-    mode,
-    activeGarmentId,
-    setActiveGarmentId,
-    selectedIds,
-    setSelectedIds,
-    setEditLookId,
-    notify,
-  } = useStudio();
-  const [filter, setFilter] = useState('전체'),
-    [inspect, setInspect] = useState(false);
-  const rail = useRef<HTMLDivElement>(null),
-    opening = useRef<HTMLButtonElement | null>(null),
-    close = useRef<HTMLButtonElement | null>(null);
-  const frame = useRef(0);
-  const mouse = useRef<{ x: number; left: number; dragged: boolean } | null>(
-    null,
-  );
-  const preventClick = useRef(false);
-  const scene = useRef<HTMLDivElement>(null);
-  const items = garments.filter(
-    (g) => filter === '전체' || filter === g.category,
-  );
-  const [active, setActive] = useState(
-    Math.max(
-      0,
-      items.findIndex((i) => i.id === activeGarmentId),
-    ),
-  );
-  const index = Math.max(0, Math.min(active, items.length - 1)),
-    item = items[index];
-  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function align(n: number, smooth: boolean) {
-    const el = rail.current?.children[n] as HTMLElement | undefined;
-    const node = rail.current;
-    if (!el || !node) return;
-    cancelAnimationFrame(frame.current);
-    const goal = el.offsetLeft - (node.clientWidth - el.offsetWidth) / 2;
-    if (!smooth || reduced()) {
-      node.scrollLeft = goal;
-      return;
-    }
-    // Damped spring toward the item's center. Stop rendering once settled.
-    let position = node.scrollLeft,
-      velocity = 0,
-      last = performance.now();
-    node.style.scrollSnapType = 'none';
-    function step(now: number) {
-      if (!node || !node.isConnected) return;
-      const dt = Math.min((now - last) / 1000, 0.025);
-      last = now;
-      velocity += ((goal - position) * 220 - velocity * 29) * dt;
-      position += velocity * dt;
-      node.scrollLeft = position;
-      if (Math.abs(goal - position) < 0.6 && Math.abs(velocity) < 6) {
-        node.scrollLeft = goal;
-        node.style.scrollSnapType = '';
-        return;
-      }
-      frame.current = requestAnimationFrame(step);
-    }
-    frame.current = requestAnimationFrame(step);
+// 홈: 옷장과 오늘의 코디가 한 평면에 이어진 공간.
+// 유리 막 안에 있는 옷이 오늘의 코디다. 옷을 막 안으로 끌어다 놓으면 입고, 밖으로 꺼내면 옷장으로 돌아간다.
+
+const lookKey = 'wardrobe.stage.look.v1';
+const hintKey = 'wardrobe.space.touched.v1';
+const read = (key: string) => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
   }
-  useLayoutEffect(() => () => cancelAnimationFrame(frame.current), []);
-  function startDrag(e: PointerEvent<HTMLDivElement>) {
-    cancelAnimationFrame(frame.current);
-    e.currentTarget.style.scrollSnapType = '';
-    if (e.pointerType === 'mouse' && e.button === 0) {
-      preventClick.current = false;
-      mouse.current = {
-        x: e.clientX,
-        left: e.currentTarget.scrollLeft,
-        dragged: false,
-      };
-    }
+};
+const write = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // 저장 공간을 쓸 수 없어도 화면은 계속 동작한다.
   }
-  function drag(e: PointerEvent<HTMLDivElement>) {
-    const pointer = mouse.current;
-    if (!pointer || !e.buttons) return;
-    const dx = e.clientX - pointer.x;
-    if (Math.abs(dx) > 5 && !pointer.dragged) {
-      pointer.dragged = true;
-      e.currentTarget.setPointerCapture(e.pointerId);
-      e.currentTarget.style.scrollSnapType = 'none';
-    }
-    if (pointer.dragged) {
-      e.currentTarget.scrollLeft = pointer.left - dx;
-      e.preventDefault();
-    }
-  }
-  function drop(e: PointerEvent<HTMLDivElement>) {
-    const pointer = mouse.current;
-    mouse.current = null;
-    if (!pointer?.dragged) return;
-    preventClick.current = true;
-    const node = e.currentTarget;
-    if (node.hasPointerCapture(e.pointerId))
-      node.releasePointerCapture(e.pointerId);
-    const center = node.scrollLeft + node.clientWidth / 2;
-    const closest = Array.from(node.children).reduce(
-      (best, element, i) => {
-        const el = element as HTMLElement;
-        const distance = Math.abs(el.offsetLeft + el.offsetWidth / 2 - center);
-        return distance < best.distance ? { i, distance } : best;
+};
+
+export default function SpaceHome({ go }: { go: (page: string) => void }) {
+  const { garments, outfits, saveLook, notify } = useStudio();
+  // 샘플 의류는 가장자리를 다듬은 사본을 쓴다(scripts/prepare-stage-images.py).
+  const items = useMemo(
+    () =>
+      garments.map((g) =>
+        g.image?.startsWith('/media/capsule/')
+          ? { ...g, image: g.image.replace('/media/capsule/', '/media/stage/') }
+          : g,
+      ),
+    [garments],
+  );
+  const root = useRef<HTMLDivElement>(null),
+    canvas = useRef<HTMLCanvasElement>(null),
+    mix = useRef<HTMLButtonElement>(null),
+    keep = useRef<HTMLButtonElement>(null),
+    engine = useRef<Space | null>(null),
+    nodes = useRef(new Map<string, HTMLElement>()),
+    wornNow = useRef<string[] | null>(null);
+  const [worn, setWorn] = useState<string[]>([]);
+  const [mode, setMode] = useState<Mode>('near');
+  const [held, setHeld] = useState<string | null>(null);
+  const [focus, setFocus] = useState<Slot | null>(null);
+  const [savedLook, setSavedLook] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [fresh, setFresh] = useState(() => !read(hintKey));
+
+  useEffect(() => {
+    if (!root.current || !canvas.current || !mix.current || !keep.current) return;
+    const space = new Space(root.current, canvas.current, {
+      worn: (ids) => {
+        // 처음 구성된 코디를 저장된 상태의 기준으로 삼는다.
+        if (!wornNow.current) setSavedLook(ids.join('|'));
+        wornNow.current = ids;
+        setWorn(ids);
       },
-      { i: index, distance: Infinity },
-    );
-    align(closest.i, true);
-  }
-  useLayoutEffect(() => {
-    if (!inspect) align(index, false);
-  }, [filter, inspect]);
-  useLayoutEffect(() => {
-    if (inspect) close.current?.focus({ preventScroll: true });
-  }, [inspect]);
-  function show(n: number) {
-    setActiveGarmentId(items[n].id);
-    morph(() => {
-      setActive(n);
-      setInspect(true);
+      mode: setMode,
+      hold: setHeld,
+      focus: setFocus,
     });
-  }
-  function hide() {
-    morph(() => {
-      setInspect(false);
-      requestAnimationFrame(() =>
-        rail.current
-          ?.querySelector<HTMLButtonElement>('.front')
-          ?.focus({ preventScroll: true }),
-      );
-    });
-  }
-  function take(page: string) {
-    if (!item) return;
-    if (!selectedIds.includes(item.id) && selectedIds.length >= 32) {
-      notify('코디에는 최대 32벌까지 담을 수 있어요.');
-      return;
+    space.setBuds([
+      { el: mix.current, half: 62, dye: 0 },
+      { el: keep.current, half: 44, dye: 1 },
+    ]);
+    engine.current = space;
+    return () => {
+      space.destroy();
+      engine.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    let ids = wornNow.current;
+    if (!ids) {
+      try {
+        ids = JSON.parse(read(lookKey) ?? '[]') as string[];
+      } catch {
+        ids = [];
+      }
+      if (!Array.isArray(ids) || !ids.length) ids = outfits[0]?.garmentIds ?? [];
     }
-    setActiveGarmentId(item.id);
-    setEditLookId(null);
-    if (!selectedIds.includes(item.id))
-      setSelectedIds([...selectedIds, item.id]);
-    go(page);
+    engine.current?.setItems(items, nodes.current, ids);
+    // 옷 목록이 바뀔 때만 다시 구성한다. 저장된 코디는 첫 구성에만 쓴다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items]);
+
+  const look = worn.join('|');
+  useEffect(() => {
+    if (wornNow.current) write(lookKey, JSON.stringify(worn));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [look]);
+  const changed = savedLook !== null && look !== savedLook && worn.length >= 2;
+  useEffect(() => {
+    engine.current?.setDirty(changed);
+    engine.current?.setBudOn(0, items.length > 1 && !note);
+    engine.current?.setBudOn(1, changed && !note);
+  }, [changed, items.length, note]);
+
+  // 한 번이라도 만지면 첫 안내는 사라진다.
+  useEffect(() => {
+    if (fresh && (held || mode === 'closet')) {
+      setFresh(false);
+      write(hintKey, '1');
+    }
+  }, [fresh, held, mode]);
+
+  function say(text: string) {
+    setNote(text);
+    window.setTimeout(() => setNote(null), 1800);
   }
+  async function save() {
+    if (saving || worn.length < 2) return;
+    setSaving(true);
+    try {
+      const now = new Date();
+      await saveLook(`${now.getMonth() + 1}월 ${now.getDate()}일 코디`, worn);
+      haptic('success');
+      setSavedLook(look);
+      engine.current?.settle();
+      say('코디를 저장했어요');
+    } catch (err) {
+      notify(message(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const byId = (id: string | null) => items.find((g) => g.id === id);
+  const holding = byId(held);
+  // 고르는 자리 말고 다른 옷을 입고 있어야 색을 견줄 기준이 생긴다.
+  const others = worn.some((id) => {
+    const g = byId(id);
+    return g && focus && slotName[focus] !== g.category && !(focus === 'top' && g.category === '원피스') && !(focus === 'outer' && g.category === '아우터') && !(focus === 'etc' && g.category === '기타');
+  });
+  let line: [string, string?] | null = null;
+  if (note) line = [note];
+  else if (holding)
+    line = [
+      holding.name,
+      worn.includes(holding.id)
+        ? '막 밖에 놓으면 옷장으로 돌아가요'
+        : '유리 막 안에 놓으면 입어요',
+    ];
+  else if (mode === 'closet' && focus)
+    line = [
+      slotName[focus] + ' 고르기',
+      others
+        ? '유리 방울이 맺힌 옷이 지금 코디와 색이 잘 맞아요'
+        : '입을 옷을 누르세요',
+    ];
+  else if (mode === 'closet')
+    line = ['내 옷장', '옷을 누르거나 유리 막 안으로 끌어다 놓으세요'];
+  else if (fresh && items.length) line = ['옷을 누르면 바꿀 옷이 나와요'];
+  const today = new Intl.DateTimeFormat('ko-KR', {
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long',
+  }).format(new Date());
+
   return (
-    <section
-      className="space-page"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' && inspect) hide();
-      }}
+    <div
+      className={'space' + (mode === 'closet' ? ' far' : '')}
+      ref={root}
     >
-      <div className="space-heading">
-        <div>
-          <h1>공간형 옷장</h1>
-          <p>
-            {mode === 'sample' ? '샘플 옷장' : '내 옷장'} · {garments.length}벌
-          </p>
-        </div>
-        <button className="quiet" onClick={() => go('closet')}>
-          <Icon name="grid" size={17} />
-          목록 보기
-        </button>
-      </div>
-      <div className="rail-filters" aria-label="레일 분류">
-        {['전체', ...CATEGORIES].map((t) => (
-          <button
-            key={t}
-            aria-pressed={t === filter}
-            onClick={() => {
-              setFilter(t);
-              setInspect(false);
-              setActive(0);
-            }}
-          >
-            {t === '기타' ? '액세서리' : t}
-          </button>
-        ))}
-      </div>
-      {item ? (
-        <div
-          ref={scene}
-          onPointerMove={(e) => {
-            if (e.pointerType === 'mouse' && !reduced()) {
-              const r = e.currentTarget.getBoundingClientRect();
-              scene.current?.style.setProperty(
-                '--light-at',
-                Math.round(((e.clientX - r.left) / r.width) * 100) + '%',
-              );
-            }
+      <canvas ref={canvas} aria-hidden="true" />
+      <h1 className="sr-only">오늘의 코디, {today}</h1>
+      {items.map((g) => (
+        <button
+          key={g.id}
+          className="g"
+          data-gid={g.id}
+          ref={(el) => {
+            if (el) nodes.current.set(g.id, el);
+            else nodes.current.delete(g.id);
           }}
-          className={'dressing-space' + (inspect ? ' inspecting' : '')}
-          style={
-            {
-              '--fabric': item.color,
-              '--rail-view':
-                38 +
-                (items.length > 1 ? (index / (items.length - 1)) * 24 : 12) +
-                '%',
-            } as CSSProperties
-          }
+          aria-pressed={worn.includes(g.id)}
+          aria-label={`${g.name}, ${g.category}, ${worn.includes(g.id) ? '입는 중' : '옷장'}`}
+          onClick={(e) => {
+            // 손가락과 마우스는 공간 쪽에서 처리하고, 여기서는 키보드로 누른 경우만 받는다.
+            if (e.detail === 0) engine.current?.activate(g.id);
+          }}
+          onFocus={(e) => {
+            if (e.currentTarget.matches(':focus-visible'))
+              engine.current?.reveal(g.id);
+          }}
+          onLoadCapture={(e) => {
+            const img = e.target as HTMLImageElement;
+            if (img.naturalWidth)
+              engine.current?.setAspect(g.id, img.naturalWidth / img.naturalHeight);
+          }}
         >
-          <div className="room-light" aria-hidden="true" />
-          <div className="room-track" aria-hidden="true" />
-          <div className="room-floor" aria-hidden="true" />
-          {!inspect ? (
-            <>
-              <div
-                className="garment-rail"
-                onPointerDown={startDrag}
-                onPointerMove={drag}
-                onPointerUp={drop}
-                onPointerCancel={drop}
-                onClickCapture={(e) => {
-                  if (preventClick.current) {
-                    e.stopPropagation();
-                    preventClick.current = false;
-                  }
-                }}
-                ref={rail}
-                aria-label="의류 레일"
-                onScroll={(e) => {
-                  const node = e.currentTarget,
-                    center = node.scrollLeft + node.clientWidth / 2;
-                  let near = 0,
-                    distance = Infinity;
-                  for (let i = 0; i < node.children.length; i++) {
-                    const el = node.children[i] as HTMLElement,
-                      d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - center);
-                    if (d < distance) {
-                      distance = d;
-                      near = i;
-                    }
-                  }
-                  setActive(near);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-                    e.preventDefault();
-                    align(
-                      Math.min(
-                        items.length - 1,
-                        Math.max(0, index + (e.key === 'ArrowRight' ? 1 : -1)),
-                      ),
-                      true,
-                    );
-                  }
-                }}
-              >
-                {items.map((g, i) => (
-                  <button
-                    key={g.id}
-                    className={'rack-piece' + (i === index ? ' front' : '')}
-                    style={
-                      {
-                        '--offset': Math.min(2, Math.max(-2, i - index)),
-                        viewTransitionName:
-                          g.id === item.id ? 'studio-object' : 'none',
-                      } as CSSProperties
-                    }
-                    aria-label={g.name + ' 살펴보기'}
-                    onClick={(e) => {
-                      opening.current = e.currentTarget;
-                      show(i);
-                    }}
-                  >
-                    <svg
-                      className="rail-mount"
-                      aria-hidden="true"
-                      viewBox="0 0 120 70"
-                      preserveAspectRatio="none"
-                    >
-                      <path d="M55 12c0-13 16-13 16-3 0 7-10 6-10 16v8" />
-                      {['상의', '아우터', '원피스'].includes(g.category) ? (
-                        <path d="m61 28 45 27c4 3 2 6-3 6H17c-4 0-5-4-1-6Z" />
-                      ) : (
-                        <>
-                          <path d="m60 32-33 15h66L60 32" />
-                          <path d="M27 47v13m66-13v13" />
-                        </>
-                      )}
-                    </svg>
-                    <GarmentPhoto item={g} />
-                  </button>
-                ))}
-              </div>
-              <div className="room-lens">
-                <button
-                  aria-label="이전 의류"
-                  disabled={!index}
-                  onClick={() => align(index - 1, true)}
-                >
-                  <Icon name="back" />
-                </button>
-                <button
-                  className="lens-name"
-                  onClick={(e) => {
-                    opening.current = e.currentTarget;
-                    show(index);
-                  }}
-                >
-                  <small>
-                    {String(index + 1).padStart(2, '0')} /{' '}
-                    {String(items.length).padStart(2, '0')}
-                  </small>
-                  <b>{item.name}</b>
-                  <span>살펴보기</span>
-                </button>
-                <button
-                  aria-label="다음 의류"
-                  disabled={index === items.length - 1}
-                  onClick={() => align(index + 1, true)}
-                >
-                  <Icon name="right" />
-                </button>
-              </div>
-            </>
-          ) : (
-            <div className="specimen">
-              <button className="space-back" ref={close} onClick={hide}>
-                <Icon name="back" size={16} />
-                레일로
-              </button>
-              <div
-                className="specimen-photo"
-                style={{ viewTransitionName: 'studio-object' }}
-              >
-                <GarmentPhoto item={item} />
-              </div>
-              <div className="room-lens lens-tools">
-                <div>
-                  <small>
-                    {item.category} {item.material ? ' / ' + item.material : ''}
-                  </small>
-                  <h2>{item.name}</h2>
-                </div>
-                <div className="lens-actions">
-                  <button onClick={() => take('direct')}>
-                    <Icon name="layer" size={16} />
-                    코디에 담기
-                  </button>
-                  <button onClick={() => take('fitting')}>
-                    <Icon name="fit" size={16} />
-                    피팅 보드
-                  </button>
-                  <button
-                    aria-label="의류 상세 정보"
-                    onClick={() => go('garment')}
-                  >
-                    <Icon name="diagonal" size={18} />
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="space-empty">
-          <Icon name="closet" size={45} />
-          <h2>레일에 걸린 옷이 없어요</h2>
-          <button className="action" onClick={() => go('register')}>
-            옷 등록하기
-          </button>
-        </div>
+          <GarmentPhoto item={g} />
+        </button>
+      ))}
+
+      <button
+        className="space-menu"
+        data-hud
+        aria-label="전체 메뉴"
+        onClick={() => go('tools')}
+      >
+        <Icon name="grid" size={20} />
+      </button>
+
+      <button
+        className="bud"
+        data-hud
+        ref={mix}
+        onClick={() => {
+          haptic('selection');
+          engine.current?.shuffle();
+        }}
+      >
+        다시 조합
+      </button>
+      <button
+        className="bud keep"
+        data-hud
+        ref={keep}
+        disabled={saving}
+        onClick={() => void save()}
+      >
+        저장
+      </button>
+
+      <p
+        className={'space-line' + (line && line.length === 1 && !note ? ' bare' : '')}
+        aria-live="polite"
+      >
+        {line && (
+          <>
+            <strong>{line[0]}</strong>
+            {line[1] && <span>{line[1]}</span>}
+          </>
+        )}
+      </p>
+
+      {!items.length && (
+        <section className="space-empty" data-hud>
+          <h2>아직 등록한 옷이 없어요</h2>
+          <p>옷을 찍어 올리면 이 공간에 놓이고, 바로 코디할 수 있어요.</p>
+          <button onClick={() => go('register')}>첫 옷 등록</button>
+        </section>
       )}
-    </section>
+    </div>
   );
 }
