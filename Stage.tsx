@@ -347,6 +347,7 @@ export default function Stage({ go }: { go: (page: string) => void }) {
     }
   });
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [width, setWidth] = useState(390);
   const figure = useRef<HTMLDivElement>(null);
   const reels = useRef<Partial<Record<Slot, ReelHandle | null>>>({});
@@ -427,7 +428,9 @@ export default function Stage({ go }: { go: (page: string) => void }) {
         worn.map((g) => g.id),
       );
       haptic('success');
-      notify('코디를 저장했어요');
+      // 저장 확인은 제목이나 옷을 가리지 않도록 옷 이름 자리에서 보여 준다.
+      setSaved(true);
+      window.setTimeout(() => setSaved(false), 2600);
     } catch (err) {
       notify(message(err));
     } finally {
@@ -496,7 +499,12 @@ export default function Stage({ go }: { go: (page: string) => void }) {
 
           <div className="caption">
             <div aria-live="polite">
-              {hint ? (
+              {saved ? (
+                <>
+                  <strong>코디를 저장했어요</strong>
+                  <span>저장한 코디에서 다시 볼 수 있어요</span>
+                </>
+              ) : hint ? (
                 <>
                   <strong>옷을 옆으로 밀어 보세요</strong>
                   <span>상의, 하의, 신발을 따로 바꿀 수 있어요</span>
@@ -513,7 +521,7 @@ export default function Stage({ go }: { go: (page: string) => void }) {
                 </>
               ) : null}
             </div>
-            {active === 'outer' && focused && !hint && (
+            {active === 'outer' && focused && !hint && !saved && (
               <button
                 className="strip"
                 onClick={() => reels.current.outer?.spinTo(0)}
