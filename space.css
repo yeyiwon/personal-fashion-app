@@ -95,22 +95,22 @@
   border-radius: 14px;
 }
 
-/* 색이 잘 맞는 후보 아래에 찍는 점 */
+/* 색이 잘 맞는 후보 아래에 찍는 점. 옷의 배율을 되돌려 늘 같은 크기로 보인다. */
 .space .g::after {
   content: '';
   position: absolute;
   left: 50%;
-  bottom: -30px;
-  width: 16px;
-  height: 16px;
-  margin-left: -8px;
+  bottom: calc(-9px * var(--dot, 3));
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
   border-radius: 50%;
   background: var(--ink);
   transform: scale(0);
   transition: transform 0.36s var(--spring);
 }
 .space .g[data-pick]::after {
-  transform: scale(1);
+  transform: scale(var(--dot, 3));
 }
 /* 손에 든 옷에 자리를 내주게 될 옷 */
 .space .g img {
@@ -182,46 +182,83 @@
 }
 .space-menu nav {
   position: absolute;
-  top: 52px;
+  top: 50px;
   left: 0;
-  width: 244px;
-  padding: 0 10px;
+  width: 236px;
+  padding: 0 20px;
 }
-.space-menu nav a {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  height: 56px;
-  padding: 16px 12px 0;
-  color: var(--ink);
-  font-size: 21px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  text-decoration: none;
+/* 메뉴의 줄들은 판이 자란 뒤 위에서부터 차례로 자리를 잡는다. */
+.space-menu nav > * {
   opacity: 0;
-  transform: translate(-10px, -8px);
+  transform: translate(-8px, -8px);
   transition:
     opacity 0.1s ease,
     transform 0.1s ease;
 }
-.space-menu nav a small {
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--slate);
-}
-.space-menu nav a + a {
-  border-top: 1px solid rgb(16 21 32 / 0.1);
-}
-.space-menu.open nav a {
+.space-menu.open nav > * {
   opacity: 1;
   transform: none;
   transition:
-    opacity 0.22s ease calc(0.09s + var(--i) * 0.03s),
-    transform 0.5s var(--spring) calc(0.07s + var(--i) * 0.03s);
+    opacity 0.22s ease calc(0.09s + var(--i) * 0.035s),
+    transform 0.5s var(--spring) calc(0.07s + var(--i) * 0.035s);
+}
+.space-menu nav a {
+  color: var(--ink);
+  text-decoration: none;
 }
 .space-menu nav a:active {
   opacity: 0.5;
+}
+/* 가장 자주 하는 일 */
+.menu-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 58px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.menu-main svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+/* 지금 가진 것 */
+.menu-stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  height: 48px;
+  padding-top: 13px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.menu-stat small {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--slate);
+  font-variant-numeric: tabular-nums;
+}
+/* 덜 자주 가는 곳 */
+.menu-more {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid rgb(16 21 32 / 0.12);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.menu-more a {
+  display: block;
+  padding: 6px 0;
+  color: var(--slate) !important;
 }
 
 /* 줄과 구슬: 위에서 내려온 줄을 당기면 다시 조합한다. */
@@ -284,8 +321,8 @@
 /* 지금 일어나는 일을 한 줄로 말해 주는 자리. 아래 유리 막대 위, 왼쪽에 놓인다. */
 .space-line {
   position: absolute;
-  bottom: calc(env(safe-area-inset-bottom) + 88px);
-  left: max(22px, calc(50% - 202px));
+  bottom: calc(env(safe-area-inset-bottom) + 86px + var(--lift, 0px));
+  left: max(22px, calc(50% - 212px));
   z-index: 18;
   width: calc(min(100%, 448px) - 150px);
   margin: 0;
@@ -330,7 +367,7 @@
   top: 0;
   left: 0;
   z-index: 19;
-  width: 84px;
+  width: 68px;
   height: 44px;
   padding: 0;
   border: 0;
@@ -347,7 +384,38 @@
   font-size: 15px;
 }
 
-/* 아래 유리 막대: 코디와 옷장 사이를 오가는 자리. 안의 두꺼운 유리를 밀면 공간이 따라 움직인다. */
+/* 서랍의 자리 이름들. 서랍이 열렸을 때만 보인다. */
+.tray-tabs {
+  position: absolute;
+  z-index: 18;
+  display: flex;
+  height: 40px;
+  opacity: 0;
+}
+.space .tray-tabs button {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: -0.02em;
+  color: #4d5567;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.space .tray-tabs button[aria-selected='true'] {
+  font-weight: 750;
+  color: var(--ink);
+}
+.space .tray-tabs button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -4px;
+  border-radius: 14px;
+}
+
+/* 아래 유리 알약: 코디와 옷장을 오가는 자리. 안의 두꺼운 유리를 밀면 알약이 서랍으로 자란다. */
 .gdock {
   position: absolute;
   z-index: 18;
@@ -393,8 +461,8 @@
   border-radius: 22px;
 }
 .space-menu nav a:focus-visible {
-  outline-offset: -4px;
-  border-radius: 14px;
+  outline-offset: 2px;
+  border-radius: 10px;
 }
 /* 옷을 들고 있는 동안에는 다시 조합이 뒤로 물러난다. */
 .space.carrying .space-cord {
@@ -451,7 +519,7 @@ body:has(.space) .toast {
 @media (prefers-reduced-motion: reduce) {
   .space .g img,
   .space .g::after,
-  .space-menu nav a,
+  .space-menu nav > *,
   .menu-key i {
     transition: none !important;
   }

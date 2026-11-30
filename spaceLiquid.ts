@@ -108,7 +108,7 @@ void main() {
   }
   col /= 14.;
   // 가장자리에서는 빛이 색에 따라 조금씩 다르게 꺾인다.
-  float split = rim * rim * 1.8;
+  float split = rim * rim * 1.8 * (1. - frost);
   col.r = mix(col.r, texture(u_scene, (p + off - n * split) / size).r, .4 * rim);
   col.b = mix(col.b, texture(u_scene, (p + off + n * split) / size).b, .4 * rim);
 

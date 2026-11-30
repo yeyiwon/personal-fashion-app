@@ -3,7 +3,13 @@ import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './space.css';
 import { useStudio } from './studio';
 import { GarmentPhoto, haptic, message } from './presentation';
-import { Space, slotName, type Mode, type Slot } from './spaceEngine';
+import {
+  Space,
+  slotName,
+  slotOrder,
+  type Mode,
+  type Slot,
+} from './spaceEngine';
 import { Cord, type CordState } from './spaceControls';
 import { Hud } from './spaceHud';
 
@@ -27,14 +33,17 @@ const write = (key: string, value: string) => {
   }
 };
 
-const menuLinks: [string, string][] = [
-  ['register', '옷 등록'],
-  ['closet', '내 옷장'],
-  ['saved', '저장한 코디'],
-  ['ai', 'AI 코디'],
-  ['shop', '쇼핑'],
-  ['tools', '전체 메뉴'],
-];
+// 메뉴 판이 다 자랐을 때의 높이
+const MENU_H = 276;
+const slotOfCategory: Record<string, Slot> = {
+  아우터: 'outer',
+  상의: 'top',
+  원피스: 'top',
+  하의: 'bottom',
+  신발: 'shoes',
+  가방: 'bag',
+  기타: 'etc',
+};
 
 export default function SpaceHome({ go }: { go: (page: string) => void }) {
   const { garments, outfits, saveLook, notify } = useStudio();
@@ -63,11 +72,11 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
     dock = useRef<HTMLDivElement>(null),
     keep = useRef<HTMLButtonElement>(null),
     panel = useRef<HTMLDivElement>(null),
+    tabs = useRef<HTMLDivElement>(null),
     menuBox = useRef<HTMLDivElement>(null),
     engine = useRef<Space | null>(null),
     cord = useRef<Cord | null>(null),
     hud = useRef<Hud | null>(null),
-    lastView = useRef(0),
     nodes = useRef(new Map<string, HTMLElement>()),
     wornNow = useRef<string[] | null>(null);
   const [worn, setWorn] = useState<string[]>([]);
@@ -93,7 +102,8 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
       !cordKey.current ||
       !dock.current ||
       !keep.current ||
-      !panel.current
+      !panel.current ||
+      !tabs.current
     )
       return;
     const space = new Space(root.current, canvas.current, {
@@ -108,9 +118,6 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
       focus: setFocus,
       view: (v) => {
         hud.current?.setView(v);
-        // 공간이 움직인 만큼 매달린 줄이 흔들린다.
-        cord.current?.nudge((v - lastView.current) * 34);
-        lastView.current = v;
       },
       over: (inside, onShelf) => {
         if (inside || onShelf) haptic('selection');
@@ -139,11 +146,12 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
         dock: dock.current,
         keep: keep.current,
         panel: panel.current,
+        tabs: tabs.current,
       },
       {
         scrub: (v) => space.scrub(v),
         end: (v) => space.scrubEnd(v),
-        shelf: (y) => space.setShelf(y),
+        tray: (bar) => space.setTray(bar),
         paint: (ctx, rects) => space.paintScene(ctx, rects),
       },
     );
@@ -155,7 +163,7 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
     };
   }, []);
 
-  // 줄은 오른쪽 가장자리에 매달린다. 옷장을 볼 때는 위로 말려 올라가 옷을 가리지 않는다.
+  // 줄은 오른쪽 가장자리에 매달린다.
   useEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -165,14 +173,14 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
       // 넓은 화면에서는 줄이 코디 곁에 머문다.
       cord.current?.place(
         Math.min(el.clientWidth - 28, el.clientWidth / 2 + 252),
-        top + (mode === 'near' ? Math.min(236, Math.max(150, h * 0.29)) : 70),
+        top + Math.min(236, Math.max(150, h * 0.29)),
       );
     };
     place();
     const observer = new ResizeObserver(place);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [mode]);
+  }, []);
 
   useEffect(() => {
     let ids = wornNow.current;
@@ -206,7 +214,7 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
     hud.current?.setSave(changed, saved);
   }, [changed, saved]);
   useEffect(() => {
-    hud.current?.setMenu(menu, menuLinks.length);
+    hud.current?.setMenu(menu, MENU_H);
     if (!menu) return;
     const outside = (e: PointerEvent) => {
       if (menuBox.current?.contains(e.target as Node)) return;
@@ -258,7 +266,7 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
   // 고르는 자리 말고 다른 옷을 입고 있어야 색을 견줄 기준이 생긴다.
   const others = worn.some((id) => {
     const g = byId(id);
-    return g && focus && slotName[focus] !== g.category && !(focus === 'top' && g.category === '원피스') && !(focus === 'outer' && g.category === '아우터') && !(focus === 'etc' && g.category === '기타');
+    return !!g && !!focus && slotOfCategory[g.category] !== focus;
   });
   let line: [string, string?] | null = null;
   if (pull !== 'idle')
@@ -266,36 +274,28 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
       '다시 조합',
       pull === 'armed' ? '놓으면 새로 조합해요' : '아래로 더 당기세요',
     ];
-  else if (holding) {
-    const wearing = worn.includes(holding.id);
+  else if (holding)
     line = [
       holding.name,
       shelf
         ? '놓으면 옷장으로 돌아가요'
-        : over
-          ? wearing
-            ? '아래 유리에 놓으면 옷장으로 가요'
-            : '놓으면 입어요'
-          : wearing
-            ? '놓으면 옷장으로 돌아가요'
-            : '코디 위로 가져가면 입어요',
+        : worn.includes(holding.id)
+          ? '아래 유리에 놓으면 옷장으로 가요'
+          : '놓으면 입어요',
     ];
-  } else if (mode === 'closet' && focus)
-    line = [
-      slotName[focus] + ' 고르기',
-      others ? '점 찍힌 옷이 색이 잘 맞아요' : '입을 옷을 누르세요',
-    ];
-  else if (fresh && items.length)
+  else if (mode === 'closet' && focus && others)
+    line = ['점 찍힌 옷이 색이 잘 맞아요'];
+  else if (mode === 'near' && fresh && items.length)
     line = ['옷을 누르면 바꿀 옷이 나와요', '오른쪽 줄을 당기면 새로 조합해요'];
+  // 서랍에 자리 이름으로 보여 줄 것: 옷이 한 벌이라도 있는 자리
+  const slots = slotOrder.filter((slot) =>
+    items.some((g) => slotOfCategory[g.category] === slot),
+  );
   const today = new Intl.DateTimeFormat('ko-KR', {
     month: 'long',
     day: 'numeric',
     weekday: 'long',
   }).format(new Date());
-  const counts: Record<string, string> = {
-    closet: `${garments.length}벌`,
-    saved: `${outfits.length}개`,
-  };
 
   return (
     <div
@@ -360,20 +360,73 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
         </button>
         <div className="menu-panel" ref={panel}>
           <nav id="space-menu-list" aria-label="메뉴" inert={!menu}>
-            {menuLinks.map(([page, label], i) => (
+            <a
+              className="menu-main"
+              href="#/register"
+              style={{ '--i': 0 } as React.CSSProperties}
+              onClick={(e) => {
+                e.preventDefault();
+                go('register');
+              }}
+            >
+              옷 등록
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </a>
+            <a
+              className="menu-stat"
+              href="#/closet"
+              style={{ '--i': 1 } as React.CSSProperties}
+              onClick={(e) => {
+                e.preventDefault();
+                go('closet');
+              }}
+            >
+              <span>내 옷장</span>
+              <small>{garments.length}벌</small>
+            </a>
+            <a
+              className="menu-stat"
+              href="#/saved"
+              style={{ '--i': 2 } as React.CSSProperties}
+              onClick={(e) => {
+                e.preventDefault();
+                go('saved');
+              }}
+            >
+              <span>저장한 코디</span>
+              <small>{outfits.length}개</small>
+            </a>
+            <div className="menu-more" style={{ '--i': 3 } as React.CSSProperties}>
               <a
-                key={page}
-                href={'#/' + page}
-                style={{ '--i': i } as React.CSSProperties}
+                href="#/ai"
                 onClick={(e) => {
                   e.preventDefault();
-                  go(page);
+                  go('ai');
                 }}
               >
-                {label}
-                {counts[page] && <small>{counts[page]}</small>}
+                AI 코디
               </a>
-            ))}
+              <a
+                href="#/shop"
+                onClick={(e) => {
+                  e.preventDefault();
+                  go('shop');
+                }}
+              >
+                쇼핑
+              </a>
+              <a
+                href="#/tools"
+                onClick={(e) => {
+                  e.preventDefault();
+                  go('tools');
+                }}
+              >
+                전체 메뉴
+              </a>
+            </div>
           </nav>
         </div>
       </div>
@@ -416,6 +469,27 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
       >
         {saved ? '저장됨' : '저장'}
       </button>
+      <div
+        className="tray-tabs"
+        data-hud
+        ref={tabs}
+        role="tablist"
+        aria-label="옷장에서 볼 자리"
+      >
+        {slots.map((slot) => (
+          <button
+            key={slot}
+            role="tab"
+            aria-selected={focus === slot}
+            onClick={() => {
+              haptic('selection');
+              engine.current?.setCategory(slot);
+            }}
+          >
+            {slotName[slot]}
+          </button>
+        ))}
+      </div>
       <div
         className="gdock"
         data-hud
