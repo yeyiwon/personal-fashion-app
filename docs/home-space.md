@@ -37,7 +37,7 @@
 
 ## 구현
 
-- `Space.tsx`, `space.css` — 화면과 글자
+- `SpaceHome.tsx`, `spaceHome.css` — 화면과 글자 (`Space.tsx`와 `space.css`는 공간형 옷장 화면의 것이다)
 - `spaceEngine.ts` — 코디의 자리, 서랍의 줄과 넘김, 스프링, 포인터, 입고 벗는 규칙. `paintScene`이 유리 아래에 깔릴 그림을 다시 그린다
 - `spaceLiquid.ts` — 유리 셰이더(WebGL2). 둥근 사각형 거리장을 부드럽게 합치고, 가장자리 굴절·색 분산·뿌연 정도·물듦을 덩어리마다 다르게 준다
 - `spaceHud.ts` — 알약과 서랍, 렌즈, 저장 방울, 메뉴 방울의 스프링과 손

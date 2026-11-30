@@ -8,7 +8,7 @@ import Atelier from './Atelier';
 import Settings from './Settings';
 import Home from './Home';
 import Stage from './Stage';
-import SpaceHome from './Space';
+import SpaceHome from './SpaceHome';
 import Space from './Space';
 import Lookbook from './Lookbook';
 import { capabilities } from './featureStatus';
