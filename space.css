@@ -147,32 +147,22 @@
   left: 10px;
   z-index: 30;
 }
-.space-menu::before {
-  content: '';
+.menu-panel {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 236px;
-  height: calc(60px + var(--rows, 5) * 54px);
-  border-radius: 26px;
+  top: 2px;
+  left: 2px;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 24px;
   background: var(--ink);
   box-shadow: 0 30px 50px -24px rgb(16 21 32 / 0.55);
-  transform: scale(0.14);
-  transform-origin: 24px 24px;
   opacity: 0;
-  transition:
-    transform 0.26s cubic-bezier(0.5, 0, 0.8, 0.4),
-    opacity 0.12s ease 0.14s;
-}
-.space-menu.open::before {
-  transform: scale(1);
-  opacity: 1;
-  transition:
-    transform 0.52s var(--spring),
-    opacity 0.08s ease;
+  will-change: width, height;
 }
 .menu-key {
   position: relative;
+  z-index: 1;
   display: grid;
   place-content: center;
   gap: 7px;
@@ -207,7 +197,7 @@
 }
 .space-menu nav {
   position: absolute;
-  top: 52px;
+  top: 50px;
   left: 0;
   width: 236px;
   padding: 0 8px;
@@ -331,6 +321,15 @@
   paint-order: stroke fill;
   -webkit-text-stroke: 5px #eef2f8;
 }
+.line-in {
+  animation: line-in 0.34s var(--spring) both;
+}
+@keyframes line-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
 .space-line strong,
 .space-line span {
   display: block;
@@ -423,23 +422,26 @@
   }
 }
 
+/* 양 끝의 글자는 구슬이 가까이 올수록 굵고 짙어진다. */
 .space .rail-end {
+  --on: calc(1 - var(--v, 0));
   flex: none;
+  width: 34px;
   height: 48px;
   padding: 0;
   border: 0;
   background: none;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: calc(560 + 220 * var(--on));
   letter-spacing: -0.02em;
-  color: #5b6475;
+  text-align: left;
+  color: color-mix(in srgb, var(--ink) calc(var(--on) * 100%), #5b6475);
   cursor: pointer;
   pointer-events: auto;
-  transition: color 0.16s ease;
 }
-.space .rail-end[aria-current] {
-  font-weight: 750;
-  color: var(--ink);
+.space .rail-end:last-child {
+  --on: var(--v, 0);
+  text-align: right;
 }
 .rail {
   position: relative;
@@ -545,13 +547,13 @@ body:has(.space) .toast {
 @media (prefers-reduced-motion: reduce) {
   .space .g img,
   .space .g::after,
-  .space-menu::before,
   .space-menu nav a,
   .menu-key i {
     transition: none !important;
   }
   .keep,
-  .keep.done svg {
+  .keep.done svg,
+  .line-in {
     animation: none;
   }
 }

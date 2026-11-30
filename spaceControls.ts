@@ -31,7 +31,12 @@ export class Cord {
     private path: SVGPathElement,
     private bead: SVGGElement,
     private key: HTMLElement,
-    private events: { pull: () => void; state: (state: CordState) => void },
+    private events: {
+      pull: () => void;
+      state: (state: CordState) => void;
+      // 줄이 늘어난 정도(0~1)
+      tension: (amount: number) => void;
+    },
   ) {
     key.addEventListener('pointerdown', this.down);
     key.addEventListener('pointermove', this.move);
@@ -66,6 +71,15 @@ export class Cord {
         p.px += shift;
       }
     if (still()) this.settle();
+    this.kick();
+  }
+  // 공간이 움직이면 매달린 줄도 따라 흔들린다.
+  nudge(push: number) {
+    if (still() || this.grabbed || !this.placed) return;
+    const last = this.count - 1;
+    this.pts.forEach((p, i) => {
+      p.px += clamp(push, -2.4, 2.4) * (i / last) ** 2;
+    });
     this.kick();
   }
   // 키보드로 눌렀을 때: 한 번 당겨진 것처럼 튕긴다.
@@ -133,6 +147,7 @@ export class Cord {
     end.px = end.x;
     end.py = end.y;
     this.setState('idle');
+    this.events.tension(0);
     if (still()) this.settle();
     if (fire) this.events.pull();
     this.kick();
@@ -172,6 +187,7 @@ export class Cord {
       this.stretch = Math.max(0, dist - this.len);
       this.stretchV = 0;
       this.setState(this.stretch > 46 ? 'armed' : 'held');
+      this.events.tension(Math.min(1, this.stretch / 90));
     } else {
       // 놓으면 늘어났던 줄이 되돌아가며 구슬이 튀어 오른다.
       this.stretchV += (-620 * this.stretch - 15 * this.stretchV) * h;

@@ -166,6 +166,7 @@ export class Space {
   private shownView = -1;
   private hover: boolean | null = null;
   private lifted = false;
+  private tension = 0;
   private reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private timers: number[] = [];
   private observer: ResizeObserver;
@@ -325,6 +326,13 @@ export class Space {
   private anchor(body: Body) {
     if (!body.worn)
       return { x: body.homeX, y: body.homeY, s: body.homeScale, r: 0 };
+    const a = this.wornAt(body);
+    // 줄이 당겨지는 동안 코디 전체가 줄에 이끌려 살짝 내려앉는다.
+    a.y += this.tension * 18;
+    a.s -= this.tension * 0.04;
+    return a;
+  }
+  private wornAt(body: Body) {
     if (body.dress) return { x: 4, y: -229 + body.h / 2, s: 1, r: 0 };
     switch (body.slot) {
       case 'outer':
@@ -426,9 +434,35 @@ export class Space {
     if (shoes) plan.push(shoes);
     plan.forEach((pick, step) =>
       this.timers.push(
-        window.setTimeout(() => this.wear(pick.id), this.reduced ? 0 : step * 90),
+        window.setTimeout(
+          () => {
+            this.wear(pick.id);
+            // 새로 온 옷은 살짝 돌며 내려앉는다.
+            pick.vr += (step % 2 ? 1 : -1) * (70 + Math.random() * 50);
+          },
+          this.reduced ? 0 : step * 90,
+        ),
       ),
     );
+  }
+  // 줄이 당겨진 정도(0~1). 코디가 함께 이끌린다.
+  tense(amount: number) {
+    this.tension = clamp(amount, 0, 1);
+    this.kick();
+  }
+  // 저장하면 입은 옷들이 위에서부터 차례로 한 번 눌린다.
+  stamp() {
+    if (this.reduced) return;
+    slotOrder
+      .flatMap((slot) => this.wornIn(slot) ?? [])
+      .forEach((body, i) =>
+        this.timers.push(
+          window.setTimeout(() => {
+            body.vs -= 0.75;
+            this.kick();
+          }, i * 45),
+        ),
+      );
   }
 
   // ---- 카메라 ----
@@ -591,6 +625,9 @@ export class Space {
       return;
     }
     const gid = target.closest<HTMLElement>('[data-gid]')?.dataset.gid ?? null;
+    // 손이 닿은 옷은 눌린 만큼 살짝 들어간다.
+    const touched = gid ? this.byId.get(gid) : undefined;
+    if (touched && !this.reduced) touched.vs -= 0.5;
     this.press = {
       id: e.pointerId,
       x: p.x,
@@ -863,16 +900,21 @@ export class Space {
         );
         moving = true;
       } else {
-        const a = this.anchor(body);
-        [body.x, body.vx] = ease(body.x, body.vx, a.x, 150, 21);
-        [body.y, body.vy] = ease(body.y, body.vy, a.y, 150, 21);
-        [body.s, body.vs] = ease(body.s, body.vs, a.s, 170, 22);
-        [body.r, body.vr] = ease(body.r, body.vr, a.r, 150, 20);
+        const a = this.anchor(body),
+          // 입는 옷은 자리를 살짝 지나쳤다 내려앉고, 옷장으로 돌아가는 옷은 곧장 멈춘다.
+          [cp, cs, cr] = body.worn ? [16, 14, 10] : [21, 22, 20];
+        [body.x, body.vx] = ease(body.x, body.vx, a.x, 150, cp);
+        [body.y, body.vy] = ease(body.y, body.vy, a.y, 150, cp);
+        [body.s, body.vs] = ease(body.s, body.vs, a.s, 170, cs);
+        [body.r, body.vr] = ease(body.r, body.vr, a.r, 150, cr);
         if (
           Math.abs(body.x - a.x) > 0.3 ||
           Math.abs(body.y - a.y) > 0.3 ||
           Math.abs(body.vx) + Math.abs(body.vy) > 3 ||
-          Math.abs(body.s - a.s) > 0.002
+          Math.abs(body.s - a.s) > 0.002 ||
+          Math.abs(body.vs) > 0.01 ||
+          Math.abs(body.r - a.r) > 0.05 ||
+          Math.abs(body.vr) > 0.6
         )
           moving = true;
       }

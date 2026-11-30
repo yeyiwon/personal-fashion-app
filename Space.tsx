@@ -34,10 +34,59 @@ const menuLinks: [string, string][] = [
   ['tools', '전체 메뉴'],
 ];
 
-// 왼쪽 위의 두 줄. 누르면 그 자리에서 메뉴 판이 쏟아져 나온다.
+const MENU_W = 236,
+  MENU_H = 60 + menuLinks.length * 54;
+// 왼쪽 위의 두 줄. 누르면 그 자리에서 판이 옆으로 먼저 퍼지고 아래로 쏟아진다.
 function Menu({ go }: { go: (page: string) => void }) {
   const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null),
+    panel = useRef<HTMLDivElement>(null),
+    spring = useRef({ w: 44, h: 44, vw: 0, vh: 0, raf: 0, last: 0 });
+  useEffect(() => {
+    const el = panel.current;
+    if (!el) return;
+    const s = spring.current,
+      [tw, th] = open ? [MENU_W, MENU_H] : [44, 44];
+    const paint = () => {
+      el.style.width = s.w.toFixed(1) + 'px';
+      el.style.height = s.h.toFixed(1) + 'px';
+      el.style.opacity = Math.min(1, Math.max(0, (s.w - 46) / 24)).toFixed(3);
+    };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      s.w = tw;
+      s.h = th;
+      s.vw = s.vh = 0;
+      paint();
+      return;
+    }
+    // 가로와 세로가 서로 다른 빠르기로 움직여, 판이 굳은 상자가 아니라 무른 덩어리처럼 늘어난다.
+    const [kw, cw, kh, ch] = open ? [520, 30, 250, 20] : [640, 46, 780, 52];
+    const tick = (now: number) => {
+      s.raf = 0;
+      const dt = Math.min(0.032, Math.max(0.001, (now - s.last) / 1000));
+      s.last = now;
+      s.vw += (-kw * (s.w - tw) - cw * s.vw) * dt;
+      s.w += s.vw * dt;
+      s.vh += (-kh * (s.h - th) - ch * s.vh) * dt;
+      s.h += s.vh * dt;
+      if (
+        Math.abs(s.w - tw) > 0.3 ||
+        Math.abs(s.h - th) > 0.3 ||
+        Math.abs(s.vw) > 4 ||
+        Math.abs(s.vh) > 4
+      )
+        s.raf = requestAnimationFrame(tick);
+      else {
+        s.w = tw;
+        s.h = th;
+      }
+      paint();
+    };
+    cancelAnimationFrame(s.raf);
+    s.last = performance.now();
+    s.raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(s.raf);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const outside = (e: PointerEvent) => {
@@ -74,21 +123,23 @@ function Menu({ go }: { go: (page: string) => void }) {
         <i />
         <i />
       </button>
-      <nav id="space-menu-list" aria-label="메뉴" inert={!open}>
-        {menuLinks.map(([page, label], i) => (
-          <a
-            key={page}
-            href={'#/' + page}
-            style={{ '--i': i } as React.CSSProperties}
-            onClick={(e) => {
-              e.preventDefault();
-              go(page);
-            }}
-          >
-            {label}
-          </a>
-        ))}
-      </nav>
+      <div className="menu-panel" ref={panel}>
+        <nav id="space-menu-list" aria-label="메뉴" inert={!open}>
+          {menuLinks.map(([page, label], i) => (
+            <a
+              key={page}
+              href={'#/' + page}
+              style={{ '--i': i } as React.CSSProperties}
+              onClick={(e) => {
+                e.preventDefault();
+                go(page);
+              }}
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+      </div>
     </div>
   );
 }
@@ -212,6 +263,7 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
     engine = useRef<Space | null>(null),
     cord = useRef<Cord | null>(null),
     rail = useRef<Rail | null>(null),
+    lastView = useRef(0),
     nodes = useRef(new Map<string, HTMLElement>()),
     wornNow = useRef<string[] | null>(null);
   const [worn, setWorn] = useState<string[]>([]);
@@ -250,8 +302,12 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
       focus: setFocus,
       view: (v) => {
         rail.current?.set(v);
-        // 옷장 쪽으로 물러난 만큼 조작부 밑을 바닥색으로 덮는다.
+        // 공간이 움직인 만큼 매달린 줄이 흔들린다.
+        cord.current?.nudge((v - lastView.current) * 34);
+        lastView.current = v;
+        // 옷장 쪽으로 물러난 만큼 조작부 밑을 바닥색으로 덮고, 양 끝 글자의 굵기를 옮긴다.
         root.current?.style.setProperty('--view', Math.min(1, v * 2).toFixed(3));
+        root.current?.style.setProperty('--v', Math.min(1, v).toFixed(3));
       },
       over: (inside) => {
         if (inside) haptic('selection');
@@ -268,6 +324,7 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
         if (next === 'armed') haptic('selection');
         setPull(next);
       },
+      tension: (amount) => space.tense(amount),
     });
     rail.current = new Rail(
       railEl.current,
@@ -341,6 +398,7 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
       await saveLook(`${now.getMonth() + 1}월 ${now.getDate()}일 코디`, worn);
       haptic('success');
       setSavedLook(look);
+      engine.current?.stamp();
       // 저장한 표시는 고리 자리에서 잠깐 보여 주고 거둔다.
       setSaved(true);
       window.setTimeout(() => setSaved(false), 1800);
@@ -459,10 +517,10 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
         <div className="foot-row">
           <p className="space-line" aria-live="polite">
             {line && (
-              <>
+              <span className="line-in" key={line.join('|')}>
                 <strong>{line[0]}</strong>
                 {line[1] && <span>{line[1]}</span>}
-              </>
+              </span>
             )}
           </p>
           {(changed || saved) && !holding && (
