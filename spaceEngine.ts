@@ -15,8 +15,10 @@ export interface SpaceEvents {
   focus: (slot: Slot | null) => void;
   // 가까이(0)에서 옷장(1)까지, 카메라가 지금 어디쯤 있는지
   view: (v: number) => void;
-  // 손에 든 옷이 코디 자리 위에 있는지. 들고 있지 않으면 null
-  over: (inside: boolean | null) => void;
+  // 손에 든 옷이 코디 자리 위에 있는지(들고 있지 않으면 null), 그리고 아래 유리 막대 위에 와 있는지
+  over: (inside: boolean | null, shelf: boolean) => void;
+  // 한 프레임을 그릴 때마다. 유리 아래 그림을 다시 읽으라는 신호
+  tick: () => void;
 }
 
 const slotOf: Record<string, Slot> = {
@@ -62,7 +64,7 @@ const CELL_W = 220,
   FIGURE_TOP = -400,
   FIGURE_BOTTOM = 292,
   // 화면 아래쪽에 조작부가 놓이는 띠의 높이
-  BAND = 116;
+  BAND = 130;
 
 interface Body {
   id: string;
@@ -86,6 +88,7 @@ interface Body {
   vs: number;
   vr: number;
   shown: string;
+  img?: HTMLImageElement | null;
 }
 
 const clamp = (v: number, lo: number, hi: number) =>
@@ -165,7 +168,8 @@ export class Space {
   private scrubbing = false;
   private shownView = -1;
   private hover: boolean | null = null;
-  private lifted = false;
+  private hoverShelf = false;
+  private shelfY = Infinity;
   private tension = 0;
   private reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private timers: number[] = [];
@@ -690,18 +694,6 @@ export class Space {
     if (press.kind === 'pan') {
       this.goal.y = this.cam.y = press.camY - dy / this.cam.s;
       this.cam.vy = 0;
-    } else if (
-      press.kind === 'drag' &&
-      this.mode === 'near' &&
-      Math.hypot(dx, dy) > 34
-    ) {
-      // 가까이 보다가 옷을 들어 옮기면 공간이 물러나, 내려놓을 옷장 자리가 보인다.
-      this.lifted = true;
-      this.mode = 'closet';
-      this.focusSlot = null;
-      this.closetY = (FIGURE_TOP + FIGURE_BOTTOM) / 2;
-      this.goal = { x: 0, y: this.closetY, s: this.closetS };
-      this.events.mode('closet');
     }
     this.kick();
   };
@@ -785,8 +777,17 @@ export class Space {
     );
   }
 
-  // 손에 든 옷을 지금 놓으면 입게 되는가. 코디가 놓인 가운데 기둥 안이면 입는다.
+  // 아래 유리 막대의 윗선(화면 y). 그 아래에 놓은 옷은 옷장으로 돌아간다.
+  setShelf(y: number) {
+    this.shelfY = y;
+  }
+  // 손에 든 옷을 지금 놓으면 입게 되는가. 유리 막대 위에 놓으면 벗고, 코디가 놓인 가운데 기둥 안이면 입는다.
+  private onShelf() {
+    const pointer = this.press ? this.pointers.get(this.press.id) : undefined;
+    return !!pointer && pointer.y > this.shelfY;
+  }
   private wouldWear(body: Body) {
+    if (this.onShelf()) return false;
     return (
       Math.abs(body.x) < 200 &&
       body.y > FIGURE_TOP - 20 &&
@@ -808,12 +809,14 @@ export class Space {
     return out;
   }
   private setHover(body: Body | null, inside: boolean | null) {
-    if (inside === this.hover) return;
+    const shelf = inside === false && this.onShelf();
+    if (inside === this.hover && shelf === this.hoverShelf) return;
     this.hover = inside;
+    this.hoverShelf = shelf;
     for (const b of this.bodies) delete b.el.dataset.leaving;
     if (body && inside)
       for (const b of this.displaced(body)) b.el.dataset.leaving = '1';
-    this.events.over(inside);
+    this.events.over(inside, shelf);
   }
   private drop(commit: boolean) {
     const body = this.held;
@@ -825,13 +828,10 @@ export class Space {
       // 놓은 자리가 코디 기둥 안이면 입고, 밖이면 옷장으로 돌아간다.
       if (this.wouldWear(body)) this.place(body);
       else body.worn = false;
-      // 옷이 제자리를 찾아가는 것을 본 뒤 코디로 돌아온다.
-      if (this.mode === 'closet' && (body.worn || this.lifted))
-        this.timers.push(
-          window.setTimeout(() => this.toNear(), body.worn ? 320 : 520),
-        );
+      // 옷장에서 가져다 입었으면 코디로 돌아온다.
+      if (this.mode === 'closet' && body.worn)
+        this.timers.push(window.setTimeout(() => this.toNear(), 320));
     }
-    this.lifted = false;
     this.setHover(null, null);
     this.afterChange();
   }
@@ -946,8 +946,59 @@ export class Space {
       this.shownView = view;
       this.events.view(view);
     }
+    this.events.tick();
     if (moving || this.press) this.kick();
   };
+
+  // 유리 조작부 아래에 깔릴 그림: 주어진 자리(화면 좌표)에 지금의 바닥과 옷을 그대로 다시 그린다.
+  paintScene(c: CanvasRenderingContext2D, rects: { x: number; y: number; w: number; h: number }[]) {
+    const cam = this.cam,
+      order = [...this.bodies].sort(
+        (a, b) => Number(a.el.style.zIndex || 0) - Number(b.el.style.zIndex || 0),
+      );
+    for (const r of rects) {
+      if (r.w <= 0 || r.h <= 0) continue;
+      c.save();
+      c.beginPath();
+      c.rect(r.x, r.y, r.w, r.h);
+      c.clip();
+      c.drawImage(
+        this.canvas,
+        r.x * this.dpr,
+        r.y * this.dpr,
+        r.w * this.dpr,
+        r.h * this.dpr,
+        r.x,
+        r.y,
+        r.w,
+        r.h,
+      );
+      for (const body of order) {
+        const scale = cam.s * body.s,
+          x = this.sx(body.x),
+          y = this.sy(body.y),
+          reach = Math.max(body.w, body.h) * scale * 0.6;
+        if (
+          x + reach < r.x ||
+          x - reach > r.x + r.w ||
+          y + reach < r.y ||
+          y - reach > r.y + r.h
+        )
+          continue;
+        if (!body.img?.isConnected) body.img = body.el.querySelector('img');
+        const img = body.img;
+        if (!img?.complete || !img.naturalWidth) continue;
+        c.save();
+        c.translate(x, y);
+        c.rotate((body.r * Math.PI) / 180);
+        c.scale(scale, scale);
+        if (body.el.dataset.leaving) c.globalAlpha = 0.28;
+        c.drawImage(img, -body.w / 2, -body.h / 2, body.w, body.h);
+        c.restore();
+      }
+      c.restore();
+    }
+  }
 
   // 바닥: 배경과 바닥에 인쇄된 글자. 카메라와 함께 움직인다.
   private paintFloor() {
@@ -977,7 +1028,14 @@ export class Space {
     c.font = font(600, 17);
     c.fillText(this.dateSmall, 140, -382);
     c.textAlign = 'left';
+    // 옷장의 자리 이름은 물러난 만큼만 드러난다.
+    c.globalAlpha = clamp(
+      (Math.log(cam.s / this.nearS) / Math.log(this.closetS / this.nearS)) * 3,
+      0,
+      1,
+    );
     c.font = font(600, 38);
     for (const label of this.labels) c.fillText(label.text, label.x, label.y);
+    c.globalAlpha = 1;
   }
 }
