@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './space.css';
 import { useStudio } from './studio';
-import { GarmentPhoto, Icon, haptic, message } from './presentation';
+import { GarmentPhoto, haptic, message } from './presentation';
 import { Space, slotName, type Mode, type Slot } from './spaceEngine';
+import { Cord, Rail, type CordState } from './spaceControls';
 
 // 홈: 옷장과 오늘의 코디가 한 평면에 이어진 공간.
-// 유리 막 안에 있는 옷이 오늘의 코디다. 옷을 막 안으로 끌어다 놓으면 입고, 밖으로 꺼내면 옷장으로 돌아간다.
+// 옷 뒤에는 아무것도 깔지 않는다. 조작부는 줄과 구슬로 만들고, 당기고 밀고 누르는 손에 물리적으로 반응한다.
 
 const lookKey = 'wardrobe.stage.look.v1';
 const hintKey = 'wardrobe.space.touched.v1';
@@ -24,6 +25,162 @@ const write = (key: string, value: string) => {
     // 저장 공간을 쓸 수 없어도 화면은 계속 동작한다.
   }
 };
+
+const menuLinks: [string, string][] = [
+  ['register', '옷 등록'],
+  ['saved', '저장한 코디'],
+  ['ai', 'AI 코디'],
+  ['shop', '쇼핑'],
+  ['tools', '전체 메뉴'],
+];
+
+// 왼쪽 위의 두 줄. 누르면 그 자리에서 메뉴 판이 쏟아져 나온다.
+function Menu({ go }: { go: (page: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: PointerEvent) => {
+      if (box.current?.contains(e.target as Node)) return;
+      // 바깥을 누른 것은 메뉴를 닫는 데만 쓰고, 공간으로 넘기지 않는다.
+      e.stopPropagation();
+      setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        box.current?.querySelector('button')?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', outside, true);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+  return (
+    <div className={'space-menu' + (open ? ' open' : '')} data-hud ref={box}>
+      <button
+        className="menu-key"
+        aria-expanded={open}
+        aria-controls="space-menu-list"
+        aria-label={open ? '메뉴 닫기' : '메뉴 열기'}
+        onClick={() => {
+          haptic('selection');
+          setOpen((now) => !now);
+        }}
+      >
+        <i />
+        <i />
+      </button>
+      <nav id="space-menu-list" aria-label="메뉴" inert={!open}>
+        {menuLinks.map(([page, label], i) => (
+          <a
+            key={page}
+            href={'#/' + page}
+            style={{ '--i': i } as React.CSSProperties}
+            onClick={(e) => {
+              e.preventDefault();
+              go(page);
+            }}
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+const RING = 2 * Math.PI * 15;
+// 길게 누르면 고리가 차오르고, 다 차면 저장한다. 끌다가 스친 손가락으로는 저장되지 않는다.
+function HoldToSave({
+  done,
+  busy,
+  onSave,
+}: {
+  done: boolean;
+  busy: boolean;
+  onSave: () => void;
+}) {
+  const key = useRef<HTMLButtonElement>(null),
+    arc = useRef<SVGCircleElement>(null),
+    fill = useRef<SVGCircleElement>(null),
+    save = useRef(onSave),
+    state = useRef({ p: 0, down: false, fired: false, raf: 0, last: 0 });
+  const [short, setShort] = useState(false);
+  save.current = onSave;
+  useEffect(() => () => cancelAnimationFrame(state.current.raf), []);
+
+  function tick(now: number) {
+    const s = state.current;
+    s.raf = 0;
+    const dt = Math.min(0.05, (now - s.last) / 1000);
+    s.last = now;
+    s.p = Math.min(1, Math.max(0, s.p + (s.down ? dt / 0.62 : -dt / 0.2)));
+    arc.current?.setAttribute('stroke-dashoffset', String(RING * (1 - s.p)));
+    fill.current?.setAttribute('r', (12.5 * s.p).toFixed(2));
+    key.current?.style.setProperty('--press', s.p.toFixed(3));
+    if (s.down && s.p >= 1 && !s.fired) {
+      s.fired = true;
+      s.down = false;
+      save.current();
+      return;
+    }
+    if (s.down || s.p > 0) s.raf = requestAnimationFrame(tick);
+  }
+  function release() {
+    const s = state.current;
+    if (!s.down) return;
+    s.down = false;
+    if (!s.fired && s.p > 0.06) {
+      setShort(true);
+      window.setTimeout(() => setShort(false), 1400);
+    }
+  }
+  return (
+    <button
+      ref={key}
+      className={'keep' + (done ? ' done' : '')}
+      data-hud
+      disabled={busy}
+      aria-label="코디 저장"
+      onPointerDown={(e) => {
+        if (done || busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        const s = state.current;
+        s.down = true;
+        s.fired = false;
+        s.last = performance.now();
+        if (!s.raf) s.raf = requestAnimationFrame(tick);
+      }}
+      onPointerUp={release}
+      onPointerCancel={release}
+      onLostPointerCapture={release}
+      onContextMenu={(e) => e.preventDefault()}
+      onClick={(e) => {
+        // 키보드로 누른 경우는 바로 저장한다.
+        if (e.detail === 0 && !done) onSave();
+      }}
+    >
+      <span>{done ? '저장했어요' : short ? '조금 더 길게' : '길게 눌러 저장'}</span>
+      <svg viewBox="-18 -18 36 36" aria-hidden="true">
+        <circle className="track" r="15" />
+        <circle className="fill" r={done ? 12.5 : 0} ref={fill} />
+        <circle
+          className="arc"
+          r="15"
+          ref={arc}
+          strokeDasharray={RING}
+          strokeDashoffset={done ? 0 : RING}
+          transform="rotate(-90)"
+        />
+        <path className="tick" d="M-5.5 0.5 L-1.5 4.5 L6 -4" />
+      </svg>
+    </button>
+  );
+}
 
 export default function SpaceHome({ go }: { go: (page: string) => void }) {
   const { garments, outfits, saveLook, notify } = useStudio();
@@ -45,22 +202,42 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
   );
   const root = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
-    mix = useRef<HTMLButtonElement>(null),
-    keep = useRef<HTMLButtonElement>(null),
+    cordPath = useRef<SVGPathElement>(null),
+    cordBead = useRef<SVGGElement>(null),
+    cordKey = useRef<HTMLButtonElement>(null),
+    railEl = useRef<HTMLDivElement>(null),
+    railDone = useRef<SVGPathElement>(null),
+    railRest = useRef<SVGPathElement>(null),
+    railBead = useRef<HTMLSpanElement>(null),
     engine = useRef<Space | null>(null),
+    cord = useRef<Cord | null>(null),
+    rail = useRef<Rail | null>(null),
     nodes = useRef(new Map<string, HTMLElement>()),
     wornNow = useRef<string[] | null>(null);
   const [worn, setWorn] = useState<string[]>([]);
   const [mode, setMode] = useState<Mode>('near');
   const [held, setHeld] = useState<string | null>(null);
+  const [over, setOver] = useState<boolean | null>(null);
   const [focus, setFocus] = useState<Slot | null>(null);
+  const [pull, setPull] = useState<CordState>('idle');
   const [savedLook, setSavedLook] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [fresh, setFresh] = useState(() => !read(hintKey));
 
   useEffect(() => {
-    if (!root.current || !canvas.current || !mix.current || !keep.current) return;
+    if (
+      !root.current ||
+      !canvas.current ||
+      !cordPath.current ||
+      !cordBead.current ||
+      !cordKey.current ||
+      !railEl.current ||
+      !railDone.current ||
+      !railRest.current ||
+      !railBead.current
+    )
+      return;
     const space = new Space(root.current, canvas.current, {
       worn: (ids) => {
         // 처음 구성된 코디를 저장된 상태의 기준으로 삼는다.
@@ -71,17 +248,60 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
       mode: setMode,
       hold: setHeld,
       focus: setFocus,
+      view: (v) => {
+        rail.current?.set(v);
+        // 옷장 쪽으로 물러난 만큼 조작부 밑을 바닥색으로 덮는다.
+        root.current?.style.setProperty('--view', Math.min(1, v * 2).toFixed(3));
+      },
+      over: (inside) => {
+        if (inside) haptic('selection');
+        setOver(inside);
+      },
     });
-    space.setBuds([
-      { el: mix.current, half: 62, dye: 0 },
-      { el: keep.current, half: 44, dye: 1 },
-    ]);
     engine.current = space;
+    cord.current = new Cord(cordPath.current, cordBead.current, cordKey.current, {
+      pull: () => {
+        haptic('success');
+        space.shuffle();
+      },
+      state: (next) => {
+        if (next === 'armed') haptic('selection');
+        setPull(next);
+      },
+    });
+    rail.current = new Rail(
+      railEl.current,
+      railDone.current,
+      railRest.current,
+      railBead.current,
+      { scrub: (v) => space.scrub(v), end: (v) => space.scrubEnd(v) },
+    );
     return () => {
       space.destroy();
-      engine.current = null;
+      cord.current?.destroy();
+      rail.current?.destroy();
+      engine.current = cord.current = rail.current = null;
     };
   }, []);
+
+  // 줄은 오른쪽 가장자리에 매달린다. 옷장을 볼 때는 위로 말려 올라가 옷을 가리지 않는다.
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const place = () => {
+      const top = Number.parseFloat(getComputedStyle(el).paddingTop) || 0,
+        h = el.clientHeight;
+      // 넓은 화면에서는 줄이 코디 곁에 머문다.
+      cord.current?.place(
+        Math.min(el.clientWidth - 28, el.clientWidth / 2 + 252),
+        top + (mode === 'near' ? Math.min(236, Math.max(150, h * 0.29)) : 70),
+      );
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [mode]);
 
   useEffect(() => {
     let ids = wornNow.current;
@@ -104,24 +324,15 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [look]);
   const changed = savedLook !== null && look !== savedLook && worn.length >= 2;
-  useEffect(() => {
-    engine.current?.setDirty(changed);
-    engine.current?.setBudOn(0, items.length > 1 && !note);
-    engine.current?.setBudOn(1, changed && !note);
-  }, [changed, items.length, note]);
 
   // 한 번이라도 만지면 첫 안내는 사라진다.
   useEffect(() => {
-    if (fresh && (held || mode === 'closet')) {
+    if (fresh && (held || mode === 'closet' || pull !== 'idle')) {
       setFresh(false);
       write(hintKey, '1');
     }
-  }, [fresh, held, mode]);
+  }, [fresh, held, mode, pull]);
 
-  function say(text: string) {
-    setNote(text);
-    window.setTimeout(() => setNote(null), 1800);
-  }
   async function save() {
     if (saving || worn.length < 2) return;
     setSaving(true);
@@ -130,8 +341,9 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
       await saveLook(`${now.getMonth() + 1}월 ${now.getDate()}일 코디`, worn);
       haptic('success');
       setSavedLook(look);
-      engine.current?.settle();
-      say('코디를 저장했어요');
+      // 저장한 표시는 고리 자리에서 잠깐 보여 주고 거둔다.
+      setSaved(true);
+      window.setTimeout(() => setSaved(false), 1800);
     } catch (err) {
       notify(message(err));
     } finally {
@@ -147,24 +359,31 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
     return g && focus && slotName[focus] !== g.category && !(focus === 'top' && g.category === '원피스') && !(focus === 'outer' && g.category === '아우터') && !(focus === 'etc' && g.category === '기타');
   });
   let line: [string, string?] | null = null;
-  if (note) line = [note];
-  else if (holding)
+  if (pull !== 'idle')
+    line = [
+      '다시 조합',
+      pull === 'armed' ? '놓으면 새로 조합해요' : '아래로 더 당기세요',
+    ];
+  else if (holding) {
+    const wearing = worn.includes(holding.id);
     line = [
       holding.name,
-      worn.includes(holding.id)
-        ? '막 밖에 놓으면 옷장으로 돌아가요'
-        : '유리 막 안에 놓으면 입어요',
+      over
+        ? wearing
+          ? '놓으면 제자리로 돌아가요'
+          : '놓으면 입어요'
+        : wearing
+          ? '놓으면 옷장으로 돌아가요'
+          : '코디 위로 가져가면 입어요',
     ];
-  else if (mode === 'closet' && focus)
+  } else if (mode === 'closet' && focus)
     line = [
       slotName[focus] + ' 고르기',
-      others
-        ? '유리 방울이 맺힌 옷이 지금 코디와 색이 잘 맞아요'
-        : '입을 옷을 누르세요',
+      others ? '점 찍힌 옷이 색이 잘 맞아요' : '입을 옷을 누르세요',
     ];
-  else if (mode === 'closet')
-    line = ['내 옷장', '옷을 누르거나 유리 막 안으로 끌어다 놓으세요'];
-  else if (fresh && items.length) line = ['옷을 누르면 바꿀 옷이 나와요'];
+  else if (mode === 'closet') line = ['내 옷장', '옷을 누르면 입어요'];
+  else if (fresh && items.length)
+    line = ['옷을 누르면 바꿀 옷이 나와요', '오른쪽 줄을 당기면 새로 조합해요'];
   const today = new Intl.DateTimeFormat('ko-KR', {
     month: 'long',
     day: 'numeric',
@@ -173,7 +392,11 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
 
   return (
     <div
-      className={'space' + (mode === 'closet' ? ' far' : '')}
+      className={
+        'space' +
+        (mode === 'closet' ? ' far' : '') +
+        (holding ? ' carrying' : '')
+      }
       ref={root}
     >
       <canvas ref={canvas} aria-hidden="true" />
@@ -207,47 +430,90 @@ export default function SpaceHome({ go }: { go: (page: string) => void }) {
         </button>
       ))}
 
-      <button
-        className="space-menu"
-        data-hud
-        aria-label="전체 메뉴"
-        onClick={() => go('tools')}
-      >
-        <Icon name="grid" size={20} />
-      </button>
+      <span className="sr-only" role="status">
+        {saved ? '코디를 저장했어요' : ''}
+      </span>
+      <div className="space-shade" aria-hidden="true" />
+      <Menu go={go} />
 
+      <svg className="space-cord" aria-hidden="true">
+        <path ref={cordPath} />
+        <g ref={cordBead} data-state="idle">
+          <circle r="15" />
+          <path d="M-5 -2.2 0 2.8 5 -2.2" />
+        </g>
+      </svg>
       <button
-        className="bud"
+        className="cord-key"
         data-hud
-        ref={mix}
-        onClick={() => {
-          haptic('selection');
+        ref={cordKey}
+        aria-label="다시 조합"
+        onClick={(e) => {
+          if (e.detail !== 0) return;
+          cord.current?.tug();
           engine.current?.shuffle();
         }}
-      >
-        다시 조합
-      </button>
-      <button
-        className="bud keep"
-        data-hud
-        ref={keep}
-        disabled={saving}
-        onClick={() => void save()}
-      >
-        저장
-      </button>
+      />
 
-      <p
-        className={'space-line' + (line && line.length === 1 && !note ? ' bare' : '')}
-        aria-live="polite"
-      >
-        {line && (
-          <>
-            <strong>{line[0]}</strong>
-            {line[1] && <span>{line[1]}</span>}
-          </>
-        )}
-      </p>
+      <div className="space-foot">
+        <div className="foot-row">
+          <p className="space-line" aria-live="polite">
+            {line && (
+              <>
+                <strong>{line[0]}</strong>
+                {line[1] && <span>{line[1]}</span>}
+              </>
+            )}
+          </p>
+          {(changed || saved) && !holding && (
+            <HoldToSave done={saved} busy={saving} onSave={() => void save()} />
+          )}
+        </div>
+        <div className="foot-row">
+          <button
+            className="rail-end"
+            data-hud
+            aria-current={mode === 'near' ? 'true' : undefined}
+            onClick={() => engine.current?.toNear()}
+          >
+            코디
+          </button>
+          <div
+            className="rail"
+            data-hud
+            ref={railEl}
+            role="slider"
+            tabIndex={0}
+            aria-label="코디에서 옷장까지"
+            aria-valuemin={0}
+            aria-valuemax={1}
+            aria-valuenow={mode === 'near' ? 0 : 1}
+            aria-valuetext={mode === 'near' ? '코디' : '옷장'}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft' || e.key === 'ArrowDown' || e.key === 'Home')
+                engine.current?.toNear();
+              else if (e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'End')
+                engine.current?.toCloset();
+              else return;
+              e.preventDefault();
+            }}
+          >
+            <svg aria-hidden="true">
+              <path className="rest" ref={railRest} />
+              <path className="done" ref={railDone} />
+            </svg>
+            <span className="rail-bead" ref={railBead} />
+          </div>
+          <button
+            className="rail-end"
+            data-hud
+            aria-current={mode === 'closet' ? 'true' : undefined}
+            onClick={() => engine.current?.toCloset()}
+          >
+            옷장
+          </button>
+        </div>
+      </div>
 
       {!items.length && (
         <section className="space-empty" data-hud>

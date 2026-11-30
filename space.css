@@ -1,8 +1,10 @@
-/* 홈: 코디 공간. 바닥과 유리 막은 캔버스가 그리고, 옷은 그 위에 실제 사진 그대로 놓인다. */
+/* 홈: 코디 공간. 바닥은 캔버스가 그리고, 옷은 그 위에 실제 사진 그대로 놓인다. 옷 뒤에는 아무것도 깔지 않는다. */
 .space {
   --ice: #f4f7fc;
   --slate: #293244;
   --ink: #101520;
+  /* 목표를 살짝 지나쳤다 돌아오는 움직임 */
+  --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
   position: fixed;
   inset: 0;
   z-index: 5;
@@ -93,100 +95,416 @@
   border-radius: 14px;
 }
 
-.space-menu {
+/* 색이 잘 맞는 후보 아래에 찍는 점 */
+.space .g::after {
+  content: '';
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 10px);
-  left: 14px;
-  z-index: 20;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: 14px;
-  background: #fff;
-  box-shadow:
-    inset 0 0 0 1px rgb(41 50 68 / 0.1),
-    0 6px 14px -8px rgb(16 21 32 / 0.35);
-  cursor: pointer;
+  left: 50%;
+  bottom: -30px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50%;
+  background: var(--ink);
+  transform: scale(0);
+  transition: transform 0.36s var(--spring);
 }
-.space-menu:active {
-  transform: scale(0.95);
+.space .g[data-pick]::after {
+  transform: scale(1);
+}
+/* 손에 든 옷에 자리를 내주게 될 옷 */
+.space .g img {
+  opacity: 1;
+}
+.space .g[data-leaving] img {
+  opacity: 0.28;
+  transition:
+    opacity 0.18s ease,
+    filter 0.2s ease;
 }
 
-/* 봉오리: 유리 막에서 자라난 조작부. 유리 자체는 캔버스가 그리고 여기에는 글자만 있다. */
-.space .bud {
+/* 옷장을 볼 때 위아래 조작부 밑으로 지나가는 옷을 바닥색으로 덮는다. */
+.space-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  background:
+    linear-gradient(#f9fafd 0, rgb(249 250 253 / 0) 104px),
+    linear-gradient(
+      to top,
+      #e8edf5 0,
+      #e8edf5 calc(env(safe-area-inset-bottom) + 96px),
+      rgb(232 237 245 / 0) calc(env(safe-area-inset-bottom) + 176px)
+    );
+  opacity: var(--view, 0);
+  pointer-events: none;
+}
+
+/* 메뉴: 두 줄을 누르면 그 자리에서 판이 쏟아져 나온다. */
+.space-menu {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 8px);
+  left: 10px;
+  z-index: 30;
+}
+.space-menu::before {
+  content: '';
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 15;
-  width: 124px;
-  height: 46px;
+  width: 236px;
+  height: calc(60px + var(--rows, 5) * 54px);
+  border-radius: 26px;
+  background: var(--ink);
+  box-shadow: 0 30px 50px -24px rgb(16 21 32 / 0.55);
+  transform: scale(0.14);
+  transform-origin: 24px 24px;
+  opacity: 0;
+  transition:
+    transform 0.26s cubic-bezier(0.5, 0, 0.8, 0.4),
+    opacity 0.12s ease 0.14s;
+}
+.space-menu.open::before {
+  transform: scale(1);
+  opacity: 1;
+  transition:
+    transform 0.52s var(--spring),
+    opacity 0.08s ease;
+}
+.menu-key {
+  position: relative;
+  display: grid;
+  place-content: center;
+  gap: 7px;
+  width: 48px;
+  height: 48px;
   padding: 0;
   border: 0;
   background: none;
-  font-size: 16px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  opacity: 0;
   cursor: pointer;
-  transform-origin: 50% 50%;
 }
-.space .bud.keep {
-  width: 88px;
-  font-weight: 700;
-}
-.space .bud:focus-visible,
-.space-menu:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-  border-radius: 24px;
-}
-
-/* 지금 일어나는 일을 한 줄로 말해 주는 자리. 옷 위에 겹쳐도 읽히도록 어두운 판에 올린다. */
-.space-line {
-  position: absolute;
-  bottom: calc(env(safe-area-inset-bottom) + 16px);
-  left: 50%;
-  z-index: 14;
-  width: max-content;
-  max-width: calc(100% - 32px);
-  margin: 0;
-  padding: 12px 18px 13px;
-  border-radius: 18px;
+.menu-key i {
+  display: block;
+  width: 22px;
+  height: 2px;
+  border-radius: 2px;
   background: var(--ink);
-  box-shadow: 0 14px 28px -14px rgb(16 21 32 / 0.6);
-  color: var(--ice);
-  text-align: center;
-  transform: translateX(-50%);
+  transition:
+    transform 0.4s var(--spring),
+    background-color 0.16s ease;
+}
+.menu-key:active i {
+  transform: scaleX(0.82);
+}
+.space-menu.open .menu-key i {
+  background: var(--ice);
+}
+.space-menu.open .menu-key i:first-child {
+  transform: translateY(4.5px) rotate(45deg);
+}
+.space-menu.open .menu-key i:last-child {
+  transform: translateY(-4.5px) rotate(-45deg);
+}
+.space-menu nav {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  width: 236px;
+  padding: 0 8px;
   pointer-events: none;
 }
-.space-line:empty {
-  display: none;
+.space-menu.open nav {
+  pointer-events: auto;
 }
-.space-line strong {
-  display: block;
-  font-size: 17px;
+.space-menu nav a {
+  display: flex;
+  align-items: center;
+  height: 54px;
+  padding: 0 14px;
+  color: var(--ice);
+  font-size: 20px;
   font-weight: 650;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
+  text-decoration: none;
+  opacity: 0;
+  transform: translate(-10px, -8px);
+  transition:
+    opacity 0.1s ease,
+    transform 0.1s ease;
 }
+.space-menu nav a + a {
+  border-top: 1px solid rgb(244 247 252 / 0.13);
+}
+.space-menu.open nav a {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.22s ease calc(0.09s + var(--i) * 0.035s),
+    transform 0.5s var(--spring) calc(0.07s + var(--i) * 0.035s);
+}
+.space-menu nav a:active {
+  color: #91d5dd;
+}
+
+/* 줄과 구슬: 위에서 내려온 줄을 당기면 다시 조합한다. */
+.space-cord {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.space-cord > path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.space-cord g {
+  filter: drop-shadow(0 2px 2px rgb(16 21 32 / 0.2))
+    drop-shadow(0 9px 10px rgb(16 21 32 / 0.2));
+}
+.space-cord g circle {
+  fill: var(--ink);
+  transition: fill 0.14s ease;
+}
+.space-cord g path {
+  fill: none;
+  stroke: var(--ice);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 0.14s ease;
+}
+.space-cord g[data-state='armed'] circle {
+  fill: #91d5dd;
+}
+.space-cord g[data-state='armed'] path {
+  stroke: var(--ink);
+}
+.cord-key {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 17;
+  width: 60px;
+  height: 68px;
+  padding: 0;
+  border: 0;
+  border-radius: 30px;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+}
+.cord-key:active {
+  cursor: grabbing;
+}
+
+/* 아래쪽 띠: 지금 일어나는 일 한 줄, 저장, 그리고 코디와 옷장을 잇는 줄 */
+.space-foot {
+  position: absolute;
+  right: 0;
+  bottom: env(safe-area-inset-bottom);
+  left: 0;
+  z-index: 18;
+  display: grid;
+  grid-template-rows: 56px 48px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 22px 10px;
+  pointer-events: none;
+}
+.foot-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.space-line {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  /* 옷 위에 겹쳐도 읽히도록 글자 둘레를 바닥색으로 감싼다. */
+  paint-order: stroke fill;
+  -webkit-text-stroke: 5px #eef2f8;
+}
+.space-line strong,
 .space-line span {
   display: block;
-  margin-top: 3px;
-  font-size: 14px;
-  color: #c6d2e4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-/* 가까이 볼 때의 첫 안내는 판 없이 바닥 위에 조용히 둔다. */
-.space-line.bare {
-  padding: 0;
-  background: none;
-  box-shadow: none;
+.space-line strong {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.space-line span {
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
   color: var(--slate);
 }
-.space-line.bare strong {
+
+.keep {
+  --press: 0;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 0 0 8px;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  animation: keep-in 0.5s var(--spring) both;
+}
+.keep span {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 5px #eef2f8;
+}
+.keep svg {
+  width: 40px;
+  height: 40px;
+  overflow: visible;
+  transform: scale(calc(1 - var(--press) * 0.1));
+  filter: drop-shadow(0 6px 8px rgb(16 21 32 / calc(0.08 + var(--press) * 0.14)));
+}
+.keep .track {
+  fill: #fff;
+  stroke: rgb(41 50 68 / 0.5);
+  stroke-width: 1.6;
+}
+.keep .fill {
+  fill: #91d5dd;
+}
+.keep .arc {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.keep .tick {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 18;
+  stroke-dashoffset: 18;
+}
+.keep.done svg {
+  animation: keep-pop 0.5s var(--spring);
+}
+.keep.done .tick {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.26s ease 0.08s;
+}
+@keyframes keep-in {
+  from {
+    opacity: 0;
+    transform: translateX(26px);
+  }
+}
+@keyframes keep-pop {
+  from {
+    transform: scale(0.8);
+  }
+}
+
+.space .rail-end {
+  flex: none;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
   font-size: 15px;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+  color: #5b6475;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: color 0.16s ease;
+}
+.space .rail-end[aria-current] {
+  font-weight: 750;
+  color: var(--ink);
+}
+.rail {
+  position: relative;
+  flex: 1;
+  height: 48px;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+.rail[data-held] {
+  cursor: grabbing;
+}
+.rail svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.rail path {
+  fill: none;
+  stroke-linecap: round;
+}
+.rail .rest {
+  stroke: rgb(41 50 68 / 0.34);
+  stroke-width: 1.6;
+}
+.rail .done {
+  stroke: var(--ink);
+  stroke-width: 2.2;
+}
+.rail-bead {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow:
+    0 2px 2px rgb(16 21 32 / 0.2),
+    0 9px 12px rgb(16 21 32 / 0.22);
+  will-change: transform;
+}
+/* 옷을 들고 있는 동안에는 이동과 다시 조합이 뒤로 물러난다. */
+.space.carrying .space-cord,
+.space.carrying .foot-row + .foot-row {
+  opacity: 0.25;
+}
+.foot-row + .foot-row {
+  transition: opacity 0.2s ease;
+}
+.menu-key:focus-visible,
+.cord-key:focus-visible,
+.keep:focus-visible,
+.rail:focus-visible,
+.rail-end:focus-visible,
+.space-menu nav a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 14px;
+}
+.space-menu nav a:focus-visible {
+  outline-color: var(--ice);
+  outline-offset: -3px;
 }
 
 .space-empty {
@@ -225,7 +543,15 @@ body:has(.space) .toast {
   bottom: auto;
 }
 @media (prefers-reduced-motion: reduce) {
-  .space .g img {
-    transition: none;
+  .space .g img,
+  .space .g::after,
+  .space-menu::before,
+  .space-menu nav a,
+  .menu-key i {
+    transition: none !important;
+  }
+  .keep,
+  .keep.done svg {
+    animation: none;
   }
 }

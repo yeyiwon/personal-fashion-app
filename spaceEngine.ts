@@ -1,6 +1,5 @@
 // 코디 공간의 움직임. 옷장과 오늘의 코디는 한 평면 위에 있고, 화면은 그 평면을 보는 카메라다.
 // 옷은 처음부터 끝까지 같은 DOM 요소 하나이며, 입고 벗는 것은 그 요소가 평면 위에서 자리를 옮기는 일이다.
-import { Glass, MAX_BLOBS, fieldAt, type Blob } from './spaceGlass';
 
 export type Slot = 'outer' | 'top' | 'bottom' | 'shoes' | 'bag' | 'etc';
 export type Mode = 'near' | 'closet';
@@ -14,6 +13,10 @@ export interface SpaceEvents {
   mode: (mode: Mode) => void;
   hold: (id: string | null) => void;
   focus: (slot: Slot | null) => void;
+  // 가까이(0)에서 옷장(1)까지, 카메라가 지금 어디쯤 있는지
+  view: (v: number) => void;
+  // 손에 든 옷이 코디 자리 위에 있는지. 들고 있지 않으면 null
+  over: (inside: boolean | null) => void;
 }
 
 const slotOf: Record<string, Slot> = {
@@ -57,7 +60,9 @@ const CELL_W = 220,
   FIRST_ROW = 580,
   HEADER = 64,
   FIGURE_TOP = -400,
-  FIGURE_BOTTOM = 352;
+  FIGURE_BOTTOM = 292,
+  // 화면 아래쪽에 조작부가 놓이는 띠의 높이
+  BAND = 116;
 
 interface Body {
   id: string;
@@ -80,9 +85,6 @@ interface Body {
   vy: number;
   vs: number;
   vr: number;
-  blob: number;
-  drop: number;
-  dropGoal: number;
   shown: string;
 }
 
@@ -126,9 +128,7 @@ export class Space {
   private bodies: Body[] = [];
   private byId = new Map<string, Body>();
   private labels: { text: string; x: number; y: number }[] = [];
-  private glass: Glass;
-  private floor = document.createElement('canvas');
-  private floorCtx = this.floor.getContext('2d');
+  private floorCtx: CanvasRenderingContext2D | null;
   private W = 390;
   private H = 844;
   private yc = 422;
@@ -161,20 +161,12 @@ export class Space {
     null;
   private raf = 0;
   private last = 0;
-  private time = 0;
-  private energy = 1;
-  private dirty = false;
-  private setPulse = 0;
+  private closetY = 0;
+  private scrubbing = false;
+  private shownView = -1;
+  private hover: boolean | null = null;
+  private lifted = false;
   private reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  private buds: {
-    el: HTMLElement;
-    w: number;
-    x: number;
-    vx: number;
-    on: boolean;
-    half: number;
-    dye: number;
-  }[] = [];
   private timers: number[] = [];
   private observer: ResizeObserver;
   private dateBig = '';
@@ -185,7 +177,7 @@ export class Space {
     canvas: HTMLCanvasElement,
     private events: SpaceEvents,
   ) {
-    this.glass = new Glass(canvas);
+    this.floorCtx = canvas.getContext('2d');
     this.canvas = canvas;
     const now = new Date();
     this.dateBig = String(now.getDate());
@@ -249,9 +241,6 @@ export class Space {
             vy: 0,
             vs: 0,
             vr: 0,
-            blob: 0,
-            drop: 0,
-            dropGoal: 0,
             shown: '',
           };
       this.size(body);
@@ -283,26 +272,6 @@ export class Space {
     if (!body || !Number.isFinite(aspect) || aspect <= 0) return;
     body.aspect = aspect;
     this.size(body);
-    this.kick();
-  }
-
-  setBuds(els: { el: HTMLElement; half: number; dye: number }[]) {
-    this.buds = els.map((bud) => ({ ...bud, w: 0, x: 0, vx: 0, on: false }));
-    this.kick();
-  }
-  setBudOn(index: number, on: boolean) {
-    if (this.buds[index] && this.buds[index].on !== on) {
-      this.buds[index].on = on;
-      this.kick();
-    }
-  }
-  setDirty(dirty: boolean) {
-    this.dirty = dirty;
-    this.kick();
-  }
-  // 저장하면 막이 한 번 물들었다가 굳는다.
-  settle() {
-    this.setPulse = 1;
     this.kick();
   }
 
@@ -359,7 +328,7 @@ export class Space {
     if (body.dress) return { x: 4, y: -229 + body.h / 2, s: 1, r: 0 };
     switch (body.slot) {
       case 'outer':
-        return { x: -74, y: -292 + body.h / 2, s: 1, r: -6 };
+        return { x: -62, y: -292 + body.h / 2, s: 1, r: -6 };
       case 'top':
         return { x: 8, y: -15 - body.h / 2, s: 1, r: 0 };
       case 'bottom':
@@ -379,7 +348,6 @@ export class Space {
     body.s = a.s;
     body.r = a.r;
     body.vx = body.vy = body.vs = body.vr = 0;
-    body.blob = body.worn ? 1 : 0;
   }
   private mark(body: Body) {
     body.el.dataset.worn = body.worn ? '1' : '0';
@@ -425,7 +393,7 @@ export class Space {
       this.mark(body);
       if (this.reduced && body !== this.held) this.snap(body);
     }
-    this.refreshDroplets();
+    this.refreshPicks();
     this.emitWorn();
     this.kick();
   }
@@ -438,19 +406,29 @@ export class Space {
     );
   }
   shuffle() {
-    const dress = this.wornIn('top')?.dress;
-    let step = 0;
-    for (const slot of slotOrder) {
-      if (slot === 'bag' || slot === 'etc') continue;
-      const options = this.bodies.filter((b) => b.slot === slot && !b.worn);
-      if (!options.length || (slot === 'bottom' && dress && Math.random() < 0.5))
-        continue;
-      const pick = options[Math.floor(Math.random() * options.length)];
+    const fresh = (slot: Slot) => {
+        const options = this.bodies.filter((b) => b.slot === slot && !b.worn);
+        return options.length
+          ? options[Math.floor(Math.random() * options.length)]
+          : undefined;
+      },
+      plan: Body[] = [],
+      outer = fresh('outer'),
+      top = fresh('top') ?? this.wornIn('top'),
+      shoes = fresh('shoes');
+    if (outer) plan.push(outer);
+    if (top && !top.worn) plan.push(top);
+    // 원피스가 아니면 하의가 꼭 있어야 한다.
+    if (!top?.dress) {
+      const bottom = fresh('bottom');
+      if (bottom) plan.push(bottom);
+    }
+    if (shoes) plan.push(shoes);
+    plan.forEach((pick, step) =>
       this.timers.push(
         window.setTimeout(() => this.wear(pick.id), this.reduced ? 0 : step * 90),
-      );
-      step++;
-    }
+      ),
+    );
   }
 
   // ---- 카메라 ----
@@ -458,7 +436,7 @@ export class Space {
     this.mode = 'near';
     this.focusSlot = null;
     this.goal = { x: 0, y: (FIGURE_TOP + FIGURE_BOTTOM) / 2, s: this.nearS };
-    this.refreshDroplets();
+    this.refreshPicks();
     this.events.mode('near');
     this.events.focus(null);
     this.kick();
@@ -466,36 +444,66 @@ export class Space {
   toCloset(slot: Slot | null = null) {
     this.mode = 'closet';
     this.focusSlot = slot;
-    let y = 0;
+    // 자리를 고르지 않았으면 마지막으로 보던 옷장 위치로 돌아간다.
+    let y = this.closetY;
     if (slot) {
       const rows = this.bodies.filter((b) => b.slot === slot).map((b) => b.homeY);
       if (rows.length)
         y = ((Math.min(...rows) + Math.max(...rows)) / 2) * 0.86;
     }
-    this.goal = { x: 0, y: clamp(y, this.minY, this.maxY), s: this.closetS };
-    this.refreshDroplets();
+    this.closetY = clamp(y, this.minY, this.maxY);
+    this.goal = { x: 0, y: this.closetY, s: this.closetS };
+    this.refreshPicks();
     this.events.mode('closet');
     this.events.focus(slot);
     this.kick();
   }
-  // 지금 코디와 색이 잘 맞는 후보 아래에 유리 방울을 맺는다.
-  private refreshDroplets() {
-    for (const body of this.bodies) body.dropGoal = 0;
-    const slot = this.focusSlot;
-    if (!slot || this.mode !== 'closet') return;
-    const others = this.bodies.filter((b) => b.worn && b.slot !== slot);
-    if (!others.length) return;
-    this.bodies
-      .filter((b) => b.slot === slot && !b.worn)
-      .map((body) => ({
-        body,
-        score:
-          others.reduce((sum, o) => sum + toneScore(body.color, o.color), 0) /
-          others.length,
-      }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 3)
-      .forEach(({ body }) => (body.dropGoal = 1));
+  // 손잡이로 가까이(0)와 옷장(1) 사이를 훑는다. 놓을 때까지 카메라는 손을 그대로 따른다.
+  scrub(v: number) {
+    const t = clamp(v, 0, 1);
+    this.scrubbing = true;
+    this.cam.s = this.goal.s = this.nearS * (this.closetS / this.nearS) ** t;
+    const near = (FIGURE_TOP + FIGURE_BOTTOM) / 2;
+    this.cam.y = this.goal.y = near + (this.closetY - near) * t;
+    this.cam.vs = this.cam.vy = 0;
+    const mode: Mode = t < 0.5 ? 'near' : 'closet';
+    if (mode !== this.mode) {
+      this.mode = mode;
+      this.focusSlot = null;
+      this.refreshPicks();
+      this.events.mode(mode);
+      this.events.focus(null);
+    }
+    this.kick();
+  }
+  scrubEnd(v: number) {
+    this.scrubbing = false;
+    if (v < 0.5) this.toNear();
+    else this.toCloset();
+  }
+  // 지금 코디와 색이 잘 맞는 후보 셋에 점을 찍는다.
+  private refreshPicks() {
+    const picks = new Set<Body>(),
+      slot = this.focusSlot;
+    if (slot && this.mode === 'closet') {
+      const others = this.bodies.filter((b) => b.worn && b.slot !== slot);
+      if (others.length)
+        this.bodies
+          .filter((b) => b.slot === slot && !b.worn)
+          .map((body) => ({
+            body,
+            score:
+              others.reduce((sum, o) => sum + toneScore(body.color, o.color), 0) /
+              others.length,
+          }))
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 3)
+          .forEach(({ body }) => picks.add(body));
+    }
+    for (const body of this.bodies) {
+      if (picks.has(body)) body.el.dataset.pick = '1';
+      else delete body.el.dataset.pick;
+    }
   }
 
   // 키보드로 옷장의 옷에 초점이 가면 그 자리가 보이게 물러난다.
@@ -532,25 +540,22 @@ export class Space {
     this.W = rect.width;
     this.H = rect.height;
     this.safeBottom = bottom;
-    this.yc = top + (this.H - top - bottom) / 2;
+    // 아래쪽 조작부 띠를 뺀 나머지가 코디가 놓이는 자리다.
+    const room = this.H - top - bottom - BAND;
+    this.yc = top + room / 2;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    for (const c of [this.canvas, this.floor]) {
-      c.width = Math.round(this.W * this.dpr);
-      c.height = Math.round(this.H * this.dpr);
-    }
+    this.canvas.width = Math.round(this.W * this.dpr);
+    this.canvas.height = Math.round(this.H * this.dpr);
     this.nearS = clamp(
-      Math.min(
-        this.W / 390,
-        (this.H - top - bottom - 28) / (FIGURE_BOTTOM - FIGURE_TOP),
-      ),
-      0.6,
+      Math.min(this.W / 390, (room - 16) / (FIGURE_BOTTOM - FIGURE_TOP)),
+      0.5,
       1.12,
     );
     this.closetS = Math.min(this.nearS * 0.59, this.W / (3 * CELL_W));
-    // 전체 옷장이 안내 판에 가리지 않고 한 화면에 들어오는 배율
+    // 전체 옷장이 조작부 띠에 가리지 않고 한 화면에 들어오는 배율
     this.farS = Math.min(
       this.closetS,
-      (this.H - top - bottom - 150) / (this.maxY - this.minY + CELL_H + 60),
+      (room - 40) / (this.maxY - this.minY + CELL_H + 60),
     );
     this.painted = '';
     if (this.mode === 'near') {
@@ -572,7 +577,6 @@ export class Space {
     const p = this.local(e);
     this.pointers.set(e.pointerId, p);
     this.root.setPointerCapture(e.pointerId);
-    this.energy = 1;
     if (this.pointers.size === 2) {
       this.drop(false);
       this.press = null;
@@ -649,8 +653,19 @@ export class Space {
     if (press.kind === 'pan') {
       this.goal.y = this.cam.y = press.camY - dy / this.cam.s;
       this.cam.vy = 0;
+    } else if (
+      press.kind === 'drag' &&
+      this.mode === 'near' &&
+      Math.hypot(dx, dy) > 34
+    ) {
+      // 가까이 보다가 옷을 들어 옮기면 공간이 물러나, 내려놓을 옷장 자리가 보인다.
+      this.lifted = true;
+      this.mode = 'closet';
+      this.focusSlot = null;
+      this.closetY = (FIGURE_TOP + FIGURE_BOTTOM) / 2;
+      this.goal = { x: 0, y: this.closetY, s: this.closetS };
+      this.events.mode('closet');
     }
-    this.energy = 1;
     this.kick();
   };
   private up = (e: PointerEvent) => {
@@ -664,7 +679,7 @@ export class Space {
         if (this.cam.s > this.nearS * 0.88) this.toNear();
         else {
           this.mode = 'closet';
-          this.goal.y = clamp(this.goal.y, this.minY, this.maxY);
+          this.closetY = this.goal.y = clamp(this.goal.y, this.minY, this.maxY);
           this.events.mode('closet');
         }
       }
@@ -678,7 +693,7 @@ export class Space {
       const p = this.local(e);
       // 가까이 보다가 살짝만 끌었으면 제자리로 돌아간다.
       if (press.fromNear && Math.abs(p.y - press.y) < 36) this.toNear();
-      else this.goal.y = clamp(this.goal.y, this.minY, this.maxY);
+      else this.closetY = this.goal.y = clamp(this.goal.y, this.minY, this.maxY);
     } else if (e.type === 'pointerup') this.tap(press.gid);
     this.kick();
   };
@@ -705,7 +720,7 @@ export class Space {
         this.goal.s = this.closetS;
         this.events.mode('closet');
       }
-      this.goal.y = clamp(
+      this.closetY = this.goal.y = clamp(
         this.goal.y + e.deltaY / this.cam.s,
         this.minY,
         this.maxY,
@@ -733,8 +748,35 @@ export class Space {
     );
   }
 
-  private membrane(except: Body | null) {
-    return this.blobs.filter((_, i) => this.blobOwner[i] && this.blobOwner[i] !== except);
+  // 손에 든 옷을 지금 놓으면 입게 되는가. 코디가 놓인 가운데 기둥 안이면 입는다.
+  private wouldWear(body: Body) {
+    return (
+      Math.abs(body.x) < 200 &&
+      body.y > FIGURE_TOP - 20 &&
+      body.y < FIGURE_BOTTOM + 20
+    );
+  }
+  // 입으면 자리를 내주게 될 옷
+  private displaced(body: Body) {
+    const out: Body[] = [],
+      same = this.wornIn(body.slot);
+    if (same && same !== body) out.push(same);
+    if (body.dress) {
+      const bottom = this.wornIn('bottom');
+      if (bottom) out.push(bottom);
+    } else if (body.slot === 'bottom') {
+      const top = this.wornIn('top');
+      if (top?.dress) out.push(top);
+    }
+    return out;
+  }
+  private setHover(body: Body | null, inside: boolean | null) {
+    if (inside === this.hover) return;
+    this.hover = inside;
+    for (const b of this.bodies) delete b.el.dataset.leaving;
+    if (body && inside)
+      for (const b of this.displaced(body)) b.el.dataset.leaving = '1';
+    this.events.over(inside);
   }
   private drop(commit: boolean) {
     const body = this.held;
@@ -743,29 +785,21 @@ export class Space {
     delete body.el.dataset.held;
     this.events.hold(null);
     if (commit) {
-      // 놓은 자리가 막 안이면 입고, 밖이면 옷장으로 돌아간다.
-      const merge = 44 * this.cam.s + 12,
-        inside =
-          fieldAt(
-            this.sx(body.x),
-            this.sy(body.y),
-            this.membrane(body),
-            merge,
-          ) <
-          22 * this.cam.s + 6;
-      const others = this.bodies.some((b) => b.worn && b !== body);
-      if (inside || (!others && this.mode === 'near')) {
-        this.place(body);
-        if (this.mode === 'closet')
-          this.timers.push(window.setTimeout(() => this.toNear(), 320));
-      } else body.worn = false;
+      // 놓은 자리가 코디 기둥 안이면 입고, 밖이면 옷장으로 돌아간다.
+      if (this.wouldWear(body)) this.place(body);
+      else body.worn = false;
+      // 옷이 제자리를 찾아가는 것을 본 뒤 코디로 돌아온다.
+      if (this.mode === 'closet' && (body.worn || this.lifted))
+        this.timers.push(
+          window.setTimeout(() => this.toNear(), body.worn ? 320 : 520),
+        );
     }
+    this.lifted = false;
+    this.setHover(null, null);
     this.afterChange();
   }
 
   // ---- 한 프레임 ----
-  private blobs: Blob[] = [];
-  private blobOwner: (Body | null)[] = [];
   kick() {
     if (!this.raf) {
       this.last = performance.now();
@@ -776,7 +810,6 @@ export class Space {
     this.raf = 0;
     const dt = Math.min(0.032, Math.max(0.001, (now - this.last) / 1000));
     this.last = now;
-    this.time += dt;
     let moving = false;
     const ease = (
       cur: number,
@@ -792,12 +825,13 @@ export class Space {
 
     // 카메라
     const cam = this.cam,
-      free = !this.pinch && this.press?.kind !== 'pan';
+      free = !this.pinch && !this.scrubbing && this.press?.kind !== 'pan';
     if (free) {
       [cam.y, cam.vy] = ease(cam.y, cam.vy, this.goal.y, 120, 22);
       [cam.x, cam.vx] = ease(cam.x, cam.vx, this.goal.x, 120, 22);
     }
-    if (!this.pinch) [cam.s, cam.vs] = ease(cam.s, cam.vs, this.goal.s, 120, 22);
+    if (!this.pinch && !this.scrubbing)
+      [cam.s, cam.vs] = ease(cam.s, cam.vs, this.goal.s, 120, 22);
     if (
       Math.abs(cam.y - this.goal.y) > 0.3 ||
       Math.abs(cam.s - this.goal.s) > 0.0008 ||
@@ -816,10 +850,17 @@ export class Space {
         body.vx = body.vx * 0.7 + vx * 0.3;
         body.x = nx;
         body.y = ny;
-        // 끌려가는 방향으로 살짝 기운다. 손에 든 옷은 입었을 때의 크기로 커진다.
+        // 끌려가는 방향으로 살짝 기운다.
         [body.r, body.vr] = ease(body.r, body.vr, clamp(body.vx * 0.012, -9, 9), 160, 18);
-        [body.s, body.vs] = ease(body.s, body.vs, 1.05, 220, 24);
-        body.blob += (1 - body.blob) * Math.min(1, dt * 12);
+        this.setHover(body, this.wouldWear(body));
+        // 코디 기둥 안에서는 입었을 때의 크기로, 밖에서는 옷장에 놓일 크기로 바뀐다.
+        [body.s, body.vs] = ease(
+          body.s,
+          body.vs,
+          this.hover ? 1.05 : body.homeScale * 1.08,
+          220,
+          24,
+        );
         moving = true;
       } else {
         const a = this.anchor(body);
@@ -827,28 +868,17 @@ export class Space {
         [body.y, body.vy] = ease(body.y, body.vy, a.y, 150, 21);
         [body.s, body.vs] = ease(body.s, body.vs, a.s, 170, 22);
         [body.r, body.vr] = ease(body.r, body.vr, a.r, 150, 20);
-        const goal = body.worn ? 1 : 0;
-        body.blob = this.reduced
-          ? goal
-          : body.blob + (goal - body.blob) * Math.min(1, dt * 9);
         if (
           Math.abs(body.x - a.x) > 0.3 ||
           Math.abs(body.y - a.y) > 0.3 ||
           Math.abs(body.vx) + Math.abs(body.vy) > 3 ||
-          Math.abs(body.s - a.s) > 0.002 ||
-          Math.abs(body.blob - goal) > 0.01
+          Math.abs(body.s - a.s) > 0.002
         )
           moving = true;
       }
-      body.drop = this.reduced
-        ? body.dropGoal
-        : body.drop + (body.dropGoal - body.drop) * Math.min(1, dt * 7);
-      if (Math.abs(body.drop - body.dropGoal) > 0.01) moving = true;
     }
 
-    // 그리기: 옷은 DOM 변환, 막은 셰이더
-    const blobs: Blob[] = [],
-      owners: (Body | null)[] = [];
+    // 옷은 DOM 변환으로 옮긴다.
     for (const body of this.bodies) {
       const scale = cam.s * body.s,
         x = this.sx(body.x),
@@ -857,88 +887,6 @@ export class Space {
       if (shown !== body.shown) {
         body.el.style.transform = body.shown = shown;
       }
-      const pad = 12 * cam.s + 4,
-        held = body === this.held;
-      if (body.blob > 0.01) {
-        const k = held && !body.worn ? 0.8 : 1,
-          hx = body.w * scale * 0.42 * k + pad,
-          hy = body.h * scale * 0.44 * k + pad;
-        blobs.push({
-          x,
-          y,
-          hx,
-          hy,
-          radius: Math.min(hx, hy) * 0.62,
-          weight: body.blob,
-          dye: 0,
-        });
-        owners.push(held ? null : body);
-      }
-      if (body.drop > 0.01) {
-        blobs.push({
-          x,
-          y: y + body.h * scale * 0.4,
-          hx: body.w * scale * 0.4,
-          hy: Math.max(9, body.h * scale * 0.1),
-          radius: 40,
-          weight: body.drop,
-          dye: 0.55,
-        });
-        owners.push(null);
-      }
-    }
-
-    // 조작부(봉오리)는 막의 아래쪽에서 자라난다.
-    const worn = this.bodies.filter((b) => b.worn);
-    const bottomEdge = worn.length
-        ? Math.max(...worn.map((b) => this.anchor(b).y + b.h / 2))
-        : 120,
-      // 봉오리 윗부분이 막의 아랫가장자리에 겹쳐 한 덩어리로 이어진다.
-      by = Math.min(
-        this.sy(bottomEdge) + 12 * cam.s + 20,
-        this.H - this.safeBottom - 60,
-      ),
-      visible = this.mode === 'near' && !this.held && !this.pinch,
-      live = this.buds.filter((bud) => bud.on),
-      total = live.reduce((sum, bud) => sum + bud.half * 2, 0) + (live.length - 1) * 10;
-    let cursor = this.W / 2 - total / 2;
-    for (const bud of this.buds) {
-      const goal = visible && bud.on ? 1 : 0;
-      let gx = this.W / 2;
-      if (bud.on) {
-        gx = cursor + bud.half;
-        cursor += bud.half * 2 + 10;
-      }
-      if (bud.w < 0.02 && goal) bud.x = gx;
-      [bud.x, bud.vx] = ease(bud.x, bud.vx, gx, 170, 24);
-      bud.w = this.reduced ? goal : bud.w + (goal - bud.w) * Math.min(1, dt * 10);
-      if (Math.abs(bud.w - goal) > 0.01 || Math.abs(bud.x - gx) > 0.4) moving = true;
-      bud.el.style.transform = `translate3d(${(bud.x - bud.half).toFixed(1)}px,${(by - 23).toFixed(1)}px,0) scale(${(0.6 + 0.4 * bud.w).toFixed(3)})`;
-      bud.el.style.opacity = bud.w.toFixed(3);
-      bud.el.style.pointerEvents = bud.w > 0.6 ? 'auto' : 'none';
-      if (bud.w > 0.01) {
-        blobs.push({
-          x: bud.x,
-          y: by,
-          hx: bud.half,
-          hy: 23,
-          radius: 23,
-          weight: bud.w,
-          dye: bud.dye,
-        });
-        owners.push(null);
-      }
-    }
-    if (blobs.length > MAX_BLOBS) {
-      const keep = blobs
-        .map((blob, i) => ({ blob, owner: owners[i] }))
-        .sort((a, b) => b.blob.weight - a.blob.weight)
-        .slice(0, MAX_BLOBS);
-      this.blobs = keep.map((k) => k.blob);
-      this.blobOwner = keep.map((k) => k.owner);
-    } else {
-      this.blobs = blobs;
-      this.blobOwner = owners;
     }
 
     // 바닥은 카메라가 움직였을 때만 다시 그린다.
@@ -946,26 +894,20 @@ export class Space {
     if (key !== this.painted) {
       this.painted = key;
       this.paintFloor();
-      this.glass.setFloor(this.floor);
     }
-    this.energy *= Math.exp(-dt * 0.4);
-    this.setPulse *= Math.exp(-dt * 1.4);
-    this.glass.draw(this.blobs, {
-      time: this.time,
-      liquid: this.reduced ? 0 : (this.dirty ? 1.7 : 0.5) * this.energy,
-      set: this.setPulse * 0.8,
-      merge: 44 * cam.s + 12,
-      dpr: this.dpr,
-    });
-    if (
-      !this.reduced &&
-      (moving || this.energy > 0.03 || this.setPulse > 0.02 || this.press)
-    )
-      this.kick();
-    else if (this.reduced && moving) this.kick();
+    const view = clamp(
+      Math.log(cam.s / this.nearS) / Math.log(this.closetS / this.nearS),
+      0,
+      1.2,
+    );
+    if (Math.abs(view - this.shownView) > 0.0005) {
+      this.shownView = view;
+      this.events.view(view);
+    }
+    if (moving || this.press) this.kick();
   };
 
-  // 바닥: 배경과 바닥에 인쇄된 글자. 막을 지나면 셰이더가 이 그림을 굴절시켜 읽는다.
+  // 바닥: 배경과 바닥에 인쇄된 글자. 카메라와 함께 움직인다.
   private paintFloor() {
     const c = this.floorCtx;
     if (!c) return;
@@ -982,20 +924,18 @@ export class Space {
     c.translate(W / 2 - cam.x * cam.s, this.yc - cam.y * cam.s);
     c.scale(cam.s, cam.s);
     c.textBaseline = 'alphabetic';
+    // 날짜는 오른쪽 끝을 맞춰, 그 옆으로 내려오는 줄과 겹치지 않게 한다.
+    c.textAlign = 'right';
     c.fillStyle = '#101520';
     c.font = font(200, 150);
     if ('letterSpacing' in c) c.letterSpacing = '-7px';
-    c.fillText(this.dateBig, 18, -262);
+    c.fillText(this.dateBig, 150, -262);
     if ('letterSpacing' in c) c.letterSpacing = '0px';
     c.fillStyle = '#293244';
     c.font = font(600, 17);
-    c.fillText(this.dateSmall, 26, -382);
+    c.fillText(this.dateSmall, 140, -382);
+    c.textAlign = 'left';
     c.font = font(600, 38);
     for (const label of this.labels) c.fillText(label.text, label.x, label.y);
-    if (!this.glass.ok) {
-      // WebGL2가 없으면 바닥 그림만 그대로 보여 준다.
-      const out = this.canvas.getContext('2d');
-      out?.drawImage(this.floor, 0, 0);
-    }
   }
 }
