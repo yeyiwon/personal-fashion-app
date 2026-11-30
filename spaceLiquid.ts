@@ -155,7 +155,7 @@ export class Liquid {
   private H = 1;
   private dpr = 1;
   private sceneScale = 1;
-  readonly ok: boolean;
+  ok: boolean;
 
   constructor(private canvas: HTMLCanvasElement) {
     this.gl = canvas.getContext('webgl2', {
@@ -261,7 +261,16 @@ export class Liquid {
     ctx.setTransform(this.sceneScale, 0, 0, this.sceneScale, 0, 0);
     paint(ctx, areas);
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.scene);
+    try {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.scene);
+    } catch {
+      // 다른 곳에서 온 사진이 섞여 그림을 읽을 수 없으면 유리를 그리지 않고 흰 판으로 물러난다.
+      gl.disable(gl.SCISSOR_TEST);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      this.ok = false;
+      return;
+    }
 
     live.forEach((drop, i) => {
       this.b.set([drop.x, drop.y, drop.hx, drop.hy], i * 4);

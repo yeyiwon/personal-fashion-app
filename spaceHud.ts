@@ -285,7 +285,10 @@ export class Hud {
       frost: 0.22 + 0.62 * open,
       group: 1,
     });
-    if (asked || moving) this.liquid.draw(drops, this.events.paint);
+    if ((asked || moving) && this.liquid.ok) {
+      this.liquid.draw(drops, this.events.paint);
+      if (!this.liquid.ok) this.parts.root.classList.add('no-gl');
+    }
 
     const { root, keep, panel } = this.parts;
     root.style.setProperty('--v', clamp(this.v, 0, 1).toFixed(3));
