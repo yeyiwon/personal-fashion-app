@@ -102,6 +102,16 @@ function Account({go}:Pick<PageProps,'go'>){
     ? '착장 기록이 쌓이면 자주 입는 색을 알려드려요.'
     : leaders.length>3 ? '착장마다 여러 색을 고르게 입었어요.'
     : '착장 기록 '+observations.length+'건 중 '+leaders[0].count+'건에 '+leaders.map(c=>c.name).join('·')+(leaders.length===1?' 색상이 등장했어요.':' 색상이 각각 등장했어요.');
+  const [learnEdits]=useScopedState('agent.learnEdits',false);
+  const [edits]=useScopedState<Record<string,number>>('agent.manual',{});
+  const chosen=learnEdits?garments.filter(g=>(edits[g.id]??0)>=2).sort((a,b)=>edits[b.id]-edits[a.id])[0]:undefined;
+  const styleFrequency=new Map<string,number>();
+  for(const entry of worn){
+    const styles=new Set(entry.items.map(item=>item.style?.trim()).filter(Boolean));
+    for(const style of styles)if(style)styleFrequency.set(style,(styleFrequency.get(style)??0)+1);
+  }
+  const repeatedStyles=[...styleFrequency].filter(([,count])=>count>=2)
+    .sort((a,b)=>b[1]-a[1]).slice(0,2);
   const [name,setName]=useScopedState('display-name','');
   const [deviceModel,setDeviceModel]=useState<boolean|null>(null);
   const [portrait,setPortrait]=useScopedState('profile.portrait','');
@@ -148,6 +158,8 @@ function Account({go}:Pick<PageProps,'go'>){
         <h2>취향 분석</h2>
         {preference.style&&<p>선호 스타일은 {preference.style}로 설정했어요.</p>}
         <p>{colorSummary}</p>
+        {repeatedStyles.map(([style,count])=><p key={style}>{style} 스타일의 옷을 착장 {count}건에서 입었어요.</p>)}
+        {chosen&&<p>코디를 바꿀 때 {chosen.name}을 {edits[chosen.id]}번 골랐어요.</p>}
         <button type="button" className="identity-action" onClick={()=>go('preferences')}>내 취향 설정 <Icon name="right" size={14}/></button>
       </section>
       <details className="identity-management" onToggle={e=>{if(e.currentTarget.open)void deviceStylistAvailable().then(setDeviceModel);}}><summary>연결 서비스 및 권한</summary>
