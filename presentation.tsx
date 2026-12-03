@@ -195,8 +195,7 @@ function StoredPhoto({
   item: Garment;
   shared?: boolean;
 }) {
-  const [failedPreview, setFailedPreview] = useState<string>();
-  const kind = failedPreview === item.id ? 'original' : 'preview';
+  const kind='preview';
   const key = [kind,item.id,item.updatedAt].join(':');
   const [record, set] = useState<{
     id: string;
@@ -217,10 +216,10 @@ function StoredPhoto({
     photos.get(key)?.url ??
     (record?.id === key ? record.url : undefined);
   return url ? (
-    <PhotoImage key={url} src={url} item={item} shared={shared} onDecodeError={kind==='preview' ? ()=>setFailedPreview(item.id) : undefined} />
+    <PhotoImage key={url} src={url} item={item} shared={shared} />
   ) : (
     <span className="photoFallback">
-      {record?.id === key ? '사진을 불러올 수 없어요' : '사진 불러오는 중'}
+      {record?.id === key ? '사진 분리 필요' : '사진 불러오는 중'}
     </span>
   );
 }

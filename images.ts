@@ -8,6 +8,7 @@ export const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp';
 
 export interface PreparedImage {
   capture?:Blob;
+  maskStatus?: "ready" | "pending";
   original: Blob;
   preview: Blob;
   hash: string;
@@ -237,6 +238,7 @@ export function representativeColor(
   data: Uint8ClampedArray,
   width: number,
   height: number,
+  masked=false,
 ): string {
   const edges = new Map<number, Cluster>(),
     all = new Map<number, Cluster>(),
@@ -262,7 +264,7 @@ export function representativeColor(
       : null;
   // Shadows on a studio backdrop lose light in all channels together.
   // Restrict that estimate to the exterior; do not discard a similar colour inside the garment.
-  const matte=bg ? perimeterMask(width,height,pixel=>{
+  const matte=bg && !masked ? perimeterMask(width,height,pixel=>{
     const i=pixel*4;
     if(data[i+3]<96)return true;
     const dr=bg[0]-data[i],dg=bg[1]-data[i+1],db=bg[2]-data[i+2];
@@ -274,7 +276,7 @@ export function representativeColor(
     for (let x = 0; x < width; x++) {
       const i = 4 * (width * y + x),
         alpha = data[i + 3]!;
-      if (alpha < 128) continue;
+      if (alpha < (masked?224:128)) continue;
       const r = data[i]!,
         g = data[i + 1]!,
         b = data[i + 2]!;

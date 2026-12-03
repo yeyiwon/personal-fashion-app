@@ -29,7 +29,7 @@
 #root .journey-form h2 {margin:0;font:var(--type-section)}
 #root .journey-form .field-caption {display:block;margin:0 0 16px;padding:0;font:var(--type-button);color:#31494c}
 #root .journey-form :is(.place-search,.date-trigger) {
-  background:rgb(81 121 122 / .08);border:1px solid rgb(63 98 100 / .30);border-radius:14px;box-shadow:none
+  background:rgb(248 250 249 / .88);border:1px solid rgb(63 78 79 / .23);border-radius:14px;box-shadow:none
 }
 #root .journey-form .place-search:focus-within,#root .journey-form .date-trigger:focus-visible {
   outline:2px solid #436e72;outline-offset:2px

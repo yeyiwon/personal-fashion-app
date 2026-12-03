@@ -90,6 +90,8 @@ export async function importWardrobe(file: File) {
       const restored = await prepareImage(bytesFromUrl(row.preview));
       prepared.preview = restored.preview;
     }
+    if(row.maskStatus==='pending')prepared.maskStatus='pending';
+    // On import, verify any saved matte before it becomes a display image.
     images.set(key, prepared);
   }
   if (garments.some((g) => images.has(g.id) === (g.photoUnavailable === true)))

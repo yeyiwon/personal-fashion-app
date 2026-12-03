@@ -58,13 +58,13 @@ export function GarmentForm({
     (useCutout ? cutout?.preview : prepared?.preview) ?? null,
   );
   const touchedColor=useRef(false);
-  const catalogImage=!!initial?.product?.imageUrl;
+  const [maskFailed,setMaskFailed]=useState(false);
   async function removeBackground(source=prepared) {
     if (!source || masking.current) return;
     const request = new AbortController();
     masking.current = request;
 
-    setSeparating(true);
+    setSeparating(true);setMaskFailed(false);
     try {
       const result = await separatePhoto(source.original, request.signal, /가방|핸드백|bag/i.test(file?.name??edit?.name??"") || draft.category==="가방");
       if (request.signal.aborted) return;
@@ -78,7 +78,7 @@ export function GarmentForm({
         category:inferred&&!touchedCategory.current?inferred:d.category}));
       setAnalysis(named?'이름에서 분류를, 분리한 옷 사진에서 대표색을 읽었어요. 저장 전에 확인해 주세요.':'옷 사진에서 읽은 결과를 확인해 주세요.');
     } catch (err) {
-      if (!request.signal.aborted) setAnalysis(message(err));
+      if (!request.signal.aborted){setMaskFailed(true);setAnalysis(message(err)+' 원본만 보관하면 코디에는 사진이 표시되지 않아요.');}
     } finally {
       if (masking.current === request) {
         masking.current = null;
@@ -88,12 +88,12 @@ export function GarmentForm({
   }
   useEffect(() => {
     let live = true;
-    touchedCategory.current = !!edit||!!initial?.category;touchedColor.current=!!initial?.color;
+    touchedCategory.current = !!edit||!!initial?.category;touchedColor.current=!!edit||!!initial?.color;
 
     confirmCategory(!!edit||!!initial?.category);
     masking.current?.abort();
     masking.current = null;
-    setCutout(null);
+    setCutout(null);setMaskFailed(false);
     setUseCutout(false);
     setSeparating(false);
     setAnalysis('');
@@ -117,7 +117,7 @@ export function GarmentForm({
       .then((data) => {
         if (live) {
           setPrepared(data);
-          setDraft((d) => ({ ...d, color:touchedColor.current?d.color:data.color }));
+
 
         }
       })
@@ -130,27 +130,27 @@ export function GarmentForm({
     };
   }, [file, edit, initial, destination]);
   useEffect(()=>{
-    if(!autoAnalyze || edit || !prepared || manual || catalogImage)return;
+    if(edit || !prepared || manual)return;
     setAnalysis('사진에서 의류와 배경을 구분하고 있어요.');
     void removeBackground(prepared);
     return ()=>{if(masking.current){masking.current.abort();masking.current=null;setSeparating(false);setAnalysis('');}};
-  },[autoAnalyze,prepared,edit,manual,catalogImage]);
+  },[prepared,edit,manual]);
   const next = () => {
     if (pos + 1 < files.length) setPos((i) => i + 1);
     else onClose();
   };
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (lock.current || separating || !hasCategory || (!edit && (manual ? !draft.color : !prepared))) return;
+    if (lock.current || separating || !hasCategory || (!edit && (manual ? !draft.color : (!prepared || (!cutout && (!maskFailed || !draft.color)))))) return;
     lock.current = true;
     setBusy(true);onSaving?.(true);
     setError('');
     try {
       const item = edit
-        ? await updateGarment(edit.id, draft, cutout ? (useCutout?cutout.preview:prepared?.preview) : undefined)
+        ? await updateGarment(edit.id, draft, cutout?.preview)
         : manual ? await addGarmentWithoutPhoto(draft) : await addGarment(
             draft,
-            {...prepared!, ...(useCutout && cutout ? {preview:cutout.preview,color:cutout.color}:{}), ...(originalCapture?{capture:(await localImageProcessor.prepare(originalCapture)).original}:{})},
+            {...prepared!, ...(cutout ? {preview:cutout.preview,color:cutout.color,maskStatus:'ready' as const}:{maskStatus:'pending' as const}), ...(originalCapture?{capture:(await localImageProcessor.prepare(originalCapture)).original}:{})},
           );
       onSaved(item);
       if (edit) onClose();
@@ -196,17 +196,17 @@ export function GarmentForm({
                 className="plain"
                 onClick={() => {
                   setUseCutout(!useCutout);
-                  if(!touchedColor.current)setDraft(d=>({...d,color:useCutout?prepared.color:cutout.color}));
+
                 }}
               >
-                {useCutout ? '원본을 대표 사진으로 사용' : '배경 분리본을 대표 사진으로 사용'}
+                {useCutout ? '원본과 비교' : '분리 결과 보기'}
               </Button>
             ) : null}
               <Button variant="secondary"
                 type="button"
                 className="plain"
                 busy={separating}
-                onClick={() => {if(edit){touchedCategory.current=false;touchedColor.current=false;}void removeBackground();}}
+                onClick={() => {void removeBackground();}}
               >
                 {separating ? '배경 분리 중…' : edit?'사진·이름으로 다시 분석':cutout?'배경 다시 분리':'배경 분리'}
               </Button>
@@ -325,14 +325,14 @@ export function GarmentForm({
             </label>
           ))}
         </Disclosure>
-        {error && !prepared && !edit && !onChooseImage && queuedFile && <label>다른 사진으로 다시 시도
+        {(error || maskFailed) && !edit && !onChooseImage && queuedFile && <label>다른 사진으로 다시 시도
           <input type="file" accept={IMAGE_ACCEPT} onChange={e=>{
             const nextFile=e.target.files?.[0];
             if(nextFile)setReplacement({source:queuedFile,file:nextFile});
             e.target.value='';
           }}/>
         </label>}
-        {error && onChooseImage && <Button type="button" onClick={onChooseImage}>대표 사진 다시 선택</Button>}
+        {(error || maskFailed) && onChooseImage && <Button type="button" onClick={onChooseImage}>대표 사진 다시 선택</Button>}
         {error && (
           <p role="alert" className="error">
             {error}
@@ -351,10 +351,10 @@ export function GarmentForm({
           )}
           <Button variant="primary"
             className="primary"
-            busy={busy} disabled={separating || !hasCategory || !draft.name.trim() || (!edit && (manual ? !draft.color : !prepared))}
+            busy={busy} disabled={separating || !hasCategory || !draft.name.trim() || (!edit && (manual ? !draft.color : (!prepared || (!cutout && (!maskFailed || !draft.color)))))}
           >
             {!busy&&<Icon name="check" />}
-            {busy ? '저장 중' : edit ? '변경 저장' : draft.ownership==='candidate'?'위시리스트로 저장':draft.ownership==='temporary'?'임시 코디 의류 저장':'옷장에 추가하기'}
+            {busy ? '저장 중' : edit ? '변경 저장' : maskFailed ? '원본과 정보만 보관' : draft.ownership==='candidate'?'위시리스트로 저장':draft.ownership==='temporary'?'임시 코디 의류 저장':'옷장에 추가하기'}
           </Button>
         </div>
       </form>

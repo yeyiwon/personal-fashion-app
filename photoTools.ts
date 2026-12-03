@@ -1,3 +1,4 @@
+import {subjectMask} from './subjectMask';
 import { analyseGarment, visionAvailable } from './localVision';
 import { refineMatte,cleanTransparentMatte } from './alphaMatte';
 import { representativeColor } from './images';
@@ -40,7 +41,9 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false) 
   const {canvas,ctx}=await canvasFor(blob,1280);
   const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
   let category, guide:Uint8ClampedArray|undefined;
-  const transparent=pixels.data.some((value,i)=>i%4===3 && value<8);
+  let clear=0;
+  for(let i=3;i<pixels.data.length;i+=4)if(pixels.data[i]!<8)clear++;
+  const transparent=clear>canvas.width*canvas.height*.04;
   if(await visionAvailable()){
     signal.throwIfAborted();
     const modelInput=await canvasFor(blob,720);
@@ -58,9 +61,24 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false) 
   }
   signal.throwIfAborted();
   if(transparent)cleanTransparentMatte(pixels,bag || category==='가방');
-  if(!transparent && !refineMatte(pixels,guide,bag || category==='가방'))
-    throw Error('배경과 옷의 경계를 확인하기 어려워요. 원본을 보관하거나 다른 사진을 선택해 주세요.');
-  ctx.putImageData(pixels, 0, 0);
+  if(!transparent && !refineMatte(pixels,guide,bag || category==='가방')){
+    const prediction=await subjectMask(canvas,signal);
+    if(!refineMatte(pixels,prediction,bag || category==='가방'))throw Error('옷의 경계를 확인할 수 없어요.');
+  }
+  signal.throwIfAborted();
+  let left=canvas.width,top=canvas.height,right=-1,bottom=-1,outside=0,solid=0;
+  for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){
+    const alpha=pixels.data[(y*canvas.width+x)*4+3]!;
+    if(alpha<12)outside++;
+    if(alpha>232)solid++;
+    if(alpha>12){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
+  }
+  const area=canvas.width*canvas.height;
+  if(outside<area*.035 || solid<area*.012 || right<=left || bottom<=top)throw Error('분리된 의류가 불분명해요. 다른 사진을 선택하거나 원본만 보관해 주세요.');
+  const color=representativeColor(pixels.data,pixels.width,pixels.height,true);
+  const pad=2;
+  canvas.width=right-left+1+2*pad;canvas.height=bottom-top+1+2*pad;
+  ctx.putImageData(pixels, pad-left, pad-top);
   const preview = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(
       (b) => (b ? resolve(b) : reject(Error('사진을 저장할 수 없어요.'))),
@@ -69,7 +87,7 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false) 
   );
   return {
     preview,
-    color: representativeColor(pixels.data, pixels.width, pixels.height),
+    color,
     category,
   };
 }

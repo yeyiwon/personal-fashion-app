@@ -179,7 +179,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refresh();
     window.addEventListener('focus', refresh);
-    return () => window.removeEventListener('focus', refresh);
+    window.addEventListener('bello-photo-repaired',refresh);
+    return () => {window.removeEventListener('focus',refresh);window.removeEventListener('bello-photo-repaired',refresh);};
   }, [refresh]);
   const setMode = (next: Mode) => {
     if (!testWardrobe || menuReview) return;

@@ -63,3 +63,15 @@ body:has(.intake-dialog) .bottom-navigation{display:none}
 .capture-clues{display:flex;flex-wrap:wrap;gap:6px}
 .capture-clues button{max-width:100%;overflow-wrap:anywhere}
 .capture-clues button[aria-pressed=true]{font-weight:650;border-color:currentColor}
+.registration-header {display:flex;align-items:center;gap:6px}
+.registration-header h2 {flex:1;margin:0}
+.registration-header button {flex:none;width:44px;height:44px;border:0;background:transparent;display:grid;place-items:center;color:#293f40}
+.registration-header svg {width:21px;height:21px}
+.link-field {display:grid;gap:9px}
+.capture-link-field {display:flex;align-items:center;gap:6px;background:rgb(248 250 249 / .88);border:1px solid #60747748;border-radius:14px;min-height:50px;padding:0 8px 0 14px;color:#395755}
+.capture-link-field:focus-within {outline:2px solid #436e72;outline-offset:2px}
+.product-capture .capture-link-field input {flex:1;min-width:0;border:0;background:transparent;outline:0;box-shadow:none;padding:9px 2px;font-size:16px}
+.capture-link-field button {display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:transparent;color:inherit}
+.capture-link-field svg {flex:none;width:20px;height:20px}
+.licensed-photo {display:grid;gap:6px}.licensed-photo button {display:flex;align-items:center;gap:12px;text-align:left;background:transparent;border:1px solid #60747748;border-radius:14px;padding:8px 12px}.licensed-photo img {width:66px;height:76px;object-fit:contain}.licensed-photo button[aria-pressed=true] {outline:2px solid #436e72}
+.intake-form input:not([type=file]):not([type=checkbox]) {background:rgb(248 250 249 / .88);border:1px solid #60747748;min-height:48px;border-radius:14px}

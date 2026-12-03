@@ -19,7 +19,7 @@ type PlaceCache = Map<string,{expires:number;rows:ForecastPlace[]}>;
 const queryResults:PlaceCache = new Map();
 const cityResults:PlaceCache = new Map();
 const pending = new Map<string,{controller:AbortController;promise:Promise<ForecastPlace[]>;readers:number}>();
-const normalize = (name:string) => name.trim().normalize('NFC').toLowerCase();
+const normalize = (name:string) => name.trim().normalize('NFKC').toLowerCase().replace(/\s+/g,' ');
 
 function read(cache:PlaceCache,key:string) {
   const hit=cache.get(key);
@@ -60,10 +60,17 @@ function searchCity(name:string,signal:AbortSignal):Promise<ForecastPlace[]> {
     job.promise.then(rows=>{release();resolve(rows);},err=>{release();reject(err);});
   });
 }
+const countryNames:Record<string,string>={japan:'일본',korea:'대한민국',한국:'대한민국',france:'프랑스',usa:'미국',uk:'영국',taiwan:'대만'};
+export function localPlaces(query:string):ForecastPlace[]{
+  const name=normalize(query);
+  if(!name)return [];
+  return Object.entries(destinations).filter(([id,p])=>[id,p.name,p.country].some(v=>normalize(v).includes(name))||
+    countryNames[name]===p.country || aliases[name]?.some(term=>normalize(term)===id)).map(([,p])=>({...p,label:p.name+' · '+p.country}));
+}
 export async function findForecastPlaces(query:string,signal:AbortSignal):Promise<ForecastPlace[]>{
   signal.throwIfAborted();
   const name=normalize(query);
-  if(name.length<2)return [];
+  if(name.length<2)return localPlaces(name);
   const hit=cachedForecastPlaces(name);
   if(hit)return hit;
   const known=aliases[name]??Object.entries(destinations).filter(([,p])=>p.name===name).map(([id])=>id);
@@ -80,10 +87,15 @@ export async function findForecastPlaces(query:string,signal:AbortSignal):Promis
       if(p&&(!jeju||/제주|jeju/i.test(p.admin1??'')))places.set(p.lat+','+p.lon,p);
     }
   }
-  if(!places.size && known.length && !terms.map(normalize).includes(name)){
+  const local=localPlaces(name);
+  if(!local.length && !places.size && known.length && !terms.map(normalize).includes(name)){
     for(const p of await searchCity(name,signal))places.set(p.lat+','+p.lon,p);
-  }else if(!lists.length)throw Error('지역 검색에 연결할 수 없어요.');
-  const rows=[...places.values()].slice(0,16);
+  }else if(!local.length && !lists.length)throw Error('지역 검색에 연결할 수 없어요.');
+  const rows=[...local];
+  for(const p of places.values()){
+    if(!rows.some(row=>Math.abs(row.lat-p.lat)<.12 && Math.abs(row.lon-p.lon)<.12))rows.push(p);
+  }
+  rows.splice(16);
   return complete?remember(queryResults,name,rows):rows;
 }
 export type ClimateRange={basis:'historical-climate';source:string;referenceYears:[number,number];typicalLow:number;typicalHigh:number};

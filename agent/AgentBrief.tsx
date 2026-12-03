@@ -272,7 +272,8 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
 
       <Button variant="primary" onClick={()=>navigate('register')}>옷 추가하기 <Icon name="arrow" size={15}/></Button>
     </div>}
-    {!!garments.length&&!palette&&<div className="brief-heading"><OutfitMessage scope={mode} key={worn.join('|')} inventory={usable} pieces={worn.flatMap(id=>garments.find(g=>g.id===id)??[])} weather={weather} compact={compact} active/></div>}
+    {!!garments.length&&!complete&&!compact&&<p className="brief-inventory-hint">상의와 하의 또는 원피스가 필요해요. <button type="button" onClick={()=>navigate('direct')}>위시리스트와 직접 코디</button></p>}
+    {!!garments.length&&complete&&!palette&&<div className="brief-heading"><OutfitMessage scope={mode} key={worn.join('|')} inventory={usable} pieces={worn.flatMap(id=>garments.find(g=>g.id===id)??[])} weather={weather} compact={compact} active/></div>}
     {!compact&&<FocusChat open={expanded} close={closeChat} turn={pending||exchanges.at(-1)?.question||''} composer={<Composer field={input} text={query} change={setQuery} expanded={expanded} open={()=>setExpanded(true)} busy={busy} reading={readingPhoto} listening={listening}
       submit={()=>{
         const item=attached??(photoBlob?matchReference(photoColor,usable)[0]:undefined);

@@ -1,3 +1,4 @@
+import {licensedProduct} from './licensedProduct';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {PiDotsThreeBold} from 'react-icons/pi';
@@ -39,8 +40,8 @@ export default function GarmentDetail({go}:PageProps){
     preparing.current?.abort();const controller=new AbortController();preparing.current=controller;
     setBusy(true);setDraft(null);setError('');
     try{const image=await prepareImage(file);controller.signal.throwIfAborted();
-      const matte=await separatePhoto(image.original,controller.signal,selected.category==='가방').catch(()=>null);
-      if(!controller.signal.aborted)setDraft(matte?{...image,preview:matte.preview,color:matte.color}:image);
+      const matte=await separatePhoto(image.original,controller.signal,selected.category==='가방');
+      if(!controller.signal.aborted)setDraft({...image,preview:matte.preview,color:matte.color,maskStatus:'ready'});
     }catch(e){if(!controller.signal.aborted)setError(message(e));}finally{if(!controller.signal.aborted)setBusy(false);}
   }
   async function save(remove:boolean){
@@ -62,6 +63,7 @@ export default function GarmentDetail({go}:PageProps){
       {Object.entries({'상품명':item.product.title,'판매처 품번':item.product.sku,'옵션':item.product.variant,'색상':item.product.colorName,'판매처 표시 가격':item.product.listedPrice!=null?String(item.product.listedPrice)+' '+(item.product.currency??''):''}).filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       {item.product.url&&<a href={item.product.url} target="_blank" rel="noreferrer">상품 페이지 열기</a>}
       {item.product.method==='photo'&&<Button onClick={()=>void getImage(item.id,'capture').then(b=>b?setCapture(b):getImage(item.id,'original').then(setCapture)).catch(e=>notify(message(e)))}>촬영 원본 보기</Button>}
+      {licensedProduct(item.product.url)?.source===item.product.imageUrl && item.product.imageUrl&&<small>상품 사진 및 배경 분리본 · Daniel Furon / Wikimedia Foundation · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a> · <a href={item.product.imageUrl}>원본</a></small>}
       {captureUrl&&<img src={captureUrl} style={{maxWidth:'100%'}} alt="상품 검색에 사용한 촬영 원본"/>}</Disclosure>}
     <Disclosure title="구매 정보">{purchase||item.price!=null?<dl>{[['구매일',purchase?.purchasedAt],['판매처',purchase?.shop],['가격',item.price!=null?item.price.toLocaleString('ko-KR')+'원':'']].filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}{purchase?.url&&<div><dt>상품 링크</dt><dd><a href={purchase.url} target="_blank" rel="noreferrer">판매처 열기</a></dd></div>}</dl>:<p>등록한 구매 정보가 없어요.</p>}</Disclosure>
     {item.ownership&&item.ownership!=='owned'?<footer className="detail-actions"><Button onClick={()=>{setEditLookId(null);setSelectedIds([item.id]);go('direct');}}>내 옷과 코디하기</Button><Button variant="primary" onClick={async()=>{try{await updateGarment(item.id,{...item,ownership:'owned'});await refresh();notify('같은 사진과 정보로 내 옷장에 추가했어요.');}catch(e){notify(message(e));}}}>보유 의류로 전환</Button></footer>:<footer className="detail-actions"><Button variant="primary" onClick={()=>{const ids=arrange(garments,firstConditions,{locked:[item.id]}).map(g=>g.id);if(!ids.includes(item.id)){notify('수선이 끝난 뒤 코디할 수 있어요.');return;}setAnchor(item.id);clearProposal(null);tryOnHome(mode,ids);go('home');}}><Icon name="ai"/>이 옷으로 코디하기</Button>

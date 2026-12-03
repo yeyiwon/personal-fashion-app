@@ -19,10 +19,8 @@ function Shot({ file, remove }: { file: File; remove: () => void }) {
 
 export default function Capture({
   onReview,
-  go,
 }: {
   onReview: (files: File[]) => void;
-  go: (page: string) => void;
 }) {
   const [shots, setShots] = useState<File[]>([]);
   const [active, setActive] = useState(false);
@@ -42,6 +40,7 @@ export default function Capture({
   }
   useEffect(() => {
     live.current = true;
+    void enable();
     return () => {
       live.current = false;
       stop();
@@ -137,12 +136,6 @@ export default function Capture({
   };
   return (
     <div className="wc wc-capture">
-      <div className="wc-title">
-        <div>
-          <h1>연속 촬영</h1>
-          <p>옷 한 벌씩 촬영하고 모아서 등록해요.</p>
-        </div>
-      </div>
       <div className="wc-viewfinder">
         {active ? (
           <video
@@ -155,16 +148,7 @@ export default function Capture({
         ) : (
           <div className="wc-finder-start">
             <Icon name="camera" size={34} />
-            <strong>
-              {requesting ? '카메라를 여는 중' : '카메라 미리보기'}
-            </strong>
-            <Button variant="primary"
-              className="wc-solid light"
-              disabled={requesting}
-              onClick={enable}
-            >
-              카메라 켜기
-            </Button>
+            {requesting?<span role="status">카메라 연결 중</span>:<Button onClick={enable}>다시 연결</Button>}
           </div>
         )}
         <div className="wc-reticle" aria-hidden="true">
@@ -231,14 +215,8 @@ export default function Capture({
               />
             ))}
           </div>
-          <Button variant="primary" className="wc-solid full" onClick={() => onReview(shots)}>
-            촬영한 옷 {shots.length}벌 확인
-          </Button>
         </>
       )}
-      <Button className="wc-text" onClick={() => go('register')}>
-        등록 방법으로 돌아가기
-      </Button>
     </div>
   );
 }

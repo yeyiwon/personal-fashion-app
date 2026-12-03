@@ -26,7 +26,7 @@ export default function LivingWardrobe({onPick,marked,arrival,selecting}:{onPick
     const items=filtered.filter(g=>g.category===category);
     const ranked=rankedGarmentColors(items);
     return {category,items,cover:ranked[0]?.item,swatches:ranked.slice(0,4).map(t=>t.item.color)};
-  }).sort((a,b)=>b.items.length-a.items.length),[filtered]);
+  }).filter(group=>group.items.length>0).sort((a,b)=>b.items.length-a.items.length),[filtered]);
   const options:Record<keyof Filter,string[]>={category:[...CATEGORIES],color:[...new Set(garments.map(g=>fashionColor(g.color,g).name))],material:[...new Set(garments.flatMap(g=>g.material?[g.material]:[]))],season:[...new Set(garments.flatMap(g=>g.season?[g.season]:[]))]};
   const display=selecting?'갤러리':view;
   const shown=display==='전체 조망'||selecting||!drill?filtered:filtered.filter(g=>g.category===drill);
@@ -60,7 +60,7 @@ export default function LivingWardrobe({onPick,marked,arrival,selecting}:{onPick
       <small>{shown.length}벌</small></div>
     {active>0&&<button className="applied-filter" onClick={()=>{setDraft(effective);setOpened(true);}}>{Object.values(effective).filter(Boolean).map(v=>v==='기타'?'소품':v).join(' · ')} <Icon name="settings" size={15}/></button>}
     {shown.length===0?<p className="adaptive-empty">조건에 맞는 옷이 없어요.</p>:display==='전체 조망'?<div className="wardrobe-map" aria-label="카테고리별 옷장 지도">
-      {[groups.slice(0,2),groups.slice(2,4),groups.slice(4)].map((row,idx)=><div className="map-band" key={idx} style={{minHeight:68+Math.round(165*row.reduce((sum,g)=>sum+g.items.length,0)/Math.max(1,filtered.length))}}>{row.map(({category,items,cover,swatches})=><motion.button layout="position" key={category} type="button" disabled={!items.length} aria-label={(category==='기타'?'소품':category)+' '+items.length+'벌 보기'} style={{flex:Math.max(1,Math.sqrt(items.length)),'--group-color':cover?.color??'#d4d1cc'} as CSSProperties} onClick={()=>{setDrill(category);zoom('갤러리');}}>
+      {[groups.slice(0,2),groups.slice(2,4),groups.slice(4)].filter(row=>row.length).map((row,idx)=><div className="map-band" key={idx} style={{minHeight:68+Math.round(165*row.reduce((sum,g)=>sum+g.items.length,0)/Math.max(1,filtered.length))}}>{row.map(({category,items,cover,swatches})=><motion.button layout="position" key={category} type="button" disabled={!items.length} aria-label={(category==='기타'?'소품':category)+' '+items.length+'벌 보기'} style={{flex:Math.max(1,Math.sqrt(items.length)),'--group-color':cover?.color??'#d4d1cc'} as CSSProperties} onClick={()=>{setDrill(category);zoom('갤러리');}}>
         <span>{category==='기타'?'소품':category} <small>{items.length}</small></span>
         {cover&&<motion.div layoutId={shared(cover.id)} transition={{duration:.36}}><GarmentPhoto item={cover} cutout/></motion.div>}
         <i aria-hidden="true">{swatches.map((c,index)=><em key={index} style={{background:c}}/>)}</i>

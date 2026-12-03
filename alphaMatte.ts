@@ -17,8 +17,23 @@ export function refineMatte(image:Pixels, guide?:Uint8ClampedArray, handleOpenin
   if(guide){
     for(let i=0;i<size;i++)alpha[i]=guide[i*4+3];
   }else{
-    if(!uniform)return false;
-    const {mask,count}=perimeterMask(w,h,i=>distance(i)<18);
+    // A wall under directional light can vary strongly in brightness while retaining its hue.
+    // Only use this path if all four sides agree on a distinctly chromatic backdrop.
+    const chroma=(i:number,c:number)=>{
+      const o=i*4,sum=data[o]+data[o+1]+data[o+2];
+      return data[o+c]/Math.max(1,sum);
+    };
+    const center=[0,1,2].map(c=>border.map(i=>chroma(i,c)).sort((a,b)=>a-b)[Math.floor(border.length/2)]!);
+    const chromatic=Math.max(...center)-Math.min(...center)>.06;
+    const similarHue=(i:number)=>Math.max(...center.map((v,c)=>Math.abs(chroma(i,c)-v)))<.044;
+    if(!uniform && (!chromatic || border.filter(similarHue).length<border.length*.94))return false;
+    const byLight=[...border].sort((a,b)=>data[a*4+1]-data[b*4+1]);
+    const tones=Array.from({length:16},(_,k)=>{
+      const part=byLight.slice(Math.floor(k*byLight.length/16),Math.ceil((k+1)*byLight.length/16));
+      return [0,1,2].map(c=>part.map(i=>data[i*4+c]!).sort((a,b)=>a-b)[Math.floor(part.length/2)]!);
+    });
+    const nearBackdrop=(i:number)=>tones.some(([r,g,b])=>Math.abs(data[i*4]-r)<15 && Math.abs(data[i*4+1]-g)<15 && Math.abs(data[i*4+2]-b)<15);
+    const {mask,count}=perimeterMask(w,h,uniform?i=>distance(i)<18:nearBackdrop);
     if(count<size*.08 || count>size*.97)return false;
     for(let i=0;i<size;i++)alpha[i]=mask[i]?0:255;
   }

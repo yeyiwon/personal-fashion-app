@@ -3,7 +3,7 @@ import {sheetResizeTransition,surfaceSpring} from './livingMaterial';
 import {MorphingSegmentedControl} from './MorphingSegmentedControl';
 import {createContext,useContext,Children, isValidElement, useRef, useState,useEffect,useLayoutEffect, type ReactNode, type ReactElement } from 'react';
 import {Listbox,ListboxButton,ListboxOptions,ListboxOption,Combobox as HeadlessCombo,ComboboxInput,ComboboxButton,ComboboxOptions,ComboboxOption,Menu,MenuButton,MenuItems,MenuItem,Popover as HPopover,PopoverButton,PopoverPanel,TabGroup,TabPanels,TabPanel,Dialog as HDialog,DialogPanel,DialogTitle,DialogBackdrop } from '@headlessui/react';
-import {PiCaretDown,PiCheck,PiX} from 'react-icons/pi';
+import {PiCaretLeft,PiCaretDown,PiCheck,PiX} from 'react-icons/pi';
 import {motion, useReducedMotion,useDragControls} from 'motion/react';
 import {IconButton} from './controls';
 
@@ -82,12 +82,12 @@ export function Dialog({title,children,onClose,sheet=false}:{title:string;childr
         <IconButton aria-label="닫기" onClick={onClose}><PiX/></IconButton></header>{children}</DialogPanel></div>
   </HDialog>;
 }
-type SheetProps={title:string;children:ReactNode;onClose:()=>void;draggable?:boolean;dismissible?:boolean;editing?:boolean;adaptive?:boolean};
+type SheetProps={registration?:boolean;onBack?:()=>void;title:string;children:ReactNode;onClose:()=>void;draggable?:boolean;dismissible?:boolean;editing?:boolean;adaptive?:boolean};
 const SheetExpansion=createContext<(contentHeight:number|null)=>void>(()=>{});
 export function useSheetExpansion(){return useContext(SheetExpansion);}
 export function BottomSheet(props:SheetProps){return <DragSheet {...props}/>;}
 const MotionPanel=motion.create(DialogPanel);
-function DragSheet({title,children,onClose,dismissible=true,editing=false,adaptive=false}:SheetProps){
+function DragSheet({title,children,onClose,onBack,registration,dismissible=true,editing=false,adaptive=false}:SheetProps){
   const controls=useDragControls(), reduced=useReducedMotion();
   const dragged=useRef(false);
   const [manual,setManual]=useState(false),[requested,setRequested]=useState<number|null>(null);
@@ -136,7 +136,7 @@ function DragSheet({title,children,onClose,dismissible=true,editing=false,adapti
       style={{height:targetHeight,transition:reduced?'none':sheetResizeTransition}}
       initial={false} animate={{y:0}} transition={reduced?{duration:0}:{...surfaceSpring,duration:.45}}>
       <button type="button" className="intake-handle" aria-label={full?'시트 축소':'시트 확장'} aria-expanded={full} onPointerDown={e=>{dragged.current=false;controls.start(e);}} onClick={e=>{if(!dragged.current||e.detail===0)toggleHeight();dragged.current=false;}}><span/></button>
-      <header><DialogTitle>{title}</DialogTitle><button type="button" className={editing?'sheet-cancel':'sheet-access-close'} disabled={!dismissible} onClick={dismiss}>{editing?'취소':'닫기'}</button></header>
+      <header className={registration?'registration-header':undefined}>{registration&&onBack&&<IconButton aria-label="이전 단계" disabled={!dismissible} onClick={onBack}><PiCaretLeft/></IconButton>}<DialogTitle>{title}</DialogTitle>{registration?<IconButton aria-label="등록 닫기" disabled={!dismissible} onClick={dismiss}><PiX/></IconButton>:<button type="button" className={editing?'sheet-cancel':'sheet-access-close'} disabled={!dismissible} onClick={dismiss}>{editing?'취소':'닫기'}</button>}</header>
       <InSheet.Provider value={true}><SheetExpansion.Provider value={setRequested}><div className="intake-content">{adaptive?children:<div className="sheet-flow">{children}</div>}</div></SheetExpansion.Provider></InSheet.Provider>
     </MotionPanel></div></HDialog>;
 }

@@ -2,7 +2,7 @@ import {Spinner} from './Spinner';
 import {useEffect,useId,useRef,useState} from 'react';
 import {PiMapPin} from 'react-icons/pi';
 import {Icon} from '../presentation';
-import {cachedForecastPlaces,findForecastPlaces,type ForecastPlace} from '../tripWeather';
+import {localPlaces,cachedForecastPlaces,findForecastPlaces,type ForecastPlace} from '../tripWeather';
 
 type Props={value:string;change:(name:string)=>void;choose:(place:ForecastPlace)=>void};
 export function PlaceSearch({value,change,choose}:Props){
@@ -12,7 +12,9 @@ export function PlaceSearch({value,change,choose}:Props){
   const query=value.trim();
   useEffect(()=>{
     setRows([]);setStatus('');highlight(-1);
-    if(!editing||composing||query.length<2)return;
+    if(!editing||composing||!query)return;
+    const local=localPlaces(query);setRows(local);
+    if(query.length<2)return;
     const cached=cachedForecastPlaces(query);
     if(cached){setRows(cached);setStatus(cached.length?'':'일치하는 지역이 없어요.');return;}
     const controller=new AbortController();
@@ -22,7 +24,7 @@ export function PlaceSearch({value,change,choose}:Props){
         if(controller.signal.aborted)return;
         setRows(matches);setStatus(matches.length?'':'일치하는 지역이 없어요.');
       }catch{if(!controller.signal.aborted)setStatus('지역 검색에 연결할 수 없어요.');}
-    },300);
+    },250);
     return ()=>{clearTimeout(timer);controller.abort();};
   },[editing,composing,query,attempt]);
   const expanded=editing&&!composing&&Boolean(status||rows.length);
@@ -46,7 +48,7 @@ export function PlaceSearch({value,change,choose}:Props){
       </div>
       <div className="elastic-body" inert={!expanded} data-open={expanded}><div><div className="place-list" id={id+'-results'} role="listbox" aria-label="여행지 검색 결과">
         {rows.map((p,i)=><button type="button" role="option" aria-selected={active===i} tabIndex={-1} id={id+'-'+i} key={p.lat+','+p.lon}
-          onMouseDown={e=>e.preventDefault()} onClick={()=>select(p)}><PiMapPin aria-hidden="true"/><span>{p.name}<small>{[p.country,p.admin1].filter(Boolean).join(' · ')}</small></span></button>)}
+          onMouseDown={e=>e.preventDefault()} onClick={()=>select(p)}><PiMapPin aria-hidden="true"/><span>{p.name}<small>{[p.admin1,p.country].filter(Boolean).join(' · ')}</small></span></button>)}
       </div>{status&&<p className="place-status" role="status">{status==='검색 중…'&&<Spinner/>} {status}{status.includes('연결')&&<button type="button" onClick={()=>retry(n=>n+1)}>다시 검색</button>}</p>}</div></div>
     </div>
   </div>;

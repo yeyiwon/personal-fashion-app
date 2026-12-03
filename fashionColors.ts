@@ -53,6 +53,10 @@ export function fashionColor(hex: string, garment?: Pick<Garment, 'name' | 'mate
   if (garment && c.chroma < 12 && c.light > 48 && /실버|은색|스털링|스테인리스|silver/i.test(garment.name+' '+(garment.material??''))) {
     return swatches.find(s=>s.name==='실버')!;
   }
+  // Small blue/purple casts are common in nominally white cloth under daylight.
+  if(c.light>=84 && c.chroma<=7 && c.b<4 && !swatches.some(s=>s.hex.toLowerCase()===hex.toLowerCase())){
+    return swatches.find(s=>s.name==='화이트')!;
+  }
   const distance = (s: (typeof swatches)[number]) =>
     Math.hypot(c.light - s.lab.light, c.a - s.lab.a, c.b - s.lab.b);
   const closest=swatches.reduce((best, s) =>
