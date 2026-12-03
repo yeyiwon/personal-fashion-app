@@ -189,7 +189,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
       }
       const edit=reviseOutfit(question,garments,currentIds,[...pins,anchorId]);
       if(edit){if(edit.pins)setPins(edit.pins);respond(question,edit.message,{kind:'outfit',ids:edit.ids});return;}
-      if(!requestedColor && !/코디|입[을고기지어는었혀]|차림|복장|걸칠|출근|미팅|회의|여행|데이트|소개팅|옷장|팔레트|배색|색|컬러|포멀|캐주얼|어울|스타일|밝[게은]|바꿔|다르게|날씨|기온|비가|눈이|가격|쇼핑|피팅|패킹|짐싸|^추천(?:해|해줘|해 줘|해 주세요)?[.!?]?$|원피스|코트|재킷|셔츠|바지|니트|입을까/i.test(question)){
+      if(!requestedColor && !/상품|코디|입[을고기지어는었혀]|차림|복장|걸칠|출근|미팅|회의|여행|데이트|소개팅|옷장|팔레트|배색|색|컬러|포멀|캐주얼|어울|스타일|밝[게은]|바꿔|다르게|날씨|기온|비가|눈이|가격|쇼핑|피팅|패킹|짐싸|^추천(?:해|해줘|해 줘|해 주세요)?[.!?]?$|원피스|코트|재킷|셔츠|바지|니트|입을까/i.test(question)){
         respond(question,'어떤 옷이나 상황을 생각하고 있어요? 함께 입을 옷이나 입고 갈 곳을 알려주세요.');return;
       }
       const later = /내일|모레|다음\s*주|주말/.test(question);
@@ -216,7 +216,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
       if (!choice.tools.includes('outfit') && choice.tools.includes('weather')) {
         respond(question,live ? live.label+' · '+live.degrees+'° '+live.condition : later ? '요청한 날짜의 예보는 아직 확인하지 못했어요.' : '현재 날씨를 확인할 수 없어요. 홈에서 날씨 지역을 확인해 주세요.');return;
       }
-      if (!choice.tools.includes('outfit') && choice.tools.includes('shopping')) {
+      if (/상품\s*검색/.test(question)||(!choice.tools.includes('outfit') && choice.tools.includes('shopping'))) {
         const query=question.replace(/상품\s*검색|찾아\s*줘|검색해\s*줘|구매하고 싶어/g,'').trim().slice(0,70);
         if(query.length<2){respond(question,'찾을 상품명이나 품번을 알려 주세요.');return;}
         const response=await fetch('/api/product?'+new URLSearchParams({q:query}),{signal:run.signal});

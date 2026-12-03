@@ -235,7 +235,7 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
                   <strong>{item.name}</strong>
                   <small>
                     {item.purchase?.shop || item.category}{' '}
-                    {item.purchase?.purchasedAt || '· 샘플'}
+                    {item.purchase?.purchasedAt || (mode==='sample'?'· 샘플':'')}
                   </small>
                 </span>
                 <b>
