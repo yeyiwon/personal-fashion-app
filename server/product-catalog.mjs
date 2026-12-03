@@ -60,7 +60,7 @@ export async function searchProducts(q) {
       if(!Array.isArray(rows)) throw Error('unavailable');
       return rows.flatMap(p=>{
         const link=productURL(new URL(p.url,url).href);
-        return link?.hostname===host && clean(p.title)?[{url:link.href,title:clean(p.title),type:clean(p.type??p.product_type),image:imageURL(p.featured_image?.url,link),shop:host}]:[];
+        return link?.hostname===host && clean(p.title)?[{url:link.href,title:clean(p.title),type:clean(p.type??p.product_type),brand:clean(p.vendor),sku:clean(p.variants?.find(v=>typeof v.sku==='string'&&v.sku.toLowerCase()===q.toLowerCase())?.sku),image:imageURL(p.featured_image?.url,link),shop:host}]:[];
       });
     });
   });
@@ -70,7 +70,18 @@ export async function searchProducts(q) {
   }
   const all=await Promise.allSettled(sources);
   if(all.every(r=>r.status==='rejected')) throw Error('unavailable');
-  return {items:all.flatMap(r=>r.status==='fulfilled'?r.value:[]),partial:all.some(r=>r.status==='rejected')};
+  const items=all.flatMap(r=>r.status==='fulfilled'?r.value:[]);
+  if(/^(?=.*\d)[a-z0-9][a-z0-9._-]{4,39}$/i.test(q)){
+    // Suggestions can omit variants. Verify the first few against the same bounded detail endpoint.
+    await Promise.all(items.slice(0,3).map(async hit=>{
+      const page=productURL(hit.url);
+      if(!page)return;
+      const detail=await getProduct(page).catch(()=>null);
+      const option=detail?.options.find(o=>o.sku && o.sku.toLowerCase()===q.toLowerCase());
+      if(option)hit.sku=option.sku;
+    }));
+  }
+  return {items,partial:all.some(r=>r.status==='rejected')};
 }
 function imagesOf(rows,page) {
   const seen=new Set();

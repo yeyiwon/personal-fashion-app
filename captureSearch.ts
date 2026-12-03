@@ -55,3 +55,44 @@ export function catalogSwatch(option:string,title:string,names:readonly string[]
   const last=colorName(words.at(-1)??'');
   if(last && words.filter(word=>colorName(word)).length===1)return last;
 }
+
+export const garmentTypes=[
+  {name:'티셔츠',term:'t-shirt',pattern:/티셔츠|반팔티|\bt[ -]?shirts?\b|\btees?\b/i},
+  {name:'후디',term:'hoodie',pattern:/후드|후디|\bhood(?:ie|ed sweatshirt)s?\b/i},
+  {name:'셔츠',term:'shirt',pattern:/셔츠|\bshirts?\b/i},
+  {name:'운동화',term:'sneakers',pattern:/스니커|운동화|\b(?:sneakers?|trainers?|chuck taylors?)\b/i},
+  {name:'부츠',term:'boots',pattern:/부츠|\bboots?\b/i},
+  {name:'토트백',term:'tote bag',pattern:/토트|\btote(?:s|bags?)?\b/i},
+  {name:'백팩',term:'backpack',pattern:/백팩|배낭|\b(?:backpacks?|rucksacks?)\b/i},
+  {name:'캡',term:'cap',pattern:/야구모자|볼캡|\bcaps?\b/i},
+  {name:'목걸이',term:'necklace',pattern:/목걸이|\bnecklaces?\b/i},
+] as const;
+export function garmentType(text:string){return garmentTypes.find(t=>t.pattern.test(text.replace(/_/g,' ')))?.term??'';}
+
+// Offer a correction only for supported merchant names observed in the catalogue.
+// Do not normalize product numbers, URLs or arbitrary brands into an existing item.
+export function brandCorrection(raw:string){
+  const clean=raw.toLowerCase().trim();
+  if(/^vi[ck]ipedia$|^wi[ck]l?pedia$/.test(clean))return 'Wikipedia';
+  return '';
+}
+export interface SearchClues {type?:string;query?:string;color?:string;imageDistances?:ReadonlyMap<string,number>}
+interface MerchantHit extends SearchHit {shop?:string;brand?:string;sku?:string;url?:string}
+export function evidenceRank<T extends MerchantHit>(items:T[],classify:(s:string)=>string|undefined,group:string,clues:SearchClues){
+  const chosen=clues.type || garmentType(clues.query??'');
+  const query=clues.query?.toLowerCase().trim();
+  function score(hit:T){
+    const details=[hit.title,hit.type].join(' ');
+    const type=garmentType(details),kind=classify(details);
+    const text=[hit.title,hit.brand].join(' ').toLowerCase();
+    // A retailer's SKU is stronger evidence than an inferred type. Display still requires confirmation.
+    const sku=query && hit.sku?.toLowerCase()===query;
+    const brand=query && query.length>=3 && text.includes(query);
+    const color=clues.color && text.split(/[^\p{L}\d]+/u).some(t=>t===clues.color||basicColors[t]===clues.color);
+    const distance=hit.url?clues.imageDistances?.get(hit.url):undefined;
+    const image=distance===undefined?0:3*Math.max(0,1-2*distance);
+    return image+(sku?100:0)+(chosen&&type===chosen?30:0)+(chosen&&type&&type!==chosen?-12:0)
+      +(group&&kind===group?8:0)+(kind?2:0)+(brand?4:0)+(color?1:0);
+  }
+  return [...items].sort((a,b)=>score(b)-score(a));
+}

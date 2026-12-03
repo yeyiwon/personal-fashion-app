@@ -47,6 +47,7 @@ export async function analyseGarment(image: string, signal?: AbortSignal) {
     .find(Boolean);
   return {
     category,
+    labels:labels.filter(l=>l.score>=0.25).map(l=>l.name),
     cutout:
       typeof r.cutout === 'string' &&
       r.cutout.startsWith('data:image/png;base64,')

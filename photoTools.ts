@@ -29,12 +29,12 @@ export async function receiptText(blob:Blob,signal:AbortSignal) {
   const {lines}=await response.json();
   return Array.isArray(lines)?lines.filter(line=>typeof line==='string').join('\n'):'';
 }
-export async function localCategory(blob:Blob,signal:AbortSignal) {
+export async function photoClassification(blob:Blob,signal:AbortSignal) {
   if(!(await visionAvailable())) return null;
   signal.throwIfAborted();
   const {canvas,ctx}=await canvasFor(blob);
   const result=await analyseGarment(jpeg(canvas,ctx),signal);
-  return result?.category ?? null;
+  return result;
 }
 export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false) {
   const {canvas,ctx}=await canvasFor(blob,1280);

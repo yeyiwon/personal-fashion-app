@@ -5,32 +5,41 @@ import {Spinner} from './ui/Spinner';
 import {GarmentForm} from './GarmentForm';
 import {IMAGE_ACCEPT,prepareImage} from './images';
 import {fashionColor,swatches} from './fashionColors';
-import {catalogSwatch,labelQueries,matchingOption,orderCandidates} from './captureSearch';
+import {catalogSwatch,labelQueries,matchingOption,evidenceRank,garmentTypes,garmentType,brandCorrection} from './captureSearch';
 import {categoryFromText} from './localVision';
-import {localCategory} from './photoTools';
+import {photoClassification} from './photoTools';
+import {describePhoto,visualDistance} from './visualProduct';
+import {getImage} from './storage';
+import {useStudio} from './studio';
 import {message,usePhoto} from './presentation';
 import {CATEGORIES,type Category,type Garment,type GarmentDraft} from './domain';
 import type {ProductEvidence} from './productEvidence';
 
 interface Option {id:string;label:string;sku:string;image:string;price:number|null;currency:string;color:string}
 interface Product {url:string;title:string;vendor:string;brand?:string;type:string;material:string;description:string;images:{url:string;alt:string}[];options:Option[]}
-interface Hit {url:string;title:string;shop:string;image:string;type?:string}
+interface Hit {url:string;title:string;shop:string;image:string;type?:string;sku?:string;brand?:string}
 const endpoint=(url:string,index?:number)=>'/api/product?'+new URLSearchParams({url,...(index==null?{}:{image:String(index)})});
 const categoryWords:Record<string,string>={'상의':'shirt','하의':'pants','아우터':'jacket','원피스':'dress','신발':'shoes','가방':'bag'};
 interface Props {destination?:import("./productEvidence").Ownership;readOnSelect?:boolean;photo?:File;auto:boolean;onManual:(url:string)=>void;onSaved:(item:Garment)=>void;onClose:()=>void;onSaving?:(v:boolean)=>void}
 export default function ProductCapture({photo,destination,readOnSelect=false,auto,onManual,onSaved,onClose,onSaving}:Props){
   const [url,setUrl]=useState(''),[q,setQ]=useState(''),[hits,setHits]=useState<Hit[]>([]);
   const [kind,setKind]=useState<Category|''>('');
-  const orderedHits=orderCandidates(hits,categoryFromText,kind);
+  const {stylingGarments}=useStudio();
+  const [fine,setFine]=useState(''),[tone,setTone]=useState(''),[searched,setSearched]=useState('');
+  const [near,setNear]=useState<{id:string;url:string;title:string;distance:number}[]>([]);
+  const [imageRights,setImageRights]=useState(false);
+  const ranked=evidenceRank(hits,categoryFromText,kind,{type:fine,color:tone,query:searched,imageDistances:new Map(near.map(n=>[n.url,n.distance]))});
+  const orderedHits=fine?ranked.filter(hit=>garmentType(hit.title+' '+(hit.type??''))===fine || (hit.sku&&hit.sku.toLowerCase()===searched.toLowerCase())):ranked;
   const [product,setProduct]=useState<Product|null>(null),[choice,setChoice]=useState(''),[index,setIndex]=useState(0);
   const [related,setRelated]=useState(false);
-  const [compared,setCompared]=useState<{url:string;index:number;capture:string;candidate:string}|null>(null);
+  const [compared,setCompared]=useState<{url:string;index:number;capture:string;candidate:string;distance:number}|null>(null);
   const [useRemote,setUseRemote]=useState(false),[reference,setReference]=useState(false),[personal,setPersonal]=useState<File>();
   const [status,setStatus]=useState(''),[busy,setBusy]=useState(''),[lines,setLines]=useState('');
   const [selection,setSelection]=useState<{draft:Partial<GarmentDraft>;file?:File;capture?:File}|null>(null);
   const run=useRef<AbortController|null>(null),label=useRef<HTMLInputElement>(null);
   const ownPhoto=usePhoto(photo??null);
   const clues=labelQueries(lines);
+  const correction=brandCorrection(q);
   function changeQuery(value:string){
     run.current?.abort();setQ(value);setHits([]);setProduct(null);setStatus('');
   }
@@ -43,7 +52,7 @@ export default function ProductCapture({photo,destination,readOnSelect=false,aut
     finally{if(run.current===controller){run.current=null;setBusy('');}}
   }
   function lookup(value:string){
-    setProduct(null);setReference(false);setRelated(false);setUseRemote(false);setIndex(0);setChoice('');setUrl(value);
+    setProduct(null);setImageRights(false);setReference(false);setRelated(false);setUseRemote(false);setIndex(0);setChoice('');setUrl(value);
     void task('상품 정보를 읽는 중',async signal=>{
       const r=await fetch(endpoint(value),{signal});const data=await r.json();signal.throwIfAborted();
       if(!r.ok){
@@ -55,10 +64,10 @@ export default function ProductCapture({photo,destination,readOnSelect=false,aut
       if(v){setChoice(v.id);const pos=p.images.findIndex(i=>i.url===v.image);if(pos>=0)setIndex(pos);}
     });
   }
-  function search(){
-    setProduct(null);setHits([]);
+  function search(query=q.trim()||fine){
+    setProduct(null);setHits([]);setSearched(query);
     void task('상품 후보를 찾는 중',async signal=>{
-      const r=await fetch('/api/product?'+new URLSearchParams({q:q.trim()}),{signal});const data=await r.json();signal.throwIfAborted();
+      const r=await fetch('/api/product?'+new URLSearchParams({q:query}),{signal});const data=await r.json();signal.throwIfAborted();
       if(!r.ok)throw Error(data.error);
       setHits(data.items);
       setStatus(data.items.length?(data.partial?'응답한 판매처의 검색 후보예요.':'이름·품번 검색 결과예요. 디자인과 색상을 확인해 주세요.'):'연결된 판매처에서 후보를 찾지 못했어요. 다른 품번이나 직접 링크를 사용하세요.');
@@ -68,22 +77,48 @@ export default function ProductCapture({photo,destination,readOnSelect=false,aut
     void task('사진에서 검색 단서를 읽는 중',async signal=>{
       const prepared=await prepareImage(file);signal.throwIfAborted();
       const {readLabel}=await import('./readLabel');
-      const text=await readLabel(Math.max(prepared.width,prepared.height)>2000?prepared.preview:prepared.original,signal).catch(()=>'');signal.throwIfAborted();
-      setHits([]);setProduct(null);
-      setLines(text.slice(0,650));
-      const [words]=labelQueries(text);
-      if(words){setQ(words);setStatus('읽은 글자를 확인하고 검색해 주세요.');}
-      else {
-        const cat=await localCategory(prepared.original,signal).catch(()=>null);signal.throwIfAborted();
-        const term=cat && categoryWords[cat];
-        setQ(term??'');setKind(cat??'');
-        setStatus(term?'사진에서 추정한 분류예요. 브랜드나 품번을 더하면 후보를 좁힐 수 있어요.':'읽을 수 있는 글자가 없어요. 라벨을 더 가까이 찍거나 직접 입력해 주세요.');
+      const [text,classification]=await Promise.all([
+        readLabel(Math.max(prepared.width,prepared.height)>2000?prepared.preview:prepared.original,signal).catch(()=>''),
+        file===photo?photoClassification(prepared.original,signal).catch(()=>null):null,
+      ]);
+      signal.throwIfAborted();
+      setHits([]);setProduct(null);setLines(text.slice(0,650));
+      const words=labelQueries(text)[0]??'';
+      const type=classification?.labels.map(garmentType).find(Boolean) || garmentType(words);
+      if(file===photo){
+        setFine(type);setKind(classification?.category??'');setTone(fashionColor(prepared.color).name);
       }
+      const term=words || type || (classification?.category && categoryWords[classification.category]) || '';
+      setQ(term);
+      setStatus(words?'읽은 글자를 확인해 주세요.':term?'사진에서 추정한 종류를 확인해 주세요.':'브랜드·품번을 입력하거나 사진 속 종류를 선택해 주세요.');
     });
   }
   useEffect(()=>{
     if(readOnSelect && auto && photo)readPhoto(photo);
   },[readOnSelect,auto,photo]);
+  const known=stylingGarments.filter(g=>g.product?.match==='confirmed'&&g.product.url&&!g.photoUnavailable);
+  function findSavedPhoto(){
+    if(!photo)return;
+    void task('이 기기에 저장한 상품 사진을 비교하는 중',async signal=>{
+      const query=await describePhoto(photo);
+      const matches:{id:string;url:string;title:string;distance:number}[]=[];
+      for(const g of known){
+        signal.throwIfAborted();
+        const blob=await getImage(g.id,'preview');
+        if(!blob)continue;
+        const shape=await describePhoto(blob).catch(()=>null);
+        if(shape)matches.push({id:g.id,url:g.product!.url!,title:g.name,distance:visualDistance(query,shape)});
+      }
+      signal.throwIfAborted();
+      const seen=new Set<string>();
+      const nearest=matches.sort((a,b)=>a.distance-b.distance).filter(row=>{
+        if(seen.has(row.url))return false;
+        seen.add(row.url);return true;
+      }).slice(0,3);
+      setNear(nearest);
+      setStatus(nearest.length?'기기에 저장된 사진의 색 분포·명암 배치·비율로 비교했어요. 같은 모델인지는 상품 페이지에서 확인해 주세요.':'비교할 상품 사진이 없어요.');
+    });
+  }
   function compareColor(){
     if(!photo||!product?.images[index])return;
     void task('두 사진의 대표색을 읽는 중',async signal=>{
@@ -92,7 +127,9 @@ export default function ProductCapture({photo,destination,readOnSelect=false,aut
       const candidate=await response.blob();
       const [own,other]=await Promise.all([prepareImage(photo),prepareImage(candidate)]);
       signal.throwIfAborted();
-      setCompared({url:product.url,index,capture:fashionColor(own.color).name,candidate:fashionColor(other.color).name});
+      const [sourceDescriptor,candidateDescriptor]=await Promise.all([describePhoto(photo),describePhoto(candidate)]);
+      signal.throwIfAborted();
+      setCompared({url:product.url,index,distance:visualDistance(sourceDescriptor,candidateDescriptor),capture:fashionColor(own.color).name,candidate:fashionColor(other.color).name});
     });
   }
   const variant=product?.options.find(o=>o.id===choice);
@@ -125,15 +162,21 @@ export default function ProductCapture({photo,destination,readOnSelect=false,aut
     {photo&&<>
       {ownPhoto&&<img className="capture-original" alt="상품 검색 참고 사진" src={ownPhoto}/>}
       <label>브랜드·품번 또는 의류 특징<TextField value={q} maxLength={70} onChange={e=>changeQuery(e.target.value)} placeholder="라벨의 품번 또는 영문 상품명"/></label>
+      {correction&&<Button onClick={()=>changeQuery(correction)}>{correction}로 검색어 수정</Button>}
+      <label>사진 속 종류<Select aria-label="사진 속 종류" value={fine} onValueChange={setFine}><option value="">미확인 · 전체 후보</option>{garmentTypes.map(t=><option key={t.term} value={t.term}>{t.name}</option>)}</Select></label>
+      {known.length>0&&<Button disabled={!!busy} onClick={findSavedPhoto}>내가 확인한 상품과 사진 비교</Button>}
+      {near.length>0&&<ul className="product-hits" aria-label="기기 사진 유사 후보">{near.map(h=><li key={h.id}><Button onClick={()=>lookup(h.url)}>{h.title} · 저장한 사진 비교</Button></li>)}</ul>}
       <div className="capture-actions"><Button disabled={!!busy} onClick={()=>readPhoto(photo)}>사진에서 단서 읽기</Button>
       <Button disabled={!!busy} onClick={()=>label.current?.click()}>라벨 추가 촬영</Button></div>
       <input ref={label} hidden accept={IMAGE_ACCEPT} type="file" capture="environment" aria-label="라벨 사진" onChange={e=>{const f=e.target.files?.[0];if(f)readPhoto(f);e.target.value='';}}/>
       {clues.length>1&&<div className="capture-clues" role="group" aria-label="사진에서 읽은 검색어">{clues.map(clue=><Button key={clue} aria-pressed={q===clue} onClick={()=>changeQuery(clue)}>{clue}</Button>)}</div>}
       {lines&&<details><summary>사진에서 읽은 글자</summary><p>{lines}</p></details>}
-      <Button disabled={!!busy||q.trim().length<2} onClick={search}>연결 판매처에서 상품 찾기</Button>
+      <Button disabled={!!busy||(q.trim()||fine).length<2} onClick={()=>search()}>연결 판매처에서 상품 찾기</Button>
       {q.trim().length>=2&&<a href={'https://search.shopping.naver.com/search/all?query='+encodeURIComponent(q.trim())} target="_blank" rel="noreferrer">네이버 쇼핑에서 검색</a>}
       {!product&&hits.length>1&&<label>후보 정렬<Select aria-label="후보 정렬" value={kind} onValueChange={v=>setKind(v as Category|'')}><option value="">의류 먼저</option>{CATEGORIES.map(c=><option key={c} value={c}>{c} 먼저</option>)}</Select></label>}
-      {!product&&!!hits.length&&<ul className="product-hits">{orderedHits.map(h=><li key={h.url}><button onClick={()=>lookup(h.url)}>{h.image&&<img decoding="async" loading="lazy" src={h.image} alt="" referrerPolicy="no-referrer"/>}<span>{h.title}<small>{h.shop}</small></span></button></li>)}</ul>}
+      {!product&&hits.length>0&&!orderedHits.length&&<p role="status">판매처 후보 중 선택한 종류를 확인할 수 없어요. 종류를 바꾸거나 상품 링크를 입력해 주세요.</p>}
+      {!product&&searched&&fine&&searched!==fine&&!orderedHits.length&&<Button disabled={!!busy} onClick={()=>{setQ(fine);search(fine);}}>선택한 종류로 다시 검색</Button>}
+      {!product&&!!orderedHits.length&&<ul className="product-hits">{orderedHits.map(h=><li key={h.url}><button onClick={()=>lookup(h.url)}><span>{h.title}<small>{[h.shop,h.sku&&h.sku.toLowerCase()===searched.toLowerCase()?'판매처 품번 일치':fine?'선택한 종류 일치':''].filter(Boolean).join(' · ')}</small></span></button></li>)}</ul>}
     </>}
     <form className="adaptive-form" onSubmit={e=>{e.preventDefault();lookup(url.trim());}}>
       <label>상품 링크<TextField required type="url" maxLength={2048} value={url} onChange={e=>{run.current?.abort();setProduct(null);setStatus('');setUrl(e.target.value);}} placeholder="https://"/></label>
@@ -147,11 +190,12 @@ export default function ProductCapture({photo,destination,readOnSelect=false,aut
       {product.description&&<details><summary>상품 설명</summary><p>{product.description}</p></details>}
       {product.options.length>0&&<label>판매 옵션<Select aria-label="판매 옵션" value={choice} onValueChange={id=>{setChoice(id);const v=product.options.find(o=>o.id===id);const n=product.images.findIndex(i=>i.url===v?.image);if(n>=0)setIndex(n);}}><option value="">미확인</option>{product.options.map(v=><option key={v.id} value={v.id}>{v.label}</option>)}</Select></label>}
       {variant&&<small>{[variant.sku&&'품번 '+variant.sku,variant.color,variant.price!=null&&variant.currency&&'판매가 '+variant.price+' '+variant.currency].filter(Boolean).join(' · ')}</small>}
-      {!!product.images.length&&<div className="capture-images" role="group" aria-label="상품 이미지 선택">{product.images.map((im,i)=><button aria-label={'상품 사진 '+(i+1)} key={im.url} aria-pressed={index===i} onClick={()=>setIndex(i)}><img src={im.url} referrerPolicy="no-referrer" loading="lazy" alt={im.alt}/></button>)}</div>}
-      {photo&&product.images[index]&&<><Button disabled={!!busy} onClick={compareColor}>촬영 사진과 색상 비교</Button>
-        {compared?.url===product.url&&compared.index===index&&<small>사진에서 읽은 대표색 · 촬영 {compared.capture} / 상품 {compared.candidate}</small>}</>}
+      {!!product.images.length&&<label className="image-permission"><input type="checkbox" checked={imageRights} onChange={e=>{setImageRights(e.target.checked);setUseRemote(false);}}/>이 상품 사진을 표시·비교할 권한이 있어요</label>}
+      {!!product.images.length&&imageRights&&<div className="capture-images" role="group" aria-label="상품 이미지 선택">{product.images.map((im,i)=><button aria-label={'상품 사진 '+(i+1)} key={im.url} aria-pressed={index===i} onClick={()=>setIndex(i)}><img src={im.url} referrerPolicy="no-referrer" loading="lazy" alt={im.alt}/></button>)}</div>}
+      {photo&&imageRights&&product.images[index]&&<><Button disabled={!!busy} onClick={compareColor}>촬영 사진과 색·형태 비교</Button>
+        {compared?.url===product.url&&compared.index===index&&<small>사진에서 읽은 대표색 · 촬영 {compared.capture} / 상품 {compared.candidate} · 색 분포·명암 배치·비율 거리 {compared.distance.toFixed(2)} (작을수록 유사)</small>}</>}
       <label>상품과의 관계<Select aria-label="상품과의 관계" value={related?(reference?'reference':'confirmed'):''} onValueChange={v=>{setReference(v==='reference');setRelated(true);}}><option value="" disabled>일치 여부 선택</option><option value="confirmed">같은 상품으로 확인</option><option value="reference">유사 상품 · 이미지 참고만</option></Select></label>
-      {!!product.images.length&&<label className="image-permission"><input type="checkbox" checked={useRemote} onChange={e=>setUseRemote(e.target.checked)}/>사용 권한이 있는 상품 이미지를 내 기기에 저장</label>}
+      {!!product.images.length&&imageRights&&<label className="image-permission"><input type="checkbox" checked={useRemote} onChange={e=>setUseRemote(e.target.checked)}/>사용 권한이 있는 상품 이미지를 내 기기에 저장</label>}
       {!useRemote&&<label>내 대표 사진 {photo?'변경':'선택'}<input type="file" accept={IMAGE_ACCEPT} onChange={e=>setPersonal(e.target.files?.[0])}/></label>}
       <Button variant="primary" disabled={!!busy||!related} onClick={confirm}>확인하고 등록 정보 편집</Button>
     </>}
