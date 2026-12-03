@@ -86,7 +86,8 @@ export default function ProductCapture({photo,auto,onManual,onSaved,onClose,onSa
     void task('두 사진의 대표색을 읽는 중',async signal=>{
       const response=await fetch(endpoint(product.url,index),{signal});
       if(!response.ok)throw Error('이 상품 사진의 색상을 읽지 못했어요.');
-      const [own,other]=await Promise.all([prepareImage(photo),prepareImage(await response.blob())]);
+      const candidate=await response.blob();
+      const [own,other]=await Promise.all([prepareImage(photo),prepareImage(candidate)]);
       signal.throwIfAborted();
       setCompared({url:product.url,index,capture:fashionColor(own.color).name,candidate:fashionColor(other.color).name});
     });

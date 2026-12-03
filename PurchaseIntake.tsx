@@ -40,7 +40,7 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
   const [name, setName] = useState('');
   const [url,setUrl]=useState(manualUrl??'');
   const [shop,setShop]=useState(manualUrl?productLinkDetails(manualUrl)?.shop??'':'');
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(()=>page==='purchase-link'?'':today());
   const [category, setCategory] = useState<Category|''>('');
   const [price, setPrice] = useState('');
   const [photo, setPhoto] = useState<File>();

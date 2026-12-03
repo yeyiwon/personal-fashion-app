@@ -120,7 +120,7 @@ export function garmentFields(draft: GarmentDraft, fallbackColor: string) {
       typeof purchase.url !== 'string' ||
       purchase.url.length > 2048 ||
       typeof purchase.purchasedAt !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(purchase.purchasedAt)
+      (purchase.purchasedAt!=='' && !/^\d{4}-\d{2}-\d{2}$/.test(purchase.purchasedAt))
     ) {
       throw new WardrobeError('INVALID', '구매 정보를 다시 확인해 주세요.');
     }
