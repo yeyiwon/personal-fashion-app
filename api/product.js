@@ -16,8 +16,11 @@ export default async function product(req,res) {
     const info=await getProduct(page);
     if(params.has('image')){
       const i=params.get('image');
-      if(!/^\d{1,2}$/.test(i)||!info.images[Number(i)])return reply(404,{error:'선택한 사진이 없어요.'});
-      const {data,mime}=await getProductImage(info,Number(i));
+      if(!/^\d{1,2}$/.test(i)||(!params.has('source')&&!info.images[Number(i)]))return reply(404,{error:'선택한 사진이 없어요.'});
+      const source=params.get('source');
+      const index=source===null?Number(i):info.images.findIndex(image=>image.url===source);
+      if(index<0)return reply(409,{error:'판매처 사진이 바뀌었어요. 상품을 다시 조회해 주세요.'});
+      const {data,mime}=await getProductImage(info,index);
       res.setHeader('Content-Type',mime);res.setHeader('Cache-Control','private, max-age=300');res.end(data);return;
     }
     return reply(200,info);

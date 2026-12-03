@@ -53,9 +53,14 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false) 
     if(result?.cutout && !transparent){
       const layer=await createImageBitmap(await (await fetch(result.cutout,{signal})).blob());
       if(Math.abs(layer.width/layer.height - canvas.width/canvas.height)<.015){
-        ctx.clearRect(0,0,canvas.width,canvas.height);
-        ctx.drawImage(layer,0,0,canvas.width,canvas.height);
-        guide=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+        const guideCanvas=document.createElement('canvas');
+        guideCanvas.width=canvas.width;guideCanvas.height=canvas.height;
+        const guideContext=guideCanvas.getContext('2d');
+        if(guideContext){
+          guideContext.drawImage(layer,0,0,canvas.width,canvas.height);
+          guide=guideContext.getImageData(0,0,canvas.width,canvas.height).data;
+          needsReview=true;
+        }
       }
       layer.close();
     }

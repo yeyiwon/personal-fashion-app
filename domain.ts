@@ -20,6 +20,7 @@ export interface PurchaseInfo {
 }
 
 interface Attributes {
+  colorLocked?: boolean;
   ownership?:Ownership;
   product?:ProductEvidence;
   brand?: string;
@@ -142,6 +143,7 @@ export function garmentFields(draft: GarmentDraft, fallbackColor: string) {
     }
   }
   const attributes: Attributes = {};
+  if (draft.colorLocked === true) attributes.colorLocked = true;
   if(draft.ownership!==undefined){
     if(!Object.hasOwn(destinations,draft.ownership))throw new WardrobeError('INVALID','저장 위치를 확인해 주세요.');
     attributes.ownership=draft.ownership;

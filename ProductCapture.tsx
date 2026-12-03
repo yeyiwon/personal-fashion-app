@@ -20,7 +20,8 @@ import type {ProductEvidence} from './productEvidence';
 interface Option {id:string;label:string;sku:string;image:string;price:number|null;currency:string;color:string}
 interface Product {url:string;title:string;vendor:string;brand?:string;type:string;material:string;description:string;images:{url:string;alt:string}[];options:Option[]}
 interface Hit {url:string;title:string;shop:string;image:string;type?:string;sku?:string;brand?:string}
-const endpoint=(url:string,index?:number)=>'/api/product?'+new URLSearchParams({url,...(index==null?{}:{image:String(index)})});
+const endpoint=(url:string)=>'/api/product?'+new URLSearchParams({url});
+const imageEndpoint=(product:Product,index:number)=>'/api/product?'+new URLSearchParams({url:product.url,image:String(index),source:product.images[index]!.url});
 const categoryWords:Record<string,string>={'상의':'shirt','하의':'pants','아우터':'jacket','원피스':'dress','신발':'shoes','가방':'bag'};
 interface Props {backRef?:{current:(()=>boolean)|null};onStage?:(stage:string)=>void;active?:boolean;destination?:import("./productEvidence").Ownership;readOnSelect?:boolean;photo?:File;auto:boolean;onManual:(url:string)=>void;onSaved:(item:Garment)=>void;onClose:()=>void;onSaving?:(v:boolean)=>void}
 export default function ProductCapture({photo,backRef,onStage,active=true,destination,readOnSelect=false,auto,onManual,onSaved,onClose,onSaving}:Props){
@@ -31,6 +32,7 @@ export default function ProductCapture({photo,backRef,onStage,active=true,destin
   const [near,setNear]=useState<{id:string;url:string;title:string;distance:number}[]>([]);
   const [publicImage,setPublicImage]=useState(false);
   const [imageRights,setImageRights]=useState(false);
+  const [failedImages,setFailedImages]=useState<Set<string>>(()=>new Set());
   const ranked=evidenceRank(hits,categoryFromText,kind,{type:fine,color:tone,query:searched,imageDistances:new Map(near.map(n=>[n.url,n.distance]))});
   const orderedHits=fine?ranked.filter(hit=>garmentType(hit.title+' '+(hit.type??''))===fine || (hit.sku&&hit.sku.toLowerCase()===searched.toLowerCase())):ranked;
   const [product,setProduct]=useState<Product|null>(null),[choice,setChoice]=useState(''),[index,setIndex]=useState(0);
@@ -67,7 +69,7 @@ export default function ProductCapture({photo,backRef,onStage,active=true,destin
     finally{if(run.current===controller){run.current=null;setBusy('');}}
   }
   function lookup(value:string){
-    setProduct(null);setPublicImage(false);setImageRights(false);setReference(false);setRelated(false);setUseRemote(false);setIndex(0);setChoice('');setUrl(value);
+    setProduct(null);setPersonal(undefined);setCompared(null);setFailedImages(new Set());setPublicImage(false);setImageRights(false);setReference(false);setRelated(false);setUseRemote(false);setIndex(0);setChoice('');setUrl(value);
     void task('상품 정보를 읽는 중',async signal=>{
       const r=await fetch(endpoint(value),{signal});const data=await r.json();signal.throwIfAborted();
       if(!r.ok){
@@ -103,7 +105,7 @@ export default function ProductCapture({photo,backRef,onStage,active=true,destin
       const type=classification?.labels.map(garmentType).find(Boolean) || garmentType(words);
       if(file===photo){
         setFine(type);setKind(classification?.category??'');
-        measured.current=matte?{file,preview:matte.preview,color:matte.color}:null;setTone(matte?fashionColor(matte.color).name:'');
+        measured.current=matte&&!matte.needsReview?{file,preview:matte.preview,color:matte.color}:null;setTone(matte&&!matte.needsReview?fashionColor(matte.color).name:'');
       }
       const term=words || type || (classification?.category && categoryWords[classification.category]) || '';
       setQ(term);
@@ -139,7 +141,7 @@ export default function ProductCapture({photo,backRef,onStage,active=true,destin
   function compareColor(){
     if(!photo||!product?.images[index])return;
     void task('두 사진의 대표색을 읽는 중',async signal=>{
-      const response=await fetch(endpoint(product.url,index),{signal});
+      const response=await fetch(imageEndpoint(product,index),{signal});
       if(!response.ok)throw Error('이 상품 사진의 색상을 읽지 못했어요.');
       const candidate=await response.blob();
       const [own,other]=await Promise.all([measured.current?.file===photo?measured.current:separatePhoto(photo,signal),separatePhoto(candidate,signal)]);
@@ -150,17 +152,19 @@ export default function ProductCapture({photo,backRef,onStage,active=true,destin
     });
   }
   const licensed=licensedProduct(product?.url);
+  const selectedImageAvailable=!!product?.images[index]&&!failedImages.has(product.images[index].url);
   const variant=product?.options.find(o=>o.id===choice);
+  const needsOption=!!product && related && !reference && product.options.length>1 && !variant;
   function confirm(){
-    if(!product)return;
+    if(!product || !related || needsOption)return;
     void task('등록할 사진을 준비하는 중',async signal=>{
       let file=personal??photo;
-      const productImage=useRemote?product.images[index]:undefined;
+      const productImage=useRemote && !failedImages.has(product.images[index]?.url)?product.images[index]:undefined;
       if(licensed && publicImage){
         const response=await fetch(licensed.file,{signal});if(!response.ok)throw Error('공개 상품 사진을 불러오지 못했어요.');
         file=new File([await response.blob()],'Globe royal t-shirt.jpg',{type:'image/jpeg'});
       }else if(productImage){
-        const r=await fetch(endpoint(product.url,index),{signal});if(!r.ok)throw Error('상품 이미지를 가져오지 못했어요. 내 사진을 선택해 주세요.');
+        const r=await fetch(imageEndpoint(product,index),{signal});if(!r.ok)throw Error('상품 이미지를 가져오지 못했어요. 내 사진을 선택해 주세요.');
         file=new File([await r.blob()],'상품 이미지',{type:r.headers.get('content-type')??''});
       }
       signal.throwIfAborted();
@@ -169,7 +173,7 @@ export default function ProductCapture({photo,backRef,onStage,active=true,destin
         ...(!reference?{title:product.title,variant:variant?.label,sku:variant?.sku,colorName:variant?.color,
           listedPrice:variant?.price??undefined,currency:variant?.currency}:{}),
       };
-      const category=reference?undefined:categoryFromText(product.type+' '+product.title);
+      const category=reference?(kind||categoryFromText(fine)):categoryFromText(product.type+' '+product.title);
       const statedColor=reference?'':variant?.color?.trim()??'';
       const name=reference?undefined:catalogSwatch(statedColor,product.options.length<=1?product.title:'',swatches.map(s=>s.name));
       const color=reference&&photo&&measured.current?.file===photo?measured.current.color:/^#[0-9a-f]{6}$/i.test(statedColor)?statedColor:swatches.find(s=>s.name===name)?.hex;
@@ -213,13 +217,15 @@ export default function ProductCapture({photo,backRef,onStage,active=true,destin
       {variant&&<small>{[variant.sku&&'품번 '+variant.sku,variant.color,variant.price!=null&&variant.currency&&'판매가 '+variant.price+' '+variant.currency].filter(Boolean).join(' · ')}</small>}
       {licensed&&<div className="licensed-photo"><button type="button" aria-pressed={publicImage} onClick={()=>{setPublicImage(!publicImage);setUseRemote(false);}}><img alt="Globe royal 티셔츠 상품 사진" src={licensed.file}/><span>{publicImage?'대표 이미지로 선택됨':'공개 상품 사진 선택'}</span></button><small>{licensed.author} · <a href={licensed.terms} target="_blank" rel="noreferrer">{licensed.license}</a> · <a href={licensed.source} target="_blank" rel="noreferrer">사진 출처</a></small></div>}
       {!!product.images.length&&<label className="image-permission"><input type="checkbox" checked={imageRights} onChange={e=>{setImageRights(e.target.checked);setUseRemote(false);}}/>이 상품 사진을 표시·비교할 권한이 있어요</label>}
-      {!!product.images.length&&imageRights&&<div className="capture-images" role="group" aria-label="상품 이미지 선택">{product.images.map((im,i)=><button aria-label={'상품 사진 '+(i+1)} key={im.url} aria-pressed={index===i} onClick={()=>setIndex(i)}><img src={im.url} referrerPolicy="no-referrer" loading="lazy" alt={im.alt}/></button>)}</div>}
+      {!!product.images.length&&imageRights&&<div className="capture-images" role="group" aria-label="상품 이미지 선택">{product.images.map((im,i)=><button aria-label={'상품 사진 '+(i+1)} key={im.url} aria-pressed={index===i} onClick={()=>{setIndex(i);if(failedImages.has(im.url))setUseRemote(false);}}>{failedImages.has(im.url)?<small>사진을 열 수 없어요</small>:<img src={imageEndpoint(product,i)} referrerPolicy="no-referrer" loading="lazy" alt={im.alt} onError={()=>setFailedImages(prev=>new Set(prev).add(im.url))}/> }</button>)}</div>}
       {photo&&imageRights&&product.images[index]&&<><Button disabled={!!busy} onClick={compareColor}>촬영 사진과 색·형태 비교</Button>
         {compared?.url===product.url&&compared.index===index&&<small>사진에서 읽은 대표색 · 촬영 {compared.capture} / 상품 {compared.candidate} · 색 분포·명암 배치·비율 거리 {compared.distance.toFixed(2)} (작을수록 유사)</small>}</>}
       <label>상품과의 관계<Select aria-label="상품과의 관계" value={related?(reference?'reference':'confirmed'):''} onValueChange={v=>{setReference(v==='reference');setRelated(true);}}><option value="" disabled>일치 여부 선택</option><option value="confirmed">같은 상품으로 확인</option><option value="reference">유사 상품 · 이미지 참고만</option></Select></label>
-      {!!product.images.length&&imageRights&&<label className="image-permission"><input type="checkbox" checked={useRemote} onChange={e=>{setUseRemote(e.target.checked);setPublicImage(false);}}/>사용 권한이 있는 상품 이미지를 내 기기에 저장</label>}
-      {!useRemote&&!publicImage&&<label>내 대표 사진 {photo?'변경':'선택'}<input type="file" accept={IMAGE_ACCEPT} onChange={e=>setPersonal(e.target.files?.[0])}/></label>}
-      <Button variant="primary" disabled={!!busy||!related} onClick={confirm}>확인하고 등록 정보 편집</Button>
+      {selectedImageAvailable&&imageRights&&<label className="image-permission"><input type="checkbox" checked={useRemote} onChange={e=>{setUseRemote(e.target.checked);setPublicImage(false);}}/>사용 권한이 있는 상품 이미지를 내 기기에 저장</label>}
+      {!selectedImageAvailable&&!publicImage&&<small role="status">판매처 사진을 사용할 수 없어요. 내 사진을 선택하거나 상품 정보만 저장할 수 있어요.</small>}
+      {(!useRemote||!selectedImageAvailable)&&!publicImage&&<label>내 대표 사진 {photo?'변경':'선택'}<input type="file" accept={IMAGE_ACCEPT} onChange={e=>setPersonal(e.target.files?.[0])}/></label>}
+      {needsOption&&<small role="status">내 옷과 일치하는 판매 옵션을 선택해 주세요.</small>}
+      <Button variant="primary" disabled={!!busy||!related||needsOption} onClick={confirm}>확인하고 등록 정보 편집</Button>
     </>}
     <Button onClick={()=>{run.current?.abort();onManual(url);}}>{photo?'촬영 사진으로 직접 등록':'상품 정보 직접 입력'}</Button>
   </section>;

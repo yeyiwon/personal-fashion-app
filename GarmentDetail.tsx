@@ -24,6 +24,7 @@ export default function GarmentDetail({go}:PageProps){
   const [panel,setPanel]=useState<''|'manage'|'edit'|'photo'|'delete'>('');
   const [header,setHeader]=useState<HTMLElement|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const [draft,setDraft]=useState<PreparedImage|null>(null),preview=usePhoto(draft?.preview??null);
+  const [maskReview,setMaskReview]=useState<'required'|'confirmed'|null>(null);
   const preparing=useRef<AbortController|null>(null);
   useLayoutEffect(()=>setHeader(document.getElementById('garment-header-tools')),[]);
   useEffect(()=>()=>preparing.current?.abort(),[]);
@@ -38,14 +39,16 @@ export default function GarmentDetail({go}:PageProps){
   function close(){if(!busy){setPanel('');setError('');setDraft(null);}}
   async function photo(file:File){
     preparing.current?.abort();const controller=new AbortController();preparing.current=controller;
-    setBusy(true);setDraft(null);setError('');
+    setBusy(true);setDraft(null);setError('');setMaskReview(null);
     try{const image=await prepareImage(file);controller.signal.throwIfAborted();
       const matte=await separatePhoto(image.original,controller.signal,selected.category==='가방');
-      if(!controller.signal.aborted)setDraft({...image,preview:matte.preview,color:matte.color,maskStatus:'ready'});
+      controller.signal.throwIfAborted();
+      setMaskReview(matte.needsReview?'required':null);
+      setDraft({...image,preview:matte.preview,color:matte.color,maskStatus:'ready'});
     }catch(e){if(!controller.signal.aborted)setError(message(e));}finally{if(!controller.signal.aborted)setBusy(false);}
   }
   async function save(remove:boolean){
-    if(busy||(!remove&&!draft))return;
+    if(busy||(!remove&&(!draft||maskReview==='required')))return;
     setBusy(true);setError('');
     try{if(remove)await deleteGarment(selected.id);else await replaceGarmentPhoto(selected.id,draft!);
       await refresh();setPanel('');setDraft(null);
@@ -70,7 +73,7 @@ export default function GarmentDetail({go}:PageProps){
       <Button variant="secondary" onClick={()=>{setFitting(item.id);go('fitting');}}><Icon name="fit"/>가상 피팅</Button></footer>}
     {panel==='manage'&&<BottomSheet title="의류 관리" onClose={close}>{([['edit','의류 정보 수정','edit'],['photo','사진 변경','camera'],['delete','의류 삭제','trash']] as const).map(([p,label,icon])=><ListRow key={p} label={label} icon={<Icon name={icon}/>} open={()=>setPanel(p)}/>)}</BottomSheet>}
     {panel==='edit'&&<GarmentForm files={[]} edit={item} onClose={close} onSaved={()=>{void refresh();setPanel('');notify('변경사항을 저장했어요.');}}/>}
-    {panel==='photo'&&<BottomSheet title="사진 변경" editing dismissible={!busy} onClose={close}><div className="photo-review">{preview?<img src={preview} alt="변경할 의류 사진"/>:<GarmentPhoto item={item} cutout/>}</div><PhotoActions choose={photo} disabled={busy}/>{error&&<p role="alert">{error}</p>}<Button variant="primary" disabled={busy||!draft} onClick={()=>void save(false)}>{busy?'사진 처리 중':'사진 저장'}</Button></BottomSheet>}
+    {panel==='photo'&&<BottomSheet title="사진 변경" editing dismissible={!busy} onClose={close}><div className="photo-review">{preview?<img src={preview} alt="변경할 의류 사진"/>:<GarmentPhoto item={item} cutout/>}</div><PhotoActions choose={photo} disabled={busy}/>{draft&&maskReview&&<label className="mask-confirm"><input type="checkbox" checked={maskReview==='confirmed'} onChange={e=>setMaskReview(e.target.checked?'confirmed':'required')}/>사람이나 주변 물체 없이 옷만 남았어요</label>}{error&&<p role="alert">{error}</p>}<Button variant="primary" disabled={busy||!draft||maskReview==='required'} onClick={()=>void save(false)}>{busy?'사진 처리 중':'사진 저장'}</Button></BottomSheet>}
     {panel==='delete'&&<BottomSheet title="이 의류를 삭제할까요?" dismissible={!busy} onClose={close}><p>{item.name}의 사진과 정보가 삭제돼요.</p>{error&&<p role="alert">{error}</p>}<div className="photo-actions"><Button disabled={busy} onClick={close}>취소</Button><Button variant="primary" disabled={busy} onClick={()=>void save(true)}>삭제하기</Button></div></BottomSheet>}
   </article>;
 }

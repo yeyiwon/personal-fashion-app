@@ -58,6 +58,8 @@ export function catalogSwatch(option:string,title:string,names:readonly string[]
 
 export const garmentTypes=[
   {name:'티셔츠',term:'t-shirt',pattern:/티셔츠|반팔티|\bt[ -]?shirts?\b|\btees?\b/i},
+  {name:'재킷',term:'jacket',pattern:/재킷|자켓|점퍼|블레이저|\b(?:jackets?|blazers?)\b/i},
+  {name:'니트',term:'sweater',pattern:/니트|스웨터|풀오버|\b(?:sweaters?|pullovers?|knitwear)\b/i},
   {name:'후디',term:'hoodie',pattern:/후드|후디|\bhood(?:ie|ed sweatshirt)s?\b/i},
   {name:'셔츠',term:'shirt',pattern:/셔츠|\bshirts?\b/i},
   {name:'운동화',term:'sneakers',pattern:/스니커|운동화|\b(?:sneakers?|trainers?|chuck taylors?)\b/i},

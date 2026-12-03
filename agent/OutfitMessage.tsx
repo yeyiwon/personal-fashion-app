@@ -12,7 +12,7 @@ function objectName(name:string){
 
 function summary(pieces:Garment[],inventory:Garment[],weather:Reading|null,compact:boolean){
   if(compact)return '바꾸고 싶은 옷을 골라 주세요.';
-  if(inventory.length===1){const only=inventory[0];return '지금 옷장에는 '+fashionColor(only.color,only).name+' '+(only.category==='기타'?'소품':only.category)+(['기타','가방','신발'].includes(only.category)?' 하나가 있어요.':' 한 벌이 있어요.');}
+  if(inventory.length===1){const only=inventory[0];return '지금 옷장에는 '+fashionColor(only.color,only).name+' '+(only.category==='기타'?'소품':only.category)+(['기타','가방','신발'].includes(only.category)?' 하나가 있어요.':' 한 벌이 있어요.')+' 직접 코디에서 위시리스트의 옷도 함께 골라 보세요.';}
   if(inventory.length&&!inventory.some(g=>g.category==='원피스')&&!['상의','하의'].every(c=>inventory.some(g=>g.category===c))){
     return '옷장에 '+[...new Set(inventory.map(g=>g.category==='기타'?'소품':g.category))].slice(0,2).join('·')+' 등 '+inventory.length+'벌이 있어요.';
   }
@@ -41,7 +41,7 @@ type LiveDescription={key:string;text:string;phase:'thinking'|'streaming'|'compl
 export function OutfitMessage({pieces,inventory,weather,compact,active,scope}:{pieces:Garment[];inventory:Garment[];weather:Reading|null;compact:boolean;active:boolean;scope:string}){
   const fact=summary(pieces,inventory,weather,compact);
   const identity=JSON.stringify([scope,pieces.map(g=>g.id),fact]);
-  const canStream=active&&!compact&&!!pieces.length&&!!weather&&['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+  const canStream=active&&!compact&&pieces.length>1&&!!weather&&['localhost','127.0.0.1','[::1]'].includes(location.hostname);
   const [response,setResponse]=useState<LiveDescription|null>(null);
   useEffect(()=>{
     if(!canStream||descriptions.has(identity))return;

@@ -202,7 +202,7 @@ export async function getImage(
       if(!old || !garment || old.hash!==image.hash || old.maskStatus)return old?.maskStatus==='ready'?old.preview:null;
       if(!resultMask || resultMask.needsReview){await result(images.put({...old,maskStatus:'pending'}));return null;}
       await result(images.put({...old,maskStatus:'ready',preview:resultMask.preview,color:resultMask.color}));
-      if(garment.color.toLowerCase()===old.color.toLowerCase() && !garment.product?.colorName)
+      if(!garment.colorLocked && garment.color.toLowerCase()===old.color.toLowerCase() && !garment.product?.colorName)
         await result(garments.put({...garment,color:resultMask.color,updatedAt:new Date().toISOString()}));
       return resultMask.preview;
     });
@@ -355,7 +355,7 @@ export async function updateGarment(
       if (draft[key] !== undefined && !draft[key]?.trim()) delete updated[key];
     }
     if(replacement){
-      if(!replacement.size || replacement.size>MAX_IMAGE_BYTES || !['image/png','image/jpeg','image/webp'].includes(replacement.type))
+      if(!replacement.size || replacement.size>MAX_IMAGE_BYTES || !['image/png','image/webp'].includes(replacement.type))
         throw new WardrobeError('INVALID','미리보기 형식을 확인해 주세요.');
       const images=tx.objectStore('images'),image:ImageRecord|undefined=await result(images.get(id));
       if(!image)throw new WardrobeError('NOT_FOUND','원본 사진을 찾을 수 없어요.');
@@ -386,7 +386,7 @@ export async function replaceGarmentPhoto(id:string,image:PreparedImage) {
     const updated={...garment,updatedAt:new Date().toISOString()};
     delete updated.photoUnavailable;
     const prior=await result<ImageRecord|undefined>(images.get(id));
-    if(!garment.product?.colorName && prior?.color===garment.color)updated.color=image.color;
+    if(!garment.colorLocked && !garment.product?.colorName && prior?.color===garment.color)updated.color=image.color;
     const capture=prior?.capture??(garment.product?.method==='photo'?prior?.original:undefined);
     await result(images.put({...image,garmentId:id,...(capture?{capture}:{})}));
     await result(garments.put(updated));

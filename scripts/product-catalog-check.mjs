@@ -59,3 +59,6 @@ assert.equal(visualDistance(blue,blue),0);
 assert.ok(visualDistance(blue,describePixels(make([180,0,0]),4,4))>0);
 assert.throws(()=>describePixels(new Uint8ClampedArray(64),4,4));
 console.log('PASS subtype priority, OCR suggestion, verified SKU priority and local image distance');
+assert.equal(garmentType('Merino Pullover'),'sweater');
+assert.equal(garmentType('Leather Blazer'),'jacket');
+console.log('PASS knit and jacket candidate subtypes');

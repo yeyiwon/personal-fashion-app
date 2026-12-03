@@ -158,7 +158,7 @@ function JourneyDetail({trip,date,setDate,patch,active}:{active:boolean;trip:Jou
      const outer=garments.find(g=>next?.includes(g.id)&&g.category==='아우터');
      text=next.length?(outer?when+'에 겹쳐 입도록 '+outer.name+' 중심으로 골랐어요.':when+'에 입을 옷을 골랐어요. 추가로 겹쳐 입을 아우터는 옷장에서 찾지 못했어요.'):'먼저 옷장에 옷을 추가해 주세요.';
    }else if(/날씨|기온|예보/.test(q)){const r=weather?.[night];text=r?shortDate(date)+' '+when+' 예보는 '+r.condition+', '+r.degrees+'°예요.':'이 날짜와 지역의 예보를 아직 확인할 수 없어요.';}
-   else if(/코디|추천|바꿔|저녁|밤에/.test(q)){const evening=night==='night'?outfitAt(trip,date,'night'):[];next=evening.length?evening:chooseOutfit(weather?.[night]?tripClimate(weather,night):undefined,[],1);text=next.length?shortDate(date)+' '+when+'에 입을 조합을 내 옷에서 골랐어요.':'먼저 옷장에 옷을 추가해 주세요.';}
+   else if(/코디|추천|바꿔|저녁|밤에/.test(q)){const evening=night==='night'?outfitAt(trip,date,'night'):[];next=evening.length?evening:chooseOutfit(weather?.[night]?tripClimate(weather,night):undefined,[],1);text=next.length===1?'함께 입을 다른 옷이 더 필요해요.':next.length?shortDate(date)+' '+when+'에 입을 조합을 내 옷에서 골랐어요.':'먼저 옷장에 옷을 추가해 주세요.';}
    else text='어느 날 입을 옷을 바꾸고 싶으세요? 따뜻한 겉옷이나 걷기 편한 신발처럼 원하는 점을 알려주세요.';
    const context={
      tripId:trip.id,destination:trip.destination,from:trip.start,to:trip.end,date,period:night,
@@ -179,7 +179,7 @@ function JourneyDetail({trip,date,setDate,patch,active}:{active:boolean;trip:Jou
  const forecastLabel=!city?'날씨 지역 미지정':!inRange&&!weather?'예보 제공 기간 밖':status||(!weather?'이 날짜의 예보 없음':'Open-Meteo 예보');
  const weatherApplied=!!reading&&!!trip.forecastLooks?.[date]?.day&&!trip.looks[date]?.day;
  const summary=items.slice(0,2).map(g=>g.name).join(' · ');
- const reason=items.length?(weatherApplied?reading.condition+' · '+reading.degrees+'° 예보에 맞춰 '+summary+' 조합을 골랐어요.':
+ const reason=items.length===1?'지금은 '+items[0]!.name+' 한 점만 있어요. 함께 입을 옷을 더 골라 주세요.':items.length?(weatherApplied?reading.condition+' · '+reading.degrees+'° 예보에 맞춰 '+summary+' 조합을 골랐어요.':
    trip.looks[date]?.day?summary+' 중심으로 저장한 조합이에요.':summary+' 중심으로 골랐어요. 날씨는 아직 반영하지 않았어요.'):
    garments.length?'다른 여행 코디를 눌러 내 옷에서 조합을 골라 보세요.':'옷을 등록하면 이 여행에 입을 코디를 고를 수 있어요.';
  const climateRange=!weather?trip.climateRange?.[date]:undefined;

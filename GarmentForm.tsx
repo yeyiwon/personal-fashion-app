@@ -65,7 +65,7 @@ export function GarmentForm({
     const request = new AbortController();
     masking.current = request;
 
-    setSeparating(true);setMaskFailed(false);setApproved(false);
+    setSeparating(true);setMaskFailed(false);setApproved(false);setCutout(null);setUseCutout(false);
     try {
       const result = await separatePhoto(source.original, request.signal, /가방|핸드백|bag|tote|purse/i.test(file?.name??edit?.name??"") || draft.category==="가방");
       if (request.signal.aborted) return;
@@ -75,7 +75,7 @@ export function GarmentForm({
       const inferred=named??result.category??(autoAnalyze?await suggestCategory(source.preview,request.signal).catch(()=>null):null);
       if(request.signal.aborted)return;
       if(inferred&&!touchedCategory.current)confirmCategory(true);
-      setDraft(d=>({...d,color:touchedColor.current?d.color:result.color,
+      setDraft(d=>({...d,color:touchedColor.current || d.product?.match==='reference'?d.color:result.color,
         category:inferred&&!touchedCategory.current?inferred:d.category}));
       setAnalysis(named?'이름에서 분류를, 분리한 옷 사진에서 대표색을 읽었어요. 저장 전에 확인해 주세요.':'옷 사진에서 읽은 결과를 확인해 주세요.');
     } catch (err) {
@@ -136,6 +136,7 @@ export function GarmentForm({
     void removeBackground(prepared);
     return ()=>{if(masking.current){masking.current.abort();masking.current=null;setSeparating(false);setAnalysis('');}};
   },[prepared,edit,manual]);
+  const needsReferenceColor=draft.product?.match==='reference' && !draft.color;
   const needsApproval=!!cutout?.needsReview&&!approved;
   const next = () => {
     if (pos + 1 < files.length) setPos((i) => i + 1);
@@ -143,7 +144,7 @@ export function GarmentForm({
   };
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (lock.current || separating || needsApproval || !hasCategory || (!edit && (manual ? !draft.color : (!prepared || (!cutout && (!maskFailed || !draft.color)))))) return;
+    if (lock.current || separating || needsReferenceColor || needsApproval || !hasCategory || (!edit && (manual ? !draft.color : (!prepared || (!cutout && (!maskFailed || !draft.color)))))) return;
     lock.current = true;
     setBusy(true);onSaving?.(true);
     setError('');
@@ -214,6 +215,7 @@ export function GarmentForm({
               </Button>
           </div>
         )}
+        {needsReferenceColor && <p className="wc-form-note">내 옷의 실제 대표색을 골라 주세요.</p>}
         {cutout?.needsReview && <label className="mask-confirm"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/>사람이나 주변 물체 없이 옷만 남았어요</label>}
         {cutout?.needsReview && <Button type="button" onClick={()=>{setCutout(null);setUseCutout(false);setMaskFailed(true);setAnalysis('원본만 보관해요. 코디에 사용할 사진은 나중에 다시 선택할 수 있어요.');}}>원본만 보관하기</Button>}
         {duplicate && (
@@ -263,7 +265,7 @@ export function GarmentForm({
             <Select aria-label="대표색" className="intake-color" leading={<i aria-hidden="true" style={{background:draft.color??'#888888'}}/>}
               value={draft.color?fashionColor(draft.color,{name:draft.name??'',material:draft.material}).name:''}
               onValueChange={choice => {touchedColor.current=true;setDraft({
-                  ...draft,
+                  ...draft, colorLocked: true,
                   color: swatches.find((s) => s.name === choice)!.hex,
                 });}}
             >
@@ -355,7 +357,7 @@ export function GarmentForm({
           )}
           <Button variant="primary"
             className="primary"
-            busy={busy} disabled={separating || needsApproval || !hasCategory || !draft.name.trim() || (!edit && (manual ? !draft.color : (!prepared || (!cutout && (!maskFailed || !draft.color)))))}
+            busy={busy} disabled={separating || needsReferenceColor || needsApproval || !hasCategory || !draft.name.trim() || (!edit && (manual ? !draft.color : (!prepared || (!cutout && (!maskFailed || !draft.color)))))}
           >
             {!busy&&<Icon name="check" />}
             {busy ? '저장 중' : edit ? '변경 저장' : maskFailed ? '원본과 정보만 보관' : draft.ownership==='candidate'?'위시리스트로 저장':draft.ownership==='temporary'?'임시 코디 의류 저장':'옷장에 추가하기'}

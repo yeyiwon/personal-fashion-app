@@ -50,8 +50,8 @@ export default function RegistrationSheet({onClose,go,camera=false,initialMethod
   }
   function back(){
     if(saving)return;
-    if(method==='link'&&manualUrl!==undefined){setManualUrl(undefined);return;}
-    if(method==='album'&&manualPhoto){setManualPhoto(false);return;}
+    if(method==='link'&&manualUrl!==undefined){setStage('');setManualUrl(undefined);return;}
+    if(method==='album'&&manualPhoto){setStage('');setManualPhoto(false);return;}
     if((method==='link'||method==='album')&&backRef.current?.())return;
     setStage('');
     setMethod(method==='camera'||method==='album'?'photo':'');
@@ -76,7 +76,7 @@ export default function RegistrationSheet({onClose,go,camera=false,initialMethod
           <ProductCapture active={method==='album'&&!manualPhoto} backRef={backRef} onStage={setStage} destination={destination} readOnSelect photo={files[position]} auto={auto} onSaved={track} onClose={advance} onSaving={setSaving} onManual={()=>{setStage('등록 정보');setManualPhoto(true);}}/></div>
         {files.length>1&&<Button disabled={saving} onClick={advance}>이 사진 건너뛰기</Button>}
       </div>}
-      {((method==='album'&&files.length>0&&!auto)||method==='manual')&&<GarmentForm destination={destination} onSaving={setSaving} key={files.map(f=>f.name+f.lastModified).join('|')||'manual'} embedded initial={files.length?unidentifiedPhoto:undefined} autoAnalyze={auto} manual={method==='manual'} files={method==='manual'?[]:files} onSaved={track} onClose={finish}/>}
+      {((method==='album'&&files.length>0&&!auto)||method==='manual')&&<GarmentForm destination={destination} onSaving={setSaving} key={files.map(f=>f.name+f.lastModified).join('|')||'manual'} embedded initial={method==='album'?unidentifiedPhoto:undefined} autoAnalyze={auto} manual={method==='manual'} files={method==='manual'?[]:files} onSaved={track} onClose={finish}/>}
       {visitedLink&&<div hidden={method!=='link'||manualUrl!==undefined}><ProductCapture active={method==='link'&&manualUrl===undefined} backRef={backRef} onStage={setStage} destination={destination} readOnSelect auto={auto} onSaved={track} onClose={finish} onSaving={setSaving} onManual={v=>{setStage('등록 정보');setManualUrl(v);}}/></div>}
       {method==='camera'&&<Capture onReview={review}/>}
       {((method==='link'&&manualUrl!==undefined)||method==='receipt')&&<PurchaseIntake destination={destination} receiptEntry={method==='receipt'&&!historyEntry} manualUrl={method==='link'?manualUrl:undefined} onSaving={setSaving} key={method} page={method==='link'?'purchase-link':'purchases'} go={page=>{if(page==='purchase-link')setMethod('link');else go(page);}} embedded autoAnalyze={auto}
