@@ -3,6 +3,7 @@ import { attachDesignApproval } from './design/approval-dev.js';
 import { vision } from './server/local-vision.mjs';
 import { localIntent } from './server/local-intent.mjs';
 import weather from './api/weather.js';
+import product from './api/product.js';
 import shopping from './api/shopping.js';
 
 function attach(server) {
@@ -14,6 +15,7 @@ function attach(server) {
       return path === '/api/styling-intent' ? localIntent(req,res,local) : vision(req, res, local);
     }
     if (path === '/api/weather') return weather(req, res);
+    if (path === '/api/product') return product(req, res);
     if (path === '/api/shopping') return shopping(req, res);
     next();
   });

@@ -7,7 +7,7 @@ import PhotoActions from './ui/PhotoActions';
 import {GarmentForm} from './GarmentForm';
 import {GarmentPhoto,Icon,message,usePhoto} from './presentation';
 import {useStudio,useScopedState,type PageProps} from './studio';
-import {deleteGarment,replaceGarmentPhoto} from './storage';
+import {deleteGarment,replaceGarmentPhoto,updateGarment,getImage} from './storage';
 import {prepareImage,type PreparedImage} from './images';
 import {separatePhoto} from './photoTools';
 import {tryOnHome} from './agent/homeSelection';
@@ -15,16 +15,19 @@ import {arrange,firstConditions} from './lookEngine';
 import {fashionColor} from './fashionColors';
 
 export default function GarmentDetail({go}:PageProps){
-  const {garments,mode,activeGarmentId,setSelectedIds,refresh,notify}=useStudio();
+  const {stylingGarments,garments,mode,activeGarmentId,setSelectedIds,setEditLookId,refresh,notify}=useStudio();
   const [,setAnchor]=useScopedState('agent.anchor',''),[,clearProposal]=useScopedState('agent.homeProposal',null);
   const [,setFitting]=useScopedState('fitting.garment','');
-  const item=garments.find(g=>g.id===activeGarmentId)??garments[0];
+  const item=stylingGarments.find(g=>g.id===activeGarmentId)??garments[0];
   const [panel,setPanel]=useState<''|'manage'|'edit'|'photo'|'delete'>('');
   const [header,setHeader]=useState<HTMLElement|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const [draft,setDraft]=useState<PreparedImage|null>(null),preview=usePhoto(draft?.preview??null);
   const preparing=useRef<AbortController|null>(null);
   useLayoutEffect(()=>setHeader(document.getElementById('garment-header-tools')),[]);
   useEffect(()=>()=>preparing.current?.abort(),[]);
+  const [capture,setCapture]=useState<Blob|null>(null);
+  const captureUrl=usePhoto(capture);
+  useEffect(()=>{setCapture(null);},[item?.id]);
   if(!item)return <div className="wc wc-empty"><h2>선택할 옷이 없어요</h2><Button onClick={()=>go('closet')}>옷장으로</Button></div>;
   const selected=item;
   const color=fashionColor(item.color,item).name;
@@ -54,9 +57,14 @@ export default function GarmentDetail({go}:PageProps){
     <div className="garment-identity"><small>{item.category==='기타'?'소품':item.category}</small><div><h1>{item.name}</h1><span><i style={{background:item.color}}/>{color}</span></div>
       <div className="garment-tags">{[item.material,fit,item.condition].filter(Boolean).map(s=><small key={s}>{s}</small>)}</div></div>
     <Disclosure title="의류 정보"><dl>{[['분류',item.category],['대표색',color],['브랜드',item.brand],['소재',item.material],['계절',item.season],['스타일',item.style]].filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></Disclosure>
+    {item.product&&<Disclosure title={item.product.match==='confirmed'?'확인한 상품':item.product.match==='reference'?'참고 상품':'상품 미식별'}><dl>
+      {Object.entries({'상품명':item.product.title,'판매처 품번':item.product.sku,'옵션':item.product.variant,'색상':item.product.colorName,'판매처 표시 가격':item.product.listedPrice!=null?String(item.product.listedPrice)+' '+(item.product.currency??''):''}).filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      {item.product.url&&<a href={item.product.url} target="_blank" rel="noreferrer">상품 페이지 열기</a>}
+      {item.product.method==='photo'&&<Button onClick={()=>void getImage(item.id,'capture').then(b=>b?setCapture(b):getImage(item.id,'original').then(setCapture)).catch(e=>notify(message(e)))}>촬영 원본 보기</Button>}
+      {captureUrl&&<img src={captureUrl} style={{maxWidth:'100%'}} alt="상품 검색에 사용한 촬영 원본"/>}</Disclosure>}
     <Disclosure title="구매 정보">{purchase||item.price!=null?<dl>{[['구매일',purchase?.purchasedAt],['판매처',purchase?.shop],['가격',item.price!=null?item.price.toLocaleString('ko-KR')+'원':'']].filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}{purchase?.url&&<div><dt>상품 링크</dt><dd><a href={purchase.url} target="_blank" rel="noreferrer">판매처 열기</a></dd></div>}</dl>:<p>등록한 구매 정보가 없어요.</p>}</Disclosure>
-    <footer className="detail-actions"><Button variant="primary" onClick={()=>{const ids=arrange(garments,firstConditions,{locked:[item.id]}).map(g=>g.id);if(!ids.includes(item.id)){notify('수선이 끝난 뒤 코디할 수 있어요.');return;}setAnchor(item.id);clearProposal(null);tryOnHome(mode,ids);go('home');}}><Icon name="ai"/>이 옷으로 코디하기</Button>
-      <Button variant="secondary" onClick={()=>{setFitting(item.id);go('fitting');}}><Icon name="fit"/>가상 피팅</Button></footer>
+    {item.ownership&&item.ownership!=='owned'?<footer className="detail-actions"><Button onClick={()=>{setEditLookId(null);setSelectedIds([item.id]);go('direct');}}>내 옷과 코디하기</Button><Button variant="primary" onClick={async()=>{try{await updateGarment(item.id,{...item,ownership:'owned'});await refresh();notify('같은 사진과 정보로 내 옷장에 추가했어요.');}catch(e){notify(message(e));}}}>보유 의류로 전환</Button></footer>:<footer className="detail-actions"><Button variant="primary" onClick={()=>{const ids=arrange(garments,firstConditions,{locked:[item.id]}).map(g=>g.id);if(!ids.includes(item.id)){notify('수선이 끝난 뒤 코디할 수 있어요.');return;}setAnchor(item.id);clearProposal(null);tryOnHome(mode,ids);go('home');}}><Icon name="ai"/>이 옷으로 코디하기</Button>
+      <Button variant="secondary" onClick={()=>{setFitting(item.id);go('fitting');}}><Icon name="fit"/>가상 피팅</Button></footer>}
     {panel==='manage'&&<BottomSheet title="의류 관리" onClose={close}>{([['edit','의류 정보 수정','edit'],['photo','사진 변경','camera'],['delete','의류 삭제','trash']] as const).map(([p,label,icon])=><ListRow key={p} label={label} icon={<Icon name={icon}/>} open={()=>setPanel(p)}/>)}</BottomSheet>}
     {panel==='edit'&&<GarmentForm files={[]} edit={item} onClose={close} onSaved={()=>{void refresh();setPanel('');notify('변경사항을 저장했어요.');}}/>}
     {panel==='photo'&&<BottomSheet title="사진 변경" editing dismissible={!busy} onClose={close}><div className="photo-review">{preview?<img src={preview} alt="변경할 의류 사진"/>:<GarmentPhoto item={item} cutout/>}</div><PhotoActions choose={photo} disabled={busy}/>{error&&<p role="alert">{error}</p>}<Button variant="primary" disabled={busy||!draft} onClick={()=>void save(false)}>{busy?'사진 처리 중':'사진 저장'}</Button></BottomSheet>}

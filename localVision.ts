@@ -12,15 +12,15 @@ export function visionAvailable() {
 const categories: [Category, RegExp][] = [
   ['원피스', /\b(dress(?:es)?|gowns?|frocks?|one[- ]piece|sundress)\b/i],
   ['아우터', /\b(jacket|coat|parka|blazer)\b/i],
-  ['상의', /\b(shirt|blouse|sweater|jersey|cardigan|top|t-shirt)\b/i],
+  ['상의', /\b(shirts?|blouses?|sweaters?|jerseys?|cardigans?|tops?|tees?|t-shirts?)\b/i],
   ['하의', /\b(skirt|pants|jeans|trousers|shorts)\b/i],
   ['신발', /\b(footwear|shoe|sandal|sneaker|boot)\b/i],
   ['가방', /\b(bag|purse|handbag|backpack)\b/i],
-  ['기타', /\b(hat|cap|scarf|jewelry)\b/i],
+  ['기타', /\b(hats?|caps?|scarves|scarf|jewel(?:le)?ry|belts?|watches|watch|necklaces?|earrings?|rings?|eyeglasses|sunglasses|glasses|bracelets?)\b/i],
 ];
 export function categoryFromText(text:string):Category|undefined {
   const labels:[Category,RegExp][]=[
-    ['원피스',/원피스|드레스/],['아우터',/코트|블레이저|재킷|점퍼|패딩/],['상의',/셔츠|니트|블라우스|카디건/],
+    ['기타',/모자|벨트|시계|목걸이|귀걸이|반지|안경|선글라스|스카프/],['원피스',/원피스|드레스/],['아우터',/코트|블레이저|재킷|점퍼|패딩/],['상의',/셔츠|니트|블라우스|카디건/],
     ['하의',/바지|스커트|슬랙스|팬츠/],['가방',/가방|숄더백|핸드백|백팩/],['신발',/스니커|운동화|로퍼|구두|부츠/]
   ];
   return [...labels,...categories].find(([,rx])=>rx.test(text.replace(/[_-]/g,' ')))?.[0];

@@ -1,0 +1,27 @@
+import {getProduct,getProductImage,productURL,searchProducts} from '../server/product-catalog.mjs';
+export default async function product(req,res) {
+  function reply(status,body){res.statusCode=status;res.setHeader('Content-Type','application/json; charset=utf-8');res.end(JSON.stringify(body));}
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  if(req.method!=='GET'){res.setHeader('Allow','GET');return reply(405,{error:'조회만 지원해요.'});}
+  const params=new URL(req.url,'http://localhost').searchParams;
+  try {
+    if(params.has('q')){
+      const q=params.get('q').trim();
+      if([...params].length!==1 || q.length<2 || q.length>70)return reply(400,{error:'검색어를 2~70자로 입력해 주세요.'});
+      return reply(200,await searchProducts(q));
+    }
+    const page=productURL(params.get('url'));
+    if(!page)return reply(422,{error:'자동 조회를 지원하지 않는 주소예요. 링크와 직접 확인한 정보를 저장할 수 있어요.'});
+    const info=await getProduct(page);
+    if(params.has('image')){
+      const i=params.get('image');
+      if(!/^\d{1,2}$/.test(i)||!info.images[Number(i)])return reply(404,{error:'선택한 사진이 없어요.'});
+      const {data,mime}=await getProductImage(info,Number(i));
+      res.setHeader('Content-Type',mime);res.setHeader('Cache-Control','private, max-age=300');res.end(data);return;
+    }
+    return reply(200,info);
+  } catch {
+    return reply(502,{error:'판매처에서 상품 정보를 가져오지 못했어요. 직접 입력하거나 다른 사진을 사용할 수 있어요.'});
+  }
+}

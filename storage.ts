@@ -182,7 +182,7 @@ export async function listOutfits(): Promise<Outfit[]> {
 
 export async function getImage(
   id: string,
-  kind: 'preview' | 'original' = 'preview',
+  kind: 'preview' | 'original' | 'capture' = 'preview',
 ): Promise<Blob | null> {
   return transaction(['images'], 'readonly', async (tx) => {
     const image: ImageRecord | undefined = await result(
@@ -263,6 +263,7 @@ export async function addGarment(
       };
       const record: ImageRecord = {
         garmentId: id,
+        ...(image.capture?{capture:image.capture}:{}),
         hash: image.hash,
         original: image.original,
         preview: image.preview,
@@ -364,7 +365,9 @@ export async function replaceGarmentPhoto(id:string,image:PreparedImage) {
     if(duplicate!==undefined&&duplicate!==id)throw new WardrobeError('DUPLICATE','이미 다른 옷에 등록된 사진이에요.');
     const updated={...garment,updatedAt:new Date().toISOString()};
     delete updated.photoUnavailable;
-    await result(images.put({...image,garmentId:id}));
+    const prior=await result<ImageRecord|undefined>(images.get(id));
+    const capture=prior?.capture??(garment.product?.method==='photo'?prior?.original:undefined);
+    await result(images.put({...image,garmentId:id,...(capture?{capture}:{})}));
     await result(garments.put(updated));
   });
 }
@@ -466,9 +469,10 @@ export async function exportData(): Promise<Blob> {
   });
   const parts: BlobPart[] = [metadata.slice(0, -1) + ',"images":['];
   for (const [i, image] of images.entries()) {
-    const { original, preview, ...info } = image;
+    const { original, preview, capture, ...info } = image;
     const entry = JSON.stringify({
       ...info,
+      ...(capture?{capture:await dataUrl(capture)}:{}),
       original: await dataUrl(original),
       preview: await dataUrl(preview),
     });

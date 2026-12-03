@@ -84,6 +84,7 @@ export async function importWardrobe(file: File) {
     const key = id(row?.garmentId);
     if (!unique.has(key) || images.has(key)) invalid();
     const prepared = await prepareImage(bytesFromUrl(row.original));
+    if(row.capture)prepared.capture=(await prepareImage(bytesFromUrl(row.capture))).original;
     if (prepared.hash !== row.hash) invalid();
     if (typeof row.preview === 'string' && row.preview.startsWith('data:image/png;')) {
       const restored = await prepareImage(bytesFromUrl(row.preview));

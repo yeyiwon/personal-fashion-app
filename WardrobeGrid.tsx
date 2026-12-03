@@ -11,15 +11,16 @@ export function WardrobeGrid({
   onPick,
   marked,
   compact = false,
-  toolbar, arrival, colorFilter=false, shared=false,
+  items, toolbar, arrival, colorFilter=false, shared=false,
 }: {
   onPick: (item: StudioGarment) => void;
   marked?: string[];
   compact?: boolean;
-  toolbar?:ReactNode;
+  items?:StudioGarment[]; toolbar?:ReactNode;
   arrival?:string; colorFilter?:boolean; shared?:boolean;
 }) {
-  const { garments } = useStudio();
+  const { garments: owned } = useStudio();
+  const garments=items??owned;
   const [category, setCategory] = useState('전체');
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState(false);
@@ -80,6 +81,6 @@ export function ProductTile({name,photo,detail,tone,selected,entering,choose}:Pr
 
 export function GarmentTile({item:g,selected,entering,choose,shared=false}:{item:StudioGarment;shared?:boolean;selected?:boolean;entering?:boolean;choose:()=>void}){
   return <ProductTile name={g.name} photo={<GarmentPhoto item={g} cutout shared={shared}/>}
-    detail={(g.category==='기타'?'소품':g.category)+' · '+fashionColor(g.color,g).name}
+    detail={(g.ownership==='candidate'?'구매 후보 · ':g.ownership==='temporary'?'임시 · ':'')+(g.category==='기타'?'소품':g.category)+' · '+fashionColor(g.color,g).name}
     tone={g.color} selected={selected} entering={entering} choose={choose}/>;
 }

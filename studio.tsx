@@ -4,6 +4,7 @@ import { Toast } from './ui/controls';
 import {
   createContext,
   useCallback,
+  useMemo,
   useContext,
   useEffect,
   useRef,
@@ -36,6 +37,7 @@ interface Studio {
   mode: Mode;
   setMode: (value: Mode) => void;
   garments: StudioGarment[];
+  stylingGarments: StudioGarment[];
   outfits: Outfit[];
   refresh: () => Promise<void>;
   saveLook: (name: string, ids: string[], id?: string) => Promise<Outfit>;
@@ -196,8 +198,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     wardrobePrefix + 'sample.outfits',
     sampleOutfits,
   );
-  const garments: StudioGarment[] =
+  const stylingGarments: StudioGarment[] =
     mode === 'sample' ? sampleGarments : snapshot.garments;
+  const garments=useMemo(()=>stylingGarments.filter(g=>!g.ownership||g.ownership==='owned'),[stylingGarments]);
   const outfits = mode === 'sample' ? sampleLooks : snapshot.outfits;
   async function saveLook(name: string, ids: string[], id?: string) {
     if (mode === 'personal') {
@@ -240,6 +243,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setMode,
         garments,
         outfits,
+        stylingGarments,
         refresh,
         saveLook,
         removeLook,

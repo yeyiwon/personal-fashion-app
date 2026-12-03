@@ -32,7 +32,7 @@ type Layouts = Record<string, Layout>;
 const clamp = (n: number, low: number, high: number) =>
   Math.min(high, Math.max(low, n));
 export function SavedOutfits({go}:PageProps){
-  const {outfits,garments,mode,setSelectedIds,setEditLookId,removeLook,notify}=useStudio();
+  const {outfits,stylingGarments:garments,mode,setSelectedIds,setEditLookId,removeLook,notify}=useStudio();
   const [selected,setSelected]=useState(''),[reverse,setReverse]=useState(false),[removing,setRemoving]=useState(false);
   const [day,setDay]=useScopedState('look.day',localDate()),[,setDraft]=useScopedState('look.wearDraftId','');
   const sorted=[...outfits].sort((a,b)=>(reverse?1:-1)*a.createdAt.localeCompare(b.createdAt));
@@ -40,6 +40,7 @@ export function SavedOutfits({go}:PageProps){
   const currentIndex=sorted.findIndex(o=>o.id===selected),current=sorted[currentIndex];
   const itemsOf=(look:typeof outfits[number])=>look.garmentIds.flatMap(id=>garments.find(g=>g.id===id)??[]);
   const visibleItems=current?itemsOf(current):[];
+  const allOwned=visibleItems.every(g=>!g.ownership||g.ownership==='owned');
   const spring=reduced?{duration:0}:{type:'spring' as const,stiffness:365,damping:38};
   function move(step:number){
     const next=sorted[currentIndex+step];
@@ -72,9 +73,10 @@ export function SavedOutfits({go}:PageProps){
           <Button aria-label="다음 코디" disabled={currentIndex===sorted.length-1} onClick={()=>move(1)}><Icon name="right"/></Button>
         </nav>}
         <div className="look-detail-tones" aria-label="코디 색상">{[...new Set(visibleItems.map(g=>g.color))].slice(0,6).map(hex=><i key={hex} style={{background:hex}}/>)}</div>
+        {!allOwned&&<small>구매 후보나 임시 의류가 있는 코디예요. 보유한 뒤 홈과 착장 기록에 적용할 수 있어요.</small>}
         <div className="collection-actions">
-          <Button variant="primary" disabled={!visibleItems.length} onClick={()=>{tryOnHome(mode,visibleItems.map(g=>g.id));go('home');}}>코디 적용<Icon name="check"/></Button>
-          <Button disabled={!visibleItems.length} onClick={()=>{setDraft(current.id);if(!day||day>localDate())setDay(localDate());go('wear');}}>착장 기록</Button>
+          <Button variant="primary" disabled={!visibleItems.length||!allOwned} onClick={()=>{tryOnHome(mode,visibleItems.map(g=>g.id));go('home');}}>코디 적용<Icon name="check"/></Button>
+          <Button disabled={!visibleItems.length||!allOwned} onClick={()=>{setDraft(current.id);if(!day||day>localDate())setDay(localDate());go('wear');}}>착장 기록</Button>
           <DropdownMenu label="코디 관리" trigger={<PiDotsThree/>} items={[
             {label:'코디 수정',action:()=>{setSelectedIds(visibleItems.map(g=>g.id));setEditLookId(current.id);go('edit-look');}},
             {label:'저장 해제',action:()=>setRemoving(true)}]}/>
@@ -87,10 +89,11 @@ export function SavedOutfits({go}:PageProps){
 }
 export default function OutfitCanvas({ go }: PageProps) {
   const {
-    garments,
+    stylingGarments:garments,
     outfits,
     selectedIds: ids,
     setSelectedIds: setIds,
+    setActiveGarmentId,
     editLookId,
     setEditLookId,
     saveLook,
@@ -442,6 +445,7 @@ export default function OutfitCanvas({ go }: PageProps) {
           {focused && (
             <div className="canvas-context">
               <b>{focused.name}</b>
+              {focused.ownership && focused.ownership!=='owned' && <Button onClick={()=>{setActiveGarmentId(focused.id);go('garment');}}>의류 상세</Button>}
               {(['작게', '크게', '회전', '맨 앞으로'] as const).map(
                 (action) => (
                   <Button
@@ -555,7 +559,7 @@ export default function OutfitCanvas({ go }: PageProps) {
         </div>
         <section>
           <Button className="wardrobe-tray-trigger" aria-expanded={drawer} onClick={()=>setDrawer(!drawer)}><Icon name="closet"/>{drawer?'옷장 접기':'옷장에서 고르기'} <Icon name="down"/></Button>
-          {drawer&&<WardrobeGrid
+          {drawer&&<WardrobeGrid items={garments}
             onPick={(item) => toggle(item.id)}
             marked={ids}
             compact

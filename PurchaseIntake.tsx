@@ -1,3 +1,4 @@
+import {destinations,type Ownership} from './productEvidence';
 import {Spinner} from './ui/Spinner';
 import {DateRangePicker} from './ui/DateRangePicker';
 import { Select } from "./ui/choices";
@@ -14,7 +15,7 @@ import { readReceiptMessage } from './receiptMessage';
 import { portableSha256 } from './images';
 import { CATEGORIES, type Category } from './domain';
 import { IMAGE_ACCEPT, localImageProcessor } from './images';
-import { addPurchaseGarment, addGarment } from './storage';
+import { addPurchaseGarment, addGarmentWithoutPhoto, addGarment } from './storage';
 import { GarmentPhoto, Icon, message, usePhoto } from './presentation';
 import { useStudio, testWardrobe, type PageProps } from './studio';
 
@@ -29,15 +30,16 @@ function today() {
   ].join('-');
 }
 
-export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=true, onComplete,onSaving }: PageProps & {embedded?:boolean;autoAnalyze?:boolean;onComplete?:()=>void;onSaving?:(value:boolean)=>void}) {
+export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=true, onComplete,onSaving,manualUrl }: PageProps & {manualUrl?:string;embedded?:boolean;autoAnalyze?:boolean;onComplete?:()=>void;onSaving?:(value:boolean)=>void}) {
   const { mode, setMode, garments, refresh, setActiveGarmentId, notify } =
     useStudio();
   const [purchaseForm, open] = useState(false);
   const [channel, setChannel] = useState<ReceiptChannel | null>(null);
   const [mail, setMail] = useState<{ text: string; file: File } | null>(null);
+  const [ownership,setOwnership]=useState<Ownership>('owned');
   const [name, setName] = useState('');
-  const [url, setUrl] = useState('');
-  const [shop, setShop] = useState('');
+  const [url,setUrl]=useState(manualUrl??'');
+  const [shop,setShop]=useState(manualUrl?productLinkDetails(manualUrl)?.shop??'':'');
   const [date, setDate] = useState(today);
   const [category, setCategory] = useState<Category|''>('');
   const [price, setPrice] = useState('');
@@ -52,7 +54,7 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
   const garmentPreview = usePhoto(photo ?? null);
   const isLink = page === 'purchase-link';
   const editing = isLink || purchaseForm;
-  const [reviewing,setReviewing]=useState(false),[reading,setReading]=useState(false),[analysis,setAnalysis]=useState('');
+  const [reviewing,setReviewing]=useState(manualUrl!==undefined),[reading,setReading]=useState(false),[analysis,setAnalysis]=useState(manualUrl?'자동 조회가 어려워요. 상품 페이지에서 확인한 정보를 입력해 주세요.':'');
   const pending=useRef<AbortController|null>(null);
   useEffect(()=>()=>{pending.current?.abort();},[page]);
   function fillEvidence(text:string) {
@@ -74,8 +76,8 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
   function reviewLink() {
     const row=productLinkDetails(url);
     if(!row){setError('상품 페이지 주소를 확인해 주세요.');return;}
-    setShop(row.shop);setName(row.name);setCategory(autoAnalyze?categoryFromText(row.name)??'':'');setError('');setReviewing(true);
-    setAnalysis(row.name?'주소에서 읽은 이름과 판매처를 확인해 주세요.':'판매처를 확인했어요. 상품 이름을 입력해 주세요.');
+    setShop(row.shop);setError('');setReviewing(true);
+    setAnalysis('판매처 주소를 확인했어요. 페이지에서 확인한 상품 이름을 입력해 주세요.');
   }
   const records = garments.filter(
     (g) => g.purchase || (mode === 'sample' && g.price !== null),
@@ -100,11 +102,13 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
           name.trim().toLocaleLowerCase()
         : undefined;
       const draft = {
+        ownership:isLink?ownership:'owned' as const,
         name,
         category,
         color:photo?undefined:color,
-        price: price === '' ? null : Number(price),
-        purchase: {
+        price: price === '' || (isLink && ownership!=='owned') ? null : Number(price),
+        ...(isLink && url.trim().startsWith('https://') ? {product:{match:'unidentified' as const,method:'link' as const,url:url.trim()}} : {}),
+        purchase: isLink && ownership!=='owned' ? undefined : {
           url: url.trim(),
           shop: shop.trim(),
           purchasedAt: date,
@@ -122,10 +126,10 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
       }
       const item = image
         ? await addGarment(draft, image)
-        : await addPurchaseGarment(draft);
+        : draft.purchase ? await addPurchaseGarment(draft) : await addGarmentWithoutPhoto(draft);
       await refresh();
       setActiveGarmentId(item.id);
-      notify(keptOriginal ? '배경을 분리하기 어려워 원본 사진과 구매 정보를 저장했어요.' : '구매 정보와 함께 내 옷장에 등록했어요.');
+      notify(isLink&&ownership!=='owned'?destinations[ownership]+'로 저장했어요.':keptOriginal ? '배경을 분리하기 어려워 원본 사진과 구매 정보를 저장했어요.' : '구매 정보와 함께 내 옷장에 등록했어요.');
       if(onComplete)onComplete();else go('garment');
     } catch (err) {
       setError(message(err));
@@ -325,6 +329,7 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
           {!isLink && !reviewing && !reading && <Button className="wc-text" type="button" onClick={()=>setReviewing(true)}>직접 입력</Button>}
           {analysis && <p role="status">{analysis}</p>}
           {reviewing && <>
+          {isLink&&<label>저장 위치<Select aria-label="저장 위치" value={ownership} onValueChange={v=>setOwnership(v as Ownership)}>{Object.entries(destinations).map(([v,l])=><option value={v} key={v}>{l}</option>)}</Select></label>}
           <label>
             상품 이름
             <TextField
@@ -347,7 +352,7 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
                 ))}
               </Select>
             </label>
-            <DateRangePicker label="구매일" single start={date} end={date} change={setDate}/>
+            {(!isLink || ownership==='owned') && <DateRangePicker label="구매일" single start={date} end={date} change={setDate}/>}
           </div>
           <label>
             판매처 <small>선택</small>
@@ -357,7 +362,7 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
               onChange={(e) => setShop(e.target.value)}
             />
           </label>
-          <label>
+          {(!isLink || ownership==='owned')&&<label>
             구매 가격 <small>선택 · 원</small>
             <TextField
               type="number"
@@ -368,7 +373,7 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
               value={price}
               onChange={(e) => setPrice(e.target.value)}
             />
-          </label>
+          </label>}
           {!isLink && (
             <label>
               상품 링크 <small>선택</small>
@@ -393,7 +398,7 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
           </div>
           {garmentPreview && <img className="wc-receipt" src={garmentPreview} alt="등록할 상품 사진" />}
           <Button variant="primary" className="wc-solid full" disabled={busy || !category || (!photo&&!color)}>
-            {busy ? '저장 중' : '옷장에 추가하기'}
+            {busy ? '저장 중' : isLink && ownership!=='owned'?destinations[ownership]+'로 저장':'옷장에 추가하기'}
           </Button></>}
           {error && <p className="wc-alert" role="alert">{error}</p>}
         </form>

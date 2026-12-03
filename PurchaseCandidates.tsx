@@ -20,7 +20,7 @@ interface Candidate {id:string;name:string;category:Category|'';color:string;pri
 const blank=():Candidate=>({id:crypto.randomUUID(),name:'',category:'',color:'',price:'',url:'',note:'',image:'',photoKey:''});
 
 export default function PurchaseCandidates({go}:Pick<PageProps,'go'>){
- const {garments,mode,refresh,notify,setActiveGarmentId}=useStudio();
+ const {stylingGarments,garments,mode,refresh,notify,setActiveGarmentId}=useStudio();
  const [rows,setRows]=useScopedState<Candidate[]>('purchase.candidates',[]);
  const [incoming,setIncoming]=useScopedState<CandidateInput|null>('purchase.candidateDraft',null);
  const [draft,setDraft]=useState<Candidate|null>(()=>incoming?{...blank(),...incoming}:null);
@@ -70,7 +70,8 @@ export default function PurchaseCandidates({go}:Pick<PageProps,'go'>){
    const rest=mix.filter(g=>g.id!==candidatePiece.id);setSelected(rest.map(g=>g.id));if(!rest.length)notify('함께 조합할 보유 의류가 없어요.');}
 
  return <section className="wc candidates-page"><div className="wc-title"><h1>구매 후보</h1><button aria-label="구매 후보 추가" onClick={()=>{setDraft(blank());setError('');}}><Icon name="plus"/></button></div>
- {!rows.length&&<p className="adaptive-empty">고민 중인 옷의 사진이나 상품 링크를 저장하세요.</p>}
+ <div className="wc-grid">{stylingGarments.filter(g=>g.ownership==='candidate').map(g=><ProductTile key={g.id} name={g.name} detail={g.category} photo={<GarmentPhoto item={g}/>} choose={()=>{setActiveGarmentId(g.id);go('garment');}}/>)}</div>
+ {!rows.length&&!stylingGarments.some(g=>g.ownership==='candidate')&&<p className="adaptive-empty">고민 중인 옷의 사진이나 상품 링크를 저장하세요.</p>}
  <div className="wc-grid">{rows.map(c=><ProductTile key={c.id} name={c.name} tone={c.color||undefined}
    photo={c.image?<img src={c.image} alt="" loading="lazy"/>:<Icon name="closet"/>}
    detail={c.ownedId?'옷장에 추가됨':c.price?Number(c.price).toLocaleString('ko-KR')+'원':c.category}

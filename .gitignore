@@ -30,3 +30,5 @@ private-data/
 playwright-report/
 test-results/
 docs/review/
+
+/public/ocr/

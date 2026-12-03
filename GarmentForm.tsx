@@ -1,3 +1,4 @@
+import {destinations,type Ownership} from './productEvidence';
 import { Select } from "./ui/choices";
 import { Button, TextField, Disclosure } from "./ui/controls";
 import { useEffect, useRef, useState } from 'react';
@@ -19,13 +20,13 @@ import { addGarment, updateGarment, listGarments, getImage, addGarmentWithoutPho
 import { Sheet, Icon, usePhoto, message, GarmentPhoto } from './presentation';
 
 export function GarmentForm({
-  files,
+  files, initial, originalCapture,
   embedded=false, autoAnalyze=true, manual=false,onSaving,
   edit,
   onClose,
   onSaved,
 }: {
-  files: File[];
+  files: File[]; initial?:Partial<GarmentDraft>; originalCapture?:File;
   embedded?:boolean; autoAnalyze?:boolean; manual?:boolean; onSaving?:(value:boolean)=>void;
   edit?: Garment;
   onClose: () => void;
@@ -38,7 +39,7 @@ export function GarmentForm({
     [busy, setBusy] = useState(false);
   const [duplicate, setDuplicate] = useState<Garment>();
   const [draft, setDraft] = useState<GarmentDraft>(() =>
-      edit ? { ...edit } : { name: '', category: '기타' },
+      edit ? { ...edit } : { name: '', ...initial, category: initial?.category??'기타' },
     ),
     lock = useRef(false);
   const [analysis, setAnalysis] = useState('');
@@ -86,9 +87,9 @@ export function GarmentForm({
   }
   useEffect(() => {
     let live = true;
-    touchedCategory.current = !!edit;touchedColor.current=false;setShowOriginal(false);
+    touchedCategory.current = !!edit||!!initial?.category;touchedColor.current=false;setShowOriginal(false);
 
-    confirmCategory(!!edit);
+    confirmCategory(!!edit||!!initial?.category);
     masking.current?.abort();
     masking.current = null;
     setCutout(null);
@@ -104,8 +105,9 @@ export function GarmentForm({
     }
     if (!file) return;
     setDraft({
-      name: file.name.replace(/\.[^.]+$/, '').slice(0, 80),
-      category: (autoAnalyze&&categoryFromText(file.name)) || '기타',
+      ...initial,
+      name: initial?.name ?? file.name.replace(/\.[^.]+$/, '').slice(0, 80),
+      category: initial?.category || (autoAnalyze&&categoryFromText(file.name)) || '기타',
       condition: '착용 중',
     });
     if(autoAnalyze&&categoryFromText(file.name))confirmCategory(true);
@@ -125,7 +127,7 @@ export function GarmentForm({
       live = false;
       masking.current?.abort();
     };
-  }, [file, edit]);
+  }, [file, edit, initial]);
   useEffect(()=>{
     if(!autoAnalyze || edit || !prepared || manual)return;
     setAnalysis('사진에서 의류와 배경을 구분하고 있어요.');
@@ -147,9 +149,7 @@ export function GarmentForm({
         ? await updateGarment(edit.id, draft, cutout ? (useCutout?cutout.preview:prepared?.preview) : undefined)
         : manual ? await addGarmentWithoutPhoto(draft) : await addGarment(
             draft,
-            useCutout && cutout
-              ? { ...prepared!, preview: cutout.preview, color: cutout.color }
-              : prepared!,
+            {...prepared!, ...(useCutout && cutout ? {preview:cutout.preview,color:cutout.color}:{}), ...(originalCapture?{capture:(await localImageProcessor.prepare(originalCapture)).original}:{})},
           );
       onSaved(item);
       if (edit) onClose();
@@ -268,6 +268,7 @@ export function GarmentForm({
             </Select>
           </label>
         </div>
+        {!edit&&<label>저장 위치<Select aria-label="저장 위치" value={draft.ownership??'owned'} onValueChange={v=>setDraft(d=>({...d,ownership:v as Ownership}))}>{Object.entries(destinations).map(([v,label])=><option key={v} value={v}>{label}</option>)}</Select></label>}
         <label>소재 <TextField maxLength={80} placeholder="미확인 · 선택 입력" value={draft.material??''} onChange={e=>setDraft({...draft,material:e.target.value})}/></label>
         <Disclosure title="상세 정보" className="garment-attributes">
           <label>
@@ -352,7 +353,7 @@ export function GarmentForm({
             busy={busy} disabled={separating || !hasCategory || !draft.name.trim() || (!edit && (manual ? !draft.color : !prepared))}
           >
             {!busy&&<Icon name="check" />}
-            {busy ? '저장 중' : edit ? '변경 저장' : '옷장에 추가하기'}
+            {busy ? '저장 중' : edit ? '변경 저장' : draft.ownership==='candidate'?'구매 후보로 저장':draft.ownership==='temporary'?'임시 코디 의류 저장':'옷장에 추가하기'}
           </Button>
         </div>
       </form>

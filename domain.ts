@@ -1,3 +1,4 @@
+import {destinations,validateEvidence,type Ownership,type ProductEvidence} from './productEvidence';
 export const CATEGORIES = [
   '상의',
   '하의',
@@ -19,6 +20,8 @@ export interface PurchaseInfo {
 }
 
 interface Attributes {
+  ownership?:Ownership;
+  product?:ProductEvidence;
   brand?: string;
   material?: string;
   season?: string;
@@ -139,6 +142,11 @@ export function garmentFields(draft: GarmentDraft, fallbackColor: string) {
     }
   }
   const attributes: Attributes = {};
+  if(draft.ownership!==undefined){
+    if(!Object.hasOwn(destinations,draft.ownership))throw new WardrobeError('INVALID','저장 위치를 확인해 주세요.');
+    attributes.ownership=draft.ownership;
+  }
+  if(draft.product)attributes.product=validateEvidence(draft.product);
   for (const key of ['brand','material','season','style'] as const) {
     const value = draft[key];
     if (value === undefined || value === '') continue;

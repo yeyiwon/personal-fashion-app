@@ -89,7 +89,7 @@ async function renderPoster(
   return new File([blob], 'wardrobe-look.jpg', { type: blob.type });
 }
 export default function Lookbook({ go }: PageProps) {
-  const { mode, outfits, garments, notify } = useStudio();
+  const { mode, outfits, stylingGarments:garments, notify } = useStudio();
   const [id, choose] = useState(''),
     [busy, work] = useState(false),
     [file, setFile] = useState<{ key: string; file: File } | null>(null);

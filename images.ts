@@ -7,6 +7,7 @@ const PREVIEW_EDGE = 1280;
 export const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp';
 
 export interface PreparedImage {
+  capture?:Blob;
   original: Blob;
   preview: Blob;
   hash: string;

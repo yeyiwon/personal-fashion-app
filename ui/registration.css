@@ -47,3 +47,15 @@ body:has(.intake-dialog) .bottom-navigation{display:none}
 
 
 .intake-secondary{display:flex;justify-content:center;gap:18px}.intake-secondary button{border:none;background:none;font:var(--type-caption);min-height:44px;display:inline-flex;align-items:center;gap:6px}.intake-secondary button[aria-pressed=true]{color:var(--season-dark-aqua);font-weight:650}
+.product-capture{min-width:0;overflow-wrap:anywhere}
+.product-capture .capture-original{width:100%;height:132px;object-fit:contain}
+.capture-actions,.capture-images{display:flex;gap:8px}
+.capture-images{overflow-x:auto;padding-block:4px}
+.capture-images button{flex:0 0 72px;border:0;border-radius:12px;background:transparent;padding:4px}
+.capture-images button[aria-pressed=true]{background:#9bcfd0}
+.capture-images img,.product-hits img{width:64px;height:78px;object-fit:contain;border-radius:8px}
+.product-hits{list-style:none;padding:0;margin:0}
+.product-hits button{display:flex;align-items:center;gap:12px;text-align:left;border:0;background:transparent;width:100%;min-height:44px;padding:6px}
+.product-hits small{display:block}
+.product-capture .image-permission{display:flex;flex-direction:row;align-items:center;gap:8px}
+.product-capture .image-permission input{width:20px;height:20px;flex:none}
