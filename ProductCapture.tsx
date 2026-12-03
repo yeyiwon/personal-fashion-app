@@ -44,6 +44,7 @@ export default function ProductCapture({photo,backRef,onStage,active=true,destin
   const [views,setViews]=useState<View[]>([]);
   const [pickedView,setPickedView]=useState<View|null>(null);
   const [viewStatus,setViewStatus]=useState('');
+  const [editingLink,setEditingLink]=useState(false);
   const [blockedLink,setBlockedLink]=useState('');
   const [viewColor,setViewColor]=useState('');
   const manualImage=useRef(false);
@@ -55,14 +56,14 @@ export default function ProductCapture({photo,backRef,onStage,active=true,destin
   const run=useRef<AbortController|null>(null),label=useRef<HTMLInputElement>(null);
   useEffect(()=>{
     if(!backRef||!active)return;
-    onStage?.(selection?(photo?'등록 정보':'활용 방법'):product?'상품 확인':'');
+    onStage?.(selection?(photo?'등록 정보':'활용 방법'):product&&!editingLink?'상품 확인':'');
     backRef.current=()=>{
       if(selection){setSelection(null);return true;}
-      if(product){setProduct(null);return true;}
+      if(product&&!editingLink){if(photo)setProduct(null);else setEditingLink(true);return true;}
       return false;
     };
     return ()=>{backRef.current=null;};
-  },[backRef,active,onStage,selection,product]);
+  },[backRef,active,onStage,selection,product,editingLink,photo]);
   const ownPhoto=usePhoto(photo??null);
   const personalPhoto=usePhoto(personal??null);
   const measured=useRef<{file:File;preview:Blob;color:string}|null>(null);
@@ -120,6 +121,8 @@ export default function ProductCapture({photo,backRef,onStage,active=true,destin
     if(!v.file){setIndex(v.index);if(!photo&&imageRights)setUseRemote(true);}
   }
   function lookup(value:string){
+    setEditingLink(false);
+    if(!photo&&editingLink&&product&&value===url)return;
     setSheets([]);setBlockedLink('');manualImage.current=false;setProduct(null);setPersonal(undefined);setCompared(null);setFailedImages(new Set());setPublicImage(false);setImageRights(false);setReference(false);setRelated(!photo);setUseRemote(false);setIndex(0);setChoice('');setUrl(value);
     void task('상품 정보를 읽는 중',async signal=>{
       const r=await fetch(endpoint(value),{signal});const data=await r.json();signal.throwIfAborted();
@@ -269,7 +272,7 @@ export default function ProductCapture({photo,backRef,onStage,active=true,destin
       {!product&&searched&&fine&&searched!==fine&&!orderedHits.length&&<Button disabled={!!busy} onClick={()=>{setQ(fine);search(fine);}}>선택한 종류로 다시 검색</Button>}
       {!product&&!!orderedHits.length&&<ul className="product-hits">{orderedHits.map(h=><li key={h.url}><button onClick={()=>lookup(h.url)}>{licensedProduct(h.url)&&<img src={licensedProduct(h.url)!.file} alt=""/>}<span>{h.title}<small>{[h.shop,h.sku&&h.sku.toLowerCase()===searched.toLowerCase()?'판매처 품번 일치':fine?'선택한 종류 일치':''].filter(Boolean).join(' · ')}</small></span></button></li>)}</ul>}
     </>}
-    {(!product||photo)&&<form className="adaptive-form" onSubmit={e=>{e.preventDefault();const link=sharedURL(url);if(link)lookup(link);}}>
+    {(!product||editingLink||photo)&&<form className="adaptive-form" onSubmit={e=>{e.preventDefault();const link=sharedURL(url);if(link)lookup(link);}}>
       <LinkInput hideLabel={!photo} value={url} change={value=>{run.current?.abort();setProduct(null);setStatus('');setUrl(value);}}/>
       <Button type="submit" disabled={!!busy||!sharedURL(url)} variant="primary">상품 가져오기</Button>
     </form>}
@@ -277,7 +280,7 @@ export default function ProductCapture({photo,backRef,onStage,active=true,destin
     {!product && blockedLink===url && blockedLink && <PhotoPicker multiple label="사용할 수 있는 상세 사진 추가" choose={files=>{
       manualImage.current=false;setStatus('');setRelated(!photo);setSheets(files);setProduct({url:blockedLink,title:'',vendor:'',type:'',material:'',description:'',images:[],options:[]});
     }}/>}
-    {product&&<>
+    {product&&!editingLink&&<>
       {hits.length>0&&<Button onClick={()=>{run.current?.abort();setProduct(null);setStatus('');setUrl('');}}>검색 후보 다시 보기</Button>}
       {!photo&&(personalPhoto||pickedView?.thumbnail||(publicImage&&licensed?.file)||(imageRights&&selectedImageAvailable))&&<img className="product-hero" alt="선택한 상품 이미지" src={personalPhoto||pickedView?.thumbnail||(publicImage&&licensed?.file)||imageEndpoint(product,index)}/>}
       <h3>{product.title||'직접 선택한 상품'}</h3><a href={product.url} rel="noreferrer" target="_blank">{new URL(product.url).hostname} · 원본 상품 보기</a>
@@ -315,7 +318,7 @@ export default function ProductCapture({photo,backRef,onStage,active=true,destin
       {viewStatus.startsWith('전체 형태를 확인하는 중')&&<p role="status"><Spinner/> 상품 사진을 고르고 있어요</p>}
       {photo&&imageRights&&product.images[index]&&<><Button disabled={!!busy} onClick={compareColor}>촬영 사진과 색·형태 비교</Button>
         {compared?.url===product.url&&compared.index===index&&<small>사진에서 읽은 대표색 · 촬영 {compared.capture} / 상품 {compared.candidate} · 색 분포·명암 배치·비율 거리 {compared.distance.toFixed(2)} (작을수록 유사)</small>}</>}
-      {photo&&<label>상품과의 관계<Select aria-label="상품과의 관계" value={related?(reference?'reference':'confirmed'):''} onValueChange={v=>{setReference(v==='reference');setRelated(true);}}><option value="" disabled>일치 여부 선택</option><option value="confirmed">같은 상품으로 확인</option><option value="reference">유사 상품 · 이미지 참고만</option></Select></label>}
+      {photo&&<label>촬영한 옷과 같은 상품인가요?<Select aria-label="촬영한 옷과 같은 상품인가요?" value={related?(reference?'reference':'confirmed'):''} onValueChange={v=>{setReference(v==='reference');setRelated(true);}}><option value="" disabled>선택해 주세요</option><option value="confirmed">같은 상품으로 확인</option><option value="reference">유사 상품 · 이미지 참고만</option></Select></label>}
       {photo&&selectedImageAvailable&&imageRights&&(!detailOnly||pickedView)&&<label className="image-permission"><input type="checkbox" checked={useRemote} onChange={e=>{setUseRemote(e.target.checked);setPublicImage(false);}}/>사용 권한이 있는 상품 이미지를 내 기기에 저장</label>}
       {!selectedImageAvailable&&!publicImage&&!personal&&!pickedView?.file&&!sheets.length&&<small role="status">판매처 사진을 사용할 수 없어요. 내 사진을 선택하거나 상품 정보만 저장할 수 있어요.</small>}
       {needsOption&&<small role="status">색상이나 사이즈를 선택해 주세요.</small>}

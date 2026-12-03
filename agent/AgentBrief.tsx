@@ -1,3 +1,4 @@
+import {ChatSuggestions} from './ChatSuggestions';
 import {useMemo} from 'react';
 import {declaredTastes} from './declaredTaste';
 import {FocusChat,useFocusHistory} from './FocusChat';
@@ -161,7 +162,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
         }
       }
       if(/기억|취향/.test(question)&&/알려|보여|뭐|확인/.test(question)&&!/코디/.test(question)){
-        const details=[explicitPrefs.style,explicitPrefs.color?fashionColor(explicitPrefs.color).name:'',...notes].filter(Boolean);
+        const details=[explicitPrefs.style,explicitPrefs.color?fashionColor(explicitPrefs.color).name:'',...notes.filter(n=>!omitted.includes(n))].filter(Boolean);
         respond(question,details.length?details.join(' · '):'아직 직접 저장한 취향이나 기억이 없어요.');return;
       }
       if(/지난|저번|어제|착장 기록/.test(question)&&/입었|뭐 입|착장|기록/.test(question)){
@@ -285,7 +286,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
       </div>
     </>}
     {completeLook&&!palette&&<div className="brief-heading"><OutfitMessage scope={mode} key={worn.join('|')} inventory={usable} pieces={worn.flatMap(id=>garments.find(g=>g.id===id)??[])} weather={weather} compact={compact} active/></div>}
-    {!compact&&<FocusChat open={expanded} close={closeChat} turn={pending||exchanges.at(-1)?.question||''} suggestions={!exchanges.length&&!pending&&<div className="chat-prompts" role="group" aria-label="추천 질문">{['오늘 뭐 입지?', '내일 출근 코디', '내 옷으로 새 코디', '구매 전 코디'].map(prompt=><button key={prompt} type="button" onClick={()=>{setQuery(prompt);input.current?.focus();}}>{prompt}</button>)}</div>} composer={<Composer field={input} text={query} change={setQuery} expanded={expanded} open={()=>setExpanded(true)} busy={busy} reading={readingPhoto} listening={listening}
+    {!compact&&<FocusChat open={expanded} close={closeChat} turn={pending||exchanges.at(-1)?.question||''} suggestions={!exchanges.length&&!pending&&<ChatSuggestions prompts={anchor&&selectedIds.includes(anchor.id)?['이 옷으로 코디해 줘','이 옷에 어울리는 색은?']:owned.length?['오늘 뭐 입지?', '내 옷으로 새 코디', '구매 전 코디']:['첫 옷을 어떻게 등록해?', '구매 전 코디']} choose={prompt=>{setQuery(prompt);input.current?.focus();}}/>} composer={<Composer field={input} text={query} change={setQuery} expanded={expanded} open={()=>setExpanded(true)} busy={busy} reading={readingPhoto} listening={listening}
       submit={()=>{
         const item=attached??(photoBlob?matchReference(photoColor,usable)[0]:undefined);
         const question=query.trim()||(attached?'이 옷을 기준으로 코디해 줘':'사진 색에 어울리는 코디를 골라줘');
