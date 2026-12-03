@@ -48,6 +48,12 @@ export function FocusChat({open,close,subtitle,composer,suggestions,children,tur
       layer!.style.setProperty('--idle-y',(r.top-top)+'px');
       layer!.style.setProperty('--field-left',r.left+'px');
       layer!.style.setProperty('--field-width',r.width+'px');
+      const visibleLeft=v?.offsetLeft??0,visibleWidth=v?.width??document.documentElement.clientWidth;
+      const openWidth=Math.min(r.width,Math.max(0,visibleWidth-24));
+      const openLeft=Math.max(visibleLeft+12,Math.min(r.left,visibleLeft+visibleWidth-openWidth-12));
+      layer!.style.setProperty('--open-field-left',openLeft+'px');
+      layer!.style.setProperty('--open-field-width',openWidth+'px');
+      layer!.style.setProperty('--visible-center',(visibleLeft+visibleWidth/2)+'px');
       layer!.style.setProperty('--field-height',h+'px');
       layer!.dataset.placed='true';
     }

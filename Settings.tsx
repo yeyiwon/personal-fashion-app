@@ -1,3 +1,8 @@
+import {deviceStylistAvailable} from './stylistActions';
+import {SavedPriceRules} from './ShopConditions';
+import {styleSources,evidenceColors} from './styleEvidence';
+import {localDate} from './lookEngine';
+import type {WearEntry} from './styleJournal';
 import FlowLinks from './agent/FlowLinks';
 import type {FitProfileData} from './FitProfile';
 import {FitSilhouette} from './ui/FitSilhouette';
@@ -86,8 +91,19 @@ function Preferences() {
   );
 }
 function Account({go}:Pick<PageProps,'go'>){
-  const {mode,setMode,notify}=useStudio();
+  const {mode,setMode,notify,garments}=useStudio();
+  const [entries]=useScopedState<WearEntry[]>('look.wear',[]);
+  const [preference]=useScopedState<PreferencesData>('look.preferences',{});
+  const worn=styleSources(garments,entries,[],{},localDate()).worn;
+  const colors=evidenceColors(worn);
+  const observations=worn.filter(row=>row.colors.length);
+  const leaders=colors.filter(color=>color.count===colors[0]?.count);
+  const colorSummary=observations.length<2
+    ? '착장 기록이 쌓이면 자주 입는 색을 알려드려요.'
+    : leaders.length>3 ? '착장마다 여러 색을 고르게 입었어요.'
+    : '착장 기록 '+observations.length+'건 중 '+leaders[0].count+'건에 '+leaders.map(c=>c.name).join('·')+(leaders.length===1?' 색상이 등장했어요.':' 색상이 각각 등장했어요.');
   const [name,setName]=useScopedState('display-name','');
+  const [deviceModel,setDeviceModel]=useState<boolean|null>(null);
   const [portrait,setPortrait]=useScopedState('profile.portrait','');
 
   const [fit,setFit]=useScopedState<FitProfileData>('body.fitProfile',{});
@@ -96,7 +112,7 @@ function Account({go}:Pick<PageProps,'go'>){
   const [muted]=useScopedState<string[]>('agent.omittedMemories',[]);
   const recentNotes=notes.filter(note=>!muted.includes(note)).slice(-3);
   const [area,setArea]=useState(''),[detail,setDetail]=useState('');
-  const sections=[['핏','체형과 핏'],['기억','BELLO가 기억하는 나']] as const;
+  const sections=[['기억','BELLO가 기억하는 나'],['핏','체형과 핏']] as const;
   const file=useRef<HTMLInputElement>(null),version=useRef(0);
   function edit(){setDraft(name);setPicture(portrait);setEditing(true);}
   function close(){version.current++;setLoading(false);setEditing(false);}
@@ -128,7 +144,21 @@ function Account({go}:Pick<PageProps,'go'>){
       </div></div>
     </div>
     <div className="identity-settings-content">
-        <SettingLink title="AI 연결 및 권한" open={()=>go('connections')}/>
+      <section className="identity-taste" aria-label="취향 분석">
+        <h2>취향 분석</h2>
+        {preference.style&&<p>선호 스타일은 {preference.style}로 설정했어요.</p>}
+        <p>{colorSummary}</p>
+        <button type="button" className="identity-action" onClick={()=>go('preferences')}>내 취향 설정 <Icon name="right" size={14}/></button>
+      </section>
+      <details className="identity-management" onToggle={e=>{if(e.currentTarget.open)void deviceStylistAvailable().then(setDeviceModel);}}><summary>연결 서비스 및 권한</summary>
+        <p role="status">기기 언어 모델 · {deviceModel===null?'확인 중':deviceModel?'사용 가능':'이 브라우저에서 사용 불가'}</p>
+        <p>옷 사진의 배경은 이 기기에서 분리해요. 현재 위치 날씨를 선택하면 브라우저의 위치 권한을 사용해요.</p>
+        <p>Google 계정, Gmail, Calendar는 연결 전이에요.</p>
+      </details>
+      <details className="identity-management"><summary>알림 관리</summary>
+        <p>기기에 저장한 목표 가격을 관리할 수 있어요. 가격 변동·구매·일정 푸시 알림은 연결 전이에요.</p>
+        <SavedPriceRules/>
+      </details>
         <SettingLink title="데이터 관리" open={()=>go('data')}/><SettingLink title="계정과 개인정보" open={()=>go('privacy')}/>
         {testWardrobe&&<SettingLink title="테스트 옷장 전환" open={()=>setMode(mode==='sample'?'personal':'sample')}/>}
       </div>

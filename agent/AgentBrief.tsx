@@ -47,6 +47,8 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
   const [exchanges,setExchanges]=useScopedState<Exchange[]>('agent.conversation',[]);
   const [pending,setPending]=useState(''),[partial,setPartial]=useState('');
   const chatLook=useRef<string[]|null>(null);
+  const composition=worn.join('|');
+  useEffect(()=>{chatLook.current=null;},[composition]);
   const [omitted]=useScopedState<string[]>('agent.omittedMemories',[]);
   const [notes,setNotes]=useScopedState<string[]>('agent.notes',[]);
   const [,setPlans]=useScopedState<OutfitPlan[]>('look.plans',[]);

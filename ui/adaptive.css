@@ -141,3 +141,5 @@
 #root .identity-details .identity-tab{min-height:60px;gap:10px}#root .identity-details .identity-tab strong{font-size:15px;line-height:1.4}
 .personal-profile .personal-identity .ui-portrait:has(.default-avatar),.portrait-preview:has(.default-avatar){background:linear-gradient(145deg,#e3f2ed,#b9dcda 68%,#98bec0);color:#3d5b5c}
 .default-avatar{width:51%;height:51%}
+
+#root .candidates-page .wc-grid>div>.wc-piece{width:100%}

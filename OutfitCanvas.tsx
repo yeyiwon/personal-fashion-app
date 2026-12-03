@@ -102,7 +102,7 @@ export function SavedOutfits({go}:PageProps){
 }
 export default function OutfitCanvas({ go }: PageProps) {
   const {
-    stylingGarments:garments,
+    stylingGarments:garments,mode,
     outfits,
     selectedIds: ids,
     setSelectedIds: setIds,
@@ -117,6 +117,9 @@ export default function OutfitCanvas({ go }: PageProps) {
     const id=sessionStorage.getItem('bello.intake.try');
     if(id&&garments.some(item=>item.id===id)){sessionStorage.removeItem('bello.intake.try');setEditLookId(null);setIds(prev=>Array.from(new Set([...prev,id])));}
   },[garments,setEditLookId,setIds]);
+  useEffect(()=>{
+    if(!editLookId)tryOnHome(mode,ids);
+  },[editLookId,mode,ids]);
   const members = useMemo(
     () =>
       ids
@@ -140,7 +143,14 @@ export default function OutfitCanvas({ go }: PageProps) {
     {},
   );
   const [sharedPins,setSharedPins]=useScopedState<string[]>('look.pinned',[]);
-  const locked = Array.from(new Set([...(allLocks[key]??[]),...(editLookId?[]:sharedPins.filter(id=>ids.includes(id)))]));
+  // Move previous draft locks to the shared draft once. Saved looks retain their own locks.
+  useEffect(()=>{
+    if(!allLocks.draft)return;
+    const previous=allLocks.draft;
+    setSharedPins(pins=>Array.from(new Set([...pins,...previous])));
+    setAllLocks(current=>{const savedLocks={...current};delete savedLocks.draft;return savedLocks;});
+  },[allLocks,setAllLocks,setSharedPins]);
+  const locked=editLookId?(allLocks[key]??[]):sharedPins.filter(id=>ids.includes(id));
   const [toolAnchor,setToolAnchor]=useState<HTMLButtonElement|null>(null);
   const focused = members.find((g) => g.id === active);
   const alternatives = focused
@@ -158,7 +168,10 @@ export default function OutfitCanvas({ go }: PageProps) {
         key,
         positions: { ...layout, [focused.id]: arranged(focused.id) },
       });
-    if(!editLookId)setSharedPins(prev=>locked.includes(focused.id)?prev.filter(id=>id!==focused.id):[...prev,focused.id]);
+    if(!editLookId){
+      setSharedPins(prev=>prev.includes(focused.id)?prev.filter(id=>id!==focused.id):[...prev,focused.id]);
+      return;
+    }
     setAllLocks((old) => ({
       ...old,
       [key]: locked.includes(focused.id)
@@ -245,7 +258,10 @@ export default function OutfitCanvas({ go }: PageProps) {
     const positions: Layout = {};
     for (const id of locked)
       if (!includeFixed && auto[id]) positions[id] = arranged(id);
-    if (includeFixed) setAllLocks((old) => ({ ...old, [key]: [] }));
+    if (includeFixed) {
+      if (editLookId) setAllLocks(old=>({...old,[editLookId]:[]}));
+      else setSharedPins([]);
+    }
     setLiveLayout({ key, positions });
   }
   const drag = useRef<{ id: string; x: number; y: number; spot: Spot } | null>(
@@ -358,7 +374,7 @@ export default function OutfitCanvas({ go }: PageProps) {
     }
   }
   function newLook() {
-    setAllLocks((old) => ({ ...old, draft: [] }));
+    setSharedPins([]);
     setIds([]);
     setEditLookId(null);
     setActive('');

@@ -146,7 +146,17 @@ export function PriceAlerts({
         </p>
       </section>
       <h3>저장한 조건</h3>
-      {rows.length ? (
+      <SavedPriceRules/>
+      <Button className="at-textbtn" onClick={() => go('wishlist')}>
+        관심 상품으로
+      </Button>
+    </>
+  );
+}
+
+export function SavedPriceRules(){
+  const [rows,setRows]=useScopedState<Rule[]>('price-alerts',[]);
+  return <>{rows.length ? (
         <ul className="at-alert-list">
           {rows.map((r) => (
             <li key={r.id + '-' + r.option}>
@@ -172,10 +182,5 @@ export function PriceAlerts({
         </ul>
       ) : (
         <p className="at-note">저장된 가격 조건이 없어요.</p>
-      )}
-      <Button className="at-textbtn" onClick={() => go('wishlist')}>
-        관심 상품으로
-      </Button>
-    </>
-  );
+      )}</>;
 }
