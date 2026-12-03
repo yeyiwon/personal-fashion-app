@@ -127,7 +127,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
       if((link&&productLinkDetails(link))||(photoBlob&&/구매|살까|살지|상품|사도/.test(question))){
         const draft:CandidateInput={url:link||'',note:question.replace(link||'','').trim()};
         if(photoBlob){const key=mode+'.'+crypto.randomUUID();await storedPhoto('purchase.'+key,photoBlob);draft.photoKey=key;draft.image=await smallPhoto(photoBlob);draft.color=photoColor;}
-        run.signal.throwIfAborted();setCandidateDraft(draft);respond(question,'구매 후보에서 상품을 확인하고 내 옷과 조합해 보세요.');navigate('candidates');return;
+        run.signal.throwIfAborted();setCandidateDraft(draft);respond(question,'위시리스트에서 상품을 확인하고 내 옷과 조합해 보세요.');navigate('candidates');return;
       }
       if(/짐\s*싸|패킹|여행\s*(준비|계획|일정|가방)|\d+\s*박|\d+\s*일.*여행|여행.*\d+\s*일/.test(question)){
         setTripRequest(question);respond(question,'여행 일정에 맞춰 날짜별 코디와 챙길 옷을 정리할 수 있어요.');navigate('travel');return;

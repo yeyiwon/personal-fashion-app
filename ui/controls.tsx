@@ -1,8 +1,9 @@
+import {ProfilePortrait} from './BelloSymbol';
 import {Spinner} from './Spinner';
 import {Switch as HeadlessSwitch} from '@headlessui/react';
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { motion, type HTMLMotionProps } from 'motion/react';
-import { PiCaretDown, PiCaretRight, PiPencilSimple, PiUser } from 'react-icons/pi';
+import { PiCaretDown, PiCaretRight, PiPencilSimple } from 'react-icons/pi';
 
 import {softTransition} from './livingMaterial';
 export const interactionSpring = softTransition;
@@ -56,7 +57,7 @@ export function EmptyState({title,children}: {title:string;children?:ReactNode})
 }
 export function ProfileHeader({name,photo,edit,children}: {name:string;photo:string;edit:()=>void;children?:ReactNode}) {
   return <Button className="ui-profile profile-hit" aria-label="프로필 편집" onClick={edit}>
-    <span className="ui-portrait">{photo?<img src={photo} alt=""/>:<PiUser aria-hidden="true" className="default-avatar"/>}</span>
+    <span className="ui-portrait"><ProfilePortrait photo={photo}/></span>
     <span className="profile-text"><strong>{name||'내 프로필'}</strong>{children}</span><PiPencilSimple aria-hidden="true"/>
   </Button>;
 }

@@ -13,13 +13,13 @@ import {SignatureResponse} from './ui/SignatureResponse';
 import {Icon,message,GarmentPhoto} from './presentation';
 import LookThumbnail from './LookThumbnail';
 import {WardrobeGrid,ProductTile} from './WardrobeGrid';
-import {fashionColor} from './fashionColors';
+import {fashionColor,swatches} from './fashionColors';
 
 export interface CandidateInput {url?:string;image?:string;photoKey?:string;color?:string;note?:string}
 interface Candidate {id:string;name:string;category:Category|'';color:string;price:string;url:string;note:string;image:string;photoKey:string;ownedId?:string}
 const blank=():Candidate=>({id:crypto.randomUUID(),name:'',category:'',color:'',price:'',url:'',note:'',image:'',photoKey:''});
 
-export default function PurchaseCandidates({go}:Pick<PageProps,'go'>){
+export default function PurchaseCandidates({go,add}:Pick<PageProps,'go'>&{add:()=>void}){
  const {stylingGarments,garments,mode,refresh,notify,setActiveGarmentId}=useStudio();
  const [rows,setRows]=useScopedState<Candidate[]>('purchase.candidates',[]);
  const [incoming,setIncoming]=useScopedState<CandidateInput|null>('purchase.candidateDraft',null);
@@ -69,7 +69,7 @@ export default function PurchaseCandidates({go}:Pick<PageProps,'go'>){
  function suggest(){if(!candidatePiece)return;const mix=arrange([...garments,candidatePiece],{occasion:'일상',weather:'선선함'},{locked:[candidatePiece.id],useWeather:false});
    const rest=mix.filter(g=>g.id!==candidatePiece.id);setSelected(rest.map(g=>g.id));if(!rest.length)notify('함께 조합할 보유 의류가 없어요.');}
 
- return <section className="wc candidates-page"><div className="wc-title"><h1>구매 후보</h1><button aria-label="구매 후보 추가" onClick={()=>{setDraft(blank());setError('');}}><Icon name="plus"/></button></div>
+ return <section className="candidates-page"><div className="wish-toolbar"><span>위시리스트 {rows.filter(c=>!c.ownedId).length+stylingGarments.filter(g=>g.ownership==='candidate').length}벌</span><Button onClick={add}><Icon name="plus" size={16}/> 위시리스트 추가</Button></div>
  <div className="wc-grid">{stylingGarments.filter(g=>g.ownership==='candidate').map(g=><ProductTile key={g.id} name={g.name} detail={g.category} photo={<GarmentPhoto item={g}/>} choose={()=>{setActiveGarmentId(g.id);go('garment');}}/>)}</div>
  {!rows.length&&!stylingGarments.some(g=>g.ownership==='candidate')&&<p className="adaptive-empty">고민 중인 옷의 사진이나 상품 링크를 저장하세요.</p>}
  <div className="wc-grid">{rows.map(c=><ProductTile key={c.id} name={c.name} tone={c.color||undefined}
@@ -77,7 +77,7 @@ export default function PurchaseCandidates({go}:Pick<PageProps,'go'>){
    detail={c.ownedId?'옷장에 추가됨':c.price?Number(c.price).toLocaleString('ko-KR')+'원':c.category}
    choose={()=>{setActive(c.id);setSelected([]);setPanel('analyze');}}/>)}</div>
  <button className="identity-action" onClick={()=>go('wishlist')}>기존 관심 상품</button>
- {(draft||(item&&panel))&&<BottomSheet editing={!!draft||panel==='convert'} title={draft?'구매 후보 편집':panel==='convert'?'구매한 옷으로 등록':item?.name??''} dismissible={!working} onClose={close}>
+ {(draft||(item&&panel))&&<BottomSheet editing={!!draft||panel==='convert'} title={draft?'위시리스트 편집':panel==='convert'?'구매한 옷으로 등록':item?.name??''} dismissible={!working} onClose={close}>
  {draft&&<form className="adaptive-form" onSubmit={save}>
  <button type="button" className="candidate-photo" disabled={working} onClick={()=>file.current?.click()}>{draft.image?<img src={draft.image} alt="후보 상품"/>:<><Icon name="photo"/> 상품 사진 추가</>}</button>
  <input type="file" hidden ref={file} accept={IMAGE_ACCEPT} onChange={e=>void photo(e.target.files?.[0])}/>
@@ -85,7 +85,7 @@ export default function PurchaseCandidates({go}:Pick<PageProps,'go'>){
  <label>상품 링크<TextField type="url" maxLength={2048} value={draft.url} onChange={e=>setDraft({...draft,url:e.target.value})}/></label>
  <div className="adaptive-fieldpair"><label>분류<Select value={draft.category} onValueChange={v=>setDraft({...draft,category:v as Category})}><option value="">선택</option>{CATEGORIES.map(v=><option key={v}>{v}</option>)}</Select></label>
  <label>가격 (원)<TextField type="number" min="0" max="9999999999" value={draft.price} onChange={e=>setDraft({...draft,price:e.target.value})}/></label></div>
- <label>대표색<span>{draft.color?fashionColor(draft.color).name:'미입력'} <input aria-label="후보 상품 대표색" type="color" value={draft.color||'#ffffff'} onChange={e=>setDraft({...draft,color:e.target.value})}/>{!draft.color&&<button type="button" onClick={()=>setDraft({...draft,color:'#ffffff'})}>흰색 선택</button>}</span></label>
+ <label>대표색<Select value={draft.color} onValueChange={color=>setDraft({...draft,color})}><option value="">미입력</option>{draft.color&&!swatches.some(s=>s.hex===draft.color)&&<option value={draft.color}>{fashionColor(draft.color).name}</option>}{swatches.map(s=><option key={s.name} value={s.hex}>{s.name}</option>)}</Select></label>
  <label>메모<TextField maxLength={400} value={draft.note} onChange={e=>setDraft({...draft,note:e.target.value})}/></label>
  {error&&<p role="alert">{error}</p>}<Button type="submit" variant="primary" disabled={working}>후보 저장</Button></form>}
  {!draft&&item&&panel==='analyze'&&<div className="candidate-detail">

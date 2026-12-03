@@ -13,7 +13,7 @@ export function garmentTransition(next:string){
   if(!current||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const outgoing=current.querySelector<HTMLElement>('.garment-hero');
   const enter=next==='garment'&&!outgoing;
-  if(!enter&&!(outgoing&&(next==='closet'||next==='direct')))return;
+  if(!enter&&!(outgoing&&(next==='closet'||next==='direct'||next==='account')))return;
   const origins=new Map<string,Bounds>();
   for(const el of enter?current.querySelectorAll<HTMLElement>('img[data-shared-garment]'):[outgoing!]){
     const id=el.dataset.sharedGarment;

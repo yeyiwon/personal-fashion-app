@@ -30,13 +30,13 @@ function today() {
   ].join('-');
 }
 
-export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=true, receiptEntry=false, onComplete,onSaving,manualUrl }: PageProps & {receiptEntry?:boolean;manualUrl?:string;embedded?:boolean;autoAnalyze?:boolean;onComplete?:()=>void;onSaving?:(value:boolean)=>void}) {
+export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=true, destination, receiptEntry=false, onComplete,onSaving,manualUrl }: PageProps & {destination?:Ownership;receiptEntry?:boolean;manualUrl?:string;embedded?:boolean;autoAnalyze?:boolean;onComplete?:()=>void;onSaving?:(value:boolean)=>void}) {
   const { mode, setMode, garments, refresh, setActiveGarmentId, notify } =
     useStudio();
   const [purchaseForm, open] = useState(receiptEntry);
   const [channel, setChannel] = useState<ReceiptChannel | null>(null);
   const [mail, setMail] = useState<{ text: string; file: File } | null>(null);
-  const [ownership,setOwnership]=useState<Ownership>('owned');
+  const [ownership,setOwnership]=useState<Ownership>(destination??'owned');
   const [name, setName] = useState('');
   const [url,setUrl]=useState(manualUrl??'');
   const [shop,setShop]=useState(manualUrl?productLinkDetails(manualUrl)?.shop??'':'');
@@ -330,7 +330,7 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
           {!isLink && !reviewing && !reading && <Button className="wc-text" type="button" onClick={()=>setReviewing(true)}>직접 입력</Button>}
           {analysis && <p role="status">{analysis}</p>}
           {reviewing && <>
-          {isLink&&<label>저장 위치<Select aria-label="저장 위치" value={ownership} onValueChange={v=>setOwnership(v as Ownership)}>{Object.entries(destinations).map(([v,l])=><option value={v} key={v}>{l}</option>)}</Select></label>}
+          {isLink&&destination!=='candidate'&&<label>저장 위치<Select aria-label="저장 위치" value={ownership} onValueChange={v=>setOwnership(v as Ownership)}>{Object.entries(destinations).map(([v,l])=><option value={v} key={v}>{l}</option>)}</Select></label>}
           <label>
             상품 이름
             <TextField

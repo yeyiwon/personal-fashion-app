@@ -32,6 +32,7 @@ export async function verifyService(page, origin) {
   await page.setViewportSize({ width: 390, height: 844 });
   await button('옷장 도구').click();
   await button('새로운 옷 등록').click();
+  await button('사진으로 옷 찾기').click();
   await page.getByRole('switch', {name:'AI 자동 분석'}).click();
   const files = await Promise.all(
     ['trench', 'shirt'].map(async (name) => ({
@@ -85,7 +86,7 @@ export async function verifyService(page, origin) {
   await button('검증 재킷 위치 조절').waitFor();
   await visit('purchase-link');
   await page
-    .getByLabel('상품 링크', { exact: true })
+    .getByRole('textbox',{name:'상품 링크',exact:true})
     .fill('https://example.com/qa-piece');
   await button('상품 정보 확인').click();
   await page.getByLabel('상품 이름').fill('링크 구매품');

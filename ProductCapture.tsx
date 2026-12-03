@@ -4,7 +4,7 @@ import {Button,TextField} from './ui/controls';
 import {Spinner} from './ui/Spinner';
 import {GarmentForm} from './GarmentForm';
 import {IMAGE_ACCEPT,prepareImage} from './images';
-import {fashionColor} from './fashionColors';
+import {fashionColor,swatches} from './fashionColors';
 import {categoryFromText} from './localVision';
 import {localCategory} from './photoTools';
 import {message,usePhoto} from './presentation';
@@ -21,8 +21,8 @@ function suggestedWords(text:string) {
   const sku=lines.flatMap(s=>s.match(/[A-Z\d][A-Z\d._-]{3,}/gi)??[]).find(s=>/\d/.test(s)&&(/[a-z]/i.test(s)||s.includes('-')));
   return (sku??lines.find(line=>/[a-z]{3,}|[가-힣]{2,}|\d{5,}/i.test(line))??'').slice(0,70);
 }
-interface Props {readOnSelect?:boolean;photo?:File;auto:boolean;onManual:(url:string)=>void;onSaved:(item:Garment)=>void;onClose:()=>void;onSaving?:(v:boolean)=>void}
-export default function ProductCapture({photo,readOnSelect=false,auto,onManual,onSaved,onClose,onSaving}:Props){
+interface Props {destination?:import("./productEvidence").Ownership;readOnSelect?:boolean;photo?:File;auto:boolean;onManual:(url:string)=>void;onSaved:(item:Garment)=>void;onClose:()=>void;onSaving?:(v:boolean)=>void}
+export default function ProductCapture({photo,destination,readOnSelect=false,auto,onManual,onSaved,onClose,onSaving}:Props){
   const [url,setUrl]=useState(''),[q,setQ]=useState(''),[hits,setHits]=useState<Hit[]>([]);
   const [kind,setKind]=useState<Category|''>('');
   const orderedHits=kind ? [...hits].sort((a,b)=>rank(b)-rank(a)) : hits;
@@ -112,11 +112,13 @@ export default function ProductCapture({photo,readOnSelect=false,auto,onManual,o
           listedPrice:variant?.price??undefined,currency:variant?.currency}:{}),
       };
       const category=reference?undefined:categoryFromText(product.type+' '+product.title);
-      setSelection({draft:{name:reference?'':product.title.slice(0,80),product:evidence,category,
+      const statedColor=reference?'':variant?.color?.trim()??'';
+      const color=/^#[0-9a-f]{6}$/i.test(statedColor)?statedColor:swatches.find(s=>s.name===statedColor)?.hex;
+      setSelection({draft:{color,name:reference?'':product.title.slice(0,80),product:evidence,category,
         ...(reference?{}:{brand:product.brand,material:product.material?.slice(0,80)})},file,capture:photo&&file!==photo?photo:undefined});
     });
   }
-  if(selection)return <GarmentForm embedded files={selection.file?[selection.file]:[]} originalCapture={selection.capture}
+  if(selection)return <GarmentForm destination={destination} embedded files={selection.file?[selection.file]:[]} originalCapture={selection.capture}
     initial={selection.draft} manual={!selection.file} autoAnalyze={auto} onSaved={onSaved} onClose={onClose} onSaving={onSaving}/>;
   return <section className="adaptive-form product-capture" aria-label="상품 찾기">
     {photo&&<>

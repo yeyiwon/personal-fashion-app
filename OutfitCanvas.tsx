@@ -32,8 +32,9 @@ type Layouts = Record<string, Layout>;
 const clamp = (n: number, low: number, high: number) =>
   Math.min(high, Math.max(low, n));
 export function SavedOutfits({go}:PageProps){
-  const {outfits,stylingGarments:garments,mode,setSelectedIds,setEditLookId,removeLook,notify}=useStudio();
+  const {outfits,stylingGarments:garments,mode,setSelectedIds,setEditLookId,removeLook,saveLook,notify}=useStudio();
   const [selected,setSelected]=useState(''),[reverse,setReverse]=useState(false),[removing,setRemoving]=useState(false);
+  const [renaming,setRenaming]=useState(false),[newName,setNewName]=useState('');
   const [day,setDay]=useScopedState('look.day',localDate()),[,setDraft]=useScopedState('look.wearDraftId','');
   const sorted=[...outfits].sort((a,b)=>(reverse?1:-1)*a.createdAt.localeCompare(b.createdAt));
   const reduced=useReducedMotion();
@@ -44,7 +45,7 @@ export function SavedOutfits({go}:PageProps){
   const spring=reduced?{duration:0}:{type:'spring' as const,stiffness:365,damping:38};
   function move(step:number){
     const next=sorted[currentIndex+step];
-    if(next){setSelected(next.id);setRemoving(false);}
+    if(next){setSelected(next.id);setRemoving(false);setRenaming(false);}
   }
   return <LayoutGroup><section className="collection">
     <div className="saved-toolbar"><span>저장한 코디 {outfits.length}개</span><div>
@@ -53,7 +54,7 @@ export function SavedOutfits({go}:PageProps){
     <div className="saved-gallery">{sorted.map(o=>{
       const items=itemsOf(o);
       return <article key={o.id}>
-        <Button variant="custom" className="collection-look" aria-haspopup="dialog" onClick={()=>{setSelected(o.id);setRemoving(false);}}>
+        <Button variant="custom" className="collection-look" aria-haspopup="dialog" onClick={()=>{setSelected(o.id);setRemoving(false);setRenaming(false);}}>
           <motion.div layoutId={reduced?undefined:'saved-image-'+o.id} transition={spring}><LookThumbnail items={items} portrait/></motion.div>
           <strong>{lookTitle(o)}</strong><span className="mini-colors" aria-hidden="true">{[...new Set(items.map(g=>g.color))].slice(0,5).map(hex=><i key={hex} style={{background:hex}}/>)}</span></Button>
       </article>;
@@ -73,13 +74,15 @@ export function SavedOutfits({go}:PageProps){
           <Button aria-label="다음 코디" disabled={currentIndex===sorted.length-1} onClick={()=>move(1)}><Icon name="right"/></Button>
         </nav>}
         <div className="look-detail-tones" aria-label="코디 색상">{[...new Set(visibleItems.map(g=>g.color))].slice(0,6).map(hex=><i key={hex} style={{background:hex}}/>)}</div>
-        {!allOwned&&<small>구매 후보나 임시 의류가 있는 코디예요. 보유한 뒤 홈과 착장 기록에 적용할 수 있어요.</small>}
+        {!allOwned&&<small>위시리스트 또는 임시 의류가 있는 코디예요. 보유한 뒤 홈과 착장 기록에 적용할 수 있어요.</small>}
         <div className="collection-actions">
           <Button variant="primary" disabled={!visibleItems.length||!allOwned} onClick={()=>{tryOnHome(mode,visibleItems.map(g=>g.id));go('home');}}>코디 적용<Icon name="check"/></Button>
           <Button disabled={!visibleItems.length||!allOwned} onClick={()=>{setDraft(current.id);if(!day||day>localDate())setDay(localDate());go('wear');}}>착장 기록</Button>
           <DropdownMenu label="코디 관리" trigger={<PiDotsThree/>} items={[
+            {label:'이름 변경',action:()=>{setNewName(current.name);setRenaming(true);setRemoving(false);}},
             {label:'코디 수정',action:()=>{setSelectedIds(visibleItems.map(g=>g.id));setEditLookId(current.id);go('edit-look');}},
             {label:'저장 해제',action:()=>setRemoving(true)}]}/>
+          {renaming&&<form className="look-rename" onSubmit={async e=>{e.preventDefault();if(!newName.trim())return;try{await saveLook(newName.trim(),current.garmentIds,current.id);setRenaming(false);}catch(err){notify(message(err));}}}><TextField autoFocus aria-label="새 코디 이름" maxLength={60} value={newName} onChange={e=>setNewName(e.target.value)}/><Button type="submit" disabled={!newName.trim()}>이름 저장</Button><Button type="button" onClick={()=>setRenaming(false)}>취소</Button></form>}
           {removing&&<div><span>이 코디의 저장을 해제할까요?</span><Button onClick={()=>setRemoving(false)}>취소</Button><Button onClick={async()=>{try{await removeLook(current.id);setSelected('');notify('저장을 해제했어요.');}catch(err){notify(message(err));}}}>해제 확인</Button></div>}
         </div>
       </div>

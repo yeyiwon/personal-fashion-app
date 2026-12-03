@@ -27,7 +27,7 @@ export function styleSources(garments:StudioGarment[], wear:WearEntry[], saved:O
     }
     return {id,title,date,items,colors:Array.from(colors,([name,hex]) => ({name,hex}))};
   }
-  const owned = garments.map(g => record(g.id,g.name,[g.id]));
+  const owned = garments.filter(g => !g.ownership || g.ownership==='owned').map(g => record(g.id,g.name,[g.id]));
   return {
     worn:wear.filter(e => e.date && e.date <= today).sort((a,b) => b.date.localeCompare(a.date))
       .map(e => record(e.id,e.name || '착장 기록',e.garmentIds,e.date,e.wornColor)),

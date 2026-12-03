@@ -190,3 +190,7 @@
 #root .dialogue-actions button[data-icon-button]{color:var(--front);background:transparent;border:0;width:44px;padding:0}
 #root .dialogue-actions button:first-child{flex:1;background:var(--front);color:white}
 #root .dialogue-detail button{min-height:44px}
+@keyframes weather-light {from{opacity:.42}to{opacity:.94}}
+@media(prefers-reduced-motion:no-preference){
+  .weather-art[data-moving] :is(.weather-halo,.moon-glint){animation:weather-light 4.8s ease-in-out infinite alternate}
+}

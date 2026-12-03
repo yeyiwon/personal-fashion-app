@@ -1,3 +1,5 @@
+import {ProfilePortrait} from './ui/BelloSymbol';
+import {AppAtmosphere} from './ui/AppAtmosphere';
 import {IconContext} from 'react-icons';
 import {BrandWordmark} from './ui/BrandWordmark';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
@@ -28,7 +30,7 @@ import SpaceHome from './SpaceHome';
 import Lookbook from './Lookbook';
 import Directory from './Directory';
 import { providerDirectory } from './provider-contracts';
-import { StudioProvider, useScopedState, useStudio, testWardrobe } from './studio';
+import { StudioProvider, useScopedState, useStudio, testWardrobe, hasStoredProfile } from './studio';
 import { Icon, haptic } from './presentation';
 import {
   titles,
@@ -85,19 +87,26 @@ function route() {
 }
 const profilePages=new Set(['account','preferences','memory','data','privacy','model']);
 function App() {
-  const { mode, editLookId, selectedIds, garments,outfits } = useStudio();
+  const { mode, editLookId, selectedIds, garments,stylingGarments,outfits } = useStudio();
   const [,setBaseColor]=useScopedState('look.color','');
   const [,setBaseSource]=useScopedState('look.color.source','');
+  const [portrait]=useScopedState('profile.portrait','');
   const [introDone]=useScopedState('intro.complete',false);
-  const [displayName]=useScopedState('display-name',''),[portrait]=useScopedState('profile.portrait','');
-  const [preferences]=useScopedState('look.preferences',{});
   const [screens,setScreens]=useState(()=>{
-    const fresh=route()==='home'&&!testWardrobe&&!inFrame&&mode==='personal'&&!introDone&&!garments.length&&!outfits.length&&!displayName&&!portrait&&!Object.keys(preferences).length;
-    return [fresh?'onboarding':route()];
+    const entry = route();
+    if (!['home','onboarding'].includes(entry) || inFrame || testWardrobe) return [entry];
+    const returning = introDone || mode !== 'personal' || stylingGarments.length > 0 || outfits.length > 0 || hasStoredProfile(mode);
+    if (entry === 'onboarding' && agentPreview === 'first') return [entry];
+    if (entry === 'onboarding' && returning) history.replaceState(history.state, '', '#/home');
+    return [returning ? 'home' : 'onboarding'];
   });
   const page=screens[screens.length-1];
   const routeRef=useRef(page);routeRef.current=page;
   const positions=useRef(new Map<string,{y:number;inner:number;focus:Element|null}>());
+  const visitedChats=useRef(new Set<string>());
+  const chatRoute=(p:string)=>p==='palette'&&!testWardrobe?'home':p;
+  if(['home','travel'].includes(chatRoute(page)))visitedChats.current.add(chatRoute(page));
+  const retained=[...visitedChats.current].filter(p=>!screens.some(s=>chatRoute(s)===p));
   function setPage(next:string){
     setScreens(old=>{
       const index=old.indexOf(next);
@@ -217,7 +226,7 @@ function App() {
   if (page==='onboarding')return <Onboarding go={go}/>;
   if (page === 'home-reel') return <Stage go={go} />;
   function frame(page:string,visible:boolean) {
-    const props={page,go};
+    const props={page,go,active:visible};
   let content =
     page === 'edit-look' && editLookId ? <Closet page="direct" go={go}/> : page === 'memory' ? <FlowLinks {...props}/> : page === 'home-classic' ? (
       <Home {...props} />
@@ -303,7 +312,7 @@ function App() {
           </div>
           {agentPreview==='sample' && <span className="preview-context">체험</span>}
           {page==='account'&&<div id="account-tools"/>}
-          {!profilePages.has(page) && <a className="profile-link" href="#/account" onClick={e=>follow(e,'account')} aria-label="내 프로필"><Icon name="user"/></a>}
+          {!profilePages.has(page) && <a className="profile-link" href="#/account" onClick={e=>follow(e,'account')} aria-label="내 프로필"><ProfilePortrait photo={portrait}/></a>}
         </div>
       </PageHeader>}
       <main
@@ -321,7 +330,7 @@ function App() {
       </>}
     </>);
   }
-  return <>{screens.map((screen,index)=><div className="route-layer" hidden={index!==screens.length-1} key={screen==='palette'?'home':['saved','travel'].includes(screen)?'wear':screen}>{frame(screen,index===screens.length-1)}</div>)}
+  return <>{[...retained,...screens].map(screen=><div className="route-layer" hidden={screen!==page} key={chatRoute(screen)}>{frame(screen,screen===page)}</div>)}
     {!profilePages.has(page) && !['garment','fitting'].includes(page) && <NavigationRail hidden={page==='palette'} active={tab} follow={follow} homeColors={page==='home'||page==='palette' ? selectedIds.flatMap(id=>garments.find(g=>g.id===id)?.color??[]) : undefined}/>}
   </>;
 }
@@ -331,7 +340,7 @@ import './ui/productJournal.css';
 installGlassSurfaces();
 createRoot(document.getElementById('root')!).render(
   <StudioProvider>
-    <IconContext.Provider value={{className:"soft-icon"}}><MotionConfig reducedMotion="user"><App /></MotionConfig></IconContext.Provider>
+    <IconContext.Provider value={{className:"soft-icon"}}><MotionConfig reducedMotion="user"><AppAtmosphere/><App /></MotionConfig></IconContext.Provider>
   </StudioProvider>,
 );
 
@@ -340,3 +349,4 @@ import './ui/focused.css';
 import './ui/reactive.css';
 import './ui/appSurface.css';
 import {PiCalendarBlank,PiBookmarkSimple,PiSuitcaseRolling} from 'react-icons/pi';
+import './ui/wardrobeSpace.css';

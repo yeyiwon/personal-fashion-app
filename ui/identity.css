@@ -1,0 +1,126 @@
+/* The garment spread and its notes share the same shelf at both breakpoints. */
+#root.bello-app-shell .page-account {
+  width:100%;max-width:var(--shell-width);margin-inline:auto;padding:0 var(--shell-gutter) max(40px,env(safe-area-inset-bottom));box-sizing:border-box;
+}
+#root.bello-app-shell .personal-profile {
+  --atlas-ink:#263b38;--atlas-muted:#536660;
+  display:grid;grid-template-columns:minmax(0,1fr);gap:22px;width:100%;max-width:none;
+  min-width:0;margin:0;padding:12px 0 24px;color:var(--atlas-ink);
+}
+.identity-intro {min-width:0}
+#root .identity-intro .ui-profile {
+  display:flex;align-items:center;gap:15px;width:100%;background:transparent;color:inherit;
+  box-shadow:none;border:0;padding:0;text-align:left;white-space:normal;
+}
+#root .identity-intro .ui-profile .ui-portrait {
+  min-width:0;position:relative;display:grid;place-items:center;flex:0 0 auto;width:64px;height:64px;overflow:visible;
+  background:none;border:0;border-radius:50%;box-shadow:none;
+}
+.identity-intro .ui-portrait img {border-radius:50%;box-shadow:var(--shell-lift)}
+/* Use the same silhouette on the profile, edit form and entry buttons. */
+.profile-pearl {display:grid;place-items:center;width:100%;height:100%}
+#root .profile-pearl .bello-pearl {width:100%;height:100%;max-width:none;overflow:visible}
+#root .profile-link :is(.profile-photo,.profile-pearl) {width:30px;height:30px}
+.profile-photo {border-radius:50%;object-fit:cover}
+#root.bello-app-shell .profile-link:has(.profile-pearl) {background:transparent;box-shadow:none}
+#root .identity-intro .profile-text {display:flex;flex-direction:column;min-width:0;gap:5px}
+#root .identity-intro .profile-text strong {color:var(--atlas-ink);font:660 clamp(22px,4vw,30px)/1.2 var(--ui-font);letter-spacing:-.055em;overflow-wrap:anywhere}
+#root .identity-intro .profile-text small {color:var(--atlas-muted);font:var(--type-caption);overflow-wrap:anywhere}
+#root .identity-intro .profile-hit>svg {margin-left:auto;width:17px;height:17px;color:var(--atlas-muted)}
+.portrait-preview:has(.profile-pearl){background:transparent;overflow:visible}
+.style-atlas {min-width:0;align-self:start}
+.atlas-heading {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.atlas-heading h2,.atlas-tones h3,.identity-fit-editor h3 {margin:0;font:var(--type-section);color:inherit;letter-spacing:-.045em}
+#root .atlas-heading .morphing-control {margin:0;flex:none;min-width:0;max-width:100%;gap:0;border-radius:24px;padding:0 2px;background:var(--shell-surface);box-shadow:inset 0 0 0 1px #ffffff70}
+#root .atlas-heading .morphing-control button {min-height:44px;min-width:44px;padding:0 10px;color:#4d635d;white-space:nowrap;font:540 12px/1.2 var(--ui-font)}
+#root .atlas-heading .morphing-control .organic-selection {border-radius:24px;background:#35423f}
+#root .atlas-heading .morphing-control button[aria-pressed=true] {color:white}
+.atlas-spread,.atlas-empty {
+  position:relative;isolation:isolate;margin:0;overflow:hidden;
+  border-radius:5px 32px 5px 24px;
+  background:linear-gradient(135deg,#fcfbf4c9,#f8f6edba 54%,color-mix(in srgb,var(--look-tone,#bccac2) 18%,#f6f5ed));
+  box-shadow:inset 0 1px 0 #ffffffce,0 18px 24px -22px #3c514c65;
+}
+.atlas-spread::before {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(113deg,transparent 15%,#fffffa64 39%,#fffffa17 54%,transparent 60%);
+}
+.atlas-picture {height:clamp(214px,29svh,280px);padding:8px clamp(12px,5%,40px) 0;display:grid;place-items:center;min-width:0;box-sizing:border-box}
+#root .atlas-picture .look-thumbnail {width:100%;height:100%;max-width:530px;border:0;border-radius:0;aspect-ratio:auto;background:transparent;box-shadow:none}
+#root .atlas-picture .look-thumbnail img,.atlas-piece img {filter:drop-shadow(1px 5px 3px #293b3520);object-fit:contain}
+.atlas-picture>span,.atlas-inspect,.atlas-caption small,.atlas-tones header small,.atlas-tones p,.atlas-tags,.atlas-declared {color:var(--atlas-muted);font:var(--type-caption)}
+.atlas-piece {width:100%;height:100%;min-height:0;display:grid;place-items:center;background:transparent;border:0;padding:8px;box-sizing:border-box}
+.atlas-piece img {display:block;width:100%;height:100%;min-height:0;object-fit:contain}
+.atlas-caption {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 18px 10px}
+.atlas-caption>div:first-child {min-width:0}
+.atlas-caption small {display:block;font-size:11px}
+.atlas-caption h3 {color:#273735;font:610 clamp(22px,4.8vw,32px)/1.16 var(--ui-font);letter-spacing:-.055em;margin:4px 0 0;overflow-wrap:anywhere}
+.atlas-inspect,.atlas-tones header button,.atlas-pieces button,.atlas-empty button {
+  display:inline-flex;gap:5px;align-items:center;min-height:44px;padding:0;border:0;background:none;color:var(--atlas-muted);cursor:pointer;
+}
+.atlas-pager {display:flex;align-items:center;flex:none;padding:0 1px;border-radius:26px;background:#fdfef7b8;box-shadow:inset 0 0 0 1px #576c5e26}
+.atlas-pager button {display:grid;place-items:center;width:44px;height:44px;background:none;border:0;padding:0;border-radius:50%;color:#334943}
+.atlas-pager span {font:590 12px/1 var(--ui-font);font-variant-numeric:tabular-nums;white-space:nowrap}
+.atlas-pager i {font-style:normal;font-weight:400;color:#789089}
+.atlas-pieces,.identity-detail {display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows var(--soft-time) var(--soft-easing),opacity .22s}
+.atlas-pieces[data-open],.identity-detail[data-open] {grid-template-rows:1fr;opacity:1}
+.atlas-pieces>div,.identity-detail>div {min-height:0;overflow:hidden}
+.atlas-pieces>div {display:flex;flex-wrap:wrap;column-gap:15px;padding-inline:18px}
+.atlas-pieces button {text-align:left;color:#365b50;font:var(--type-caption)}
+.atlas-empty {min-height:170px;padding:24px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px}
+.atlas-empty svg {color:#5c8177}
+.atlas-empty h3 {margin:0;font:var(--type-section);letter-spacing:var(--track-title)}
+.atlas-tones {min-width:0;padding:18px 0 0}
+.atlas-tones header {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}
+.atlas-tones header button {font:var(--type-caption)}
+.atlas-tones .continuous-lens {height:80px;align-items:stretch;padding:0 2px}
+.atlas-tones .continuous-lens>button {flex:0 0 53px;max-width:none;min-width:47px;margin:0;height:78px}
+.atlas-tones .continuous-lens>button[data-focused] {flex:0 0 68px}
+.atlas-tones .continuous-lens .pearl-color {
+  inset:10px 5px 24px;border-radius:55% 43% 51% 44%;
+  transform:rotate(-15deg) scale(.93);
+  background:linear-gradient(137deg,#ffffff29,transparent 49%,#202d2b13 76%,#ffffff14),var(--lens-color);
+  box-shadow:inset .7px 1px 0 #fff7,0 3px 4px -3px #1e36356b;
+  transition:transform var(--soft-time) var(--soft-easing),inset var(--soft-time) var(--soft-easing);
+}
+.atlas-tones .continuous-lens [data-focused] .pearl-color {inset:5px 7px 25px;transform:rotate(-6deg);outline:1px solid #546a65;outline-offset:2px}
+.atlas-tones .lens-name {bottom:2px;font-size:11px;color:#41564e;white-space:nowrap}
+.atlas-tones p {margin:6px 0 0}
+.atlas-tags,.atlas-declared p {margin:9px 0 0}.atlas-tags small,.atlas-declared small{margin-right:6px}
+.identity-tools {min-width:0;align-self:start}
+.identity-choices {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.identity-choice {text-align:left;display:flex;align-items:center;gap:8px;min-height:70px;padding:8px 7px;
+  border:0;border-radius:16px;color:var(--atlas-ink);background:var(--shell-surface);box-shadow:inset 0 1px 0 #fff9;transition:background .25s,scale .2s}
+.identity-choice[data-active] {background:#f8fbf4;box-shadow:var(--shell-rim),var(--shell-lift)}
+.identity-choice:active,.atlas-pager button:active {scale:.97}
+.identity-tool-art {display:grid;place-items:center;flex:0 0 36px;height:44px;color:#719b90}
+.identity-tool-art .fit-pattern {width:39px;height:43px}
+.identity-tool-art .bello-pearl {width:34px;height:34px}
+.identity-choice>span:last-child {min-width:0}
+.identity-choice strong,.identity-choice small {display:block}
+.identity-choice strong {font:610 13px/1.4 var(--ui-font);letter-spacing:-.035em;word-break:keep-all}
+.identity-choice small {font:var(--type-caption);margin-top:3px;color:var(--atlas-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.identity-fit-editor,.identity-detail .memory-space {margin:12px 0 0;padding:16px 14px;background:var(--shell-surface);border-radius:18px}
+.identity-fit-editor p:empty {display:none}.identity-fit-editor h3{margin-bottom:10px}
+.identity-detail .memory-space>h1 {display:none}.identity-detail .memory-space h2 {font:var(--type-section)}
+@media(min-width:760px) {
+  #root.bello-app-shell .personal-profile {
+    grid-template-columns:minmax(215px,.7fr) minmax(0,1.8fr);grid-template-rows:auto 1fr;
+    column-gap:clamp(36px,6vw,96px);row-gap:32px;padding-top:clamp(30px,6vh,72px)
+  }
+  .identity-intro {grid-area:1/1}.identity-tools {grid-area:2/1}.style-atlas {grid-area:1/2/span 2}
+  #root .identity-intro .ui-profile {align-items:flex-start;flex-direction:column;gap:19px;position:relative}
+  #root .identity-intro .ui-profile .ui-portrait {width:102px;height:102px}
+  #root .identity-intro .profile-hit>svg {position:absolute;right:1px;bottom:3px}
+  .identity-choices {grid-template-columns:minmax(0,1fr);gap:9px}
+  .identity-choice {min-height:76px;padding:10px 16px;gap:13px}.identity-choice strong{font-size:15px}
+  .atlas-heading {margin-bottom:18px}.atlas-heading h2 {font-size:22px}
+  .atlas-picture {height:clamp(280px,39svh,420px);padding:14px 12% 0}
+  .atlas-caption {padding:6px clamp(24px,4vw,42px) 15px}
+  .atlas-pieces>div {padding-inline:clamp(24px,4vw,42px)}
+  .atlas-tones {padding-top:24px}
+  .atlas-tones .continuous-lens {height:88px}.atlas-tones .continuous-lens>button {flex-basis:65px;height:84px}
+  .atlas-tones .continuous-lens>button[data-focused] {flex-basis:84px}
+}
+@media(prefers-reduced-motion:reduce){.identity-detail,.atlas-pieces,.atlas-tones .pearl-color,.identity-choice{transition:none}}
+

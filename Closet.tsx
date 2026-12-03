@@ -1,5 +1,5 @@
 import PurchaseCandidates from './PurchaseCandidates';
-import { Button, Disclosure } from "./ui/controls";
+import { Button, Disclosure, SegmentedControl } from "./ui/controls";
 
 import WardrobeAnalysis from './WardrobeAnalysis';
 import WardrobeTools from './ui/WardrobeTools';
@@ -108,6 +108,7 @@ function Shelf({ page, go }: PageProps) {
     } catch { return; }
     setArrival(id);
   },[register,deepLink,garments]);
+  const wish = page === 'candidates';
   const empty = page === 'closet-empty' || !garments.length;
   return (
     <div className="wc">
@@ -121,10 +122,12 @@ function Shelf({ page, go }: PageProps) {
         </div>
         <WardrobeTools choose={key=>{
           if(key==='register')setRegister(true);
+          else if(wish&&key==='direct')go('direct');
           else if(key==='direct'&&!empty)setPicked(old=>old??[]);
           else go(key);
         }}/>
       </div>
+      <SegmentedControl label="옷장 컬렉션" value={wish?'candidates':'closet'} change={go} options={[{value:'closet',label:'내가 가진 옷'},{value:'candidates',label:'위시리스트'}]}/>
       {testWardrobe && <div className="wc-switch" aria-label="옷장 선택">
         {(['sample', 'personal'] as const).map((m) => (
           <Button variant="custom"
@@ -139,7 +142,7 @@ function Shelf({ page, go }: PageProps) {
           </Button>
         ))}
       </div>}
-      {empty ? (
+      {wish ? <PurchaseCandidates go={go} add={()=>setRegister(true)}/> : empty ? (
         <div className="wc-empty">
           <Icon name="closet" size={44} />
           <h2>아직 등록한 옷이 없어요</h2>
@@ -159,13 +162,12 @@ function Shelf({ page, go }: PageProps) {
       )}
       {picked&&<button className="identity-action" onClick={()=>setPicked(null)}>선택 취소</button>}
       {picked && picked.length>0 && <div className="closet-compose"><Button variant="primary" onClick={()=>{setEditLookId(null);setSelectedIds(picked);setPicked(null);go('direct');}}>선택한 {picked.length}벌로 코디하기</Button></div>}
-      {(register || deepLink) && <RegistrationSheet go={go} initialMethod={page==='purchases'?'receipt':page==='purchase-link'?'link':undefined} camera={page==="camera"} onClose={()=>{setRegister(false);if(deepLink)go("closet");}}/>}
+      {(register || deepLink) && <RegistrationSheet destination={wish?'candidate':'owned'} go={go} initialMethod={page==='purchases'?'receipt':page==='purchase-link'?'link':undefined} camera={page==="camera"} onClose={()=>{setRegister(false);if(deepLink)go("closet");}}/>}
     </div>
   );
 }
 export default function Closet(props: PageProps) {
   const { mode } = useStudio();
-  if(props.page==='candidates')return <PurchaseCandidates go={props.go}/>;
   if(props.page==='wardrobe-analysis')return <WardrobeAnalysis go={props.go}/>;
   if (props.page === 'direct') return <OutfitCanvas key={mode} {...props} />;
   if (props.page === 'saved') return <SavedOutfits {...props} />;

@@ -4,8 +4,8 @@ import './continuousLens.css';
 
 export type LensColor={id?:string;name:string;hex:string;count?:number};
 
-export function ContinuousColorLens({colors,selected,choose,label,total,marked,compact=false}:{
-  colors:LensColor[];selected:string;choose:(name:string)=>void;label:string;total?:number;marked?:readonly string[];compact?:boolean;
+export function ContinuousColorLens({colors,selected,choose,label,total,marked,compact=false,showNames=false}:{
+  colors:LensColor[];selected:string;choose:(name:string)=>void;label:string;total?:number;marked?:readonly string[];compact?:boolean;showNames?:boolean;
 }){
   const strip=useRef<HTMLDivElement>(null);
   const focused=useRef<HTMLButtonElement>(null);
@@ -28,7 +28,7 @@ export function ContinuousColorLens({colors,selected,choose,label,total,marked,c
         onTransitionEnd={e=>{if(active&&e.target===e.currentTarget&&e.propertyName==='flex-basis')keepVisible();}} title={c.name}
         style={{'--lens-color':c.hex,'--lens-step':[4,17,8,24,12][i%5]+'px'} as CSSProperties}>
         <span aria-hidden="true" className="pearl-color"/>
-        {marked&&<span className="lens-name">{marked.includes(key)?'✓ ':''}{c.name}</span>}
+        {(marked||showNames)&&<span className="lens-name">{marked?.includes(key)?'✓ ':''}{c.name}</span>}
         {active&&pct!==undefined&&<span className="lens-share">{pct}%</span>}
       </button>;
     })}

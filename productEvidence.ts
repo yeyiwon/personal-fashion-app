@@ -1,4 +1,4 @@
-export const destinations = {owned:'보유 의류',candidate:'구매 후보',temporary:'임시 코디 의류'} as const;
+export const destinations = {owned:'보유 의류',candidate:'위시리스트',temporary:'임시 코디 의류'} as const;
 export type Ownership = keyof typeof destinations;
 export interface ProductEvidence {
   match: 'confirmed'|'reference'|'unidentified';

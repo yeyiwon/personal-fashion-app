@@ -1,9 +1,39 @@
-#root.bello-app-shell {
-  min-height:100dvh;
-  background:radial-gradient(ellipse at 0% 15%,rgba(137,204,207,.26),transparent 65%),
-    radial-gradient(ellipse at 100% 85%,rgba(182,221,218,.20),transparent 65%),#F5F3F0;
-  background-attachment:fixed;
+/* One light field spans navigation, editing and the conversation. */
+:root {
+  /* Ocean 38 / 100 / 37; Frosted edge 15, lift 64, elasticity 34.
+     Duration, rim opacity and press follow the spatial editor's mappings. */
+  --shell-ivory: #eff1ed;
+  --shell-drift: 45.76s;
+  --shell-press: .9779;
+  --shell-surface: rgb(248 250 247 / .52);
+  --shell-floating: rgb(252 253 248 / .82);
+  --shell-focus: rgb(248 250 247 / .96);
+  --shell-rim: 0 0 0 1px rgb(70 90 82 / .143), inset 0 1px 0 rgb(255 255 255 / .8);
+  --shell-lift: 0 3px 6px -5px #23483e48, 0 8.4px 24px -8px #29453f26;
+  --shell-gutter: clamp(20px, 4vw, 56px);
+  --shell-width: 1160px;
 }
+#root.bello-app-shell {min-height:100dvh;isolation:isolate;background:var(--shell-ivory)}
+.app-atmosphere {
+  position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;contain:strict;
+  background:linear-gradient(148deg,#e0edeb 0%,var(--shell-ivory) 48%,#f5f2ee 74%,#d9e7e3);
+}
+.app-atmosphere::before,.app-atmosphere::after {
+  content:"";position:absolute;inset:-6%;pointer-events:none;
+}
+.app-atmosphere::before {
+  background:radial-gradient(ellipse 65.24% 88.96% at 13% 24%,rgb(101 164 165 / .4636),transparent 97%),
+             radial-gradient(ellipse at 80% 95%,rgb(202 175 149 / .24),transparent 62%);
+  animation:atmospheric-tide var(--shell-drift) ease-in-out infinite alternate;
+}
+.app-atmosphere::after {
+  background:radial-gradient(ellipse at 67% 40%,rgb(255 255 251 / .406),transparent 62%);
+  animation:atmospheric-reflection var(--shell-drift) ease-in-out infinite alternate;
+}
+@keyframes atmospheric-tide {from{transform:translate(-1.2%,-.8%)}to{transform:translate(4%,2%)}}
+@keyframes atmospheric-reflection {from{transform:translate(0,0)}to{transform:translate(-5%,3%)}}
+.app-atmosphere[data-paused]::before,.app-atmosphere[data-paused]::after {animation-play-state:paused}
+@media(prefers-reduced-motion:reduce),(update:slow) {.app-atmosphere::before,.app-atmosphere::after{animation:none}}
 #root.bello-app-shell :is(.route-layer,.page-frame,.masthead,.space[data-agent-home],.bello-dialogue,.journal-month,.journal-day,.dialogue-stage,.collection-stage,.journey-stage,.look-thumbnail,.wc .composed-board,.home-look-surface) {
   background:transparent;box-shadow:none;border-color:transparent;
 }
@@ -15,7 +45,7 @@
 /* The same composer surface is mounted in home, conversation and travel. */
 #root.bello-app-shell .agent-composer.agent-composer {
   box-sizing:border-box;max-width:100%;border:0;border-radius:28px;padding:2px 5px;
-  background:var(--pearl-surface);color:var(--pearl-icon);box-shadow:none;backdrop-filter:none;
+  background:var(--shell-floating);color:var(--pearl-icon);box-shadow:var(--shell-rim),var(--shell-lift);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
 }
 #root.bello-app-shell .agent-composer form.brief-input {
   display:flex;align-items:center;flex-flow:row nowrap;gap:0;margin:0;padding:0;width:100%;min-height:44px;background:none;border:0;box-shadow:none;
@@ -119,7 +149,7 @@
 #root.bello-app-shell .agent-composer .brief-input .send-disc svg {width:12px;height:12px;filter:none}
 #root.bello-app-shell .agent-composer textarea {color:var(--pearl-charcoal);caret-color:var(--pearl-icon);border:0;box-shadow:none}
 #root.bello-app-shell .agent-composer textarea::placeholder {color:var(--pearl-muted);opacity:1}
-#root.bello-app-shell .agent-composer:focus-within {outline:none;box-shadow:none}
+#root.bello-app-shell .agent-composer:focus-within {outline:none;box-shadow:var(--shell-rim),0 0 0 2px #75aba83d,var(--shell-lift)}
 #root.bello-app-shell .agent-composer textarea:focus {outline:none}
 #root.bello-app-shell .composer-preview {color:var(--pearl-charcoal)}
 #root.bello-app-shell .composer-preview button {color:inherit}
@@ -195,7 +225,12 @@
 .compact-weather dt{font:var(--type-caption);font-size:11px;color:var(--secondary)}.compact-weather dt svg{position:absolute;left:0;top:50%;transform:translateY(-50%);width:17px;height:17px;color:#537b7c}
 .compact-weather dd{margin:3px 0 0;font-size:14px;line-height:1.25;font-weight:590}
 #root .space[data-agent-home] .home-climate.product-weather{width:min(350px,calc(100% - var(--home-gutter,20px) * 2));max-width:none}
-#root .product-weather .climate-group{width:100%;box-sizing:border-box;gap:5px}
+#root .product-weather .climate-group {
+  width:100%;box-sizing:border-box;gap:5px;padding:9px 14px 5px;
+  border-radius:20px;background:var(--shell-surface);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .58),0 5px 14px -10px rgb(44 78 76 / .24);
+}
+#root .product-weather .climate-place,#root .product-weather .compact-weather dt {color:#516562}
 .product-weather .climate-unavailable{display:flex;align-items:center;gap:7px;min-height:32px}
 #root .product-weather .climate-reading{justify-content:flex-start}
 #root .product-weather .climate-reading small{margin-top:3px}
@@ -203,3 +238,30 @@
 #root .focus-thread .dialogue-composition{gap:14px}
 #root .space[data-agent-home] .brief-footer .brief-heading{margin-bottom:clamp(6px,1.5dvh,14px)}
 .signature-response>.minimal-spinner{margin:3px}
+
+#root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock {
+  background:var(--shell-floating);box-shadow:var(--shell-rim),var(--shell-lift);
+}
+#root.bello-app-shell .masthead {backdrop-filter:none;-webkit-backdrop-filter:none}
+#root.bello-app-shell .masthead .mast-inner {
+  box-sizing:border-box;width:100%;max-width:var(--shell-width);margin-inline:auto;
+  padding-inline:var(--shell-gutter);
+}
+#root.bello-app-shell :is(.profile-link,.home-profile,.identity-settings) {
+  border-radius:50%;color:var(--pearl-icon);background:var(--shell-surface);
+  box-shadow:inset 0 0 0 1px #fff8;transition:scale .18s var(--soft-easing);
+}
+#root.bello-app-shell :is(.profile-link,.home-profile,.identity-settings):active {scale:var(--shell-press)}
+.ui-dialog .sheet.ui-dialog-panel {
+  background:var(--shell-focus);box-shadow:var(--shell-rim),0 -12px 60px -22px #29443f4d;
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(update:slow) {
+  :root {--shell-floating:#f5f8f2;--shell-surface:#eaf0e8}
+  #root.bello-app-shell :is(.agent-composer.agent-composer,.bottom-navigation .studio-dock.dock.adaptive-dock) {backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+@media(min-width:760px) {
+  #root.bello-app-shell .space[data-agent-home] {max-width:var(--shell-width);--home-gutter:var(--shell-gutter)}
+  #root.bello-app-shell .space[data-agent-home] .home-climate.product-weather {max-width:335px}
+  #root.bello-app-shell .space[data-agent-home] .brief-footer {width:min(560px,100% - 2 * var(--home-gutter));margin-inline:auto}
+  #root.bello-app-shell .space[data-agent-home]:not(.far) .home-look-bounds {inset-inline:clamp(25px,12%,145px)}
+}

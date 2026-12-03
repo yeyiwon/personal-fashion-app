@@ -1,3 +1,4 @@
+import {ProfilePortrait} from './ui/BelloSymbol';
 import { Button, IconButton, SegmentedControl } from "./ui/controls";
 import { frameLook } from './design/bridge';
 import { design, inFrame } from './design/runtime';
@@ -73,6 +74,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
   } = useStudio();
   const items = garments;
   const [weather, setWeather] = useState<Reading | null>(null);
+  const [portrait]=useScopedState('profile.portrait','');
   const [preferences]=useScopedState<{style?:string;color?:string}>('look.preferences',{});
   const [fitProfile]=useScopedState<{fit?:string}>('body.fitProfile',{});
   const [inChat,setInChat]=useState(window.history.state?.belloFocus==='home');
@@ -475,12 +477,12 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
       <span className="home-wordmark bello-mark" aria-hidden={inChat||undefined} data-hud>
         <BrandWordmark/>{agentPreview==='sample' && <small className="sample-label">체험</small>}
       </span>
-      {productHome && <Button variant="custom" className="home-profile profile-link" inert={inChat||undefined} data-hud aria-label="내 프로필" onClick={()=>go('account')}><Icon name="user"/></Button>}
+      {productHome && <Button variant="custom" className="home-profile profile-link" inert={inChat||undefined} data-hud aria-label="내 프로필" onClick={()=>go('account')}><ProfilePortrait photo={portrait}/></Button>}
       <HomeWeather inert={inChat} date={today} openSettings={()=>{go('account');requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('#account-tools button')?.click());}} inline={productHome} onReading={setWeather}/>
       {(productHome || (paletteOpen && inFrame)) && <>
         <div className="home-look-surface" aria-hidden="true"><div className="home-look-bounds"/></div>
         <Suspense fallback={null}><AgentBrief key={wardrobeMode}
-          expanded={inChat} setExpanded={setInChat} palette={paletteOpen} canSave={canSave&&!saving} saved={!!matchingLook} save={()=>void save()}
+          expanded={inChat && active} setExpanded={setInChat} palette={paletteOpen} canSave={canSave&&!saving} saved={!!matchingLook} save={()=>void save()}
           shuffle={()=>{
             automatic.current=null;
             const current=worn.flatMap(id=>byId(id)??[]);

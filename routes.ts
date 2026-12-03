@@ -73,11 +73,11 @@ export const stateRoutes: Record<string, string> = {
 export const titles: Record<string, string> = {
   ...Object.assign({}, ...sections.map((s) => s.pages)),
   ...stateRoutes,
-  'wardrobe-analysis':'옷장 분석',candidates:'구매 후보',
+  'wardrobe-analysis':'옷장 분석',candidates:'위시리스트',
   tools: '전체 메뉴 시안',
   memory: 'BELLO 기억', 'edit-look': '저장한 코디 편집',
   direct: '스타일링',
-  alternatives: '구매 후보 비교',
+  alternatives: '위시리스트 비교',
   compare: '동일 옵션 가격 비교',
   analysis: '구매 전 코디 분석',
   product: '상품 상세',
@@ -145,7 +145,7 @@ export const navItems = [
 ];
 
 // Keep old bookmarks and archived studies usable without migrating anyone's wardrobe.
-const aliases: Record<string, string> = { space: 'closet', calendar: 'wear', analytics: 'wear' };
+const aliases: Record<string, string> = { 'color-analysis':'wardrobe-analysis', space: 'closet', calendar: 'wear', analytics: 'wear' };
 export const productAliases: Record<string, string> = {
   tools: 'home', ai: 'home', colors: 'palette', recognition: 'register',
   'home-classic': 'home', 'home-reel': 'home', connections: 'privacy',

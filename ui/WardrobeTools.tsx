@@ -6,9 +6,8 @@ import {softTiming} from './livingMaterial';
 const actions = [
   ['register', '새로운 옷 등록', 'plus'],
   ['direct', '직접 코디', 'closet'],
+  ['purchases','구매 내역','receipt'],
   ['wardrobe-analysis', '옷장 분석', 'grid'],
-  ['color-analysis', '색상 분석', 'palette'],
-  ['candidates', '구매 후보', 'shop'],
 ] as const;
 
 // One playhead for the outline, labels and the fixed-strength background blur.

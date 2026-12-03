@@ -1,13 +1,14 @@
-import {motion,useReducedMotion} from 'motion/react';
 import FlowLinks from './agent/FlowLinks';
 import type {FitProfileData} from './FitProfile';
-import {BodyGuide} from './ui/BodyGuide';
+import {FitSilhouette} from './ui/FitSilhouette';
+import {BelloSymbol, ProfilePortrait} from './ui/BelloSymbol';
+import './ui/identity.css';
 import {createPortal} from 'react-dom';
 import {destinations} from './forecast';
 import {Select} from './ui/choices';
 import type {Source} from './homeWeatherData';
 import {BottomSheet} from './ui/choices';
-import {PiUser,PiGear,PiCamera } from 'react-icons/pi';
+import {PiGear,PiCamera } from 'react-icons/pi';
 import { Button, TextField } from "./ui/controls";
 import { ProfileHeader, ListRow, SegmentedControl } from './ui/controls';
 import { testWardrobe, wardrobePrefix } from './studio';
@@ -97,11 +98,12 @@ function Account({go}:Pick<PageProps,'go'>){
   const [source,setSource]=useScopedState<Source>('home.weather.source','device');
   const [editing,setEditing]=useState(false),[settings,setSettings]=useState(false),[draft,setDraft]=useState(''),[picture,setPicture]=useState(''),[loading,setLoading]=useState(false);
   const [notes]=useScopedState<string[]>('agent.notes',[]);
-  const [area,setArea]=useState('');
-  const reduced=useReducedMotion();
+  const [muted]=useScopedState<string[]>('agent.omittedMemories',[]);
+  const recentNote=notes.filter(note=>!muted.includes(note)).at(-1);
+  const [area,setArea]=useState(''),[detail,setDetail]=useState('');
   const [header,setHeader]=useState<HTMLElement|null>(null);
   useEffect(()=>{setHeader(document.getElementById('account-tools'));},[]);
-  const sections=[['핏','체형과 핏','fit'],['기억','BELLO가 기억하는 나','ai']] as const;
+  const sections=[['핏','체형과 핏'],['기억','BELLO가 기억하는 나']] as const;
   const camera=useRef<HTMLInputElement>(null);
   const file=useRef<HTMLInputElement>(null),version=useRef(0);
   function edit(){setBioDraft(bio);setDraft(name);setPicture(portrait);setEditing(true);}
@@ -115,21 +117,24 @@ function Account({go}:Pick<PageProps,'go'>){
   }
   return <section className="personal-profile">
     {header&&createPortal(<Button variant="custom" className="identity-settings" aria-label="계정 및 설정" onClick={()=>setSettings(true)}><PiGear/></Button>,header)}
-    <div className="personal-identity"><ProfileHeader name={name} photo={portrait} edit={edit}><small>{bio||'프로필 편집'}</small></ProfileHeader></div>
+    <div className="identity-intro">
+      <ProfileHeader name={name} photo={portrait} edit={edit}><small>{bio||'프로필 편집'}</small></ProfileHeader>
+    </div>
     <PersonalStyle go={go}/>
-    <div className="identity-surface identity-details">
-      {sections.map(([id,title,icon])=>{
-        const open=area===id;
-        return <motion.section layout="position" transition={reduced?{duration:0}:{duration:.36,ease:[.2,.75,.25,1]}} className="identity-zone" data-zone={id} data-active={open} key={id}>
-          <button type="button" className="identity-tab" aria-expanded={open} aria-controls={'identity-'+id} onClick={()=>setArea(open?'':id)}>
-            <span className="identity-label"><Icon name={icon}/><strong>{title}</strong></span>
-            <small>{id==='핏'?fit.fit:notes.length?notes.length+'개':''}</small></button>
-          <div className="identity-reveal" inert={!open} aria-hidden={!open} id={'identity-'+id}><div>
-          {id==='핏'&&<div className="identity-fit"><BodyGuide/><div><p>{[fit.height&&fit.height+'cm',fit.weight&&fit.weight+'kg'].filter(Boolean).join(' · ')||'신체 치수 미입력'}</p><SegmentedControl label="선호 핏" value={fit.fit??''} options={['슬림','레귤러','오버핏'].map(value=>({value,label:value}))} change={v=>setFit({...fit,fit:v})}/><button className="identity-action" onClick={()=>go('model')}>상세 치수 편집</button></div></div>}
-          {id==='기억'&&open&&<FlowLinks page="memory" go={go}/>}
-          </div></div>
-        </motion.section>;
-      })}
+    <div className="identity-tools">
+      <div className="identity-choices">
+        {sections.map(([id,title])=><button type="button" key={id} aria-expanded={area===id} aria-controls="identity-detail" className="identity-choice" data-active={area===id||undefined} onClick={()=>{setDetail(id);setArea(area===id?'':id);}}>
+          <span className="identity-tool-art" aria-hidden="true">{id==='핏'?<FitSilhouette fit={fit.fit}/>:<BelloSymbol/>}</span>
+          <span><strong>{title}</strong><small>{id==='핏'?fit.fit??'선호 핏 고르기':recentNote??'기억 살펴보기'}</small></span>
+        </button>)}
+      </div>
+      <div className="identity-detail" id="identity-detail" data-open={!!area||undefined} aria-hidden={!area} inert={!area}><div>
+        {detail==='핏'&&<section className="identity-fit-editor"><h3>선호하는 핏</h3>
+          <SegmentedControl label="선호 핏" value={fit.fit??''} options={['슬림','레귤러','오버핏'].map(value=>({value,label:value}))} change={v=>setFit({...fit,fit:v})}/>
+          <p>{[fit.height&&fit.height+'cm',fit.weight&&fit.weight+'kg'].filter(Boolean).join(' · ')}</p>
+          <button type="button" className="identity-action" onClick={()=>go('model')}>상세 치수 편집 <Icon name="diagonal" size={13}/></button></section>}
+        {detail==='기억'&&<FlowLinks page="memory" go={go}/>}
+      </div></div>
     </div>
     {settings&&<BottomSheet title="계정 및 설정" onClose={()=>setSettings(false)}><div className="identity-settings-content">
         <label>날씨 지역<Select aria-label="날씨 지역" value={source||'device'} onValueChange={v=>setSource(v as Source)}><option value="device">현재 위치 · 자동</option>
@@ -138,7 +143,7 @@ function Account({go}:Pick<PageProps,'go'>){
         {testWardrobe&&<SettingLink title="테스트 옷장 전환" open={()=>setMode(mode==='sample'?'personal':'sample')}/>}
       </div></BottomSheet>}
     {editing&&<BottomSheet editing title="프로필 편집" onClose={close}><form className="profile-form" onSubmit={e=>{e.preventDefault();if(loading)return;setName(draft.trim());setBio(bioDraft.trim());setPortrait(picture);close();notify('프로필을 저장했어요.');}}>
-      <button className="portrait-preview" type="button" onClick={()=>file.current?.click()} aria-label="프로필 사진 변경">{picture?<img src={picture} alt="선택한 프로필 사진"/>:<PiUser className="default-avatar"/>}<span className="portrait-camera"><PiCamera/></span></button>
+      <button className="portrait-preview" type="button" onClick={()=>file.current?.click()} aria-label="프로필 사진 변경"><ProfilePortrait photo={picture}/><span className="portrait-camera"><PiCamera/></span></button>
       <input hidden ref={file} type="file" accept={IMAGE_ACCEPT} onChange={e=>{void changePhoto(e.target.files?.[0]);e.target.value='';}}/>
       <input hidden ref={camera} type="file" accept="image/*" capture="user" onChange={e=>{void changePhoto(e.target.files?.[0]);e.target.value='';}}/>
       <Button type="button" className="portrait-capture" onClick={()=>camera.current?.click()}>사진 촬영</Button>

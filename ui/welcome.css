@@ -1,0 +1,77 @@
+/* Both steps share the figure, floor shadow, field and primary action. */
+#root .welcome-space {
+  --welcome-ink:#2c4143;
+  --welcome-pad:clamp(24px,5vw,72px);
+  --pearl-size:clamp(154px,min(46vw,27svh),264px);
+  box-sizing:border-box; width:min(100%,var(--shell-width)); margin-inline:auto;
+  height:calc(100dvh - var(--home-keyboard,0px)); min-height:320px;
+  display:grid;grid-template-rows:auto minmax(0,1fr);
+  padding:max(14px,env(safe-area-inset-top)) var(--welcome-pad) max(20px,env(safe-area-inset-bottom));
+  color:var(--welcome-ink);
+}
+.welcome-header {display:flex;align-items:center;justify-content:space-between;min-height:48px}
+.welcome-space button,.welcome-space input {font-family:var(--ui-font)}
+.welcome-body {min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.welcome-stage {position:relative;min-height:0;isolation:isolate}
+.welcome-figure {
+  position:absolute;left:50%;top:43%;width:var(--pearl-size);height:var(--pearl-size);
+  transform:translate(-50%,-50%);transition:transform 580ms cubic-bezier(.21,.77,.23,1),top 580ms var(--soft-easing);
+  pointer-events:none;
+}
+.welcome-pearl {width:100%;height:100%;animation:welcome-breathe 7.8s ease-in-out infinite}
+#root .welcome-pearl .bello-pearl {width:100%;height:100%;overflow:visible;filter:none}
+.welcome-shadow {
+  position:absolute;bottom:0;left:23%;width:49%;height:9%;
+  background:radial-gradient(ellipse closest-side,rgba(50,95,96,.28),rgba(88,128,123,.09) 72%,transparent);
+  filter:blur(3px);animation:welcome-ground 7.8s ease-in-out infinite;
+}
+.welcome-pearl .pearl-sheen {animation:welcome-sheen 7.8s ease-in-out infinite}
+.welcome-copy {
+  position:absolute;top:calc(43% + var(--pearl-size) * .57);left:50%;transform:translateX(-50%);
+  width:min(100%,320px);text-align:center;transition:top 580ms var(--soft-easing);
+}
+#root .welcome-copy h1 {
+  font:610 clamp(23px,3.3vw,32px)/1.35 var(--ui-font);letter-spacing:-.055em;color:var(--welcome-ink);margin:0;
+}
+.welcome-field {display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .46s var(--soft-easing),opacity .32s}
+.welcome-field>div {min-height:0;overflow:hidden;padding-inline:4px}
+#root .welcome-field input {
+  box-sizing:border-box;min-width:0;width:100%;height:54px;margin:18px 0 8px;
+  padding:0 20px;border-radius:18px;border:1px solid rgb(87 122 124 / .22);
+  background:var(--shell-floating);box-shadow:inset 0 1px #fff9,0 3px 7px #2d5a5710;
+  text-align:center;color:var(--welcome-ink);font-size:17px;caret-color:#386b70;
+}
+.welcome-field input::placeholder {color:#586c6d}
+#root .welcome-field input:focus {outline:2px solid #588487;outline-offset:1px}
+.welcome-space[data-step=name] .welcome-figure {top:35%;transform:translate(-50%,-50%) scale(.68)}
+.welcome-space[data-step=name] .welcome-copy {top:calc(35% + var(--pearl-size) * .38)}
+.welcome-space[data-step=name] .welcome-field {grid-template-rows:1fr;opacity:1}
+.welcome-footer {display:flex;justify-content:flex-end}
+#root .welcome-continue,#root .welcome-skip {
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  font:540 15px/1.25 var(--ui-font);min-height:46px;padding:0 14px;border:0;
+  transition:transform .26s var(--soft-easing),box-shadow .26s;
+}
+#root .welcome-continue {
+  min-width:132px;min-height:52px;gap:20px;padding:0 23px;border-radius:30px;
+  color:#fff;background:#323d40;box-shadow:inset 0 1px #ffffff26,var(--shell-lift);
+}
+#root .welcome-skip {background:transparent;color:#435d5d;margin-inline-end:-12px}
+#root .welcome-continue:active,#root .welcome-skip:active {transform:scale(var(--shell-press));transition-duration:70ms}
+#root .welcome-space button:focus-visible {outline:2px solid #397779;outline-offset:3px}
+@keyframes welcome-breathe {0%,100%{transform:translateY(1px) rotate(-1deg)}50%{transform:translateY(-5px) rotate(1deg)}}
+@keyframes welcome-ground {0%,100%{transform:scale(1);opacity:.86}50%{transform:scale(1.1);opacity:.61}}
+@keyframes welcome-sheen {0%,100%{opacity:.55}50%{opacity:.92}}
+.app-atmosphere[data-paused] ~ .welcome-space :is(.welcome-pearl,.welcome-shadow,.pearl-sheen) {animation-play-state:paused}
+@media(min-width:760px) {
+  #root .welcome-space {padding-block:max(30px,4dvh)}
+  .welcome-footer {padding-bottom:8px}
+}
+@media(max-height:540px) {
+  #root .welcome-space {--pearl-size:105px;padding-block:8px;min-height:260px}
+  .welcome-space[data-step=name] .welcome-figure {top:19%;transform:translate(-50%,-50%) scale(.57)}
+  .welcome-space[data-step=name] .welcome-copy {top:calc(19% + 35px)}
+}
+@media(prefers-reduced-motion:reduce),(update:slow) {
+  #root .welcome-space *,#root .welcome-space *::after {transition:none;animation:none}
+}

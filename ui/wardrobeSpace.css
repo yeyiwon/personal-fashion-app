@@ -1,0 +1,89 @@
+/* Product surfaces share one neutral light field. Swatches carry the garment colour. */
+#root .wc:has(.living-wardrobe,.candidates-page) > .ui-segments {margin-block:0 18px}
+.wish-toolbar,.analysis-heading,.color-caption,.wear-commit,.wear-tools,.outfit-options,.look-rename {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap
+}
+.wish-toolbar {margin-block:20px 14px;font:var(--type-caption)}
+#root .wc-grid .wc-piece-photo {aspect-ratio:4/5;background:rgba(247,248,245,.67);border-radius:16px;box-shadow:inset 0 0 0 1px #45564f15;overflow:hidden}
+#root .wc-grid .wc-piece-photo::before,#root .wc-grid .wc-piece-photo::after {content:none}
+#root .wc-grid .wc-piece-photo img {object-fit:contain;width:100%;height:100%;padding:8%;box-sizing:border-box;filter:none}
+#root .wc-piece[data-category="원피스"] .wc-piece-photo img {padding:4%}
+#root .wc-piece:is([data-category="기타"],[data-category="가방"]) .wc-piece-photo img {padding:15%}
+#root .wc-piece[data-category="신발"] .wc-piece-photo img {padding:11%}
+#root .wc-grid.density-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
+@media(min-width:425px){#root .wc-grid.density-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#root.bello-app-shell .saved-gallery .collection-look .look-thumbnail {background:var(--shell-surface);box-shadow:var(--shell-rim);border-radius:18px}
+#root .saved-gallery {gap:24px 16px}
+#root .collection-look .mini-colors {display:flex;gap:3px;margin:2px 0 0}
+#root .collection-look img {filter:none}
+.wear-tools {justify-content:flex-start;gap:6px}
+.wear-tools button,.wear-commit button,.look-rename button {min-height:44px}
+.wear-commit {border-top:1px solid #38525224;padding-top:12px;justify-content:flex-end}
+#root .wear-commit .lk-main {width:auto;flex:1;max-width:260px;margin:0}
+.wear-memo,.capture-back {display:inline-flex;align-items:center;gap:7px;min-height:44px;justify-self:start;border:0;background:none;color:#354e50;font:var(--type-button)}
+#root .lk-diaryform .journal-photos {padding:12px;border-radius:18px;background:var(--shell-surface)}
+#root .journey-form {
+  width:min(100%,680px);box-sizing:border-box;margin:clamp(24px,6vh,60px) auto;
+  padding:0 clamp(4px,2vw,24px);display:grid;gap:30px;border:0;background:transparent;box-shadow:none
+}
+#root .journey-form h2 {margin:0;font:var(--type-section)}
+#root .journey-form .field-caption {display:block;margin:0 0 16px;padding:0;font:var(--type-button);color:#31494c}
+#root .journey-form :is(.place-search,.date-trigger) {
+  background:rgb(81 121 122 / .08);border:1px solid rgb(63 98 100 / .30);border-radius:14px;box-shadow:none
+}
+#root .journey-form .place-search:focus-within,#root .journey-form .date-trigger:focus-visible {
+  outline:2px solid #436e72;outline-offset:2px
+}
+#root .journey-form .date-trigger {min-height:50px}
+#root .journey-form-actions {padding-top:4px}
+.registration-choices,.photo-sources {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:2px}
+.registration-choices button {display:flex;align-items:center;gap:10px;padding:14px;min-height:52px;border:0;border-radius:16px;background:var(--shell-surface);box-shadow:var(--shell-rim);color:#263c3f;font:var(--type-button);cursor:pointer}
+.registration-choices [data-method=photo] {grid-column:1/-1;min-height:72px;background:rgb(112 166 161 / .15);gap:14px;font-weight:600}
+.registration-choices [data-method=photo] svg {flex:none;width:32px;height:32px;color:#345b5e}
+.registration-choices [data-method=manual] {grid-column:1/-1;min-height:44px;background:transparent;box-shadow:none;justify-content:center}
+.photo-sources .intake-auto {grid-column:1/-1}
+.registration-choices button,.color-tiles button {transition:transform .22s var(--soft-easing),flex-grow .4s var(--soft-easing),flex-basis .4s var(--soft-easing)}
+.registration-choices button:active,.color-tiles button:active {transform:scale(var(--shell-press))}
+#root .wardrobe-story {max-width:900px;margin-inline:auto;display:block;color:#293f41}
+#root .wardrobe-story>section {margin:0;padding:clamp(22px,3.5vw,38px) 0;border-bottom:1px solid #27484b24}
+#root .wardrobe-story h1 {font:var(--type-title,var(--type-section));margin:0}
+#root .wardrobe-story h2 {margin:0 0 12px;font:var(--type-section);letter-spacing:-.045em}
+#root .wardrobe-story p {color:#496062;font-size:14px;line-height:1.65;margin:8px 0}
+#root .wardrobe-story .analysis-intro {display:grid;grid-template-columns:1fr auto;align-items:start;gap:12px}
+.analysis-intro .usage-reading,.analysis-intro .analysis-note {grid-column:1/-1}
+.usage-reading strong {font-size:clamp(38px,6vw,74px);line-height:1.1;font-weight:540;letter-spacing:-.065em}
+.usage-reading strong small {font-size:.4em;letter-spacing:0}
+#root .analysis-intro .ui-segments {width:auto;max-width:100%}
+.wardrobe-story .distribution-band {display:flex;height:14px;border-radius:8px;overflow:hidden;margin:18px 0 10px}
+.wardrobe-story .distribution-choices {display:flex;flex-wrap:wrap;gap:3px 12px}
+.wardrobe-story .distribution-choices button {min-height:44px;border:0;background:none;color:inherit;font:var(--type-caption)}
+.wardrobe-story .distribution-choices button[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}
+#root .analysis-heading h2 {margin:0}
+.analysis-heading {margin-bottom:16px}
+.analysis-heading small,.color-caption span,.analysis-rail small {color:#4a5c5d;font-size:12px}
+.color-tiles {display:flex;flex-wrap:wrap;gap:5px;padding:5px 2px;scrollbar-width:thin}
+.color-tiles button {border:1px solid #263e3d22;position:relative;flex-basis:0;min-width:46px;height:52px;border-radius:12px;cursor:pointer}
+.color-tiles button[aria-pressed=true] {min-width:72px;box-shadow:0 0 0 2px #f7f9f5,0 0 0 3px #45605c}
+.color-tiles button span {position:absolute;bottom:6px;left:50%;transform:translateX(-50%);padding:2px;color:inherit;font-size:11px;font-weight:570;white-space:nowrap}
+.color-caption {justify-content:flex-start;margin:12px 0}
+.color-garments,.analysis-rail {display:grid;grid-auto-flow:column;grid-auto-columns:clamp(94px,24vw,135px);overflow-x:auto;gap:12px;padding:4px 2px 14px;scrollbar-width:thin}
+.color-garments button {display:grid;grid-template-rows:96px auto;gap:7px;align-items:center;background:transparent;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.color-garments img {width:100%;height:100%;object-fit:contain}
+.color-garments small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.analysis-rail>div {display:grid;gap:8px;align-content:start;min-width:0}
+#wardrobe-outfit {scroll-margin:30px}
+#root #wardrobe-outfit .look-thumbnail {width:min(100%,580px);height:clamp(220px,36vw,350px);margin:10px auto 16px;background:var(--shell-surface);border-radius:20px}
+.outfit-options {justify-content:center}
+@media(min-width:800px){
+  #root .wc-grid.density-grid {grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}
+  #root .saved-gallery {grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+  #root .wardrobe-story>section {padding-inline:12px}
+}
+@media(prefers-reduced-motion:reduce){.registration-choices button,.color-tiles button{transition:none;transform:none}}
+.wear-frequency {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:18px}
+.wear-frequency h3 {margin:8px 0;font:var(--type-button)}
+.wear-frequency button {width:100%;display:grid;align-items:center;grid-template-columns:44px 1fr auto;gap:12px;min-height:52px;background:none;border:0;text-align:left;color:inherit;font:inherit}
+.wear-frequency img {height:44px;width:44px;object-fit:contain}
+.wear-frequency small {font-variant-numeric:tabular-nums}
+.wear-metrics summary {padding:14px 0;cursor:pointer;font:var(--type-button)}
+.wear-metrics>.analysis-rail {margin-top:12px}

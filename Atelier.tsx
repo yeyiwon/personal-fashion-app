@@ -648,7 +648,7 @@ function FitRoom({ page, go }: PageProps) {
               {candidate && (
                 <div>
                   <img src={photoPath(candidate.id)} alt={candidate.name} />
-                  <small>구매 후보 · {candidate.name}</small>
+                  <small>위시리스트 · {candidate.name}</small>
                 </div>
               )}
               {selected.map((g) => (
@@ -791,12 +791,12 @@ function FitRoom({ page, go }: PageProps) {
               </Next>
             )}
             {(testWardrobe || candidate) && <label className="at-field">
-              구매 후보 추가
-              <Select aria-label="구매 후보 추가"
+              위시리스트 추가
+              <Select aria-label="위시리스트 추가"
                 value={candidate?.id ?? ''}
                 onValueChange={choice => setCandidateId(choice)}
               >
-                <option value="">구매 후보 없음</option>
+                <option value="">위시리스트 없음</option>
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} · 샘플 상품
@@ -1308,7 +1308,7 @@ function Shopping({ page, go }: PageProps) {
         >
           {wish
             ? '구매를 고민하는 샘플 상품을 모아두세요.'
-            : '옷장에 있는 옷과 함께 입을 구매 후보를 살펴보세요.'}
+            : '옷장에 있는 옷과 함께 입을 위시리스트를 살펴보세요.'}
         </Heading>
         <RetailSearch key={page} savedOnly={wish} initial={wish ? '' : searchItem || (garments.find(g => g.category === '상의')?.name ?? '')} />
         <div className="at-sectiontitle">
@@ -1388,7 +1388,7 @@ function Shopping({ page, go }: PageProps) {
           <Subnav
             go={go}
             items={[
-              ['alternatives', '구매 후보 비교'],
+              ['alternatives', '위시리스트 비교'],
               ['price-alerts', '가격 알림'],
               ['shop', '맞춤 쇼핑'],
             ]}
@@ -1420,7 +1420,7 @@ function Shopping({ page, go }: PageProps) {
   if (page === 'alternatives') {
     return (
       <>
-        <Heading title="구매 후보 비교">
+        <Heading title="위시리스트 비교">
           서로 다른 두 후보를 가격, 색상, 보유 의류 조합으로 비교해요.
         </Heading>
         <div className="at-candidate-compare">
@@ -1573,10 +1573,10 @@ function Shopping({ page, go }: PageProps) {
                   go('fitting');
                 }}
               >
-                구매 후보로 피팅
+                위시리스트로 피팅
               </Next>
               <Next secondary onClick={() => go('alternatives')}>
-                다른 구매 후보와 비교
+                다른 위시리스트와 비교
               </Next>
             </>
           ) : (
@@ -1607,7 +1607,7 @@ function Shopping({ page, go }: PageProps) {
               <Subnav
                 go={go}
                 items={[
-                  ['alternatives', '구매 후보 비교'],
+                  ['alternatives', '위시리스트 비교'],
                   ['price-alerts', '가격 알림'],
                   ['product-unavailable', '판매처 정보 상태'],
                 ]}

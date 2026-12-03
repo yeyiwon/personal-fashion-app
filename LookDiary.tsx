@@ -34,12 +34,15 @@ const dayTitle = (date: string) =>
     day: 'numeric',
     weekday: 'short',
   });
+type WearDraft={date:string;editingId?:string;ids:string[];name:string;note:string};
 function Wear({ go, editing, finish }: Pick<PageProps, 'go'> & {editing?:WearEvent; finish?:(day:string)=>void}) {
   const { garments, outfits, selectedIds, notify } = useStudio();
   const [entries, setEntries] = useScopedState<WearEvent[]>('look.wear', []);
   const [selectedDay,setSelectedDay] = useScopedState('look.day', localDate());
   const day=editing?.date ?? selectedDay;
-  const [picker,setPicker]=useState(false), [choosing,setChoosing]=useState(false), [memo,setMemo]=useState(!!editing?.note);
+  const [savedDraft,storeDraft]=useScopedState<WearDraft|null>('look.pendingWear',null);
+  const resume=savedDraft?.date===day&&savedDraft.editingId===editing?.id?savedDraft:null;
+  const [picker,setPicker]=useState(false), [choosing,setChoosing]=useState(false), [memo,setMemo]=useState(!!(resume?.note||editing?.note));
   const [observed, setObserved] = useScopedState<Reading|null>('home.weather.observed',null);
   const [savedSource] = useScopedState<Source|null>('home.weather.source',null);
   const source = weatherSource(savedSource);
@@ -58,14 +61,19 @@ function Wear({ go, editing, finish }: Pick<PageProps, 'go'> & {editing?:WearEve
   const fromSaved=!editing && outfits.find(o=>o.id===draftId);
   const initialIds=idsToItems(fromSaved?fromSaved.garmentIds:selectedIds,garments).map(g=>g.id);
   useEffect(()=>{if (draftId) setDraftId('');},[draftId,setDraftId]);
-  const [picked, setPicked] = useState<string[]>(editing?.garmentIds ?? initialIds);
-  const [name, setName] = useState(editing?.name || (fromSaved?fromSaved.name:''));
-  const [note, setNote] = useState(editing?.note ?? '');
+  const [picked, setPicked] = useState<string[]>(fromSaved?initialIds:resume?.ids??editing?.garmentIds??initialIds);
+  const [name, setName] = useState(fromSaved?fromSaved.name:resume?.name??editing?.name??'');
+  const [note, setNote] = useState(fromSaved?'':resume?.note??editing?.note??'');
+  const wearable=outfits.filter(o=>o.garmentIds.length>0&&o.garmentIds.every(id=>garments.some(g=>g.id===id)));
+  function updateDraft(ids:string[],title:string,memo:string) {
+    setPicked(ids);setName(title);setNote(memo);
+    storeDraft({date:day,editingId:editing?.id,ids,name:title,note:memo});
+  }
+  function cancel(){storeDraft(null);finish?.(selectedDay);}
   function chooseOutfit(id: string) {
-    const outfit = outfits.find((o) => o.id === id);
+    const outfit = wearable.find((o) => o.id === id);
     if (outfit) {
-      setPicked(idsToItems(outfit.garmentIds, garments).map((g) => g.id));
-      setName(outfit.name);
+      updateDraft(idsToItems(outfit.garmentIds, garments).map(g=>g.id),outfit.name,note);
     }
   }
   const weather=stored ?? (fresh && observed && localDate(new Date(observed.at))===day ? observed : undefined);
@@ -83,7 +91,7 @@ function Wear({ go, editing, finish }: Pick<PageProps, 'go'> & {editing?:WearEve
       garmentIds: items.map((g) => g.id),
     };
     setEntries(prev => editing ? prev.map(old=>old.id===editing.id?row:old) : [...prev,row]);
-    setSelectedDay(day);
+    storeDraft(null);setSelectedDay(day);
     notify('착용 기록을 저장했어요.');
     if(finish) finish(day); else go('wear');
   }
@@ -97,18 +105,20 @@ function Wear({ go, editing, finish }: Pick<PageProps, 'go'> & {editing?:WearEve
         <form className="lk-diaryform" onSubmit={save}>
           {!finish && <h2>{dayTitle(day)}</h2>}
           {weather && <div className="wear-weather"><WeatherArt reading={weather}/>{weather.label} · {weather.degrees}° {weather.condition}</div>}
-          <div className="wear-piece-heading"><b>입은 옷</b><Button type="button" onClick={()=>setPicker(true)}>의류 변경</Button></div>
+          <div className="wear-piece-heading"><b>입은 옷</b><small>{picked.length}벌</small></div>
           <div className="journal-photos">{idsToItems(picked,garments).map(g=><figure key={g.id}><GarmentPhoto item={g} cutout/><figcaption>{g.name}</figcaption></figure>)}</div>
-          {!picked.length && <p>기록할 옷을 골라 주세요.</p>}
-          {!!outfits.length && (choosing?<Select aria-label="저장한 코디 불러오기" value="" onValueChange={id=>{chooseOutfit(id);setChoosing(false);}}><option value="" disabled>저장한 코디 선택</option>{outfits.map(o=><option key={o.id} value={o.id}>{lookTitle(o)}</option>)}</Select>:<Button type="button" onClick={()=>setChoosing(true)}>저장한 코디 불러오기</Button>)}
-          {memo ? <label className="lk-label">메모<textarea value={note} maxLength={300} onChange={e=>setNote(e.target.value)} /></label> : <Button type="button" onClick={()=>setMemo(true)}><PiNoteBlank/>메모 남기기</Button>}
-          {picker && <BottomSheet title="입은 옷 변경" onClose={()=>setPicker(false)}><div className="wc wear-picker"><WardrobeGrid compact marked={picked} onPick={g=>setPicked(ids=>ids.includes(g.id)?ids.filter(id=>id!==g.id):[...ids,g.id])}/></div><Button type="button" onClick={()=>setPicker(false)}>선택 완료</Button></BottomSheet>}
-          <Button variant="primary"
+          <div className="wear-tools"><Button type="button" onClick={()=>setPicker(true)}>{picked.length?'의류 변경':'입은 옷 선택'}</Button>
+            {!!wearable.length&&<Button type="button" onClick={()=>setChoosing(!choosing)}>저장한 코디 불러오기</Button>}
+          </div>
+          {choosing&&<Select aria-label="저장한 코디 선택" value="" onValueChange={id=>{chooseOutfit(id);setChoosing(false);}}><option value="" disabled>코디 선택</option>{wearable.map(o=><option key={o.id} value={o.id}>{lookTitle(o)}</option>)}</Select>}
+          {memo ? <label className="lk-label">메모<textarea value={note} maxLength={300} onChange={e=>updateDraft(picked,name,e.target.value)} /></label> : <button className="wear-memo" type="button" onClick={()=>setMemo(true)}><PiNoteBlank/>메모 남기기</button>}
+          {picker && <BottomSheet title="입은 옷 변경" onClose={()=>setPicker(false)}><div className="wc wear-picker"><WardrobeGrid compact marked={picked} onPick={g=>updateDraft(picked.includes(g.id)?picked.filter(id=>id!==g.id):[...picked,g.id],name,note)}/></div><Button type="button" onClick={()=>setPicker(false)}>선택 완료</Button></BottomSheet>}
+          <footer className="wear-commit">{finish&&<Button type="button" onClick={cancel}>취소</Button>}<Button variant="primary"
             className="lk-main"
             disabled={!picked.length || !day || day > localDate()}
           >
             착용 기록 저장
-          </Button>
+          </Button></footer>
         </form>
       ) : (
         <div className="lk-empty">
@@ -118,7 +128,7 @@ function Wear({ go, editing, finish }: Pick<PageProps, 'go'> & {editing?:WearEve
           </Button>
         </div>
       )}
-      {finish && <Button onClick={()=>finish(selectedDay)}>취소</Button>}
+      {!garments.length&&finish&&<Button onClick={cancel}>취소</Button>}
     </>
   );
 }
@@ -133,7 +143,8 @@ function Calendar({ go }: Pick<PageProps, 'go'>) {
   const [removing,setRemoving]=useState('');
   const active=selected || localDate();
   const [draftId]=useScopedState('look.wearDraftId','');
-  const [editor,setEditor]=useState<WearEvent|'new'|null>(draftId?'new':null);
+  const [pending]=useScopedState<WearDraft|null>('look.pendingWear',null);
+  const [editor,setEditor]=useState<WearEvent|'new'|null>(()=>draftId?'new':pending?.date===active?(pending.editingId?entries.find(e=>e.id===pending.editingId)??null:'new'):null);
   const [plans]=useScopedState<OutfitPlan[]>('look.plans',[]);
   const days=useMemo(()=>wornDays(entries,garments),[entries,garments]);
   const chosen=entries.filter(row=>row.date===active);
@@ -176,7 +187,7 @@ function Calendar({ go }: Pick<PageProps, 'go'>) {
   </>;
 }
 
-export function DiaryPage({ page, go }: PageProps) {
+export function DiaryPage({ page, go,active }: PageProps & {active?:boolean}) {
   return (
     <section className="lk-screen">
       {page === 'wear-add' ? (
@@ -184,7 +195,7 @@ export function DiaryPage({ page, go }: PageProps) {
       ) : page === 'wear' ? (
         <Calendar go={go} />
       ) : (
-        <TripWorkspace />
+        <TripWorkspace active={active}/>
       )}
     </section>
   );

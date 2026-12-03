@@ -3,7 +3,7 @@ import { composeLayout, fullShape } from './outfitLayout';
 import { GarmentPhoto } from './presentation';
 import type { StudioGarment } from './studio';
 
-export default function LookThumbnail({ items, portrait=false, select, selected }: { items: StudioGarment[];portrait?:boolean;select?:(id:string)=>void;selected?:string }) {
+export default function LookThumbnail({ items, portrait=false, shared=false, select, selected }: { items: StudioGarment[];portrait?:boolean;shared?:boolean;select?:(id:string)=>void;selected?:string }) {
   const host=useRef<HTMLDivElement>(null);
   const [size,measure]=useState({width:220,height:portrait?295:150});
   const [aspects,setAspects]=useState<Record<string,number>>({});
@@ -42,7 +42,7 @@ export default function LookThumbnail({ items, portrait=false, select, selected 
               transform: 'translate(-50%,-50%) rotate(' + p.angle + 'deg)',
             }}
           >
-            <GarmentPhoto item={g} cutout />
+            <GarmentPhoto item={g} cutout shared={shared} />
           </Element>
         );
       })}

@@ -40,10 +40,7 @@ import {
 } from './stylistActions';
 import { interpret } from './agent/modelRouter';
 import { executeOutfit } from './agent/outfitAgent';
-import {wardrobeColors} from './fashionColors';
-import {ContinuousColorLens} from './ui/ContinuousColorLens';
-import {GarmentTile} from './WardrobeGrid';
-import { tryOnHome,requestWardrobeColor } from './agent/homeSelection';
+import { tryOnHome } from './agent/homeSelection';
 import './looks.css';
 import StylingGallery from './StylingGallery';
 
@@ -437,17 +434,6 @@ function OutfitComposer({ page, go }: PageProps) {
           </div>
           <div className="lk-swatch-caption">
             <strong>{paletteName}</strong>
-            <label>
-              직접 선택
-              <input
-                type="color"
-                value={color}
-                onChange={(e) => {
-                  setColor(e.target.value);
-                  resetComposition();
-                }}
-              />
-            </label>
           </div>
           <Picker
             label="배색 방식"
@@ -461,7 +447,7 @@ function OutfitComposer({ page, go }: PageProps) {
           <p className="lk-note">
             {harmonyNotes[harmony]} 보유한 옷 중 가까운 조합을 골라요.
           </p>
-          <Button className="lk-link" onClick={() => go('color-analysis')}>
+          <Button className="lk-link" onClick={() => go('wardrobe-analysis')}>
             내 옷장 색상 분포 보기 <Icon name="right" size={14} />
           </Button>
         </div>
@@ -559,33 +545,6 @@ function OutfitComposer({ page, go }: PageProps) {
       )}
     </section>
   );
-}
-
-function ColorAnalysis({ go }: Pick<PageProps, 'go'>) {
-  const { garments,mode,setActiveGarmentId } = useStudio();
-  const groups = useMemo(()=>wardrobeColors(garments),[garments]);
-  const [selected,choose]=useState('');
-  const [limit,setLimit]=useState(24);
-  function chooseColor(name:string){choose(name);setLimit(24);}
-  const group=groups.find(g=>g.name===selected)??groups[0];
-  const anchor=group?.items.find(g=>g.condition!=='수선 필요');
-  return <section className="lk-screen wardrobe-analysis">
-    <LookHead title="내 옷장의 컬러" text={garments.length?garments.length+'벌의 옷으로 이루어진 컬러 컬렉션':undefined}/>
-    {group ? <>
-      <ContinuousColorLens label="보유 비중별 옷장 색상" colors={groups.map(g=>({name:g.name,hex:g.hex,count:g.items.length}))}
-        selected={group.name} choose={chooseColor} total={garments.length}/>
-      <div className="paint-count" aria-live="polite"><h2><i style={{background:group.hex}}/>{group.name}</h2><span>{group.items.length}벌</span></div>
-      <div className="wc-grid">{group.items.slice(0,limit).map(g=><GarmentTile key={g.id} item={g} choose={()=>{
-        setActiveGarmentId(g.id);go('garment');
-      }}/>)}</div>
-      {group.items.length>limit && <Button onClick={()=>setLimit(n=>n+24)}>의류 더 보기</Button>}
-      <Button variant="primary" disabled={!anchor} onClick={()=>{
-        if(!anchor)return;
-        requestWardrobeColor(mode,{name:group.name,hex:anchor.color,id:anchor.id});
-        go('home');
-      }}><Icon name="sparkles" size={18}/>이 색으로 코디하기</Button>
-    </>:<Empty go={go}/>}
-  </section>;
 }
 
 function Weather({ go }: Pick<PageProps, 'go'>) {
@@ -914,7 +873,7 @@ function Stylist({ go }: Pick<PageProps, 'go'>) {
               <section className="lk-advice" key={key}>
                 <h2>구매 전 확인</h2>
                 <p>
-                  보유한 {garments.length}벌과 조합해 볼 구매 후보를 선택해요.
+                  보유한 {garments.length}벌과 조합해 볼 위시리스트를 선택해요.
                 </p>
                 <div className="lk-pair">
                   <Button variant="secondary"
@@ -924,7 +883,7 @@ function Stylist({ go }: Pick<PageProps, 'go'>) {
                     관심 상품
                   </Button>
                   <Button variant="primary" className="lk-main" onClick={() => go('shop')}>
-                    구매 후보 찾기
+                    위시리스트 찾기
                   </Button>
                 </div>
               </section>
@@ -979,8 +938,8 @@ function Stylist({ go }: Pick<PageProps, 'go'>) {
   );
 }
 
-export default function Looks(props: PageProps) {
-  if (props.page === 'color-analysis') return <ColorAnalysis {...props} />;
+export default function Looks(props: PageProps & {active?:boolean}) {
+
   if (props.page === 'weather') return <Weather {...props} />;
   if (props.page === 'stylist') return <Stylist {...props} />;
   if (['wear-add', 'wear', 'travel'].includes(props.page))

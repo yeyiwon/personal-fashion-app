@@ -113,6 +113,16 @@ export function useScopedState<T>(key: string, initial: T): [T, Setter<T>] {
   const { mode } = useStudio();
   return useKey(wardrobePrefix + mode + '.' + key, initial);
 }
+// Older profiles can predate the intro flag or contain only a fit or a diary entry.
+export function hasStoredProfile(mode: Mode) {
+  const keys = ['display-name', 'purchase.candidates', 'wishlist', 'profile.portrait', 'profile.bio', 'profile.types', 'body.fitProfile',
+    'look.preferences', 'look.wear', 'agent.notes', 'agent.conversation', 'look.journeys'];
+  return keys.some(key => {
+    const value = parse<unknown>(read(wardrobePrefix + mode + '.' + key), null);
+    if (typeof value === 'string') return Boolean(value.trim());
+    return value !== null && typeof value === 'object' && Object.keys(value).length > 0;
+  });
+}
 function rememberedMode(): Mode | null {
   if (agentPreview) return agentPreview === 'sample' ? 'sample' : 'personal';
   if (menuReview) return 'sample';

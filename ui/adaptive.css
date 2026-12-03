@@ -45,7 +45,7 @@
   top:0;
   right:0;
   width:min(218px,calc(100vw - 36px));
-  height:min(272px,calc(100dvh - 85px));
+  height:min(228px,calc(100dvh - 85px));
   box-sizing:border-box;
   background:var(--pearl-sheet);
   color:var(--pearl-icon);
