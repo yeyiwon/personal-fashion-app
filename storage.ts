@@ -14,6 +14,7 @@ const DB_NAME = trialWorkspace ? 'bello-ia-trial-v1' : 'personal-fashion-wardrob
 const STORES = ['garments', 'images', 'outfits', 'profile'] as const;
 type Store = (typeof STORES)[number];
 interface ImageRecord extends PreparedImage {
+  verifiedAlpha?: true;
   garmentId: string;
 }
 interface DeviceProfile {
@@ -187,21 +188,28 @@ export async function getImage(
   const image=await transaction(['images'],'readonly',tx=>result<ImageRecord|undefined>(tx.objectStore('images').get(id)));
   if(!image)return null;
   if(kind!=='preview')return image[kind]??null;
-  if(image.maskStatus==='ready')return image.preview;
+  if(image.maskStatus==='ready' && image.verifiedAlpha)return image.preview;
   if(image.maskStatus==='pending')return null;
   // Upgrade older records from their original without using the rectangle while the mask is pending.
   const existing=repairs.get(id);
   if(existing)return existing;
   const task=repairQueue.then(async()=>{
-    const {separatePhoto}=await import('./photoTools');
-    const resultMask=await separatePhoto(image.preview?.type==='image/png'?image.preview:image.original,new AbortController().signal).catch(()=>null);
+    const {separatePhoto,hasDisplayAlpha}=await import('./photoTools');
+    const transparent=await hasDisplayAlpha(image.preview).catch(()=>false);
+    const keepPreview=image.maskStatus==='ready' && transparent;
+    const resultMask=keepPreview ? null : await separatePhoto(transparent?image.preview:image.original,new AbortController().signal).catch(()=>null);
     return transaction(['garments','images'],'readwrite',async tx=>{
       const images=tx.objectStore('images'),garments=tx.objectStore('garments');
       const old=await result<ImageRecord|undefined>(images.get(id));
       const garment=await result<Garment|undefined>(garments.get(id));
-      if(!old || !garment || old.hash!==image.hash || old.maskStatus)return old?.maskStatus==='ready'?old.preview:null;
+      if(!old || !garment || old.hash!==image.hash || old.maskStatus!==image.maskStatus || old.verifiedAlpha)
+        return old?.maskStatus==='ready' && old.verifiedAlpha ? old.preview:null;
+      if(keepPreview){
+        await result(images.put({...old,verifiedAlpha:true}));
+        return old.preview;
+      }
       if(!resultMask || resultMask.needsReview){await result(images.put({...old,maskStatus:'pending'}));return null;}
-      await result(images.put({...old,maskStatus:'ready',preview:resultMask.preview,color:resultMask.color}));
+      await result(images.put({...old,maskStatus:'ready',verifiedAlpha:true,preview:resultMask.preview,color:resultMask.color}));
       if(!garment.colorLocked && garment.color.toLowerCase()===old.color.toLowerCase() && !garment.product?.colorName)
         await result(garments.put({...garment,color:resultMask.color,updatedAt:new Date().toISOString()}));
       return resultMask.preview;
@@ -223,7 +231,7 @@ function validatePrepared(image: PreparedImage): void {
     !['image/jpeg', 'image/png', 'image/webp'].includes(image.original.type) ||
     image.preview.size < 1 ||
     image.preview.size > MAX_IMAGE_BYTES ||
-    !['image/jpeg','image/png'].includes(image.preview.type) ||
+    !['image/jpeg','image/png','image/webp'].includes(image.preview.type) ||
     !/^[a-f0-9]{64}$/.test(image.hash) ||
     !/^#[a-f0-9]{6}$/i.test(image.color) ||
     !Number.isSafeInteger(image.width) ||
@@ -237,6 +245,13 @@ function validatePrepared(image: PreparedImage): void {
       '사진 처리가 완료되지 않았어요. 사진을 다시 선택해 주세요.',
     );
   }
+}
+
+async function verifyDisplayPreview(preview:Blob){
+  if(!preview.size || preview.size>MAX_IMAGE_BYTES ||
+    !await (await import('./photoTools')).hasDisplayAlpha(preview).catch(()=>false))
+    throw new WardrobeError('INVALID','투명한 배경의 의류 사진을 확인해 주세요.');
+  return true as const;
 }
 
 async function preventOrderDuplicate(tx: IDBTransaction, draft: GarmentDraft) {
@@ -258,6 +273,7 @@ export async function addGarment(
   image: PreparedImage,
 ): Promise<Garment> {
   validatePrepared(image);
+  const verifiedAlpha=image.maskStatus==='ready' ? await verifyDisplayPreview(image.preview) : undefined;
   const fields = garmentFields(draft, image.color);
   return transaction(
     ['garments', 'images', 'profile'],
@@ -283,6 +299,7 @@ export async function addGarment(
       const record: ImageRecord = {
         garmentId: id,
         maskStatus:image.maskStatus,
+        verifiedAlpha,
         ...(image.capture?{capture:image.capture}:{}),
         hash: image.hash,
         original: image.original,
@@ -334,6 +351,7 @@ export async function updateGarment(
   draft: GarmentDraft,
   replacement?: Blob,
 ): Promise<Garment> {
+  const verifiedAlpha=replacement ? await verifyDisplayPreview(replacement) : undefined;
   return transaction(replacement ? ['garments','images'] : ['garments'], 'readwrite', async (tx) => {
     const store = tx.objectStore('garments');
     const old: Garment | undefined = await result(store.get(id));
@@ -355,11 +373,9 @@ export async function updateGarment(
       if (draft[key] !== undefined && !draft[key]?.trim()) delete updated[key];
     }
     if(replacement){
-      if(!replacement.size || replacement.size>MAX_IMAGE_BYTES || !['image/png','image/webp'].includes(replacement.type))
-        throw new WardrobeError('INVALID','미리보기 형식을 확인해 주세요.');
       const images=tx.objectStore('images'),image:ImageRecord|undefined=await result(images.get(id));
       if(!image)throw new WardrobeError('NOT_FOUND','원본 사진을 찾을 수 없어요.');
-      await result(images.put({...image,preview:replacement,maskStatus:'ready',color:updated.color}));
+      await result(images.put({...image,preview:replacement,maskStatus:'ready',verifiedAlpha,color:updated.color}));
     }
     await result(store.put(updated));
     return updated;
@@ -377,6 +393,7 @@ export async function storedPhoto(id:string,photo?:Blob):Promise<Blob|null>{
 }
 export async function replaceGarmentPhoto(id:string,image:PreparedImage) {
   validatePrepared(image);
+  const verifiedAlpha=image.maskStatus==='ready' ? await verifyDisplayPreview(image.preview) : undefined;
   return transaction(['garments','images'],'readwrite',async tx=>{
     const garments=tx.objectStore('garments'), images=tx.objectStore('images');
     const garment:Garment|undefined=await result(garments.get(id));
@@ -388,7 +405,7 @@ export async function replaceGarmentPhoto(id:string,image:PreparedImage) {
     const prior=await result<ImageRecord|undefined>(images.get(id));
     if(!garment.colorLocked && !garment.product?.colorName && prior?.color===garment.color)updated.color=image.color;
     const capture=prior?.capture??(garment.product?.method==='photo'?prior?.original:undefined);
-    await result(images.put({...image,garmentId:id,...(capture?{capture}:{})}));
+    await result(images.put({...image,verifiedAlpha,garmentId:id,...(capture?{capture}:{})}));
     await result(garments.put(updated));
   });
 }

@@ -7,6 +7,10 @@ export async function readLabel(photo:Blob, signal:AbortSignal){
     signal.throwIfAborted();
     if(text.trim())return text;
   }
+  return (await readTextLines(photo,signal)).map(line=>line.text).join('\n');
+}
+
+export async function readTextLines(photo:Blob,signal:AbortSignal){
   const {createWorker,OEM,PSM}=await import('tesseract.js');
   const stop=AbortSignal.any([signal,AbortSignal.timeout(45000)]);
   stop.throwIfAborted();
@@ -26,7 +30,7 @@ export async function readLabel(photo:Blob, signal:AbortSignal){
     const result=await Promise.race([w.recognize(photo,{}, {blocks:true}),interrupted]);
     return (result.data.blocks??[]).flatMap(block=>block.paragraphs)
       .flatMap(paragraph=>paragraph.lines)
-      .map(line=>line.words.filter(word=>word.confidence>=65).map(word=>word.text).join(' '))
-      .filter(Boolean).join('\n');
+      .map(line=>({text:line.words.filter(word=>word.confidence>=65).map(word=>word.text).join(' '),box:line.bbox}))
+      .filter(line=>line.text);
   }finally{stop.removeEventListener('abort',cancel);if(worker)await worker.terminate();}
 }

@@ -21,7 +21,8 @@ function imageURL(value, page) {
     if(u.protocol!=='https:' || u.username || u.password || u.port) return '';
     const allowed=(u.origin===page.origin && u.pathname.startsWith('/cdn/shop/')) ||
       (shop.cdn && u.hostname==='cdn.shopify.com' && u.pathname.startsWith(shop.cdn)) ||
-      shop.images?.includes(u.hostname);
+      shop.images?.includes(u.hostname) ||
+      (page.hostname==='www.musinsa.com' && u.hostname==='shoecreation.hgodo.com' && /^\/IMAGE\/[a-z\d_.-]+$/i.test(u.pathname));
     return allowed && /\.(jpe?g|webp|png)$/i.test(u.pathname) ? u.href : '';
   } catch { return ''; }
 }
@@ -84,24 +85,60 @@ export async function searchProducts(q) {
   return {items,partial:all.some(r=>r.status==='rejected')};
 }
 function imagesOf(rows,page) {
-  const seen=new Set();
-  return rows.flatMap(row=>{
+  const photos=new Map();
+  for(const row of rows){
     const url=imageURL(row.url,page);
-    if(!url||seen.has(url))return [];
-    seen.add(url);return [{url,alt:clean(row.alt)}];
-  }).sort((a,b)=>score(b.alt)-score(a.alt)).slice(0,12);
+    if(!url)continue;
+    const key=new URL(url);
+    let width=0;
+    if(key.hostname==='image.msscdn.net'){
+      width=Number(key.searchParams.get('w'))||0;
+      key.searchParams.delete('w');
+    }
+    const alt=clean(row.alt),prior=photos.get(key.href);
+    if(!prior || width>prior.width || (width===prior.width && score(alt)>score(prior.alt)))
+      photos.set(key.href,{url,alt,width});
+  }
+  return [...photos.values()].sort((a,b)=>score(b.alt)-score(a.alt)).slice(0,80).map(({url,alt})=>({url,alt}));
 }
-function score(alt){return /flat.?lay|packshot|product only/i.test(alt)?2:/model|착용/i.test(alt)?-1:0;}
+function score(alt){
+  if(/close.?up|확대|접사|model|착용/i.test(alt))return -1;
+  if(/flat.?lay|packshot|product only|단독|측면|정면/i.test(alt))return 3;
+  return /content-img|상품 상세|detail/i.test(alt)?1:0;
+}
+function pageImages(root,page,title){
+  const rows=[];
+  for(const img of DomUtils.findAll(el=>el.name==='img',root.children)){
+    const a=img.attribs,alt=a.alt??'';
+    let context='',otherProduct=false;
+    for(let el=img.parent;el && el.attribs;el=el.parent){
+      context+=' '+(el.attribs.id??'')+' '+(el.attribs.class??'');
+      if(el.name==='a' && el.attribs.href){
+        try{const link=productURL(new URL(el.attribs.href,page).href);if(link && link.href!==page.href)otherProduct=true;}catch{}
+      }
+    }
+    if(otherProduct || /recommend|related|review|banner|payment|footer|다른 상품/i.test(context+' '+alt))continue;
+    const url=a['data-original']||a['data-src']||a.src;
+    if(!url)continue;
+    const contextMatch=/goods.?detail|product.?detail|description|gallery|swiper|detail.?content|contents__styledinner/i.test(context);
+    if(!(contextMatch || /content-img|상품 상세/i.test(alt) || alt.includes(title)))continue;
+    if(page.hostname==='www.musinsa.com' && /\/(prd_img|goods_img)\//.test(url) && !url.includes('/'+page.pathname.split('/').pop()+'/'))continue;
+    rows.push({url,alt});
+  }
+  return rows;
+}
 async function storefront(page) {
   const [p,currency]=await Promise.all([json(page.href+'.js'),cached(page.origin+'/currency',async()=>clean((await json(page.origin+'/cart.js')).currency,3)).catch(()=>'')]);
   if(!p.title || p.handle!==page.pathname.split('/').pop())throw Error('missing');
   const images=imagesOf((p.media??[]).filter(m=>m.media_type==='image').map(m=>({url:m.src??m.preview_image?.src,alt:m.alt})).concat((p.images??[]).map(url=>({url}))),page);
+  const detailed=pageImages(parseDocument('<section class="product-description">'+(p.description??'')+'</section>'),page,p.title);
+  const variants=(p.variants??[]).filter(v=>v.featured_image?.src).map(v=>({url:v.featured_image.src,alt:v.title}));
   const options=(p.variants??[]).slice(0,250).map(v=>({
     id:String(v.id),label:clean(v.title),sku:clean(v.sku,100),image:imageURL(v.featured_image?.src,page),
     price:Number.isFinite(v.price)&&/^[A-Z]{3}$/.test(currency)?v.price/100:null,currency,
     color:clean(v.options?.[p.options?.findIndex(o=>/^(colou?r|색상)$/i.test(o.name))]),
   }));
-  return {url:page.href,title:clean(p.title),vendor:clean(p.vendor),type:clean(p.type),description:clean(p.description,700),material:'',images,options};
+  return {url:page.href,title:clean(p.title),vendor:clean(p.vendor),type:clean(p.type),description:clean(p.description,700),material:'',images:imagesOf([...images,...detailed,...variants],page),options};
 }
 export function parseProductPage(html,page) {
   const root=parseDocument(html);
@@ -117,10 +154,12 @@ export function parseProductPage(html,page) {
   const title=clean(p?.name??meta.get('og:title'));
   if(!title)throw Error('missing name');
   const rows=[p?.image??[],meta.get('og:image')??[]].flat().map(i=>({url:typeof i==='string'?i:i?.contentUrl??i?.url}));
+  rows.push(...pageImages(root,page,title));
   const options=[p?.offers??[]].flat().filter(o=>o&&o['@type']==='Offer').slice(0,50).map((o,i)=>({
-    id:String(i),label:clean(o.name??p?.color)||'상품 페이지 옵션',sku:clean(o.sku??p?.sku),image:'',color:clean(p?.color),
+    id:String(i),label:clean(o.name??p?.color)||'상품 페이지 옵션',sku:clean(o.sku??p?.sku),image:imageURL(typeof o.image==='string'?o.image:o.image?.url,page),color:clean(o.color??p?.color),
     price:o.price!=null&&/^\d+(\.\d+)?$/.test(String(o.price))?Number(o.price):null,currency:clean(o.priceCurrency,3)
   }));
+  rows.push(...options.filter(o=>o.image).map(o=>({url:o.image,alt:o.label})));
   if(!options.length && (clean(p?.sku)||clean(p?.color))){
     options.push({id:'0',label:clean(p.color)||'상품 페이지 표기',sku:clean(p.sku),image:'',color:clean(p.color),price:null,currency:''});
   }

@@ -18,6 +18,19 @@ async function canvasFor(blob: Blob, edge=720) {
     bitmap.close();
   }
 }
+// Older releases could mark an opaque replacement as ready. Inspect decoded pixels once.
+export async function hasDisplayAlpha(blob:Blob){
+  if(!['image/png','image/webp'].includes(blob.type))return false;
+  const {canvas,ctx}=await canvasFor(blob,1280);
+  const {data}=ctx.getImageData(0,0,canvas.width,canvas.height);
+  let clear=false,solid=false;
+  for(let i=3;i<data.length;i+=4){
+    clear ||= data[i]<12;
+    solid ||= data[i]>232;
+    if(clear && solid)return true;
+  }
+  return false;
+}
 function jpeg(canvas:HTMLCanvasElement,ctx:CanvasRenderingContext2D) {
   ctx.save();ctx.globalCompositeOperation='destination-over';ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();
   return canvas.toDataURL('image/jpeg',.84);
@@ -40,36 +53,36 @@ export async function photoClassification(blob:Blob,signal:AbortSignal) {
 export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false) {
   const {canvas,ctx}=await canvasFor(blob,1280);
   const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
-  let category, guide:Uint8ClampedArray|undefined;
+  signal.throwIfAborted();
+  const model = await visionAvailable() ? await canvasFor(blob,720) : null;
+  const native = model ? await analyseGarment(jpeg(model.canvas,model.ctx),signal).catch(()=>null) : null;
+  signal.throwIfAborted();
+  const category=native?.category;
+  const openings=bag || category==='가방';
   let needsReview=false;
   let clear=0;
   for(let i=3;i<pixels.data.length;i+=4)if(pixels.data[i]!<8)clear++;
-  const transparent=clear>canvas.width*canvas.height*.04;
-  if(await visionAvailable()){
-    signal.throwIfAborted();
-    const modelInput=await canvasFor(blob,720);
-    const result=await analyseGarment(jpeg(modelInput.canvas,modelInput.ctx),signal).catch(()=>null);
-    category=result?.category;
-    if(result?.cutout && !transparent){
-      const layer=await createImageBitmap(await (await fetch(result.cutout,{signal})).blob());
-      if(Math.abs(layer.width/layer.height - canvas.width/canvas.height)<.015){
-        const guideCanvas=document.createElement('canvas');
-        guideCanvas.width=canvas.width;guideCanvas.height=canvas.height;
-        const guideContext=guideCanvas.getContext('2d');
-        if(guideContext){
-          guideContext.drawImage(layer,0,0,canvas.width,canvas.height);
-          guide=guideContext.getImageData(0,0,canvas.width,canvas.height).data;
-          needsReview=true;
+  if(clear>canvas.width*canvas.height*.04){
+    cleanTransparentMatte(pixels,openings);
+  }else if(!refineMatte(pixels,undefined,openings)){
+    let guide:Uint8ClampedArray|undefined;
+    if(native?.cutout){
+      const layer=await createImageBitmap(await (await fetch(native.cutout,{signal})).blob());
+      try{
+        if(Math.abs(layer.width/layer.height - canvas.width/canvas.height)<.015){
+          const guideCanvas=document.createElement('canvas');
+          guideCanvas.width=canvas.width;guideCanvas.height=canvas.height;
+          const guideContext=guideCanvas.getContext('2d');
+          if(guideContext){
+            guideContext.drawImage(layer,0,0,canvas.width,canvas.height);
+            guide=guideContext.getImageData(0,0,canvas.width,canvas.height).data;
+          }
         }
-      }
-      layer.close();
+      }finally{layer.close();}
     }
-  }
-  signal.throwIfAborted();
-  if(transparent)cleanTransparentMatte(pixels,bag || category==='가방');
-  if(!transparent && !refineMatte(pixels,guide,bag || category==='가방')){
-    const prediction=await subjectMask(canvas,signal);needsReview=true;
-    if(!refineMatte(pixels,prediction,bag || category==='가방'))throw Error('옷의 경계를 확인할 수 없어요.');
+    guide??=await subjectMask(canvas,signal);
+    if(!refineMatte(pixels,guide,openings))throw Error('옷의 경계를 확인할 수 없어요.');
+    needsReview=true;
   }
   signal.throwIfAborted();
   let left=canvas.width,top=canvas.height,right=-1,bottom=-1,outside=0,solid=0;

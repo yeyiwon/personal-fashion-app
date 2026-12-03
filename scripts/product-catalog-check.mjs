@@ -62,3 +62,14 @@ console.log('PASS subtype priority, OCR suggestion, verified SKU priority and lo
 assert.equal(garmentType('Merino Pullover'),'sweater');
 assert.equal(garmentType('Leather Blazer'),'jacket');
 console.log('PASS knit and jacket candidate subtypes');
+
+const boot=productURL('https://www.musinsa.com/products/7121520');
+const gallery='https://image.msscdn.net/thumbnails/images/goods_img/20260820/7121520/test.jpg';
+const detail='https://shoecreation.hgodo.com/IMAGE/65528_detail_05.jpg';
+const candidates=parseProductPage(`<meta property="og:type" content="product"><meta property="og:title" content="키코 부츠">
+<meta property="og:image" content="${gallery}?w=192"><section class="product-detail">
+<img src="${gallery}?w=1200"><img alt="content-img-05" data-src="${detail}">
+<a href="/products/7121664"><img src="https://image.msscdn.net/other.jpg"></a>
+<img src="https://unknown.example/photo.jpg"></section><footer><img src="https://image.msscdn.net/banner.jpg"></footer>`,boot);
+assert.deepEqual(candidates.images.map(i=>i.url),[detail,gallery+'?w=1200']);
+console.log('PASS detail sheet, gallery resolution, other products and approved image hosts');
