@@ -11,6 +11,7 @@ import './agentHome.css';
 
 export default function FlowLinks({page}:PageProps){
   const {garments}=useStudio();
+  const [personalize,setPersonalize]=useScopedState('agent.personalize',true);
   const [learn,setLearn]=useScopedState('agent.learnEdits',false);
   const [manual,setManual]=useScopedState<Record<string,number>>('agent.manual',{});
   const [favorites,setFavorites]=useScopedState<string[][]>('agent.favorites',[]);
@@ -26,7 +27,8 @@ export default function FlowLinks({page}:PageProps){
   const signals=garments.filter(g=>manual[g.id]>0);
   if(page!=='memory')return null;
   return <section className="memory-space"><h1>BELLO AI 기억</h1>
-    <div className="memory-setting"><span><strong>옷 선택을 취향에 반영</strong><small>직접 교체한 옷을 다음 추천에 참고해요.</small></span><Switch checked={learn} change={setLearn} label="옷 선택을 취향에 반영"/></div>
+    <div className="memory-setting"><span><strong>코디 개인화</strong><small>기억한 취향과 착장 기록을 다음 코디에 반영해요.</small></span><Switch checked={personalize} change={setPersonalize} label="코디 개인화"/></div>
+    <div className="memory-setting" hidden={!personalize}><span><strong>옷 선택을 취향에 반영</strong><small>직접 교체한 옷을 다음 추천에 참고해요.</small></span><Switch checked={learn} change={setLearn} label="옷 선택을 취향에 반영"/></div>
     {!notes.length&&!favorites.length&&!signals.length&&<EmptyState title="아직 기억한 취향이 없어요.">대화에서 기억해 달라고 한 내용이 여기에 모여요.</EmptyState>}
     {groups.map(label=>{const rows=notes.filter(n=>group(n)===label);return !!rows.length&&<section key={label}><h2>{label}</h2>{rows.map(n=><article key={n}>
       <div className="memory-row"><small>직접 알려준 내용{muted.includes(n)?' · 추천 제외':''}</small>

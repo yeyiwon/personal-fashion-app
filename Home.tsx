@@ -39,6 +39,7 @@ export default function Home({ go }: PageProps) {
     [pinned, focusPin] = useState<number | null>(null),
     start = useRef<{ x: number; y: number } | null>(null);
   const [conditions] = useScopedState('look.conditions', firstConditions),
+    [personalize] = useScopedState('agent.personalize',true),
     [prefs] = useScopedState('look.preferences', firstPreferences);
   const [name] = useScopedState('display-name', '');
   const edit = edits[index],
@@ -46,8 +47,8 @@ export default function Home({ go }: PageProps) {
   const suggestions = [0, 1, 2]
     .map((variation) =>
       arrange(garments, conditions, {
-        color: prefs.color,
-        style: prefs.style,
+        color: personalize?prefs.color:undefined,
+        style: personalize?prefs.style:undefined,
         variation,
       }),
     )
@@ -302,7 +303,7 @@ export default function Home({ go }: PageProps) {
         <section className="today-recommend">
           <div>
             <span className="today-meta">
-              {conditions.occasion} · {conditions.weather} · {prefs.style}
+              {conditions.occasion} · {conditions.weather} · {personalize?prefs.style:''}
             </span>
             <h2>오늘의 코디</h2>
             <p>

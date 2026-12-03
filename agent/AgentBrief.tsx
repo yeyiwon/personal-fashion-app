@@ -61,6 +61,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
   const [conditions,setConditions] = useScopedState<Conditions>('look.conditions', firstConditions);
   const [history] = useScopedState<WearEntry[]>('look.wear', []);
   const [favorites, setFavorites] = useScopedState<string[][]>('agent.favorites', []);
+  const [personalize]=useScopedState('agent.personalize',true);
   const [learn] = useScopedState('agent.learnEdits', false);
   const [manual] = useScopedState<Record<string,number>>('agent.manual', {});
   const [anchorId, setAnchor] = useScopedState('agent.anchor', '');
@@ -157,7 +158,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
       const remember=question.match(/^(.+?)\s*(?:라고|이라고)?\s*기억해\s*(?:줘|주세요)?[.!]?$/);
       if(remember){const note=remember[1].trim();setNotes(prev=>[...new Set([...prev,note])]);respond(question,'“'+note+'”를 기억했어요.');return;}
       const declarations=declaredTastes(question);
-      if(declarations.length){
+      if(personalize&&declarations.length){
         setNotes(prev=>[...new Set([...prev,...declarations])]);
         if(declarations.join(' ')===question.trim().replace(/[.!。！]$/,'')){
           respond(question,'알려준 취향을 기억했어요.');return;
@@ -229,12 +230,12 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
         respond(question,'입을 상황이나 함께 입고 싶은 옷을 알려주세요.'); return;
       }
       const stated = /비\s*오|비가|눈\s*오|눈이|장마|춥|추운|한파|쌀쌀|덥|더운|폭염|따뜻|선선/.test(question);
-      const signals = affinity([...outfits,...favorites.filter(ids=>!omitted.includes("look:"+ids.join("/"))).map(garmentIds => ({garmentIds}))],history);
-      if (learn) for (const [id,count] of Object.entries(manual)) signals[id] = (signals[id] ?? 0) + count;
-      const positiveNotes = [...notes,...declarations].filter(note=>!omitted.includes(note) && /좋아|선호|즐겨/.test(note) && !/않|안\s*좋|싫|제외/.test(note));
+      const signals = personalize?affinity([...outfits,...favorites.filter(ids=>!omitted.includes("look:"+ids.join("/"))).map(garmentIds => ({garmentIds}))],history):{};
+      if (personalize&&learn) for (const [id,count] of Object.entries(manual)) signals[id] = (signals[id] ?? 0) + count;
+      const positiveNotes = [...(personalize?notes:[]),...declarations].filter(note=>!omitted.includes(note) && /좋아|선호|즐겨/.test(note) && !/않|안\s*좋|싫|제외/.test(note));
       const rememberedStyle = positiveNotes.map(n=>n.match(/미니멀|캐주얼|클래식/)?.[0]).filter(Boolean).at(-1);
       const rememberedColor = positiveNotes.map(n=>swatches.find(s=>n.includes(s.name))?.hex).filter(Boolean).at(-1);
-      const result = executeOutfit(question, garments, choice.conditions, {fit:body.fit,style:explicitPrefs.style||rememberedStyle||'',color:requestedColor||explicitPrefs.color||rememberedColor||'', signals}, {
+      const result = executeOutfit(question, garments, choice.conditions, {fit:personalize?body.fit:undefined,style:(personalize&&explicitPrefs.style)||rememberedStyle||'',color:requestedColor||(personalize&&explicitPrefs.color)||rememberedColor||'', signals}, {
         anchorId:base?.id, lockedIds:pins.filter(id=>currentIds.includes(id)), useWeather:!!live || stated,
       });
       setOccasion(choice.conditions.occasion);
@@ -247,7 +248,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
       const matching = garments.filter(g=>result.ids.includes(g.id) && matchesOccasion(g,choice.conditions.occasion));
       const reason = matching.length ? matching.slice(0,2).map(g=>g.name).join(' · ')+
         ' 조합은 '+choice.conditions.occasion+'에 어울려요.' :
-        '옷장에 있는 분류를 조합하고 선호 색상과 저장·착장 기록을 점수에 반영했어요.';
+        personalize?'옷장에 있는 분류와 저장한 취향·기록을 참고했어요.':'현재 요청과 옷장에 있는 분류를 참고했어요.';
       const lead=base?base.name+'에 맞춰 '+choice.conditions.occasion+' 코디를 골랐어요.':matching.length?matching[0].name+' 중심으로 '+choice.conditions.occasion+' 코디를 골랐어요.':choice.conditions.occasion+'에 입을 '+result.ids.length+'벌을 옷장에서 골랐어요.';
       const resultColors=[...new Set(result.ids.flatMap(id=>{
         const g=garments.find(item=>item.id===id);

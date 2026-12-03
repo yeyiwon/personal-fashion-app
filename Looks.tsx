@@ -198,6 +198,7 @@ function OutfitComposer({ page, go }: PageProps) {
     'look.conditions',
     firstConditions,
   );
+  const [personalize]=useScopedState('agent.personalize',true);
   const [pref] = useScopedState('look.preferences', firstPreferences);
   const [color, setColor] = useScopedState('look.color', paletteChoices[0].hex);
   const [wearRows] = useScopedState<{ garmentIds: string[] }[]>(
@@ -231,10 +232,10 @@ function OutfitComposer({ page, go }: PageProps) {
     paletteChoices.find((p) => p.hex === color)?.name ?? '내가 고른 색';
   const choices = suggestions(garments, conditions, {
     locked: pinned,
-    color: fromColor ? color : pref.color,
-    style: pref.style,
+    color: fromColor ? color : personalize?pref.color:undefined,
+    style: personalize?pref.style:undefined,
     harmony: fromColor ? harmony : undefined,
-    signals: fromColor ? undefined : signals,
+    signals: fromColor||!personalize ? undefined : signals,
   });
   const currentChoice = choices[variation] ?? choices[0] ?? [];
   const generated = currentChoice.map((g) =>
@@ -692,6 +693,7 @@ function Stylist({ go }: Pick<PageProps, 'go'>) {
     'look.conditions',
     firstConditions,
   );
+  const [personalize]=useScopedState('agent.personalize',true);
   const [prefs] = useScopedState('look.preferences', firstPreferences);
   const [wearRows] = useScopedState<{ garmentIds: string[] }[]>(
     'look.wear',
@@ -715,10 +717,11 @@ function Stylist({ go }: Pick<PageProps, 'go'>) {
   const [manual,setManual] = useScopedState<Record<string,number>>('agent.manual', {});
   const [favorites,setFavorites] = useScopedState<string[][]>('agent.favorites', []);
   const memory = useMemo(() => {
+    if(!personalize)return {style:'',color:tools.includes('palette')?contextColor:'',signals:{}};
     const signals = affinity([...outfits, ...favorites.map(garmentIds=>({garmentIds}))],wearRows);
     if (learnEdits) for (const [id,count] of Object.entries(manual)) signals[id]=(signals[id]??0)+count;
     return {style:prefs.style,color:tools.includes('palette') ? contextColor : prefs.color,signals};
-  },[outfits,favorites,wearRows,learnEdits,manual,prefs,tools,contextColor]);
+  },[personalize,outfits,favorites,wearRows,learnEdits,manual,prefs,tools,contextColor]);
   const result = useMemo(() => submitted && tools.includes('outfit')
     ? executeOutfit(submitted,garments,conditions,memory) : null,[submitted,tools,garments,conditions,memory]);
   const items = result ? idsToItems(result.ids,garments) : asked ? [] : arrange(garments,conditions,memory);

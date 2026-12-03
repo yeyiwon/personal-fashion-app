@@ -59,12 +59,13 @@ export default function TripWorkspace({active=true}:{active?:boolean}){
  const {rows,update}=useJourneys(),[focus,setFocus]=useScopedState('look.journeyFocus',''),[day,setDay]=useScopedState('look.journeyDay','');
  const [request,setRequest]=useScopedState('look.tripRequest',''),[prompt]=useState(request);
  const [form,setForm]=useState<'add'|'edit'|null>(request?'add':null),[confirm,setConfirm]=useState(false);
+ const [personalize]=useScopedState('agent.personalize',true);
  const {garments,notify}=useStudio(),[prefs]=useScopedState('look.preferences',{style:'',color:''});
  const current=rows.find(t=>t.id===focus)??rows[0];
  useEffect(()=>{if(request)setRequest('');},[request,setRequest]);
  function save(name:string,start:string,end:string,place?:ForecastPlace){
    const city=findCity(name),editing=form==='edit'?current:undefined;
-   const base=(variation:number,locked:string[]=[])=>arrange(garments,{occasion:'여행',weather:'선선함'},{...prefs,variation,locked,useWeather:false}).map(g=>g.id);
+   const base=(variation:number,locked:string[]=[])=>arrange(garments,{occasion:'여행',weather:'선선함'},{...(personalize?prefs:{}),variation,locked,useWeather:false}).map(g=>g.id);
    const anchors=idsToItems(base(0),garments).filter(g=>['아우터','하의','신발','가방'].includes(g.category)).map(g=>g.id);
    const defaults=Array.from({length:Math.min(3,tripLength(start,end))},(_,i)=>({day:base(i,anchors)}));
    const previousPlace=editing?.place??(editing?.city?destinations[editing.city]:undefined);
@@ -86,6 +87,7 @@ export default function TripWorkspace({active=true}:{active?:boolean}){
  </>}</div>;
 }
 function JourneyDetail({trip,date,setDate,patch,active}:{active:boolean;trip:Journey;date:string;setDate:(s:string)=>void;patch:(fn:(t:Journey)=>Journey)=>void}){
+ const [personalize]=useScopedState('agent.personalize',true);
  const {garments,saveLook,notify,outfits}=useStudio(),[prefs]=useScopedState('look.preferences',{style:'',color:''});
  const [,setNotes]=useScopedState<string[]>('agent.notes',[]);
  const [picker,setPicker]=useState(false);
@@ -102,7 +104,7 @@ function JourneyDetail({trip,date,setDate,patch,active}:{active:boolean;trip:Jou
  useLayoutEffect(()=>setComposerSlot(document.getElementById('travel-composer-slot')),[]);
  const field=useRef<HTMLTextAreaElement>(null),run=useRef<AbortController|null>(null),history=useRef(new Set(trip.messages.map(m=>m.id)));
  useEffect(()=>{if(!chatOpen)history.current=new Set(trip.messages.map(m=>m.id));},[chatOpen,trip.messages]);
- const latest=useRef({patch,garments,prefs});latest.current={patch,garments,prefs};
+ const latest=useRef({patch,garments,prefs,personalize});latest.current={patch,garments,prefs,personalize};
  const placeKey=forecastKey(trip);
  const reduced=useReducedMotion(),city=trip.place??trip.city,today=localDate(),inRange=trip.end>=today&&trip.start<=shiftDate(today,15);
  useEffect(()=>()=>run.current?.abort(),[]);
@@ -112,12 +114,12 @@ function JourneyDetail({trip,date,setDate,patch,active}:{active:boolean;trip:Jou
    const controller=new AbortController();setStatus('조회 중');
    void travelWeather(city,controller.signal).then(data=>{
      if(controller.signal.aborted)return;
-     const {patch,garments,prefs}=latest.current;
+     const {patch,garments,prefs,personalize}=latest.current;
      patch(t=>{if(forecastKey(t)!==placeKey)return t;const suggestions:NonNullable<Journey['forecastLooks']>={};
        Object.entries(data).forEach(([day,forecast])=>{if(!includesDay(t,day))return;
          for(const period of ['day','night'] as const){const reading=forecast[period];if(!reading)continue;
            const anchors=idsToItems(t.defaults[0]?.day??[],garments).filter(g=>['하의','신발','가방'].includes(g.category)).map(g=>g.id);
-           const options=arrange(garments.filter(g=>!t.excluded.includes(g.id)),{occasion:'여행',weather:tripClimate(forecast,period)},{...prefs,locked:anchors,variation:(tripLength(t.start,day)-1)%3});
+           const options=arrange(garments.filter(g=>!t.excluded.includes(g.id)),{occasion:'여행',weather:tripClimate(forecast,period)},{...(personalize?prefs:{}),locked:anchors,variation:(tripLength(t.start,day)-1)%3});
            (suggestions[day]??={})[period]=options.map(g=>g.id);
          }
        });return {...t,forecast:data,forecastAt:Date.now(),forecastLooks:suggestions};
@@ -129,7 +131,7 @@ function JourneyDetail({trip,date,setDate,patch,active}:{active:boolean;trip:Jou
  const ids=outfitAt(trip,date,'day'),items=idsToItems(ids,garments),bag=idsToItems(packingIds(trip),garments);
  const saved=items.length>0&&outfits.some(o=>o.garmentIds.length===items.length&&items.every(g=>o.garmentIds.includes(g.id)));
  function chooseOutfit(climate?:Climate,locked:string[]=[],variation=0){
-   return arrange(garments.filter(g=>!trip.excluded.includes(g.id)),{occasion:'여행',weather:climate??(weather?tripClimate(weather,'day'):'선선함')},{...prefs,variation,useWeather:!!reading||!!climate,locked}).map(g=>g.id);
+   return arrange(garments.filter(g=>!trip.excluded.includes(g.id)),{occasion:'여행',weather:climate??(weather?tripClimate(weather,'day'):'선선함')},{...(personalize?prefs:{}),variation,useWeather:!!reading||!!climate,locked}).map(g=>g.id);
  }
  function replaceOutfit(t:Journey,ids:string[],at=date){return {...t,looks:{...t.looks,[at]:{...t.looks[at],day:ids}}};}
  function shuffle(){
@@ -139,7 +141,7 @@ function JourneyDetail({trip,date,setDate,patch,active}:{active:boolean;trip:Jou
  async function send(){
    const q=draft.trim()||(attached?attached.name+' 함께 입기':photo?'사진 색에 맞는 옷 찾기':'');if(run.current||!q)return;
    const declarations=declaredTastes(q);
-   if(declarations.length)setNotes(previous=>[...new Set([...previous,...declarations])]);
+   if(personalize&&declarations.length)setNotes(previous=>[...new Set([...previous,...declarations])]);
    const controller=new AbortController();run.current=controller;setPending(q);setPartial('');setDraft('');setChatOpen(true);
    const night=/저녁|밤에/.test(q)?'night':'day';
    const when=night==='night'?'밤':'낮';const current=items;

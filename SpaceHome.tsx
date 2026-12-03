@@ -84,6 +84,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
   const [,setLookColor]=useScopedState('look.color','');
   const [,setColorSource]=useScopedState('look.color.source','');
   const [pins,setPins]=useScopedState<string[]>('look.pinned',[]);
+  const [personalize]=useScopedState('agent.personalize',true);
   const [learnEdits] = useScopedState('agent.learnEdits',false);
   const [,setManual] = useScopedState<Record<string,number>>('agent.manual',{});
   const recordChoice = useRef<(id:string)=>void>(()=>{});
@@ -93,7 +94,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
       const category=items.find(g=>g.id===id)?.category;
       if(category)setPins(prev=>[...prev.filter(pin=>items.some(g=>g.id===pin && g.category!==category)),id]);
     }
-    if (learnEdits && !inFrame) setManual(counts=>({...counts,[id]:Math.min(20,(counts[id]??0)+1)}));
+    if (personalize && learnEdits && !inFrame) setManual(counts=>({...counts,[id]:Math.min(20,(counts[id]??0)+1)}));
   };
   const root = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
@@ -293,13 +294,13 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
     const shouldRecommend=productHome && !incoming && (!ids?.length || (!!previousDay.date&&previousDay.date!==date) || previousDay.automatic===true);
     if(shouldRecommend){
       const climate=weather?homeClimate(weather):undefined;
-      ids=arrange(items,{...firstConditions,weather:climate??firstConditions.weather},{...preferences,fit:fitProfile.fit,locked:pins,useWeather:!!climate}).map(g=>g.id);
+      ids=arrange(items,{...firstConditions,weather:climate??firstConditions.weather},{...(personalize?preferences:{}),fit:personalize?fitProfile.fit:undefined,locked:pins,useWeather:!!climate}).map(g=>g.id);
       automatic.current=[...ids].sort().join('|');
     }else if(incoming)automatic.current=null;
     engine.current?.setItems(items, nodes.current, ids??[]);
     // 옷 목록이 바뀔 때만 다시 구성한다. 저장된 코디는 첫 구성에만 쓴다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active,items,weather,date,preferences,fitProfile,wardrobeMode]);
+  }, [active,items,weather,date,personalize,preferences,fitProfile,wardrobeMode]);
 
   useEffect(() => {
     if (!inFrame) return;
