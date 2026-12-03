@@ -42,17 +42,18 @@ export function refineMatte(image:Pixels, guide?:Uint8ClampedArray, handleOpenin
     const seen=new Uint8Array(size),queue=new Int32Array(size);
     for(let p=0;p<size;p++){
       if(!alpha[p]||seen[p]||distance(p)>16)continue;
-      let count=1,contrast=0,edge=0,touchesOutside=false;
+      let count=1,contrast=0,edge=0,exact=0,touchesOutside=false;
       queue[0]=p;seen[p]=1;
       for(let k=0;k<count;k++){
         const i=queue[k],x=i%w;
+        if(distance(i)<6)exact++;
         for(const j of [x>0?i-1:-1,x<w-1?i+1:-1,i-w,i+w]){
           if(j<0||j>=size||!alpha[j]){touchesOutside=true;continue;}
           if(distance(j)>16){edge++;if(distance(j)>32)contrast++;continue;}
           if(!seen[j]){seen[j]=1;queue[count++]=j;}
         }
       }
-      if(!touchesOutside && count>size*.003 && count<size*.4 && edge && contrast/edge>.35)
+      if(!touchesOutside && count>size*.003 && count<size*.4 && edge && (contrast/edge>.35 || exact/count>.86))
         for(let k=0;k<count;k++)alpha[queue[k]]=0;
     }
   }

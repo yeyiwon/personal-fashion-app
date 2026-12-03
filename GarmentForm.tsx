@@ -66,7 +66,7 @@ export function GarmentForm({
 
     setSeparating(true);setMaskFailed(false);
     try {
-      const result = await separatePhoto(source.original, request.signal, /가방|핸드백|bag/i.test(file?.name??edit?.name??"") || draft.category==="가방");
+      const result = await separatePhoto(source.original, request.signal, /가방|핸드백|bag|tote|purse/i.test(file?.name??edit?.name??"") || draft.category==="가방");
       if (request.signal.aborted) return;
       setCutout(result);
       setUseCutout(true);
