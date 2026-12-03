@@ -1,0 +1,132 @@
+#root .home-climate {
+  position: absolute;
+  z-index: 23;
+  top: calc(env(safe-area-inset-top) + calc((1 + var(--bd-weatherY, 0)) * 1px));
+  left: calc(50% + var(--bd-weatherX, 0) * 1px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: calc(100% - 142px);
+  color: #323b39;
+  white-space: nowrap;
+}
+#root .home-climate :is(.climate-date, .climate-now) {
+  min-height: 52px;
+  min-width: 44px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  font-size: clamp(10px, calc(var(--bd-dateSize, 12) * 1px), 21px);
+  font-weight: var(--bd-dateWeight, 520);
+  line-height: var(--bd-leading, 1.25);
+  letter-spacing: -0.025em;
+}
+#root .home-climate .climate-now {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  position: relative;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  max-width: 94px;
+}
+.climate-now b {
+  font-size: 17px;
+  line-height: 1;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+}
+.climate-now:has(b) span {
+  width: 100%;
+  font-size: 10px;
+  line-height: 1.2;
+}
+.weather-mark {
+  width: 18px;
+  height: 18px;
+}
+.weather-rays {
+  transform-origin: 12px 12px;
+  animation: weather-turn 30s linear infinite;
+}
+.weather-cloud {
+  animation: weather-drift 5s ease-in-out infinite alternate;
+}
+.weather-fall {
+  animation: weather-fall 1.8s ease-out infinite;
+}
+@keyframes weather-turn {
+  to {
+    transform: rotate(90deg);
+  }
+}
+@keyframes weather-drift {
+  to {
+    transform: translateX(1.4px);
+  }
+}
+@keyframes weather-fall {
+  from {
+    transform: translateY(-0.7px);
+    opacity: 0.65;
+  }
+  to {
+    transform: translateY(1px);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .weather-mark * {
+    animation: none !important;
+  }
+}
+#root .weather-sheet {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(340px, calc(100vw - 36px));
+  height: fit-content;
+  padding: 21px;
+  border: 1px solid #c3c9c7;
+  border-radius: 22px;
+  background: #f9faf8;
+  color: #26322d;
+  white-space: normal;
+}
+.weather-sheet::backdrop {
+  background: #18211c4d;
+}
+.weather-sheet h2 {
+  font-size: 20px;
+  margin: 0 0 9px;
+}
+.weather-sheet p {
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 0 0 12px;
+}
+#root .weather-sheet button,
+.weather-sheet label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  width: 100%;
+  padding: 0 5px;
+  border: 0;
+  border-top: 1px solid #dfe3e0;
+  border-radius: 0;
+  background: none;
+  font-size: 14px;
+}
+.weather-sheet select {
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #bdc4bf;
+  border-radius: 6px;
+  padding: 5px;
+}

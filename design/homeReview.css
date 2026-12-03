@@ -1,0 +1,260 @@
+#root:has(.home-review) {
+  height: auto;
+  min-height: 100svh;
+}
+.home-review {
+  display: grid;
+  grid-template-columns: minmax(238px, 310px) minmax(320px, 600px);
+  justify-content: center;
+  align-items: center;
+  gap: clamp(24px, 7vw, 100px);
+  min-height: 100svh;
+  padding: 18px clamp(12px, 5vw, 72px);
+  background: #f2f3f0;
+  color: #243029;
+  font:
+    14px/1.5 'Pretendard Variable',
+    -apple-system,
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+.hr-controls {
+  width: 100%;
+  min-width: 0;
+}
+.hr-controls header {
+  display: flex;
+  align-items: baseline;
+  gap: 15px;
+  margin: 0 0 32px;
+}
+.hr-brand {
+  font:
+    650 36px/1 'Pretendard Variable',
+    sans-serif;
+  letter-spacing: -0.09em;
+}
+.hr-controls h1 {
+  font-size: 16px;
+  font-weight: 540;
+  margin: 0;
+  letter-spacing: -0.04em;
+}
+.hr-controls fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.hr-controls legend {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0 0 8px;
+  color: #4b554e;
+}
+.hr-switch,
+.hr-families {
+  display: flex;
+  gap: 3px;
+}
+.hr-switch {
+  background: #e1e5dd;
+  padding: 3px;
+  border-radius: 15px;
+}
+.home-review button,
+.hr-tools select {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  box-shadow: none;
+  border: 0;
+  background: none;
+  min-height: 42px;
+}
+.hr-switch button {
+  flex: 1;
+  min-width: 0;
+  border-radius: 12px;
+  font-weight: 570;
+}
+.hr-switch button[aria-pressed='true'] {
+  background: #26342b;
+  color: #fff;
+}
+.hr-guide {
+  font-size: 13px;
+  color: #4f5952;
+  min-height: 39px;
+  margin: 11px 1px 26px;
+  word-break: keep-all;
+}
+.hr-families button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-bottom: 1px solid #bcc5bb;
+  border-radius: 0;
+}
+.hr-families button[aria-pressed='true'] {
+  border-bottom: 2px solid #243a2b;
+  font-weight: 680;
+}
+.hr-samples {
+  margin: 28px 0 0;
+  border-block: 1px solid #d0d6ce;
+  padding: 0;
+}
+.hr-samples summary {
+  cursor: pointer;
+  font-size: 13px;
+  padding: 12px 2px;
+}
+.hr-specimen {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  justify-content: center;
+  min-height: 83px;
+}
+.hr-states {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.hr-states button {
+  font-size: 12px;
+  padding-inline: 5px;
+}
+.hr-states button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.hr-tools {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+.hr-tools label,
+.hr-tools button,
+.hr-tools select {
+  font-size: 12px;
+}
+.hr-tools select {
+  margin-left: 4px;
+  padding: 0 3px;
+}
+.hr-tools button {
+  padding: 0;
+}
+.hr-stage {
+  height: min(94svh, 950px);
+  min-height: 390px;
+  display: flex;
+  position: relative;
+}
+.hr-stage .ds-device {
+  border-radius: 24px;
+  box-shadow:
+    0 1px 2px #25362e1d,
+    0 12px 40px -18px #24392e37;
+}
+.hr-return {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 20px !important;
+  background: #233128 !important;
+  color: white !important;
+  padding: 6px 14px;
+  white-space: nowrap;
+}
+@media (max-width: 690px) {
+  .home-review {
+    grid-template-columns: minmax(0, 1fr);
+    height: 100svh;
+    grid-template-rows: auto minmax(310px,1fr);
+    gap: 7px;
+    align-items: start;
+    padding: 9px 10px 16px;
+  }
+  .hr-controls {
+    max-width: 520px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: 1fr 1.02fr;
+    gap: 6px 10px;
+  }
+  .hr-controls header {
+    grid-column: 1/-1;
+    margin: 0 1px 2px;
+  }
+  .hr-brand {
+    font-size: 24px;
+  }
+  .hr-controls h1 {
+    font-size: 14px;
+  }
+  .hr-controls legend {
+    font-size: 10px;
+    margin: 0 0 2px;
+  }
+  .hr-families button,
+  .hr-switch button {
+    font-size: 12px;
+    min-height: 36px;
+    padding: 3px 1px;
+    gap: 2px;
+  }
+  .hr-families svg {
+    width: 17px;
+  }
+  .hr-guide {
+    grid-row: 3;
+    grid-column: 1/-1;
+    min-height: 0;
+    font-size: 11px;
+    margin: 0;
+  }
+  .hr-samples {
+    margin: 0;
+    border: none;
+    grid-column: 1;
+  }
+  .hr-samples summary {
+    font-size: 11px;
+    padding: 5px 1px;
+  }
+  .hr-samples[open] {
+    grid-column: 1/-1;
+  }
+  .hr-tools {
+    margin: 0;
+    gap: 5px;
+    justify-content: flex-end;
+  }
+  .hr-tools button,
+  .hr-tools label,
+  .hr-tools select {
+    font-size: 10px;
+    min-height: 27px;
+  }
+  .hr-stage {
+    height: 100%;
+    min-height: 0;
+  }
+  .hr-stage .ds-device {
+    border-radius: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-review * {
+    scroll-behavior: auto;
+  }
+}

@@ -1,140 +1,70 @@
+import { mediaUrl } from './media';
 import {
   useEffect,
-  useRef,
   useState,
-  type ReactNode,
-  type CSSProperties,
-} from 'react';
+  type CSSProperties } from 'react';
 import { getImage } from './storage';
 import type { Garment } from './domain';
 
-export function Icon({ name, size = 21 }: { name: string; size?: number }) {
-  const shapes: Record<string, ReactNode> = {
-    home: (
-      <>
-        <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V10" />
-        <path d="M9 21v-7h6v7" />
-      </>
-    ),
-    studio: (
-      <>
-        <path d="m12 2 2.2 6.1L20 11l-5.8 2.8L12 20l-2.2-6.2L4 11l5.8-2.9Z" />
-        <path d="m19 3 2 2m-1 12 1.5 1.5" />
-      </>
-    ),
-    model: (
-      <>
-        <circle cx="12" cy="6" r="3" />
-        <path d="m8 11 4 1 4-1 3 9H5l3-9Z" />
-      </>
-    ),
-    shop: (
-      <>
-        <path d="M4 8h16l1 13H3L4 8Z" />
-        <path d="M8 9V7a4 4 0 0 1 8 0v2" />
-      </>
-    ),
-    grid: (
-      <>
-        <rect x="3" y="3" width="7" height="7" rx="1" />
-        <rect x="14" y="3" width="7" height="7" rx="1" />
-        <rect x="3" y="14" width="7" height="7" rx="1" />
-        <rect x="14" y="14" width="7" height="7" rx="1" />
-      </>
-    ),
-    menu: (
-      <>
-        <path d="M4 7h16M4 12h16M4 17h16" />
-      </>
-    ),
-    user: (
-      <>
-        <circle cx="12" cy="7" r="3.5" />
-        <path d="M4 21v-2a8 8 0 0 1 16 0v2" />
-      </>
-    ),
-    arrow: <path d="M3 12h17m-7-7 7 7-7 7" />,
-    diagonal: <path d="M5 19 19 5M7 5h12v12" />,
-    fit: (
-      <>
-        <path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" />
-        <path d="M9 16c0-2 1-3 3-3s3 1 3 3" />
-        <circle cx="12" cy="8.5" r="2.5" />
-      </>
-    ),
-    palette: (
-      <>
-        <path d="M4 19 6 4h5l-2 15a2.5 2.5 0 0 1-5 0Z" />
-        <path d="m12 11 4-5 4 3-9 11M14 16h6v5H8" />
-      </>
-    ),
-    closet: (
-      <>
-        <path d="M10 6a2 2 0 1 1 4 0c0 1.5-2 2.1-2 3.6l8.7 5.9c1 .7.6 2.5-.7 2.5H4c-1.3 0-1.7-1.8-.7-2.5L12 9.6" />
-      </>
-    ),
-    outfit: (
-      <>
-        <rect x="3" y="4" width="12" height="15" rx="2" />
-        <path d="m16 6 4.3 1.1a1.7 1.7 0 0 1 1.2 2.1l-3.2 11.1a1.7 1.7 0 0 1-2.1 1.1l-4-1.2" />
-      </>
-    ),
-    plus: <path d="M12 4v16M4 12h16" />,
-    right: <path d="m9 5 7 7-7 7" />,
-    back: <path d="m14 5-7 7 7 7" />,
-    settings: (
-      <>
-        <path d="M3 7h4m5 0h9M3 17h10m5 0h3" />
-        <circle cx="9.5" cy="7" r="2.5" />
-        <circle cx="15.5" cy="17" r="2.5" />
-      </>
-    ),
-    photo: (
-      <>
-        <rect x="2.5" y="4" width="19" height="16" rx="3" />
-        <circle cx="8" cy="9" r="1.5" />
-        <path d="m4 18 5-5 3 3 4-5 5 6" />
-      </>
-    ),
-    camera: (
-      <>
-        <path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11H3V8a1 1 0 0 1 1-1Z" />
-        <circle cx="12" cy="13" r="3.6" />
-      </>
-    ),
-    search: (
-      <>
-        <circle cx="10.5" cy="10.5" r="6.5" />
-        <path d="m16 16 4.5 4.5" />
-      </>
-    ),
-    close: <path d="m6 6 12 12M18 6 6 18" />,
-    check: <path d="m4 12 5 5L20 6" />,
-    save: <path d="M6 3h12v18l-6-4-6 4Z" />,
-    down: <path d="m6 9 6 6 6-6" />,
-    edit: (
-      <>
-        <path d="m4 16-1 5 5-1L20 8l-4-4Z" />
-        <path d="m13 7 4 4" />
-      </>
-    ),
-    layer: <path d="m2 9 10-5 10 5-10 5Zm0 6 10 5 10-5" />,
-  };
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {shapes[name]}
-    </svg>
-  );
+import { PiStarFourFill, PiArrowsClockwise, PiMicrophone, PiStop, PiArrowUp, PiCalendarDots, PiTrash, PiArrowRight, PiArrowUpRight, PiBookmarkSimple, PiBookmarkSimpleFill, PiCamera, PiCaretDown, PiCaretLeft, PiCaretRight, PiChatCircleDots, PiCheck, PiCloudSun, PiCoatHanger, PiDotsThree, PiHouse, PiImage, PiMagnifyingGlass, PiPalette, PiPencilSimple, PiPerson, PiPlus, PiPushPin, PiScan, PiShoppingBag, PiSlidersHorizontal, PiSparkle, PiSquaresFour, PiStack, PiTShirt, PiUser, PiX } from 'react-icons/pi';
+import type { IconType } from 'react-icons';
+const glyphs: Record<string, IconType> = {
+  'message': PiChatCircleDots,
+  'shirt': PiTShirt,
+  'saved-mark': PiBookmarkSimpleFill,
+  'calendar': PiCalendarDots,
+  'ai': PiStarFourFill, 'mic': PiMicrophone, 'send': PiArrowUp, 'stop': PiStop, 'delete': PiTrash,
+  'weather': PiCloudSun,
+  'shuffle': PiArrowsClockwise,
+  'pin': PiPushPin,
+  'home': PiHouse,
+  'studio': PiSparkle,
+  'model': PiPerson,
+  'shop': PiShoppingBag,
+  'grid': PiSquaresFour,
+  'menu': PiDotsThree,
+  'user': PiUser,
+  'arrow': PiArrowRight,
+  'diagonal': PiArrowUpRight,
+  'fit': PiScan,
+  'palette': PiPalette,
+  'closet': PiCoatHanger,
+  'outfit': PiStack,
+  'plus': PiPlus,
+  'right': PiCaretRight,
+  'back': PiCaretLeft,
+  'settings': PiSlidersHorizontal,
+  'photo': PiImage,
+  'camera': PiCamera,
+  'search': PiMagnifyingGlass,
+  'close': PiX,
+  'check': PiCheck,
+  'save': PiBookmarkSimple,
+  'down': PiCaretDown,
+  'edit': PiPencilSimple,
+  'layer': PiStack,
+  'layers': PiStack,
+};
+const opticalPaths: Record<string, string> = {
+  ai:'M10.7 4.1q.6-.1 1 1.6c.9 4 2.1 5.3 5.8 6.2 1.4.3 1.5 1.1.1 1.5-3.7 1-5 2.5-6 6.2-.4 1.5-1.1 1.4-1.5 0-.9-3.8-2.2-5.2-6-6.1-1.4-.4-1.4-1.1 0-1.5 3.8-1 5.2-2.3 6-6.2q.3-1.6.6-1.7ZM18.9 2.9q.5 2.5 3 3-2.5.6-3 3.1-.6-2.5-3-3.1 2.4-.5 3-3Z',
+  calendar:'M4 7.1q0-2.1 2.2-2.1h11.6Q20 5 20 7.1v11.4q0 2-2.2 2H6.2q-2.2 0-2.2-2ZM4 9.3h16M8 3v4m8-4v4M8.4 13h.2m3.3 0h.2m3.3 0h.2m-7.2 3.6h.2m3.3 0h.2',
+  mic:'M9 6.4a3 3 0 0 1 6 0v5.2a3 3 0 0 1-6 0ZM5.9 11.6a6.1 6.1 0 0 0 12.2 0M12 18v3m-3.1 0h6.2',
+  user:'M15.5 7.4a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM4.9 20q.4-6.5 7.1-6.5t7.1 6.5',
+  send:'M12 20V4.7m-6.6 6.6L12 4.7l6.6 6.6',
+  closet: 'M9.5 6a2.5 2.5 0 1 1 4.2 1.8L12 9.4v1.1L2.9 17a1.2 1.2 0 0 0 .7 2.2h16.8a1.2 1.2 0 0 0 .7-2.2L12 10.5',
+  search: 'M16.6 10.2a6.4 6.4 0 1 1-12.8 0 6.4 6.4 0 0 1 12.8 0ZM15 15l5.5 5.5',
+  save: 'M6 4.8q0-1.5 1.5-1.5h9q1.5 0 1.5 1.5v15.4l-6-3.5-6 3.5Z',
+  plus:'M12 4v16M4 12h16',
+  settings:'M3 7h5m6 0h7M3 17h9m6 0h3M14 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm4 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+};
+export function Icon({name, size = 21}: {name: string; size?: number}) {
+  const path = opticalPaths[name === 'saved-mark' ? 'save' : name];
+  if (path) return <svg className="soft-icon" data-glyph={name} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d={path} fill={name==='saved-mark'?'currentColor':'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d={path} fill="none" stroke="currentColor" opacity=".22" strokeWidth=".5" transform="translate(.12 -.5)" strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>;
+  const Glyph = glyphs[name];
+  return Glyph ? <Glyph className="soft-icon" data-glyph={name} size={size} aria-hidden="true" focusable="false"/> : null;
 }
 
 export function usePhoto(blob: Blob | null) {
@@ -156,18 +86,18 @@ interface PhotoEntry {
   cleanup?: number;
 }
 const photos = new Map<string, PhotoEntry>();
-function acquirePhoto(id: string) {
-  let entry = photos.get(id);
+function acquirePhoto(id: string, kind: 'preview' | 'original', key:string) {
+  let entry = photos.get(key);
   if (!entry) {
     const created: PhotoEntry = { refs: 0, ready: Promise.resolve(undefined) };
-    created.ready = getImage(id)
+    created.ready = getImage(id, kind)
       .then((blob) => {
-        if (!blob || photos.get(id) !== created) return undefined;
+        if (!blob || photos.get(key) !== created) return undefined;
         created.url = URL.createObjectURL(blob);
         return created.url;
       })
       .catch(() => undefined);
-    photos.set(id, created);
+    photos.set(key, created);
     entry = created;
   }
   clearTimeout(entry.cleanup);
@@ -185,24 +115,26 @@ function releasePhoto(id: string, entry: PhotoEntry) {
 export function GarmentPhoto({
   item,
   shared = false,
+  cutout = false,
 }: {
   item: Garment & { image?: string };
   shared?: boolean;
+  cutout?: boolean;
 }) {
-  if (item.image)
+  if (item.image) {
+    const image = item.image;
+    const source = mediaUrl(image);
+    const display = cutout ? mediaUrl(image.replace('/media/capsule/', '/media/stage/')) : source;
     return (
-      <img
-        src={item.image}
-        alt={item.name}
-        decoding="async"
-        draggable={false}
-        style={
-          shared
-            ? ({ viewTransitionName: 'garment-' + item.id } as CSSProperties)
-            : undefined
-        }
+      <PhotoImage
+        key={display}
+        src={display}
+        fallback={display !== source ? source : undefined}
+        item={item}
+        shared={shared}
       />
     );
+  }
   if (item.photoUnavailable)
     return (
       <span className="photoFallback">
@@ -213,6 +145,49 @@ export function GarmentPhoto({
   return <StoredPhoto item={item} shared={shared} />;
 }
 
+function PhotoImage({
+  src,
+  fallback,
+  onDecodeError,
+  item,
+  shared,
+}: {
+  src: string;
+  fallback?: string;
+  onDecodeError?: () => void;
+  item: Garment;
+  shared: boolean;
+}) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const source = failed.includes(src) ? fallback : src;
+  if (!source || failed.includes(source))
+    return (
+      <span
+        className="photoFallback"
+        role="img"
+        aria-label={item.name + ' 사진 없음'}
+      >
+        <Icon name="closet" />
+        {item.name}
+      </span>
+    );
+  return (
+    <img
+      src={source}
+      alt={item.name}
+      decoding="async"
+      data-shared-garment={shared?item.id:undefined}
+      draggable={false}
+      onError={() => {setFailed((previous) => [...previous, source]); onDecodeError?.();}}
+      style={
+        shared
+          ? ({ viewTransitionName: 'garment-' + item.id } as CSSProperties)
+          : undefined
+      }
+    />
+  );
+}
+
 function StoredPhoto({
   item,
   shared = false,
@@ -220,85 +195,37 @@ function StoredPhoto({
   item: Garment;
   shared?: boolean;
 }) {
+  const [failedPreview, setFailedPreview] = useState<string>();
+  const kind = failedPreview === item.id ? 'original' : 'preview';
+  const key = [kind,item.id,item.updatedAt].join(':');
   const [record, set] = useState<{
     id: string;
     url: string | undefined;
   } | null>(null);
   useEffect(() => {
     let live = true;
-    const entry = acquirePhoto(item.id);
+    const entry = acquirePhoto(item.id, kind, key);
     entry.ready.then((url) => {
-      if (live) set({ id: item.id, url });
+      if (live) set({ id: key, url });
     });
     return () => {
       live = false;
-      releasePhoto(item.id, entry);
+      releasePhoto(key, entry);
     };
-  }, [item.id]);
+  }, [item.id, kind, key]);
   const url =
-    photos.get(item.id)?.url ??
-    (record?.id === item.id ? record.url : undefined);
+    photos.get(key)?.url ??
+    (record?.id === key ? record.url : undefined);
   return url ? (
-    <img
-      src={url}
-      alt={item.name}
-      draggable={false}
-      style={
-        shared
-          ? ({ viewTransitionName: 'garment-' + item.id } as CSSProperties)
-          : undefined
-      }
-    />
+    <PhotoImage key={url} src={url} item={item} shared={shared} onDecodeError={kind==='preview' ? ()=>setFailedPreview(item.id) : undefined} />
   ) : (
     <span className="photoFallback">
-      {record?.id === item.id ? '사진을 불러올 수 없어요' : '사진 불러오는 중'}
+      {record?.id === key ? '사진을 불러올 수 없어요' : '사진 불러오는 중'}
     </span>
   );
 }
 
-export function Sheet({
-  title,
-  onClose,
-  children,
-}: {
-  title: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const elem = ref.current;
-    const previous = document.activeElement as HTMLElement | null;
-    elem?.showModal();
-    return () => {
-      elem?.close();
-      previous?.focus();
-    };
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      aria-label={title}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      onClick={(e) => {
-        if (e.target === ref.current) onClose();
-      }}
-    >
-      <section className="sheet">
-        <header>
-          <h2>{title}</h2>
-          <button className="icon" aria-label="닫기" onClick={onClose}>
-            <Icon name="close" />
-          </button>
-        </header>
-        {children}
-      </section>
-    </dialog>
-  );
-}
+export { BottomSheet as Sheet } from './ui/choices';
 
 export function haptic(value: 'selection' | 'success') {
   const bridge = (

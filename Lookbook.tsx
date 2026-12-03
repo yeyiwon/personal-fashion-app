@@ -1,3 +1,6 @@
+import { Select } from "./ui/choices";
+import { Button } from "./ui/controls";
+import { mediaUrl } from './media';
 import { useState } from 'react';
 import { useStudio, type PageProps, type StudioGarment } from './studio';
 import { getImage } from './storage';
@@ -11,7 +14,7 @@ async function loadPiece(item: StudioGarment) {
   if (!source) return null;
   try {
     const image = new Image();
-    image.src = source;
+    image.src = mediaUrl(source);
     await image.decode();
     return image;
   } finally {
@@ -21,7 +24,6 @@ async function loadPiece(item: StudioGarment) {
 async function renderPoster(
   look: Outfit,
   items: StudioGarment[],
-  sample: boolean,
 ) {
   const canvas = document.createElement('canvas');
   const width = 840,
@@ -43,7 +45,7 @@ async function renderPoster(
   ctx.font = '18px sans-serif';
   ctx.fillStyle = '#566372';
   ctx.fillText(
-    (sample ? '샘플 옷장' : '내 옷장') + '  /  ' + items.length + '벌',
+    '옷장  /  ' + items.length + '벌',
     34,
     163,
   );
@@ -110,7 +112,7 @@ export default function Lookbook({ go }: PageProps) {
     try {
       setFile({
         key,
-        file: await renderPoster(look, items, mode === 'sample'),
+        file: await renderPoster(look, items),
       });
     } catch (e) {
       notify(e instanceof Error ? e.message : '룩북 이미지를 만들지 못했어요.');
@@ -142,27 +144,27 @@ export default function Lookbook({ go }: PageProps) {
       {!look ? (
         <>
           <p>코디를 저장하면 한 장의 룩북으로 내보낼 수 있어요.</p>
-          <button className="action" onClick={() => go('direct')}>
+          <Button variant="primary" className="action" onClick={() => go('direct')}>
             코디 만들기
-          </button>
+          </Button>
         </>
       ) : (
         <>
           <label>
             룩북으로 만들 코디
-            <select value={look.id} onChange={(e) => choose(e.target.value)}>
+            <Select aria-label="룩북으로 만들 코디" value={look.id} onValueChange={choice => choose(choice)}>
               {outfits.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <div className="look-print">
             <strong>Wardrobe.</strong>
             <h2>{look.name}</h2>
             <p>
-              {mode === 'sample' ? '샘플 옷장' : '내 옷장'} / {items.length}벌
+              옷장 / {items.length}벌
             </p>
             <div>
               {items.map((g) => (
@@ -176,23 +178,23 @@ export default function Lookbook({ go }: PageProps) {
           <div className="book-actions">
             {output ? (
               <>
-                <button className="action" onClick={save}>
+                <Button variant="primary" className="action" onClick={save}>
                   룩북 이미지 저장
-                </button>
+                </Button>
                 {navigator.canShare?.({ files: [output] }) && (
-                  <button className="quiet" onClick={share}>
+                  <Button variant="secondary" className="quiet" onClick={share}>
                     공유할 앱 선택 <Icon name="diagonal" size={15} />
-                  </button>
+                  </Button>
                 )}
               </>
             ) : (
-              <button
+              <Button variant="primary"
                 className="action"
                 disabled={busy}
                 onClick={() => void make()}
               >
                 {busy ? '이미지 만드는 중…' : '룩북 이미지 만들기'}
-              </button>
+              </Button>
             )}
           </div>
         </>

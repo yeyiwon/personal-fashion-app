@@ -1,0 +1,310 @@
+import {declaredTastes} from './declaredTaste';
+import {FocusChat,useFocusHistory} from './FocusChat';
+import { Button, IconButton, Disclosure } from "../ui/controls";
+import {Conversation,type Exchange} from './Conversation';
+import type {WearEntry,OutfitPlan} from '../styleJournal';
+import {fashionColor,matchesGarment,namedOutfitColor,swatches} from '../fashionColors';
+import {harmony,methods,matchLook} from '../paletteHarmony';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useScopedState, useStudio, testWardrobe } from '../studio';
+import { affinity, localDate, shiftDate, firstConditions, matchesOccasion, type Conditions } from '../lookEngine';
+import { Icon, Sheet, message, usePhoto } from '../presentation';
+import { WardrobeGrid } from '../WardrobeGrid';
+import type { Reading } from '../HomeWeather';
+import { executeOutfit, reviseOutfit, garmentTerms, type ToolCall } from './outfitAgent';
+import {takeWardrobeColor} from './homeSelection';
+import { interpret, streamDescription } from './modelRouter';
+
+
+import { prepareImage } from '../images';
+import {smallPhoto} from '../photoTools';
+import {storedPhoto} from '../storage';
+import {productLinkDetails} from '../purchaseReview';
+import type {CandidateInput} from '../PurchaseCandidates';
+import { deviceStylistAvailable } from '../stylistActions';
+import { matchReference } from '../atelierData';
+import './agentHome.css';
+import Composer from './Composer';
+import {useVoiceInput} from './useVoiceInput';
+
+import {homeClimate} from '../homeWeatherData';
+import {OutfitMessage} from './OutfitMessage';
+
+type Proposal = { question: string; ids: string[]; occasion: string; climate: string; anchor: string; calls: ToolCall[]; reason?: string; model?:string };
+type Props = {
+  expanded:boolean;setExpanded:(open:boolean)=>void;palette:boolean; shuffle:()=>void; save:()=>void; saved:boolean; canSave:boolean;
+  setDrawer: (open: boolean) => void;
+  weather: Reading | null; worn: string[]; compact: boolean;
+  apply: (ids: string[]) => void; navigate: (page: string) => void; resize: () => void;
+};
+export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,shuffle,save,saved,canSave,setDrawer, weather, worn, compact, apply, navigate, resize }: Props) {
+  const { mode, garments, outfits, saveLook } = useStudio();
+  const [pins,setPins]=useScopedState<string[]>('look.pinned',[]);
+  const setExpanded=useFocusHistory('home',setChatOpen);
+  const [exchanges,setExchanges]=useScopedState<Exchange[]>('agent.conversation',[]);
+  const [pending,setPending]=useState(''),[partial,setPartial]=useState('');
+  const chatLook=useRef<string[]|null>(null);
+  const [omitted]=useScopedState<string[]>('agent.omittedMemories',[]);
+  const [notes,setNotes]=useScopedState<string[]>('agent.notes',[]);
+  const [,setPlans]=useScopedState<OutfitPlan[]>('look.plans',[]);
+  const [explicitPrefs]=useScopedState<{color?:string;style?:string}>('look.preferences',{});
+  const [body]=useScopedState<{fit?:string}>('body.fitProfile',{});
+  const footer=useRef<HTMLDivElement>(null);
+  const respond=(question:string,answer:string,data:Partial<Exchange>={})=>{if(data.kind==='outfit' && data.ids?.length)chatLook.current=data.ids;setExchanges(prev=>[...prev.slice(-59),{id:crypto.randomUUID(),question,answer,...data}]);setNotice('');};
+
+  const [conditions,setConditions] = useScopedState<Conditions>('look.conditions', firstConditions);
+  const [history] = useScopedState<WearEntry[]>('look.wear', []);
+  const [favorites, setFavorites] = useScopedState<string[][]>('agent.favorites', []);
+  const [learn] = useScopedState('agent.learnEdits', false);
+  const [manual] = useScopedState<Record<string,number>>('agent.manual', {});
+  const [anchorId, setAnchor] = useScopedState('agent.anchor', '');
+  const [proposal, setProposal] = useScopedState<Proposal | null>('agent.homeProposal', null);
+  const occasion = conditions.occasion;
+  const setOccasion = (next: Conditions['occasion'])=>setConditions(prev=>({...prev,occasion:next}));
+  const [,setTripRequest]=useScopedState('look.tripRequest','');
+  const [,setCandidateDraft]=useScopedState<CandidateInput|null>('purchase.candidateDraft',null);
+  const [, setShopQuery] = useScopedState('agent.shopQuery','');
+  const anchor = garments.find(g => g.id === anchorId);
+  const draftKey='bello.composer.'+mode;
+  const [query,updateQuery]=useState(()=>{
+    try{return sessionStorage.getItem(draftKey)??'';}catch{return '';}
+  });
+  function setQuery(text:string){
+    updateQuery(text);
+    try{if(text)sessionStorage.setItem(draftKey,text);else sessionStorage.removeItem(draftKey);}catch{}
+  }
+  const [notice, setNotice] = useState('');
+  const [missing, setMissing] = useState('');
+  const [sheet, setSheet] = useState<'anchor'|'reason'|'photo'|'voice'|null>(null);
+
+  const [busy, setBusy] = useState(false);
+  const activeRequest = useRef<AbortController | null>(null);
+  const panel = useRef<HTMLElement>(null), input = useRef<HTMLTextAreaElement>(null);
+
+  const [attachedId,setAttachedId]=useState('');
+  const attached=garments.find(g=>g.id===attachedId);
+  const [photoColor, setPhotoColor] = useState('');
+  const [photoBlob,setPhotoBlob]=useState<Blob|null>(null);
+  const photoPreview=usePhoto(photoBlob);
+  const [readingPhoto, setReadingPhoto] = useState(false);
+  async function fromPhoto(file?: File) {
+    if (!file) return;
+    setReadingPhoto(true); setNotice('');
+    try {
+      const photo = await prepareImage(file);
+      setAttachedId('');setPhotoBlob(photo.original);setPhotoColor(photo.color);setExpanded(true);
+    } catch (error) { setNotice(message(error)); }
+    finally { setReadingPhoto(false); }
+  }
+  const {supported:speech,listening,localVoice,dictate}=useVoiceInput(text=>{setQuery(text);void recommend(text);},setNotice);
+  useEffect(()=>()=>activeRequest.current?.abort(),[]);
+  const resizeRef = useRef(resize);
+  resizeRef.current = resize;
+  useLayoutEffect(() => {
+    const el = panel.current, root = el?.closest<HTMLElement>('.space');
+    if (!el || !root) return;
+    const climate=root.querySelector<HTMLElement>('.home-climate');
+    const measure = () => {
+      const bounds=root.getBoundingClientRect();
+      if(climate)root.style.setProperty('--brief-bottom',Math.ceil(climate.getBoundingClientRect().bottom-bounds.top+8)+'px');
+      if(footer.current)root.style.setProperty('--brief-foot',Math.ceil(bounds.bottom-footer.current.getBoundingClientRect().top+5)+'px');
+      resizeRef.current();
+    };
+    const observer = new ResizeObserver(measure);
+    if(climate)observer.observe(climate);
+    if(footer.current)observer.observe(footer.current);
+    observer.observe(root);measure();
+    return () => { observer.disconnect(); root.style.removeProperty('--brief-bottom'); root.style.removeProperty('--brief-foot'); };
+  }, [compact,palette,expanded]);
+  async function recommend(text: string, base = worn.includes(anchorId) ? anchor : undefined, selectedOccasion = occasion, requestedColor?:string) {
+    const currentIds=chatLook.current?.filter(id=>garments.some(g=>g.id===id))??worn;
+    const question = text.trim() || (base ? '이 옷으로 ' : '') + occasion + ' 코디를 추천해 줘';
+    activeRequest.current?.abort();
+    const run = new AbortController(); activeRequest.current = run;
+    setQuery('');setPartial('');setBusy(true); setPending(question);setExpanded(true);setNotice('');setMissing('');
+    try {
+      const link=question.match(/https?:\/\/[^\s<>"']+/i)?.[0];
+      if((link&&productLinkDetails(link))||(photoBlob&&/구매|살까|살지|상품|사도/.test(question))){
+        const draft:CandidateInput={url:link||'',note:question.replace(link||'','').trim()};
+        if(photoBlob){const key=mode+'.'+crypto.randomUUID();await storedPhoto('purchase.'+key,photoBlob);draft.photoKey=key;draft.image=await smallPhoto(photoBlob);draft.color=photoColor;}
+        run.signal.throwIfAborted();setCandidateDraft(draft);respond(question,'구매 후보에서 상품을 확인하고 내 옷과 조합해 보세요.');navigate('candidates');return;
+      }
+      if(/짐\s*싸|패킹|여행\s*(준비|계획|일정|가방)|\d+\s*박|\d+\s*일.*여행|여행.*\d+\s*일/.test(question)){
+        setTripRequest(question);respond(question,'여행 일정에 맞춰 날짜별 코디와 챙길 옷을 정리할 수 있어요.');navigate('travel');return;
+      }
+      if(/기억/.test(question) && /지워|삭제|잊어/.test(question)){
+        const target=notes.filter(n=>question.includes(n));
+        if(target.length===1){setNotes(prev=>prev.filter(n=>n!==target[0]));respond(question,'요청한 기억을 지웠어요.');}
+        else respond(question,'지울 내용을 그대로 적어 주세요. MY의 BELLO AI 기억에서도 고를 수 있어요.');return;
+      }
+      const remember=question.match(/^(.+?)\s*(?:라고|이라고)?\s*기억해\s*(?:줘|주세요)?[.!]?$/);
+      if(remember){const note=remember[1].trim();setNotes(prev=>[...new Set([...prev,note])]);respond(question,'“'+note+'”를 기억했어요.');return;}
+      const declarations=declaredTastes(question);
+      if(declarations.length){
+        setNotes(prev=>[...new Set([...prev,...declarations])]);
+        if(declarations.join(' ')===question.trim().replace(/[.!。！]$/,'')){
+          respond(question,'알려준 취향을 기억했어요.');return;
+        }
+      }
+      if(/기억|취향/.test(question)&&/알려|보여|뭐|확인/.test(question)&&!/코디/.test(question)){
+        const details=[explicitPrefs.style,explicitPrefs.color?fashionColor(explicitPrefs.color).name:'',...notes].filter(Boolean);
+        respond(question,details.length?details.join(' · '):'아직 직접 저장한 취향이나 기억이 없어요.');return;
+      }
+      if(/지난|저번|어제|착장 기록/.test(question)&&/입었|뭐 입|착장|기록/.test(question)){
+        const date=/어제/.test(question)?shiftDate(localDate(),-1):undefined;
+        const row=[...history].filter(r=>r.date && (!date||r.date===date)).sort((a,b)=>b.date.localeCompare(a.date)).at(0);
+        respond(question,row?row.date+'에 남긴 착장이에요.':'해당하는 착장 기록이 없어요.',row?{kind:'wardrobe',ids:row.garmentIds}:{});return;
+      }
+      if(/옷장/.test(question)&&/찾아|검색|보여/.test(question)&&!/코디|추천/.test(question)){
+        const term=question.replace(/내\s*옷장(?:에서|에|에는)?|보여\s*줘|찾아\s*줘|검색해\s*줘|있는|좀|[?.!]/g,' ').trim();
+        const found=term?garments.filter(g=>matchesGarment(g,term)):garments;
+        respond(question,found.length?'옷장에서 '+found.length+'벌을 찾았어요.':'일치하는 옷이 없어요.',{kind:'wardrobe',ids:found.map(g=>g.id)});return;
+      }
+      if(/저장/.test(question) && !/저장한|저장된|하지\s*마|말아/.test(question)){
+        if(!currentIds.length){respond(question,'먼저 저장할 코디를 입혀 주세요.');return;}
+        const day=shiftDate(localDate(),/모레/.test(question)?2:/내일/.test(question)?1:0);
+        const title=day+' 코디';
+        const known=outfits.some(o=>o.name===title && o.garmentIds.length===currentIds.length && currentIds.every(id=>o.garmentIds.includes(id)));
+        const record=known?outfits.find(o=>o.name===title && o.garmentIds.length===currentIds.length && currentIds.every(id=>o.garmentIds.includes(id)))!:await saveLook(title,currentIds);
+        run.signal.throwIfAborted();
+        if(/내일|모레/.test(question)) setPlans(prev=>[...prev.filter(p=>p.outfitId!==record.id||p.date!==day),{outfitId:record.id,date:day}]);
+        respond(question,Number(day.slice(5,7))+'월 '+Number(day.slice(8))+'일 코디를 '+(known?'이미 저장했어요.':'저장했어요.'));return;
+      }
+      const edit=reviseOutfit(question,garments,currentIds,[...pins,anchorId]);
+      if(edit){if(edit.pins)setPins(edit.pins);respond(question,edit.message,{kind:'outfit',ids:edit.ids});return;}
+      if(!requestedColor && !/코디|입[을고기지어는었혀]|차림|복장|걸칠|출근|미팅|회의|여행|데이트|소개팅|옷장|팔레트|배색|색|컬러|포멀|캐주얼|어울|스타일|밝[게은]|바꿔|다르게|날씨|기온|비가|눈이|가격|쇼핑|피팅|패킹|짐싸|^추천(?:해|해줘|해 줘|해 주세요)?[.!?]?$|원피스|코트|재킷|셔츠|바지|니트|입을까/i.test(question)){
+        respond(question,'어떤 옷이나 상황을 생각하고 있어요? 함께 입을 옷이나 입고 갈 곳을 알려주세요.');return;
+      }
+      const later = /내일|모레|다음\s*주|주말/.test(question);
+      const live = !later && weather && Math.abs(Date.now() - weather.at) < 90 * 60000 ? weather : null;
+      const climate=live?homeClimate(live):conditions.weather;
+      const useDevice = await deviceStylistAvailable();
+      const choice = await interpret(question, {occasion:selectedOccasion, weather:climate}, useDevice, run.signal);
+      run.signal.throwIfAborted();
+      if (/짐\s*(싸|목록)|짐싸|패킹/.test(question)) {navigate('travel');return;}
+      if (/가상\s*피팅|입혀\s*봐/.test(question)) {navigate('fitting');return;}
+      if ((!base || currentIds.includes(base.id)) && (choice.tools.includes('palette') || /팔레트|배색|색\s*조합/.test(question) || methods.some(m=>question.includes(m)))) {
+        const owned=currentIds.filter(id=>garments.some(g=>g.id===id));
+        const reference=base??garments.find(g=>g.id===anchorId&&owned.includes(g.id))??garments.find(g=>owned.includes(g.id)&&['원피스','상의'].includes(g.category))??garments.find(g=>g.id===owned[0]);
+        if(reference){
+          const method=methods.find(m=>question.includes(m))??'톤온톤';
+          const named=namedOutfitColor(question);
+          const target=requestedColor||named?.hex||reference.color;
+          const colors=harmony(target,method);
+          const ids=matchLook(garments,owned,colors,[...pins,base?.id??anchorId],.55).map(g=>g.id);
+          const label=named?.name??fashionColor(target).name;
+          respond(question,label+' 기준 '+method+' 배색에 가까운 내 옷을 골랐어요.',{kind:'outfit',ids,method,colors});return;
+        }
+      }
+      if (!choice.tools.includes('outfit') && choice.tools.includes('weather')) {
+        respond(question,live ? live.label+' · '+live.degrees+'° '+live.condition : later ? '요청한 날짜의 예보는 아직 확인하지 못했어요.' : '현재 날씨를 확인할 수 없어요. MY 설정에서 날씨 지역을 확인해 주세요.');return;
+      }
+      if (!choice.tools.includes('outfit') && choice.tools.includes('shopping')) {setShopQuery(question);navigate('shop');return;}
+      if (!choice.tools.includes('outfit') && !requestedColor) {
+        respond(question,'입을 상황이나 함께 입고 싶은 옷을 알려주세요.'); return;
+      }
+      const stated = /비\s*오|비가|눈\s*오|눈이|장마|춥|추운|한파|쌀쌀|덥|더운|폭염|따뜻|선선/.test(question);
+      const signals = affinity([...outfits,...favorites.filter(ids=>!omitted.includes("look:"+ids.join("/"))).map(garmentIds => ({garmentIds}))],history);
+      if (learn) for (const [id,count] of Object.entries(manual)) signals[id] = (signals[id] ?? 0) + count;
+      const positiveNotes = [...notes,...declarations].filter(note=>!omitted.includes(note) && /좋아|선호|즐겨/.test(note) && !/않|안\s*좋|싫|제외/.test(note));
+      const rememberedStyle = positiveNotes.map(n=>n.match(/미니멀|캐주얼|클래식/)?.[0]).filter(Boolean).at(-1);
+      const rememberedColor = positiveNotes.map(n=>swatches.find(s=>n.includes(s.name))?.hex).filter(Boolean).at(-1);
+      const result = executeOutfit(question, garments, choice.conditions, {fit:body.fit,style:explicitPrefs.style||rememberedStyle||'',color:requestedColor||explicitPrefs.color||rememberedColor||'', signals}, {
+        anchorId:base?.id, lockedIds:pins.filter(id=>currentIds.includes(id)), useWeather:!!live || stated,
+      });
+      setOccasion(choice.conditions.occasion);
+      if (!result.ids.length) {
+        respond(question,result.message);
+        const absent = result.message.match(/옷장에서 ‘(.+?)’에 맞는 옷을 찾지 못했어요/);
+        if (absent) setMissing(absent[1]);
+        return;
+      }
+      const matching = garments.filter(g=>result.ids.includes(g.id) && matchesOccasion(g,choice.conditions.occasion));
+      const reason = matching.length ? matching.slice(0,2).map(g=>g.name).join(' · ')+
+        ' 조합은 '+choice.conditions.occasion+'에 어울려요.' :
+        '옷장에 있는 분류를 조합하고 선호 색상과 저장·착장 기록을 점수에 반영했어요.';
+      const lead=base?base.name+'에 맞춰 '+choice.conditions.occasion+' 코디를 골랐어요.':matching.length?matching[0].name+' 중심으로 '+choice.conditions.occasion+' 코디를 골랐어요.':choice.conditions.occasion+'에 입을 '+result.ids.length+'벌을 옷장에서 골랐어요.';
+      const resultColors=[...new Set(result.ids.flatMap(id=>{
+        const g=garments.find(item=>item.id===id);
+        return g?[fashionColor(g.color,g).name]:[];
+      }))];
+      const facts=[lead];
+      if(resultColors.length>=2)facts.push(resultColors[0]+' 톤에 '+resultColors[1]+' 컬러를 더했어요.');
+      if(live)facts.push(live.label+'의 현재 기온은 '+live.degrees+'°예요. '+lead);
+      const written=choice.model==='Mac 기기 언어 모델'?await streamDescription(question,facts,run.signal,setPartial):null;
+      run.signal.throwIfAborted();
+      respond(question,written??lead,{kind:'outfit',ids:result.ids,reason,streamed:!!written,source:written?'기기 언어 모델':'옷장 추천 엔진',weather:live?live.label+' · '+live.degrees+'° '+live.condition:undefined});
+      setProposal({question, model:choice.model, reason, ids:result.ids, occasion:choice.conditions.occasion, calls:result.calls,
+        anchor:base?.name ?? garmentTerms(question, garments).filter(t=>!t.exclude).map(t=>t.value).join(', '),
+        climate:stated ? '요청한 날씨 조건 · '+choice.conditions.weather : live ? live.label+' '+live.degrees+'° · '+live.condition : later ? '요청 날짜의 예보 미반영' : '날씨 미연결'});
+    } catch (err) { if (!run.signal.aborted) respond(question,message(err),{retry:true}); }
+    finally { if (activeRequest.current===run) {setBusy(false);setPending('');activeRequest.current = null;} }
+  }
+  function closeChat(){input.current?.blur();setExpanded(false);}
+  function cancel(){activeRequest.current?.abort();activeRequest.current=null;if(pending)respond(pending,'응답을 중단했어요.',{retry:true});setPartial('');setPending('');setBusy(false);setNotice('요청을 취소했어요.');}
+  const same = !!proposal && worn.length === proposal.ids.length && worn.every(id=>proposal.ids.includes(id));
+  const remembered = !!proposal && favorites.some(ids=>ids.length===proposal.ids.length && ids.every(id=>proposal.ids.includes(id)));
+  const usable = garments.filter(g=>g.condition!=='수선 필요');
+  const complete = usable.some(g=>g.category==='원피스') || ['상의','하의'].every(c=>usable.some(g=>g.category===c));
+
+  const runColorRequest=useRef(recommend);
+  runColorRequest.current=recommend;
+  useEffect(()=>{
+    if(!garments.length)return;
+    const frame=requestAnimationFrame(()=>{
+      const request=takeWardrobeColor(mode);
+      if(!request)return;
+      const item=garments.find(g=>g.id===request.id);
+      if(item)void runColorRequest.current(request.name+' 옷을 중심으로 코디를 추천해 줘.',item,undefined,request.hex);
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[mode,garments]);
+  return <section className="agent-brief" aria-label="오늘의 스타일링" data-chat-open={expanded||undefined} ref={panel} data-hud>
+
+    <div className="brief-footer" ref={footer} data-expanded={expanded}>
+    {!compact && complete && !palette && <>
+      <div className="look-actions">
+        <IconButton aria-label="다른 코디" onClick={shuffle}><Icon name="shuffle" size={24}/></IconButton>
+        <IconButton aria-label={saved?'코디 저장 해제':'코디 저장'} aria-pressed={saved} onClick={save} disabled={!canSave}><Icon name={saved?'saved-mark':'save'} size={24}/></IconButton>
+      </div>
+    </>}
+    {!!garments.length && !complete && !compact && <div className="brief-onboarding">
+
+      <Button variant="primary" onClick={()=>navigate('register')}>옷 추가하기 <Icon name="arrow" size={15}/></Button>
+    </div>}
+    {!!garments.length&&!palette&&<div className="brief-heading"><OutfitMessage scope={mode} key={worn.join('|')} inventory={usable} pieces={worn.flatMap(id=>garments.find(g=>g.id===id)??[])} weather={weather} compact={compact} active/></div>}
+    {!compact&&<FocusChat open={expanded} close={closeChat} turn={pending||exchanges.at(-1)?.question||''} composer={<Composer field={input} text={query} change={setQuery} expanded={expanded} open={()=>setExpanded(true)} busy={busy} reading={readingPhoto} listening={listening}
+      submit={()=>{
+        const item=attached??(photoBlob?matchReference(photoColor,usable)[0]:undefined);
+        const question=query.trim()||(attached?'이 옷을 기준으로 코디해 줘':'사진 색에 어울리는 코디를 골라줘');
+        void recommend(question,item,occasion,photoBlob?photoColor:undefined);
+        setPhotoBlob(null);setAttachedId('');
+      }} cancel={cancel} voice={speech?()=>{setExpanded(true);if(localVoice.current||listening)dictate();else setSheet('voice');}:undefined}
+      attach={f=>void fromPhoto(f)} hasGarments={!!usable.length} pickGarment={()=>setSheet('anchor')} preview={photoPreview}
+      attachment={attached?.name||(photoBlob?'사진 색상 참고':'')} remove={()=>{setAttachedId('');setPhotoBlob(null);}}/>}><Conversation rows={exchanges} pending={pending} partial={partial} busy={busy} close={closeChat} apply={apply} ask={q=>void recommend(q)}
+      update={(id,patch)=>{if(patch.ids)chatLook.current=patch.ids;setExchanges(prev=>prev.map(row=>row.id===id?{...row,...patch}:row));}}/></FocusChat>}
+    {notice && <div className="brief-notice" role="status">{notice} {missing && <Button onClick={()=>{setShopQuery(missing);navigate('shop');}}>{missing} 상품 찾기</Button>}</div>}
+    </div>
+    {compact && <div className="drawer-caption"><Button onClick={()=>setDrawer(false)}>코디로 돌아가기</Button><Button onClick={()=>setSheet('anchor')}>기준 옷 선택</Button></div>}
+    <span className="sr-only" role="status">{busy ? '옷장에서 코디를 고르는 중' : readingPhoto ? '사진 색상을 읽는 중' : proposal && !compact ? (same ? proposal.occasion+' 코디를 표시했어요.' : '수정한 코디를 표시했어요.') : ''}</span>
+    {sheet==='voice' && <Sheet title="음성으로 요청" onClose={()=>setSheet(null)}><p>이 기기에는 한국어 오프라인 인식이 준비되어 있지 않아요. 브라우저의 음성 인식 서비스로 음성을 보내 요청할까요?</p>
+      <Button variant="primary" onClick={()=>{setSheet(null);dictate();}}>이번 요청에 음성 사용</Button></Sheet>}
+    {sheet==='anchor' && <Sheet title="어떤 옷을 기준으로 할까요?" onClose={()=>setSheet(null)}>
+      <div className="brief-picker wc">{anchor && <Button onClick={()=>{setAnchor('');setSheet(null);}}>기준 옷 해제</Button>}
+        <WardrobeGrid compact marked={anchor ? [anchor.id] : []} onPick={g=>{setAttachedId(g.id);setPhotoBlob(null);setExpanded(true);setSheet(null);}}/></div>
+    </Sheet>}
+    {sheet==='reason' && proposal && <Sheet title="이 조합을 고른 이유" onClose={()=>setSheet(null)}>
+      <div className="brief-reason"><blockquote>{proposal.question}</blockquote>
+        <p>{proposal.reason ?? proposal.occasion+' 상황에서 입을 옷을 골랐어요.'}</p>
+        {proposal.anchor && <p>기준으로 삼은 옷 · {proposal.anchor}</p>}
+        <p>{proposal.climate}{proposal.climate==='날씨 미연결' ? ' · 날씨 가중치 제외' : ''}</p>
+        <p>{proposal.ids.map(id=>garments.find(g=>g.id===id)?.name).filter(Boolean).join(' · ')}</p>
+        {!same && <p>처음 추천한 조합이에요. 지금 화면에는 직접 바꾼 옷이 반영돼 있어요.</p>}
+        <Button variant="custom" className="remember-look" aria-pressed={remembered} onClick={()=>{
+          setFavorites(rows=>remembered ? rows.filter(ids=>!(ids.length===proposal.ids.length && ids.every(id=>proposal.ids.includes(id)))) : [...rows.slice(-49),proposal.ids]);
+        }}>{remembered?'이 추천 기억 해제':'이 추천을 기억'}</Button>
+        {proposal.occasion==='여행' && <Button onClick={()=>navigate('travel')}>여행 코디</Button>}
+        {testWardrobe && <Disclosure title={<> 추천 과정 </>}><p>{proposal.model}</p>{proposal.calls.map((c,i)=><p key={c.name}>{['옷장 검색','코디 조합','보유 의류 확인'][i]} · {c.count}벌</p>)}</Disclosure>}
+      </div></Sheet>}
+  </section>;
+}

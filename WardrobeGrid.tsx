@@ -1,5 +1,9 @@
-import { useState } from 'react';
+import { Button } from "./ui/controls";
+import { SegmentedControl } from './ui/controls';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import SearchField from './ui/SearchField';
 import { GarmentPhoto, Icon } from './presentation';
+import { matchesGarment, fashionColor } from './fashionColors';
 import { CATEGORIES } from './domain';
 import { useStudio, type StudioGarment } from './studio';
 
@@ -7,85 +11,75 @@ export function WardrobeGrid({
   onPick,
   marked,
   compact = false,
+  toolbar, arrival, colorFilter=false, shared=false,
 }: {
   onPick: (item: StudioGarment) => void;
   marked?: string[];
   compact?: boolean;
+  toolbar?:ReactNode;
+  arrival?:string; colorFilter?:boolean; shared?:boolean;
 }) {
   const { garments } = useStudio();
   const [category, setCategory] = useState('전체');
   const [search, setSearch] = useState('');
-  const shown = garments.filter(
+  const [expanded, setExpanded] = useState(false);
+  const [tone,setTone]=useState('');
+  const [limit,setLimit]=useState(24);
+  const colors=useMemo(()=>colorFilter?[...new Set(garments.map(g=>fashionColor(g.color,g).name))]:[],[garments,colorFilter]);
+  const shown = useMemo(()=>garments.filter(
     (g) =>
       (category === '전체' || g.category === category) &&
-      g.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
-  );
+      (!tone||fashionColor(g.color,g).name===tone)&&(!search.trim()||matchesGarment(g, search)),
+  ),[garments,category,tone,search]);
   if (!garments.length) return null;
   return (
     <>
-      <label className="wc-search">
-        <Icon name="search" size={18} />
-        <input
-          type="search"
-          aria-label="의류 검색"
-          placeholder="옷 이름으로 찾기"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </label>
-      <div className="wc-filters" aria-label="분류 필터">
-        {[
-          '전체',
-          ...CATEGORIES.filter((c) => garments.some((g) => g.category === c)),
-        ].map((c) => (
-          <button
-            key={c}
-            aria-pressed={category === c}
-            onClick={() => setCategory(c)}
-          >
-            {c === '기타' ? '기타·액세서리' : c}
-          </button>
+      <div className="wardrobe-find">
+        <SearchField open={expanded} setOpen={setExpanded} value={search} change={v=>{setSearch(v);setLimit(24);}} label="의류 검색" placeholder="이름, 색상, 소재, 브랜드"/>{toolbar}
+      </div>
+      <div className="wardrobe-filters"><SegmentedControl scrollable label="분류 필터" value={category} change={v=>{setCategory(v);setLimit(24);}}
+        options={['전체',...CATEGORIES.filter(c=>garments.some(g=>g.category===c))].map(c=>({value:c,label:c==='기타'?'소품':c}))}/></div>
+      {colorFilter&&colors.length>0&&<div className="wardrobe-filters"><SegmentedControl scrollable label="의류 대표색" value={tone} change={v=>{setTone(v);setLimit(24);}} options={['',...colors].map(v=>({value:v,label:v||'모든 색'}))}/></div>}
+      <div className={'wc-grid'  + (compact ? ' compact' : '')}>
+        {shown.slice(0,limit).map((g) => (
+          <GarmentTile key={g.id} item={g} shared={shared} entering={g.id===arrival} selected={marked ? marked.includes(g.id) : undefined} choose={()=>onPick(g)}/>
         ))}
       </div>
-      <div className={'wc-grid' + (compact ? ' compact' : '')}>
-        {shown.map((g) => (
-          <button
-            key={g.id}
-            className={'wc-piece' + (marked?.includes(g.id) ? ' marked' : '')}
-            aria-label={g.name}
-            aria-pressed={marked ? marked.includes(g.id) : undefined}
-            onClick={() => onPick(g)}
-          >
-            <span className="wc-piece-photo">
-              <GarmentPhoto item={g} />
-              {marked?.includes(g.id) && (
-                <i>
-                  <Icon name="check" size={13} />
-                </i>
-              )}
-            </span>
-            <span className="wc-piece-type">
-              <i style={{ backgroundColor: g.color }} />
-              {g.category === '기타' ? '기타·액세서리' : g.category}
-            </span>
-            <strong>{g.name}</strong>
-          </button>
-        ))}
-      </div>
+      {shown.length>limit&&<Button type="button" className="load-garments" onClick={()=>setLimit(n=>n+24)}>옷 더 보기 ({limit}/{shown.length})</Button>}
       {!shown.length && (
         <div className="wc-empty">
           <h2>조건에 맞는 옷이 없어요</h2>
-          <button
+          <Button
             className="wc-text"
             onClick={() => {
-              setCategory('전체');
+              setCategory('전체');setTone('');setLimit(24);
               setSearch('');
             }}
           >
             필터 초기화
-          </button>
+          </Button>
         </div>
       )}
     </>
   );
+}
+
+type ProductTileProps={
+  name:string; photo:ReactNode; detail:ReactNode; tone?:string;
+  selected?:boolean; entering?:boolean; choose:()=>void;
+};
+export function ProductTile({name,photo,detail,tone,selected,entering,choose}:ProductTileProps){
+  return <Button variant="custom" type="button" className={'wc-piece'+(selected?' marked':'')}
+    style={{'--cloth':tone} as CSSProperties} data-entering={entering||undefined}
+    aria-label={name} aria-pressed={selected} onClick={choose}>
+    <span className="wc-piece-photo">{photo}{selected&&<i><Icon name="check" size={13}/></i>}</span>
+    {detail&&<span className="wc-piece-type">{tone&&<i style={{backgroundColor:tone}}/>}{detail}</span>}
+    <strong>{name}</strong>
+  </Button>;
+}
+
+export function GarmentTile({item:g,selected,entering,choose,shared=false}:{item:StudioGarment;shared?:boolean;selected?:boolean;entering?:boolean;choose:()=>void}){
+  return <ProductTile name={g.name} photo={<GarmentPhoto item={g} cutout shared={shared}/>}
+    detail={(g.category==='기타'?'소품':g.category)+' · '+fashionColor(g.color,g).name}
+    tone={g.color} selected={selected} entering={entering} choose={choose}/>;
 }

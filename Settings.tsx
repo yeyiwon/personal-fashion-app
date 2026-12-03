@@ -1,21 +1,28 @@
+import {motion,useReducedMotion} from 'motion/react';
+import FlowLinks from './agent/FlowLinks';
+import type {FitProfileData} from './FitProfile';
+import {BodyGuide} from './ui/BodyGuide';
+import {createPortal} from 'react-dom';
+import {destinations} from './forecast';
+import {Select} from './ui/choices';
+import type {Source} from './homeWeatherData';
+import {BottomSheet} from './ui/choices';
+import {PiUser,PiGear,PiCamera } from 'react-icons/pi';
+import { Button, TextField } from "./ui/controls";
+import { ProfileHeader, ListRow, SegmentedControl } from './ui/controls';
+import { testWardrobe, wardrobePrefix } from './studio';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useStudio, useScopedState, type PageProps } from './studio';
 import { exportData, clearData } from './storage';
 import { importWardrobe } from './backup';
 import { Icon } from './presentation';
 import './settings.css';
-
-const colors = [
-  ['잉크', '#252936'],
-  ['스틸 블루', '#839aad'],
-  ['크림', '#eadfc9'],
-  ['버건디', '#78404d'],
-  ['피스타치오', '#b2bb94'],
-  ['라일락', '#b4a3c6'],
-];
+import { smallPhoto } from './photoTools';
+import { IMAGE_ACCEPT, prepareImage } from './images';
+import PersonalStyle from './ui/PersonalStyle';
+type PreferencesData={color?:string;style?:string;colors?:string[]};
 const styles = ['미니멀', '캐주얼', '클래식'];
 const occasions = ['일상', '출근', '데이트', '여행'];
-const conditions = ['선선함', '따뜻함', '추움', '비·눈'];
 
 function Heading({ title, children }: { title: string; children?: ReactNode }) {
   return (
@@ -34,15 +41,7 @@ function SettingLink({
   note?: string;
   open: () => void;
 }) {
-  return (
-    <button type="button" className="settings-link" onClick={open}>
-      <span>
-        {title}
-        {note && <small>{note}</small>}
-      </span>
-      <Icon name="right" size={18} />
-    </button>
-  );
+  return <ListRow label={title} note={note} open={open}/>;
 }
 function Choices({
   title,
@@ -58,185 +57,96 @@ function Choices({
   return (
     <fieldset className="settings-choices">
       <legend>{title}</legend>
-      <div>
-        {options.map((s) => (
-          <button
-            key={s}
-            type="button"
-            aria-pressed={s === selected}
-            onClick={() => choose(s)}
-          >
-            {s}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl label={title} value={selected} options={options.map(s=>({value:s,label:s}))} change={choose} wrap/>
     </fieldset>
   );
 }
 function Preferences() {
-  const [preference, setPreference] = useScopedState('look.preferences', {
-    style: '미니멀',
-    color: '#839aad',
-  });
+  const [preference,setPreference]=useScopedState<PreferencesData>('look.preferences',{});
   const [condition, setCondition] = useScopedState('look.conditions', {
     occasion: '일상',
     weather: '선선함',
   });
-  const defaultColor = colors.find(
-    ([, hex]) => hex.toLowerCase() === preference.color.toLowerCase(),
-  )?.[0];
+  const {garments}=useStudio();
   return (
-    <section className="settings-view">
+    <section className="settings-view preference-view">
       <Heading title="내 취향">
         다음 코디를 추천할 때 먼저 살펴볼 취향을 골라주세요.
       </Heading>
-      <div
-        className="settings-swatch"
-        style={{ backgroundColor: preference.color }}
-        aria-label={'선호 색상 ' + preference.color}
-      >
-        <span>
-          {defaultColor || '직접 고른 색'}
-          <small>{preference.color.toUpperCase()}</small>
-        </span>
-      </div>
-      <fieldset className="settings-choices">
-        <legend>자주 입고 싶은 색</legend>
-        <div className="settings-colors">
-          {colors.map(([name, hex]) => (
-            <button
-              key={hex}
-              className="color-pick"
-              type="button"
-              aria-label={name}
-              title={name}
-              aria-pressed={
-                hex.toLowerCase() === preference.color.toLowerCase()
-              }
-              style={{ '--swatch': hex } as React.CSSProperties}
-              onClick={() => setPreference({ ...preference, color: hex })}
-            />
-          ))}
-          <label className="settings-custom-color">
-            직접 선택
-            <input
-              aria-label="선호 색상 직접 선택"
-              type="color"
-              value={preference.color}
-              onChange={(e) =>
-                setPreference({ ...preference, color: e.target.value })
-              }
-            />
-          </label>
-        </div>
+      <fieldset className="settings-choices style-choices">
+        <legend>옷을 고르는 스타일</legend>
+        <SegmentedControl label="선호 스타일" value={preference.style??''} change={style=>setPreference({...preference,style})} options={styles.map(style=>({value:style,label:style}))}/>
+        {preference.style&&<small>{garments.filter(g=>g.style?.includes(preference.style??'')).slice(0,2).map(g=>g.name).join(' · ') || ({미니멀:'간결한 실루엣',캐주얼:'편안한 일상복',클래식:'단정한 기본형'}[preference.style])}</small>}
       </fieldset>
-      <Choices
-        title="옷을 고르는 스타일"
-        options={styles}
-        selected={preference.style}
-        choose={(style) => setPreference({ ...preference, style })}
-      />
       <Choices
         title="자주 입는 상황"
         options={occasions}
         selected={condition.occasion}
         choose={(occasion) => setCondition({ ...condition, occasion })}
       />
-      <Choices
-        title="기본 날씨 조건"
-        options={conditions}
-        selected={condition.weather}
-        choose={(weather) => setCondition({ ...condition, weather })}
-      />
       <p className="settings-hint">선택한 값은 현재 옷장에 바로 저장돼요.</p>
     </section>
   );
 }
-function Account({ go }: Pick<PageProps, 'go'>) {
-  const { mode, setMode, garments, outfits, notify } = useStudio();
-  const [name, setName] = useScopedState('display-name', '');
-  const [draft, setDraft] = useState(name);
-  useEffect(() => setDraft(name), [mode, name]);
-  return (
-    <section className="settings-view">
-      <Heading title="내 프로필" />
-      <div className="settings-identity">
-        <span className="settings-monogram" aria-hidden="true">
-          {name.trim().slice(0, 1) || (mode === 'sample' ? 'S' : 'W')}
-        </span>
-        <div>
-          <strong>
-            {name || (mode === 'sample' ? '샘플 옷장' : '나의 옷장')}
-          </strong>
-          <p>이 기기의 프로필</p>
-        </div>
-      </div>
-      <form
-        className="settings-name"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setName(draft.trim());
-          notify('프로필 이름을 저장했어요.');
-        }}
-      >
-        <label htmlFor="profile-name">불리고 싶은 이름</label>
-        <div>
-          <input
-            id="profile-name"
-            autoComplete="nickname"
-            value={draft}
-            maxLength={24}
-            placeholder="이름 또는 별명"
-            onChange={(e) => setDraft(e.target.value)}
-          />
-          <button
-            className="quiet"
-            type="submit"
-            disabled={draft.trim() === name}
-          >
-            저장
-          </button>
-        </div>
-      </form>
-      <div className="settings-mode">
-        <h2>사용 중인 옷장</h2>
-        <div className="settings-segment">
-          <button
-            aria-pressed={mode === 'sample'}
-            onClick={() => setMode('sample')}
-          >
-            샘플 옷장
-          </button>
-          <button
-            aria-pressed={mode === 'personal'}
-            onClick={() => setMode('personal')}
-          >
-            개인 옷장
-          </button>
-        </div>
-        <p>
-          옷 {garments.length}벌 · 저장한 코디 {outfits.length}개
-        </p>
-      </div>
-      <div className="settings-menu">
-        <SettingLink
-          title="내 취향"
-          note="스타일, 선호 색상과 코디 조건"
-          open={() => go('preferences')}
-        />
-        <SettingLink
-          title="데이터 관리"
-          note="백업, 가져오기와 기기 데이터 삭제"
-          open={() => go('data')}
-        />
-        <SettingLink
-          title="계정과 개인정보"
-          note="기기 저장 범위와 외부 연결"
-          open={() => go('privacy')}
-        />
-      </div>
-    </section>
-  );
+function Account({go}:Pick<PageProps,'go'>){
+  const {mode,setMode,notify}=useStudio();
+  const [name,setName]=useScopedState('display-name','');
+  const [portrait,setPortrait]=useScopedState('profile.portrait','');
+  const [bio,setBio]=useScopedState('profile.bio',''),[bioDraft,setBioDraft]=useState('');
+  const [fit,setFit]=useScopedState<FitProfileData>('body.fitProfile',{});
+  const [source,setSource]=useScopedState<Source>('home.weather.source','device');
+  const [editing,setEditing]=useState(false),[settings,setSettings]=useState(false),[draft,setDraft]=useState(''),[picture,setPicture]=useState(''),[loading,setLoading]=useState(false);
+  const [notes]=useScopedState<string[]>('agent.notes',[]);
+  const [area,setArea]=useState('');
+  const reduced=useReducedMotion();
+  const [header,setHeader]=useState<HTMLElement|null>(null);
+  useEffect(()=>{setHeader(document.getElementById('account-tools'));},[]);
+  const sections=[['핏','체형과 핏','fit'],['기억','BELLO가 기억하는 나','ai']] as const;
+  const camera=useRef<HTMLInputElement>(null);
+  const file=useRef<HTMLInputElement>(null),version=useRef(0);
+  function edit(){setBioDraft(bio);setDraft(name);setPicture(portrait);setEditing(true);}
+  function close(){version.current++;setLoading(false);setEditing(false);}
+  async function changePhoto(photo?:File){
+    if(!photo)return;
+    const request=++version.current;setLoading(true);
+    try{const image=await prepareImage(photo);const next=await smallPhoto(image.original, true);if(version.current===request)setPicture(next);}
+    catch{if(version.current===request)notify('사진을 읽지 못했어요. 다른 사진을 선택해 주세요.');}
+    finally{if(version.current===request)setLoading(false);}
+  }
+  return <section className="personal-profile">
+    {header&&createPortal(<Button variant="custom" className="identity-settings" aria-label="계정 및 설정" onClick={()=>setSettings(true)}><PiGear/></Button>,header)}
+    <div className="personal-identity"><ProfileHeader name={name} photo={portrait} edit={edit}><small>{bio||'프로필 편집'}</small></ProfileHeader></div>
+    <PersonalStyle go={go}/>
+    <div className="identity-surface identity-details">
+      {sections.map(([id,title,icon])=>{
+        const open=area===id;
+        return <motion.section layout="position" transition={reduced?{duration:0}:{duration:.36,ease:[.2,.75,.25,1]}} className="identity-zone" data-zone={id} data-active={open} key={id}>
+          <button type="button" className="identity-tab" aria-expanded={open} aria-controls={'identity-'+id} onClick={()=>setArea(open?'':id)}>
+            <span className="identity-label"><Icon name={icon}/><strong>{title}</strong></span>
+            <small>{id==='핏'?fit.fit:notes.length?notes.length+'개':''}</small></button>
+          <div className="identity-reveal" inert={!open} aria-hidden={!open} id={'identity-'+id}><div>
+          {id==='핏'&&<div className="identity-fit"><BodyGuide/><div><p>{[fit.height&&fit.height+'cm',fit.weight&&fit.weight+'kg'].filter(Boolean).join(' · ')||'신체 치수 미입력'}</p><SegmentedControl label="선호 핏" value={fit.fit??''} options={['슬림','레귤러','오버핏'].map(value=>({value,label:value}))} change={v=>setFit({...fit,fit:v})}/><button className="identity-action" onClick={()=>go('model')}>상세 치수 편집</button></div></div>}
+          {id==='기억'&&open&&<FlowLinks page="memory" go={go}/>}
+          </div></div>
+        </motion.section>;
+      })}
+    </div>
+    {settings&&<BottomSheet title="계정 및 설정" onClose={()=>setSettings(false)}><div className="identity-settings-content">
+        <label>날씨 지역<Select aria-label="날씨 지역" value={source||'device'} onValueChange={v=>setSource(v as Source)}><option value="device">현재 위치 · 자동</option>
+          {Object.entries(destinations).map(([id,p])=><option key={id} value={id}>{p.name}</option>)}</Select></label>
+        <SettingLink title="데이터 관리" open={()=>go('data')}/><SettingLink title="계정과 개인정보" open={()=>go('privacy')}/>
+        {testWardrobe&&<SettingLink title="테스트 옷장 전환" open={()=>setMode(mode==='sample'?'personal':'sample')}/>}
+      </div></BottomSheet>}
+    {editing&&<BottomSheet editing title="프로필 편집" onClose={close}><form className="profile-form" onSubmit={e=>{e.preventDefault();if(loading)return;setName(draft.trim());setBio(bioDraft.trim());setPortrait(picture);close();notify('프로필을 저장했어요.');}}>
+      <button className="portrait-preview" type="button" onClick={()=>file.current?.click()} aria-label="프로필 사진 변경">{picture?<img src={picture} alt="선택한 프로필 사진"/>:<PiUser className="default-avatar"/>}<span className="portrait-camera"><PiCamera/></span></button>
+      <input hidden ref={file} type="file" accept={IMAGE_ACCEPT} onChange={e=>{void changePhoto(e.target.files?.[0]);e.target.value='';}}/>
+      <input hidden ref={camera} type="file" accept="image/*" capture="user" onChange={e=>{void changePhoto(e.target.files?.[0]);e.target.value='';}}/>
+      <Button type="button" className="portrait-capture" onClick={()=>camera.current?.click()}>사진 촬영</Button>
+      <label>닉네임<TextField maxLength={24} autoComplete="nickname" value={draft} onChange={e=>setDraft(e.target.value)}/></label>
+      <label>소개 (선택)<TextField maxLength={90} value={bioDraft} onChange={e=>setBioDraft(e.target.value)}/></label>
+      <Button variant="primary" type="submit" busy={loading}>{loading?'사진 준비 중':'변경사항 저장'}</Button>
+    </form></BottomSheet>}
+  </section>;
 }
 function Privacy() {
   return (
@@ -256,8 +166,8 @@ function Privacy() {
         </dd>
         <dt>날씨와 쇼핑</dt>
         <dd>
-          날씨 조회를 누르면 선택한 도시로 서버가 MET Norway에 예보를 요청해요.
-          정확한 기기 위치, 옷장 사진, 신체 치수는 요청에 포함되지 않아요. 제휴
+          홈의 현재 날씨는 선택한 도시 또는 반올림한 위치로 Open-Meteo에서 받아요.
+          여행지 예보는 선택한 도시로 MET Norway에 요청해요. 제휴
           상품 검색에는 직접 입력한 검색어가 사용돼요.
         </dd>
         <dt>계정 연결</dt>
@@ -281,7 +191,7 @@ function download(blob: Blob, name: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 function scopeKeys(mode: string) {
-  const prefix = 'wardrobe.studio.v2.' + mode + '.';
+  const prefix = wardrobePrefix + mode + '.';
   return Object.keys(localStorage).filter((key) => key.startsWith(prefix));
 }
 function DataSettings() {
@@ -347,7 +257,7 @@ function DataSettings() {
         </p>
         {mode === 'personal' ? (
           <>
-            <button
+            <Button variant="primary"
               disabled={busy}
               className="action"
               onClick={() =>
@@ -358,14 +268,14 @@ function DataSettings() {
               }
             >
               사진과 코디 내보내기
-            </button>
-            <button
+            </Button>
+            <Button variant="secondary"
               disabled={busy}
               className="quiet"
               onClick={() => fileInput.current?.click()}
             >
               옷장 백업 가져오기
-            </button>
+            </Button>
             <input
               ref={fileInput}
               hidden
@@ -395,13 +305,13 @@ function DataSettings() {
             </p>
           </>
         ) : (
-          <button
+          <Button variant="secondary"
             className="quiet"
             disabled={busy}
             onClick={() => setMode('personal')}
           >
             개인 옷장의 백업 열기
-          </button>
+          </Button>
         )}
       </div>
       <div className="settings-data-block">
@@ -410,13 +320,13 @@ function DataSettings() {
           현재 옷장의 취향, 모델 설정, 참고 사진과 기기에 저장한 활동을 읽을 수
           있는 JSON 파일로 내려받아요.
         </p>
-        <button
+        <Button variant="secondary"
           className="quiet"
           disabled={busy}
           onClick={() =>
             void run(async () => {
               const records: Record<string, unknown> = Object.create(null);
-              const prefix = 'wardrobe.studio.v2.' + mode + '.';
+              const prefix = wardrobePrefix + mode + '.';
               for (const key of scopeKeys(mode)) {
                 const value = localStorage.getItem(key);
                 if (value !== null)
@@ -446,14 +356,14 @@ function DataSettings() {
           }
         >
           활동 기록 내려받기
-        </button>
+        </Button>
       </div>
       <div className="settings-data-block">
         <h2>
           {mode === 'personal' ? '이 기기의 개인 데이터 삭제' : '샘플 초기화'}
         </h2>
         {!confirm ? (
-          <button
+          <Button variant="custom"
             className="settings-danger"
             disabled={busy}
             onClick={() => {
@@ -463,7 +373,7 @@ function DataSettings() {
             }}
           >
             {mode === 'personal' ? '삭제 범위 확인' : '초기화 범위 확인'}
-          </button>
+          </Button>
         ) : (
           <div className="settings-confirm">
             <p>
@@ -473,14 +383,14 @@ function DataSettings() {
             </p>
             <label>
               계속하려면 ‘삭제’를 입력하세요.
-              <input
+              <TextField
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
                 autoComplete="off"
               />
             </label>
             <div>
-              <button
+              <Button variant="secondary"
                 className="quiet"
                 disabled={busy}
                 onClick={() => {
@@ -489,14 +399,14 @@ function DataSettings() {
                 }}
               >
                 취소
-              </button>
-              <button
+              </Button>
+              <Button variant="custom"
                 className="settings-danger"
                 disabled={typed !== '삭제' || busy}
                 onClick={() => void run(erase)}
               >
                 확인하고 삭제
-              </button>
+              </Button>
             </div>
           </div>
         )}

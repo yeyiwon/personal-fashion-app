@@ -1,0 +1,132 @@
+#root .space .menu-key {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#root .space .menu-key svg,
+#root .space .command-field a svg {
+  width: 20px;
+  height: 20px;
+  color: #272727;
+  stroke-width: 1.6;
+  transform: none;
+  filter: none;
+}
+#root .space .command-field a {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+#root .space .command-field a span {
+  background: rgb(250 251 249 / 0.95);
+  color: #29352f;
+  font-weight: 580;
+  letter-spacing: -0.035em;
+  border-radius: 7px;
+  padding: 3px 6px;
+  top: calc(50% + var(--cmd-size, 44px) / 2 + 1px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-2px);
+  transition:
+    opacity 0.15s,
+    transform 0.15s,
+    visibility 0.15s;
+}
+#root .space-menu[data-labels='always'] .command-field a span,
+#root .space-menu .command-field a:focus span,
+#root .space-menu:not([data-labels='focus']) .command-field a[data-aim] span {
+  opacity: var(--caption-alpha);
+  visibility: visible;
+  transform: none;
+}
+@media (hover: hover) {
+  #root .space-menu:not([data-labels='focus']) .command-field a:hover span {
+    opacity: var(--caption-alpha);
+    visibility: visible;
+    transform: none;
+  }
+}
+#root .space .command-field a:is(:focus-visible, [data-aim], :hover) {
+  z-index: 2;
+}
+#root .space .drawer-toggle::before,
+#root .space .drawer-toggle::after {
+  content: none;
+  display: none;
+}
+#root .space .drawer-toggle {
+  padding: 0;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1;
+  color: #252525;
+  letter-spacing: -0.045em;
+  font-weight: 570;
+}
+#root .space .gdock .drawer-toggle svg {
+  transform: rotate(180deg);
+  transition: transform .18s ease-out;
+}
+#root .space.far .gdock .drawer-toggle svg {
+  transform: rotate(0deg);
+}
+#root .space .change-look {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-content: center;
+  padding: 0;
+}
+#root .space .keep svg,
+#root .space .change-look svg {
+  color: #333;
+  transition: transform 0.19s;
+}
+#root .space .change-look:active svg {
+  transform: scale(.94);
+}
+#root .space .keep:active svg {
+  transform: scale(.94);
+}
+#root .space .gdock {
+  isolation: isolate;
+}
+#root .space[data-empty] .space-line {
+  display: none;
+}
+#root .studio-dock.dock[data-rail='ribbon'] {
+  --pad: 3px;
+  border-radius: 18px 18px 26px 26px;
+  width: min(
+    max(266px, calc(var(--bd-tabWidth, 84) * 0.94%)),
+    356px,
+    calc(100% - 20px)
+  );
+}
+#root .space button.change-look {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.home-review .hr-controls .hr-back {
+  display: block;
+  text-align: left;
+  padding: 0;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .space .drawer-toggle svg,
+  #root .space :is(.keep, .change-look) svg,
+  #root .command-field a span {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+#root .space button.gdock {border:0;padding:0;background:none;box-shadow:none;color:inherit;font-family:inherit}
+#root .space.no-gl .change-look::before {content:'';position:absolute;inset:5px;z-index:-1;border-radius:50%;background:rgb(240 246 242 / .25);box-shadow:var(--glass-outline)}

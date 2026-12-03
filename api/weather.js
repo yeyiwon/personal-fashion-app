@@ -1,10 +1,4 @@
-const coordinates = {
-  seoul: [37.5665, 126.978],
-  busan: [35.1796, 129.0756],
-  jeju: [33.4996, 126.5312],
-  tokyo: [35.6762, 139.6503],
-  paris: [48.8566, 2.3522],
-};
+import destinations from '../destinations.json' with { type: 'json' };
 const cache = new Map();
 const inflight = new Map();
 const threeHours = 3 * 3600 * 1000;
@@ -13,7 +7,7 @@ async function load(city) {
   const previous = cache.get(city);
   const now = Date.now();
   if (previous && previous.expires > now) return previous;
-  const [lat, lon] = coordinates[city];
+  const { lat, lon } = destinations[city];
   const headers = {
     'User-Agent':
       'PersonalFashion/2.0 https://github.com/yeyiwon/personal-fashion-app',
@@ -47,7 +41,7 @@ async function load(city) {
   )
     throw new Error('invalid forecast');
   const periods = data.timeseries
-    .slice(0, 36)
+    .slice(0, 240)
     .map(({ time, data: period }) => ({
       time,
       temperature: period?.instant?.details?.air_temperature,
@@ -84,7 +78,7 @@ export default async function weather(req, res) {
   }
   const params = new URL(req.url, 'http://localhost').searchParams;
   const city = params.get('city');
-  if ([...params].length !== 1 || !Object.hasOwn(coordinates, city))
+  if ([...params].length !== 1 || !Object.hasOwn(destinations, city))
     return reply(400, { error: '목록에서 도시를 선택해 주세요.' });
   try {
     if (!inflight.has(city))

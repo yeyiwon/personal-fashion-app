@@ -1,0 +1,42 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>BELLO 광학 렌더러 검수</title>
+<button id="check">광학 검수 실행</button><pre id="result"></pre>
+<script type="module">
+import {Liquid} from '../spaceLiquid.ts';
+import {base} from '../design/tokens.ts';
+const width=190,height=120;
+const settings={...base,thickness:10,refraction:32,dispersion:0,reflection:0,fresnel:0,highlight:0,veil:0,shadow:0};
+const lens={x:95,y:60,hx:54,hy:31,radius:31,weight:1,dye:0,frost:0,group:1};
+function test(forceCPU){
+ const canvas=document.createElement('canvas');
+ if(forceCPU){
+   const original=canvas.getContext.bind(canvas);
+   canvas.getContext=(name,...args)=>name==='webgl2'?null:original(name,...args);
+ }
+ const renderer=new Liquid(canvas,()=>settings);renderer.resize(width,height);
+ const scratch=document.createElement('canvas');scratch.width=width;scratch.height=height;
+ const reader=scratch.getContext('2d',{willReadFrequently:true});
+ function render(ior){
+   settings.ior=ior;
+   renderer.draw([lens],c=>{
+     c.fillStyle='#c3a29a';c.fillRect(0,0,width,height);
+     for(let x=0;x<width;x+=7){c.fillStyle='#172c39';c.fillRect(x,0,2,height);}
+     c.fillStyle='#344045';c.font='14px sans-serif';c.fillText('원단과 빛',64,65);
+   });
+   reader.clearRect(0,0,width,height);reader.drawImage(canvas,0,0,width,height);
+   return reader.getImageData(0,0,width,height).data;
+ }
+ const straight=render(1),bent=render(1.65);let changed=0,centerDiff=0,alpha=0;
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   const i=4*(y*width+x);
+   if(straight[i+3]<200)continue;
+   alpha++;const diff=Math.abs(straight[i]-bent[i]);
+   if(diff>12)changed++;
+   if(x>75&&x<115&&y>49&&y<71)centerDiff=Math.max(centerDiff,diff);
+ }
+ const result={renderer:renderer.renderer,opaqueSamples:alpha,changed,centerDiff,pass:changed>50&&centerDiff<5};
+ renderer.destroy();return result;
+}
+document.querySelector('#check').onclick=()=>{
+ const checks=[test(false),test(true)];document.querySelector('#result').textContent=JSON.stringify(checks,null,2);
+};
+</script></html>

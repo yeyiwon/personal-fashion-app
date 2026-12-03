@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-studio/
 coverage/
 .test-output/
 .DS_Store
@@ -16,3 +17,16 @@ build/
 *.mobileprovision
 uploads/
 private-data/
+.vercel/
+
+# Device data, session exports and local review captures
+*.sqlite*
+*.db
+*.eml
+*.pem
+*.key
+*.log
+.playwright-mcp/
+playwright-report/
+test-results/
+docs/review/

@@ -3,14 +3,9 @@ export const sections: { title: string; pages: Record<string, string> }[] = [
     title: '패션 공간',
     pages: {
       home: '홈',
-      space: '공간형 옷장',
       closet: '내 옷장',
-      garment: '의류 상세',
-      register: '옷 등록',
-      camera: '연속 촬영',
-      recognition: 'AI 의류 인식 · 배경 제거',
+      register: '옷 인식·등록',
       purchases: '구매 내역',
-      'purchase-link': '상품 링크 등록',
     },
   },
   {
@@ -21,28 +16,21 @@ export const sections: { title: string; pages: Record<string, string> }[] = [
       colors: '색상별 코디',
       palette: '팔레트 조합',
       'color-analysis': '옷장 색상 분포',
-      result: '코디 결과',
       stylist: 'AI 스타일리스트',
       'image-search': '이미지로 코디 찾기',
-      'image-result': '이미지 분석',
     },
   },
   {
     title: '모델과 피팅',
     pages: {
-      model: '개인 모델',
+      model: '체형·핏 프로필',
       fitting: '가상 피팅',
-      'fitting-result': '착장 비교',
     },
   },
   {
     title: '맞춤 쇼핑',
     pages: {
       shop: '맞춤 쇼핑',
-      product: '상품 상세',
-      analysis: '구매 전 코디 분석',
-      compare: '동일 옵션 가격 비교',
-      alternatives: '구매 후보 비교',
       wishlist: '관심 상품',
       'price-alerts': '가격 알림',
     },
@@ -53,9 +41,7 @@ export const sections: { title: string; pages: Record<string, string> }[] = [
       saved: '저장한 코디',
       lookbook: '나의 룩북',
       wear: '착용 기록',
-      calendar: '코디 캘린더',
-      analytics: '옷장 활용도',
-      travel: '여행 코디 · 짐 싸기',
+      travel: '여행 스타일링',
       weather: '날씨와 일정',
     },
   },
@@ -87,10 +73,26 @@ export const stateRoutes: Record<string, string> = {
 export const titles: Record<string, string> = {
   ...Object.assign({}, ...sections.map((s) => s.pages)),
   ...stateRoutes,
-  tools: '전체 메뉴',
+  'wardrobe-analysis':'옷장 분석',candidates:'구매 후보',
+  tools: '전체 메뉴 시안',
+  memory: 'BELLO 기억', 'edit-look': '저장한 코디 편집',
+  direct: '스타일링',
+  alternatives: '구매 후보 비교',
+  compare: '동일 옵션 가격 비교',
+  analysis: '구매 전 코디 분석',
+  product: '상품 상세',
+  'fitting-result': '착장 비교',
+  'image-result': '이미지 분석',
+  result: '코디 결과',
+  'purchase-link': '상품 링크 등록',
+  camera: '연속 촬영',
+  garment: '의류 상세',
+  recognition: '옷 인식',
+  'wear-add': '착용 기록 추가',
 };
 export const closetPages = [
   'closet',
+  'wardrobe-analysis','candidates',
   'garment',
   'register',
   'camera',
@@ -115,8 +117,7 @@ export const lookPages = [
   'result',
   'stylist',
   'wear',
-  'calendar',
-  'analytics',
+  'wear-add',
   'travel',
   'weather',
 ];
@@ -139,30 +140,28 @@ export const atelierPages = [
   'product-unavailable',
 ];
 export const navItems = [
-  ['home', '홈', 'home'],
-  ['closet', '옷장', 'closet'],
-  ['ai', '코디', 'layer'],
-  ['fitting', '피팅', 'fit'],
-  ['shop', '쇼핑', 'shop'],
+  ['closet', '내 옷', 'shirt'], ['home', 'BELLO', 'home'],
+  ['wear', '기록', 'calendar'],
 ];
+
+// Keep old bookmarks and archived studies usable without migrating anyone's wardrobe.
+const aliases: Record<string, string> = { space: 'closet', calendar: 'wear', analytics: 'wear' };
+export const productAliases: Record<string, string> = {
+  tools: 'home', ai: 'home', colors: 'palette', recognition: 'register',
+  'home-classic': 'home', 'home-reel': 'home', connections: 'privacy',
+  'closet-empty': 'closet', review: 'register', 'recognition-pending': 'register',
+  'analysis-error': 'register', offline: 'register', 'camera-denied': 'register', duplicate: 'register',
+  'fitting-result': 'fitting', 'fitting-wait': 'fitting', 'fitting-error': 'fitting', 'price-unavailable': 'shop', 'product-unavailable': 'shop',
+};
+export function canonicalRoute(page: string, study = false) {
+  if (Object.hasOwn(aliases, page)) return aliases[page];
+  return !study && Object.hasOwn(productAliases, page) ? productAliases[page] : page;
+}
 export function activeTab(page: string) {
-  if (
-    ['direct', 'saved', 'image-search', 'image-result', ...lookPages].includes(
-      page,
-    )
-  )
-    return 'ai';
-  if (
-    [
-      'model',
-      'fitting',
-      'fitting-result',
-      'fitting-wait',
-      'fitting-error',
-    ].includes(page)
-  )
-    return 'fitting';
-  if (atelierPages.includes(page)) return 'shop';
-  if (closetPages.includes(page) || page === 'space') return 'closet';
-  return page;
+  if (['home','palette','stylist','weather','onboarding','home-classic','home-reel'].includes(page)) return 'home';
+  if (['wear','wear-add','saved','travel','lookbook','edit-look'].includes(page)) return 'wear';
+  if (['account','preferences','memory','privacy','data','connections','model','wishlist','price-alerts'].includes(page)) return 'account';
+  if (page === 'color-analysis' || closetPages.includes(page)) return 'closet';
+  if (page === 'direct' || lookPages.includes(page) || atelierPages.includes(page)) return 'home';
+  return '';
 }

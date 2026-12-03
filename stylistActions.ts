@@ -15,7 +15,7 @@ export function readLocalIntent(question: string): StyleTool[] {
 
 interface Session {
   prompt(
-    input: string,
+    input: string | { role: 'user'; content: { type: 'text' | 'image'; value: string | Blob }[] }[],
     options: { responseConstraint: object; signal: AbortSignal },
   ): Promise<string>;
   destroy(): void;
@@ -81,4 +81,47 @@ export async function deviceIntents(
   } finally {
     session.destroy();
   }
+}
+
+const englishOptions = {
+  expectedInputs: [{ type: 'text', languages: ['en'] }],
+  expectedOutputs: [{ type: 'text', languages: ['en'] }],
+};
+const visualOptions = { ...englishOptions, expectedInputs: [...englishOptions.expectedInputs, { type: 'image' }] };
+const categoryNames = {
+  top: '상의', bottom: '하의', outerwear: '아우터', dress: '원피스',
+  footwear: '신발', bag: '가방', other: '기타',
+} as const;
+
+export async function suggestCategory(image: Blob, signal: AbortSignal) {
+  const model = device();
+  if (!model || await model.availability(visualOptions) !== 'available') return null;
+  signal.throwIfAborted();
+  const session = await model.create({ ...visualOptions, signal });
+  try {
+    const keys = Object.keys(categoryNames);
+    const result = JSON.parse(await session.prompt([{ role: 'user', content: [
+      { type: 'text', value: 'Identify the main clothing item in this photograph. Use other if uncertain.' },
+      { type: 'image', value: image },
+    ] }], { signal, responseConstraint: {
+      type: 'object', properties: { category: { type: 'string', enum: keys } }, required: ['category'],
+    } }));
+    return Object.hasOwn(categoryNames, result?.category) ? categoryNames[result.category as keyof typeof categoryNames] : null;
+  } finally { session.destroy(); }
+}
+
+export async function tripVariations(days: { date: string; weather: string; outfits: string[][] }[], signal: AbortSignal) {
+  const model = device();
+  if (!model || await model.availability(englishOptions) !== 'available') return null;
+  signal.throwIfAborted();
+  const session = await model.create({ ...englishOptions, signal });
+  try {
+    const prompt = 'Choose one outfit index (0 to 2) for each travel day. Keep the luggage light by reusing garments, adapt to the weather and vary the daily combinations. The outfit arrays contain item IDs, category codes and colors. Input: ' + JSON.stringify(days);
+    const result = JSON.parse(await session.prompt(prompt, { signal, responseConstraint: {
+      type: 'object', required: ['choices'], properties: { choices: {
+        type: 'array', minItems: days.length, maxItems: days.length, items: { type: 'integer', minimum: 0, maximum: 2 },
+      } },
+    } }));
+    return Array.isArray(result?.choices) && result.choices.length === days.length && result.choices.every((n: number) => Number.isInteger(n) && n >= 0 && n <= 2) ? result.choices as number[] : null;
+  } finally { session.destroy(); }
 }

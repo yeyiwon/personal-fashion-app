@@ -1,0 +1,96 @@
+import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
+import {createPortal} from 'react-dom';
+import {BrandWordmark} from '../ui/BrandWordmark';
+import {IconButton} from '../ui/controls';
+import {Icon} from '../presentation';
+
+export function useFocusHistory(scope:string,setOpen:(value:boolean)=>void){
+  useEffect(()=>{
+    const restore=()=>setOpen(history.state?.belloFocus===scope);
+    restore();window.addEventListener('popstate',restore);
+    return ()=>window.removeEventListener('popstate',restore);
+  },[scope,setOpen]);
+  return (value:boolean)=>{
+    if(value && history.state?.belloFocus!==scope)history.pushState({...history.state,belloFocus:scope},'');
+    if(!value && history.state?.belloFocus===scope)history.back();
+    setOpen(value);
+  };
+}
+
+export function FocusChat({open,close,subtitle,composer,children,turn}:{open:boolean;close:()=>void;subtitle?:string;composer:ReactNode;children:ReactNode;turn:string}){
+  const anchor=useRef<HTMLDivElement>(null),surface=useRef<HTMLDivElement>(null),input=useRef<HTMLDivElement>(null),log=useRef<HTMLDivElement>(null);
+  const [host,setHost]=useState<HTMLElement|null>(null);
+  const [exiting,setExiting]=useState(false);
+  const wasOpen=useRef(false);
+  useLayoutEffect(()=>{
+    if(open){wasOpen.current=true;setExiting(false);return;}
+    if(!wasOpen.current)return;
+    wasOpen.current=false;
+    if(document.activeElement instanceof HTMLElement && surface.current?.contains(document.activeElement))document.activeElement.blur();
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    setExiting(true);
+    const timeout=window.setTimeout(()=>setExiting(false),380);
+    return ()=>clearTimeout(timeout);
+  },[open]);
+  const onClose=useRef(close);onClose.current=close;
+  const followEnd=useRef(true);
+  useLayoutEffect(()=>setHost(anchor.current?.closest<HTMLElement>('.route-layer')??null),[]);
+  useLayoutEffect(()=>{
+    const slot=anchor.current,layer=surface.current,bar=input.current;
+    if(!host||!slot||!layer||!bar)return;
+    function place(){
+      const r=slot!.getBoundingClientRect(),h=bar!.offsetHeight||48,v=window.visualViewport;
+      const top=v?.offsetTop??0;
+      slot!.style.height=h+'px';
+      layer!.style.setProperty('--focus-top',top+'px');
+      layer!.style.setProperty('--view-height',(v?.height??innerHeight)+'px');
+      layer!.style.setProperty('--idle-y',(r.top-top)+'px');
+      layer!.style.setProperty('--field-left',r.left+'px');
+      layer!.style.setProperty('--field-width',r.width+'px');
+      layer!.style.setProperty('--field-height',h+'px');
+    }
+    const observer=new ResizeObserver(place);observer.observe(slot);observer.observe(bar);place();
+    const trackPageScroll=(event:Event)=>{if(!(event.target instanceof Node)||!layer.contains(event.target))place();};
+    window.addEventListener('resize',place);window.addEventListener('scroll',trackPageScroll,true);
+    const viewport=window.visualViewport;
+    viewport?.addEventListener('resize',place);viewport?.addEventListener('scroll',place);
+    return ()=>{observer.disconnect();window.removeEventListener('resize',place);window.removeEventListener('scroll',trackPageScroll,true);viewport?.removeEventListener('resize',place);viewport?.removeEventListener('scroll',place);};
+  },[host]);
+  useLayoutEffect(()=>{
+    if(!open||!host||host.hidden||!surface.current)return;
+    const layer=surface.current,nav=document.querySelector<HTMLElement>('.bottom-navigation');
+    const behind=Array.from(host.children).filter((el):el is HTMLElement=>el instanceof HTMLElement&&el!==layer);
+    if(nav)behind.push(nav);
+    const old=behind.map(el=>el.inert);
+    behind.forEach(el=>el.inert=true);
+    const html=document.documentElement,previous=html.style.overflow;html.style.overflow='hidden';
+    function key(e:KeyboardEvent){
+      if(e.isComposing||e.keyCode===229||document.querySelector('[data-headlessui-portal] [role=dialog]'))return;
+      if(e.key==='Escape'){e.preventDefault();onClose.current();return;}
+      if(e.key!=='Tab')return;
+      const nodes=Array.from(layer.querySelectorAll<HTMLElement>('button:not(:disabled),textarea,a[href],[tabindex="0"]')).filter(el=>el.getClientRects().length&&!el.closest('[inert]'));
+      const start=nodes[0],end=nodes.at(-1);
+      if(e.shiftKey&&document.activeElement===start){e.preventDefault();end?.focus();}
+      else if(!e.shiftKey&&document.activeElement===end){e.preventDefault();start?.focus();}
+    }
+    window.addEventListener('keydown',key);return ()=>{window.removeEventListener('keydown',key);behind.forEach((el,i)=>el.inert=old[i]);html.style.overflow=previous;};
+  },[host,open]);
+  useLayoutEffect(()=>{
+    const el=log.current;if(!open||!el)return;
+    followEnd.current=true;el.scrollTop=el.scrollHeight;
+    const content=el.firstElementChild;if(!content)return;
+    const observer=new ResizeObserver(()=>{if(followEnd.current)el.scrollTop=el.scrollHeight;});
+    observer.observe(content);return ()=>observer.disconnect();
+  },[open,turn,host]);
+  return <><div className="composer-anchor" ref={anchor}/>{host&&createPortal(
+    <div className="focus-layer" ref={surface} data-open={open} role={open?'dialog':undefined} aria-modal={open||undefined} aria-label={open?'BELLO 대화':undefined}>
+      <div className="focus-glass" aria-hidden="true"/>
+      {(open||exiting)&&<section inert={!open} data-exiting={exiting||undefined} className="focus-thread bello-dialogue"><header>
+        <IconButton onClick={close} aria-label="대화 닫고 돌아가기"><Icon name="back"/></IconButton>
+        <div><h2><BrandWordmark/></h2>{subtitle&&<small>{subtitle}</small>}</div>
+      </header><div className="dialogue-scroll" ref={log} onScroll={e=>{const el=e.currentTarget;followEnd.current=el.scrollHeight-el.scrollTop-el.clientHeight<48;}}>
+        <div role="log" aria-live="polite">{children}</div>
+      </div></section>}
+      <div className="focus-input" ref={input}>{composer}</div>
+    </div>,host)}</>;
+}

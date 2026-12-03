@@ -1,0 +1,369 @@
+/* All control finishes use the same normal map, optical tokens and light direction.
+   The SDF canvas supplies the home surfaces. Their DOM controls supply hit testing. */
+:root {
+  --clear-back: blur(var(--g-clear-blur, 0.5px));
+  --frosted-back: blur(var(--g-frosted-blur, 4px));
+  --hybrid-back: blur(var(--g-hybrid-blur, 2px));
+  --soft-back: var(--frosted-back);
+  --active-back: blur(var(--g-active-blur, 0.7px));
+  --glass-outline:
+    inset 0 0 0 0.7px rgb(39 47 54 / var(--g-edge, 0.16)),
+    inset 0 1px 0.5px rgb(255 255 255 / var(--g-highlight, 0.5)),
+    0 2px 5px rgb(33 39 45 / var(--g-shadow, 0.03));
+}
+:root[data-backdrop='displacement'] {
+  --clear-back: url('#bello-clear');
+  --frosted-back: url('#bello-frosted');
+  --hybrid-back: url('#bello-hybrid');
+  --active-back: url('#bello-active');
+}
+#root
+  :is(
+    .round-btn,
+    .menu-search-field,
+    .wc-search,
+    .tray-query,
+    .offer-save,
+    .at-smallbtn,
+    .at-photo-input,
+    .fit-photo-input,
+    .fit-garment-input,
+    .at-upload-target,
+    .lk-month button,
+    .at-bookmark,
+    .wc-icon,
+    .lk-weather button,
+    .lk-palette button[aria-pressed='true'],
+    .cutout-actions button,
+    .lk-secondary,
+    .at-slider-rule,
+    .wc-outline,
+    .canvas-context button
+  ) {
+  --surface-back: var(--clear-back);
+  --surface-fill: var(--g-clear-fill, 0.035);
+}
+#root
+  :is(
+    .studio-dock.dock,
+    .styling-sheet,
+    .sheet,
+    .nearby-picker,
+    .canvas-context,
+    .at-picker,
+    .lk-weather-value,
+    .swap-choices,
+    .page-frame select,
+    dialog
+  ) {
+  --surface-back: var(--soft-back);
+  --surface-fill: var(--g-frosted-fill, 0.08);
+}
+#root
+  :is(
+    .dock-track b,
+    .filter-marker,
+    .calendar-lens,
+    .at-segment [aria-pressed='true'],
+    .lk-pair [aria-pressed='true'],
+    .at-filter-scroller [aria-pressed='true']
+  ) {
+  --surface-back: var(--active-back);
+  --surface-fill: var(--g-active-fill, 0.04);
+}
+#root
+  :is(
+    .round-btn,
+    .menu-search-field,
+    .wc-search,
+    .tray-query,
+    .offer-save,
+    .at-smallbtn,
+    .at-photo-input,
+    .fit-photo-input,
+    .fit-garment-input,
+    .at-upload-target,
+    .lk-month button,
+    .at-bookmark,
+    .wc-icon,
+    .lk-weather button,
+    .lk-palette button[aria-pressed='true'],
+    .cutout-actions button,
+    .lk-secondary,
+    .at-slider-rule,
+    .wc-outline,
+    .canvas-context button,
+    .studio-dock.dock,
+    .styling-sheet,
+    .sheet,
+    .nearby-picker,
+    .canvas-context,
+    .at-picker,
+    .lk-weather-value,
+    .swap-choices,
+    .page-frame select,
+    dialog,
+    .studio-dock .dock-track b,
+    .filter-marker,
+    .calendar-lens,
+    .at-segment [aria-pressed='true'],
+    .lk-pair [aria-pressed='true'],
+    .at-filter-scroller [aria-pressed='true']
+  ) {
+  background-color: rgb(249 251 252 / var(--surface-fill));
+  background-image: none;
+  border-color: transparent;
+  color: #23282b;
+  box-shadow: var(--glass-outline);
+  -webkit-backdrop-filter: var(--surface-back);
+  backdrop-filter: var(--surface-back);
+}
+#root :is(.sheet, .styling-sheet, dialog) {
+  background-color: rgb(250 251 252 / calc(0.7 + var(--g-frosted-fill, 0.08)));
+}
+#root .studio-dock .dock-track b {
+  background-color: rgb(104 119 130 / 0.12);
+}
+#root .studio-dock.dock {
+  background-color: rgb(251 253 253 / calc(0.27 + var(--g-frosted-fill, 0.08)));
+}
+#root .space-menu .menu-key,
+#root .space .command-panel .command-field a {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  border-radius: 50%;
+  color: #202628;
+}
+#root .space .space-menu {
+  left: auto;
+  right: calc(12px + env(safe-area-inset-right));
+  width: 44px;
+}
+#root .space .menu-key {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  display: grid;
+  place-content: center;
+}
+#root .space .menu-key svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.65;
+}
+#root .space .command-panel .command-field {
+  position: absolute;
+  inset: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  pointer-events: none;
+}
+#root .space .command-panel .command-field a {
+  position: absolute;
+  left: 22px;
+  top: 22px;
+  display: grid;
+  place-items: center;
+  width: max(44px, var(--cmd-size, 44px));
+  height: max(44px, var(--cmd-size, 44px));
+  padding: 0;
+  margin: 0;
+  transform: translate(-50%, -50%)
+    translate(var(--cmd-x, 0px), var(--cmd-y, 0px));
+  opacity: 0;
+  transition: none;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#root .command-field a svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.65;
+  filter: drop-shadow(0 0 1px white);
+}
+#root .command-field a span {
+  position: absolute;
+  top: calc(50% + var(--cmd-size, 44px) / 2 + 2px);
+  font: 560 11px/1.25 var(--bd-family, 'Pretendard Variable', sans-serif);
+  letter-spacing: -0.025em;
+  text-shadow:
+    0 1px 2px #fff,
+    1px 0 2px #fff,
+    -1px 0 2px #fff;
+}
+#root .space .menu-key:focus-visible,
+#root .command-field a:focus-visible {
+  outline: 2px solid #31556e;
+  outline-offset: 3px;
+}
+#root .space[data-empty] .space-glass {
+  display: block;
+  z-index: 24;
+}
+#root .space .gdock,
+#root .space .keep {
+  background: transparent;
+  box-shadow: none;
+}
+#root .space .gdock::before {
+  background: none;
+  box-shadow: none;
+}
+#root .space.no-gl :is(.menu-key, .keep, .command-field a),
+#root .space.no-gl .gdock::before {
+  background: rgb(250 251 252 / 0.13);
+  box-shadow: var(--glass-outline);
+  backdrop-filter: var(--clear-back);
+}
+#root .space .menu-panel.command-panel {
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+#root .page-frame input[type='range'] {
+  accent-color: #42545f;
+}
+#root .page-frame input[type='range']::-webkit-slider-thumb {
+  border: 1px solid rgb(65 78 88 / 0.38);
+  box-shadow: var(--glass-outline);
+}
+#root .lk-dates {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  align-items: center;
+  grid-auto-rows: minmax(25px, auto);
+}
+#root .lk-dates button {
+  color: #25292c;
+  font-weight: 440;
+  font-size: 14px;
+  box-shadow: none;
+  z-index: 1;
+}
+#root .lk-dates button[aria-pressed='true'] {
+  background: transparent;
+  color: #141b20;
+  font-weight: 660;
+}
+#root .lk-dates .calendar-lens {
+  pointer-events: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 45%;
+  z-index: 0;
+  background-color: rgb(156 184 191 / 0.18);
+  transition:
+    transform 0.34s cubic-bezier(0.22, 0.9, 0.25, 1.05),
+    width 0.3s;
+}
+#root .lk-month button {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  padding: 0 7px;
+}
+#root .lk-month .calendar-mode {
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 520;
+}
+#root .lk-day {
+  animation: record-appear 0.26s ease-out both;
+  transform-origin: 50% 0;
+}
+@keyframes record-appear {
+  from {
+    opacity: 0.15;
+    transform: translateY(-5px) scaleY(0.965);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .lk-dates .calendar-lens,
+  #root .lk-day {
+    animation: none;
+    transition: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  #root
+    :is(
+      .sheet,
+      .styling-sheet,
+      .studio-dock.dock,
+      .tray-query,
+      .nearby-picker
+    ) {
+    background: #f6f8f8;
+    backdrop-filter: none;
+  }
+  #root .command-field a span {
+    color: #101518;
+    background: #fff;
+  }
+}
+
+#root .studio-dock .dock-track b {
+  --surface-back: var(--tabs-back);
+  --surface-fill: var(--tabs-fill);
+}
+#root .lk-dates .calendar-lens {
+  --surface-back: var(--calendar-back);
+  --surface-fill: var(--calendar-fill);
+}
+#root :is(.index-search, .wc-search, .tray-query) {
+  --surface-back: var(--search-back);
+  --surface-fill: var(--search-fill);
+}
+#root :is(.sheet, .styling-sheet, dialog) {
+  --surface-back: var(--sheet-back);
+  --surface-fill: var(--sheet-fill);
+}
+#root .space .change-look {
+  border-radius: 19px;
+  padding-inline: 10px;
+}
+#root .page-frame input[type='range'] {
+  appearance: none;
+  background: transparent;
+  min-height: 44px;
+  cursor: pointer;
+}
+#root .page-frame input[type='range']::-webkit-slider-runnable-track {
+  height: 3px;
+  background: #899397;
+  border-radius: 2px;
+}
+#root .page-frame input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -9.5px;
+  border-radius: 50%;
+  background: #e2e9e9;
+}
+#root .page-frame input[type='range']::-moz-range-track {
+  height: 3px;
+  background: #899397;
+}
+#root .page-frame input[type='range']::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #e2e9e9;
+}
+#root .page-frame select {
+  appearance: none;
+  min-height: 44px;
+  padding: 8px 34px 8px 12px;
+  border-radius: 9px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10' viewBox='0 0 14 10'%3E%3Cpath d='m2 3 5 4 5-4' fill='none' stroke='%23384249' stroke-width='1.4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+#root .command-field a span { opacity:var(--caption-alpha,0) }

@@ -1,0 +1,56 @@
+import type { Category } from './domain';
+let availability: Promise<boolean> | undefined;
+export function visionAvailable() {
+  return (availability ??=
+    location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+      ? fetch('/api/room-vision')
+          .then((r) => r.json())
+          .then((r) => r.available === true)
+          .catch(() => false)
+      : Promise.resolve(false));
+}
+const categories: [Category, RegExp][] = [
+  ['원피스', /\b(dress(?:es)?|gowns?|frocks?|one[- ]piece|sundress)\b/i],
+  ['아우터', /\b(jacket|coat|parka|blazer)\b/i],
+  ['상의', /\b(shirt|blouse|sweater|jersey|cardigan|top|t-shirt)\b/i],
+  ['하의', /\b(skirt|pants|jeans|trousers|shorts)\b/i],
+  ['신발', /\b(footwear|shoe|sandal|sneaker|boot)\b/i],
+  ['가방', /\b(bag|purse|handbag|backpack)\b/i],
+  ['기타', /\b(hat|cap|scarf|jewelry)\b/i],
+];
+export function categoryFromText(text:string):Category|undefined {
+  const labels:[Category,RegExp][]=[
+    ['원피스',/원피스|드레스/],['아우터',/코트|블레이저|재킷|점퍼|패딩/],['상의',/셔츠|니트|블라우스|카디건/],
+    ['하의',/바지|스커트|슬랙스|팬츠/],['가방',/가방|숄더백|핸드백|백팩/],['신발',/스니커|운동화|로퍼|구두|부츠/]
+  ];
+  return [...labels,...categories].find(([,rx])=>rx.test(text.replace(/[_-]/g,' ')))?.[0];
+}
+export async function analyseGarment(image: string, signal?: AbortSignal) {
+  if (!(await visionAvailable())) return null;
+  const res = await fetch('/api/room-vision', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ image }),
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(40000)])
+      : AbortSignal.timeout(40000),
+  });
+  if (!res.ok) throw Error('기기 분석이 끝나지 않았어요.');
+  const r = await res.json();
+  const labels = (r.labels ?? []) as { name: string; score: number }[];
+  const category = labels
+    .filter((l) => l.score >= 0.25)
+    .map(
+      (l) =>
+        categories.find(([, rx]) => rx.test(l.name.replace(/_/g, ' ')))?.[0],
+    )
+    .find(Boolean);
+  return {
+    category,
+    cutout:
+      typeof r.cutout === 'string' &&
+      r.cutout.startsWith('data:image/png;base64,')
+        ? (r.cutout as string)
+        : null,
+  };
+}

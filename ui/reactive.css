@@ -1,0 +1,73 @@
+#root .detail-mast .mast-inner{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;justify-items:center;min-height:56px}
+#root .detail-mast h1{font:600 18px/1.35 var(--ui-font);margin:0;letter-spacing:-.035em}
+#root .detail-mast .head-back,#root .detail-mast button{min-width:44px;min-height:44px;position:static;color:var(--front);background:transparent;border:0;box-shadow:none}
+#root .detail-mast .brand-word{font-size:20px}
+#root .route-layer>main.page-frame:is(.page-garment,.page-model,.page-fitting){padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right));padding-bottom:env(safe-area-inset-bottom);scroll-padding-bottom:12px}
+.detail-view{width:min(100%,510px);margin-inline:auto;display:flex;flex-direction:column;gap:16px;padding:6px 0 0;box-sizing:border-box;color:var(--front)}
+.detail-view h1,.detail-view h2,.detail-view p,.detail-view figure{margin:0}
+.detail-view h2{font:590 18px/1.45 var(--ui-font);letter-spacing:-.035em}
+.detail-view p,.detail-view small{line-height:1.5}
+.detail-view small{color:var(--secondary)}
+.garment-hero,.body-intro,.fit-pair>button,.fitting-output,.photo-review{background:radial-gradient(ellipse at 40% 20%,#faf8f6,#eeeae6);border-radius:var(--material-radius);overflow:hidden}
+.garment-hero,.body-intro {background:var(--pearl-surface)}
+.garment-hero{height:clamp(245px,47dvh,456px);display:grid;place-items:center;padding:12px 16px}
+.garment-hero img,.fit-pair img,.photo-review img,.fitting-output img{width:100%;height:100%;min-height:0;object-fit:contain}
+.garment-hero img,.fit-pair button:nth-child(2) img{filter:drop-shadow(0 2px 1.5px #382b2014) drop-shadow(1px 6px 5px #382b201a)}
+.garment-identity>div:first-of-type{display:flex;align-items:baseline;justify-content:space-between;gap:14px}
+.garment-identity h1{min-width:0;font:620 22px/1.4 var(--ui-font);word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.04em}
+.garment-identity span{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px}
+.garment-identity i{width:17px;height:17px;border-radius:50%;box-shadow:inset 0 0 0 1px #0001}
+.garment-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.garment-tags small{background:#ede9e5;color:#473e37;border-radius:20px;padding:4px 10px}
+.detail-view details[data-ui]{border:0;border-top:1px solid var(--edge);border-radius:0;background:transparent;margin:0;padding:0}
+.detail-view details+details{margin-top:-16px}
+.detail-view details summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;font-size:15px;font-weight:540;padding:0 2px;cursor:pointer}
+.detail-view dl{margin:0 0 10px}.detail-view dl div{display:flex;justify-content:space-between;gap:16px;padding:5px 0;font-size:14px}.detail-view dt{color:var(--secondary)}.detail-view dd{margin:0}
+.detail-actions{position:sticky;bottom:0;margin-top:auto;z-index:2;display:grid;gap:7px;padding:10px 0 max(8px,env(safe-area-inset-bottom));background:var(--page-ground)}
+.detail-actions button[data-ui],.fit-download{width:100%;min-height:46px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px}
+.detail-actions button[data-variant=primary],.fit-download{background:#292626;color:#fff}
+.detail-actions button:disabled{background:#e9e6e3;color:#746f6b}
+.detail-actions>small{text-align:center;font-size:12px}
+.body-profile,.fitting-view{min-height:calc(100dvh - 65px - env(safe-area-inset-bottom))}
+.body-intro{display:grid;grid-template-columns:minmax(95px,.78fr) 1fr;align-items:center;gap:12px;min-height:215px;padding:15px}
+.body-guide{display:block;width:100%;height:100%;max-height:248px}
+.body-intro p{font-size:15px;margin:7px 0 15px;word-break:keep-all}.body-intro small{display:block;font-size:12px;word-break:keep-all}
+.measure-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.body-field{display:grid;gap:6px;font-size:14px}.body-field span{display:flex;align-items:center;border:1px solid var(--edge);border-radius:13px;padding-right:12px}
+.body-field input{min-width:0;width:100%;border:0;background:transparent;padding:10px 12px;min-height:45px;font:inherit}.fit-options h2{font-size:16px;margin:5px 0 9px}
+.fit-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#root .fit-pair>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:12px 9px;height:clamp(195px,30dvh,290px);border:0;box-shadow:none}
+.fit-pair>button>img{flex:1;min-height:0;object-fit:contain}.fit-pair>button>span:last-child{font-size:13px}.fit-silhouette{position:relative;height:68%;width:85%}.fit-silhouette>svg:last-child{position:absolute;right:6px;bottom:0;color:#655c54}
+.fitting-output{display:grid;place-content:center;justify-items:center;gap:9px;text-align:center;min-height:clamp(145px,24dvh,240px);padding:18px}
+.fitting-output>svg{width:32px;height:32px;color:#736c67}.fitting-output strong{font-weight:500}.fitting-output img{max-height:48dvh}
+.fitting-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fitting-list button{display:grid;gap:6px}.fitting-list img{height:88px;max-width:100%;object-fit:contain}
+.photo-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.photo-review{height:clamp(110px,29dvh,260px);margin:8px auto}
+.climate-range{font:var(--type-caption);color:var(--secondary);text-align:center}
+#root .space[data-agent-home] .brief-footer .brief-heading{position:static;margin:0 0 6px;padding-inline:3px}
+#root .space[data-agent-home] .brief-footer h1.outfit-message{font-size:clamp(15px,4vw,17px);font-weight:450}
+#root .space[data-agent-home] .agent-brief{background:transparent}
+#root .bello-dialogue{background:var(--page-ground);box-shadow:0 0 0 6px var(--page-ground)}
+#root .space[data-agent-home]:has(.bello-dialogue) .brief-footer{z-index:2}
+@media(prefers-reduced-motion:no-preference){.space[data-agent-home] :is(.g,.home-climate,.home-look-surface){transition:opacity .45s ease,scale .625s cubic-bezier(.22,.8,.25,1)}.space:has([data-conversing]) .g{scale:.975}}
+:is(#root,.ui-dialog) .morphing-control,#root .adaptive-dock{position:relative;isolation:isolate}
+:is(#root,.ui-dialog) .organic-selection{position:absolute;inset:0 auto auto 0;pointer-events:none;border-radius:999px;z-index:0;display:block;background:linear-gradient(110deg,#373332,#242322 69%);box-shadow:inset 0 1px 1px #ffffff27;transform-origin:left center}
+:is(#root,.ui-dialog) .organic-selection[hidden]{display:none}
+#root .adaptive-dock .organic-selection{background:var(--pearl-charcoal);border:0;box-shadow:none}
+.organic-selection .selection-reflection{display:block;position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(var(--glint-angle,100deg),transparent 52%,var(--season-glaze) 76%,var(--season-glint));box-shadow:inset 0 0 0 1px var(--season-glint)}
+.organic-selection[data-direction=left]{--glint-angle:260deg}
+#root button.wardrobe-register{width:46px;height:46px;min-width:46px;min-height:46px;padding:0;border-radius:50%}
+#root .wardrobe-register svg{color:var(--season-mist)}
+#root .dialogue-actions [aria-pressed=true] svg{color:var(--season-deep)}
+:is(#root,.ui-dialog) .morphing-control>button,#root .adaptive-dock>a{z-index:1;background:transparent}
+:is(#root,.ui-dialog) .morphing-control>button{transition:color 120ms ease}
+:is(#root,.ui-dialog) .morphing-control>button>span{position:relative}
+:is(#root,.ui-dialog) .multi-selection{opacity:0;transform:scale(.94);transition:opacity .14s,transform .2s}
+:is(#root,.ui-dialog) .multi-selection[data-selected=true]{opacity:1;transform:scale(1)}
+#root .style-choices>.morphing-control{display:flex}
+#root .style-choices>.morphing-control>button{display:flex;padding:5px;border:0;box-shadow:none;border-radius:999px}
+#root .ui-dialog-panel details[data-ui=disclosure],.detail-view details{interpolate-size:allow-keywords}
+@supports selector(::details-content){
+  .detail-view details::details-content,.body-profile details::details-content{block-size:0;overflow:hidden;transition:block-size .22s ease,content-visibility .22s allow-discrete;interpolate-size:allow-keywords}
+  .detail-view details[open]::details-content,.body-profile details[open]::details-content{block-size:auto}
+}
+@media(prefers-reduced-motion:reduce){:is(#root,.ui-dialog) .morphing-control *,#root .detail-view details::details-content,#root .body-profile details::details-content{transition-duration:0s}}

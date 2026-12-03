@@ -1,4 +1,21 @@
-import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import {motion,useReducedMotion,LayoutGroup} from 'motion/react';
+import {tryOnHome} from './agent/homeSelection';
+import {lookTitle} from './styleJournal';
+import {localDate} from './lookEngine';
+import {PiSortAscending,PiDotsThree} from 'react-icons/pi';
+import { Button, TextField } from "./ui/controls";
+import { BottomSheet, DropdownMenu } from './ui/choices';
+import LookThumbnail from './LookThumbnail';
+import { composeLayout, silhouette, type Silhouette } from './outfitLayout';
+import { design } from './design/runtime';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+} from 'react';
 import { useStudio, useScopedState, type PageProps } from './studio';
 import { GarmentPhoto, Icon, Sheet, message } from './presentation';
 import { WardrobeGrid } from './WardrobeGrid';
@@ -6,149 +23,72 @@ import { WardrobeGrid } from './WardrobeGrid';
 interface Spot {
   x: number;
   y: number;
+  scale?: number;
+  angle?: number;
+  layer?: number;
 }
 type Layout = Record<string, Spot>;
 type Layouts = Record<string, Layout>;
 const clamp = (n: number, low: number, high: number) =>
   Math.min(high, Math.max(low, n));
-function defaultSpot(index: number, count: number): Spot {
-  if (count === 1) return { x: 50, y: 49 };
-  if (count <= 4)
-    return [
-      { x: 31, y: 31 },
-      { x: 67, y: 61 },
-      { x: 25, y: 76 },
-      { x: 72, y: 24 },
-    ][index]!;
-  const cols = Math.ceil(Math.sqrt(count)),
-    rows = Math.ceil(count / cols);
-  return {
-    x: 15 + ((index % cols) * 70) / Math.max(1, cols - 1),
-    y: 15 + (Math.floor(index / cols) * 70) / Math.max(1, rows - 1),
-  };
-}
-export function SavedOutfits({ go }: PageProps) {
-  const {
-    outfits,
-    garments,
-    selectedIds,
-    editLookId,
-    setEditLookId,
-    setSelectedIds,
-    mode,
-  } = useStudio();
-  const [pending, setPending] = useState<() => void>();
-  const current = outfits.find((o) => o.id === editLookId);
-  const dirty =
-    selectedIds.length > 0 &&
-    (!current || current.garmentIds.join('/') !== selectedIds.join('/'));
-  function replace(action: () => void) {
-    if (dirty) setPending(() => action);
-    else action();
+export function SavedOutfits({go}:PageProps){
+  const {outfits,garments,mode,setSelectedIds,setEditLookId,removeLook,notify}=useStudio();
+  const [selected,setSelected]=useState(''),[reverse,setReverse]=useState(false),[removing,setRemoving]=useState(false);
+  const [day,setDay]=useScopedState('look.day',localDate()),[,setDraft]=useScopedState('look.wearDraftId','');
+  const sorted=[...outfits].sort((a,b)=>(reverse?1:-1)*a.createdAt.localeCompare(b.createdAt));
+  const reduced=useReducedMotion();
+  const currentIndex=sorted.findIndex(o=>o.id===selected),current=sorted[currentIndex];
+  const itemsOf=(look:typeof outfits[number])=>look.garmentIds.flatMap(id=>garments.find(g=>g.id===id)??[]);
+  const visibleItems=current?itemsOf(current):[];
+  const spring=reduced?{duration:0}:{type:'spring' as const,stiffness:365,damping:38};
+  function move(step:number){
+    const next=sorted[currentIndex+step];
+    if(next){setSelected(next.id);setRemoving(false);}
   }
-  return (
-    <div className="wc">
-      <div className="wc-title">
-        <div>
-          <h1>저장한 코디</h1>
-          <p>
-            {mode === 'sample' ? '샘플 옷장' : '내 옷장'}의 조합{' '}
-            {outfits.length}개
-          </p>
+  return <LayoutGroup><section className="collection">
+    <div className="saved-toolbar"><span>저장한 코디 {outfits.length}개</span><div>
+      <Button onClick={()=>setReverse(!reverse)} aria-label="저장한 코디 정렬"><PiSortAscending/>{reverse?'오래된순':'최근 저장순'}</Button>
+      <DropdownMenu label="컬렉션 관리" trigger={<PiDotsThree/>} items={[{label:'새 코디',action:()=>go('home')},...(outfits.length?[{label:'룩북 이미지 만들기',action:()=>go('lookbook')}]:[])]}/></div></div>
+    <div className="saved-gallery">{sorted.map(o=>{
+      const items=itemsOf(o);
+      return <article key={o.id}>
+        <Button variant="custom" className="collection-look" aria-haspopup="dialog" onClick={()=>{setSelected(o.id);setRemoving(false);}}>
+          <motion.div layoutId={reduced?undefined:'saved-image-'+o.id} transition={spring}><LookThumbnail items={items} portrait/></motion.div>
+          <strong>{lookTitle(o)}</strong><span className="mini-colors" aria-hidden="true">{[...new Set(items.map(g=>g.color))].slice(0,5).map(hex=><i key={hex} style={{background:hex}}/>)}</span></Button>
+      </article>;
+    })}</div>
+    {current&&<BottomSheet title={lookTitle(current)} onClose={()=>setSelected('')}>
+      <div className="collection-detail" onKeyDown={e=>{
+        if(e.key==='ArrowLeft')move(-1);else if(e.key==='ArrowRight')move(1);
+      }}>
+        <motion.div key={current.id} className="collection-stage" layoutId={reduced?undefined:'saved-image-'+current.id} transition={spring}
+          drag={sorted.length>1?'x':false} dragConstraints={{left:0,right:0}} dragMomentum={false} dragElastic={.14}
+          onDragEnd={(_,info)=>{if(Math.abs(info.offset.x)>45&&Math.abs(info.offset.x)>Math.abs(info.offset.y))move(info.offset.x<0?1:-1);}}>
+          <LookThumbnail items={visibleItems} portrait/>
+        </motion.div>
+        {sorted.length>1&&<nav className="collection-pager" aria-label="코디 넘기기">
+          <Button aria-label="이전 코디" disabled={currentIndex===0} onClick={()=>move(-1)}><Icon name="back"/></Button>
+          <span aria-live="polite">{currentIndex+1} / {sorted.length}</span>
+          <Button aria-label="다음 코디" disabled={currentIndex===sorted.length-1} onClick={()=>move(1)}><Icon name="right"/></Button>
+        </nav>}
+        <div className="look-detail-tones" aria-label="코디 색상">{[...new Set(visibleItems.map(g=>g.color))].slice(0,6).map(hex=><i key={hex} style={{background:hex}}/>)}</div>
+        <div className="collection-actions">
+          <Button variant="primary" disabled={!visibleItems.length} onClick={()=>{tryOnHome(mode,visibleItems.map(g=>g.id));go('home');}}>코디 적용<Icon name="check"/></Button>
+          <Button disabled={!visibleItems.length} onClick={()=>{setDraft(current.id);if(!day||day>localDate())setDay(localDate());go('wear');}}>착장 기록</Button>
+          <DropdownMenu label="코디 관리" trigger={<PiDotsThree/>} items={[
+            {label:'코디 수정',action:()=>{setSelectedIds(visibleItems.map(g=>g.id));setEditLookId(current.id);go('edit-look');}},
+            {label:'저장 해제',action:()=>setRemoving(true)}]}/>
+          {removing&&<div><span>이 코디의 저장을 해제할까요?</span><Button onClick={()=>setRemoving(false)}>취소</Button><Button onClick={async()=>{try{await removeLook(current.id);setSelected('');notify('저장을 해제했어요.');}catch(err){notify(message(err));}}}>해제 확인</Button></div>}
         </div>
-        <button
-          className="wc-outline"
-          onClick={() =>
-            replace(() => {
-              setEditLookId(null);
-              setSelectedIds([]);
-              go('direct');
-            })
-          }
-        >
-          <Icon name="plus" size={16} />새 코디
-        </button>
       </div>
-      {outfits.length > 0 && (
-        <button className="wc-text" onClick={() => go('lookbook')}>
-          룩북 이미지 만들기 <Icon name="diagonal" size={14} />
-        </button>
-      )}
-      {outfits.length ? (
-        <div className="wc-looks">
-          {outfits.map((o) => (
-            <button
-              className="wc-look"
-              key={o.id}
-              onClick={() =>
-                replace(() => {
-                  setEditLookId(o.id);
-                  setSelectedIds(o.garmentIds);
-                  go('direct');
-                })
-              }
-            >
-              <span className="wc-look-photos">
-                {o.garmentIds.slice(0, 4).map((id) => {
-                  const item = garments.find((g) => g.id === id);
-                  return (
-                    item && (
-                      <span key={id}>
-                        <GarmentPhoto item={item} />
-                      </span>
-                    )
-                  );
-                })}
-              </span>
-              <span>
-                <strong>{o.name}</strong>
-                <small>{o.garmentIds.length}벌</small>
-              </span>
-              <Icon name="right" size={18} />
-            </button>
-          ))}
-        </div>
-      ) : (
-        <div className="wc-empty">
-          <Icon name="outfit" size={38} />
-          <h2>저장한 코디가 없어요</h2>
-          <button className="wc-text" onClick={() => go('direct')}>
-            첫 조합 만들기
-          </button>
-        </div>
-      )}
-      {pending && (
-        <Sheet
-          title="작성 중인 조합을 바꿀까요?"
-          onClose={() => setPending(undefined)}
-        >
-          <div className="wc-actions">
-            <button
-              className="wc-outline"
-              onClick={() => setPending(undefined)}
-            >
-              계속 편집
-            </button>
-            <button
-              className="wc-solid"
-              onClick={() => {
-                pending();
-                setPending(undefined);
-              }}
-            >
-              조합 바꾸기
-            </button>
-          </div>
-        </Sheet>
-      )}
-    </div>
-  );
+    </BottomSheet>}
+    {!outfits.length&&<div className="wc-empty"><Icon name="outfit"/><h2>저장한 코디가 없어요</h2><Button onClick={()=>go('home')}>코디 만들기</Button></div>}
+  </section></LayoutGroup>;
 }
 export default function OutfitCanvas({ go }: PageProps) {
   const {
     garments,
     outfits,
-    mode,
     selectedIds: ids,
     setSelectedIds: setIds,
     editLookId,
@@ -157,9 +97,13 @@ export default function OutfitCanvas({ go }: PageProps) {
     removeLook,
     notify,
   } = useStudio();
-  const members = ids
-    .map((id) => garments.find((g) => g.id === id))
-    .filter((g) => g !== undefined);
+  const members = useMemo(
+    () =>
+      ids
+        .map((id) => garments.find((g) => g.id === id))
+        .filter((g) => g !== undefined),
+    [ids, garments],
+  );
   const look = outfits.find((o) => o.id === editLookId);
   const [layouts, setLayouts] = useScopedState<Layouts>('look-layouts', {});
   const key = editLookId ?? 'draft';
@@ -170,12 +114,13 @@ export default function OutfitCanvas({ go }: PageProps) {
   const layout =
     liveLayout?.key === key ? liveLayout.positions : (layouts[key] ?? {});
   const [active, setActive] = useState('');
+  const [drawer,setDrawer]=useState(false);
   const [allLocks, setAllLocks] = useScopedState<Record<string, string[]>>(
     'canvas-locks',
     {},
   );
   const locked = allLocks[key] ?? [];
-  const focused = members.find((g) => g.id === active) ?? members[0];
+  const focused = members.find((g) => g.id === active);
   const alternatives = focused
     ? garments.filter(
         (g) =>
@@ -186,6 +131,11 @@ export default function OutfitCanvas({ go }: PageProps) {
     : [];
   function toggleLock() {
     if (!focused) return;
+    if (!locked.includes(focused.id))
+      setLiveLayout({
+        key,
+        positions: { ...layout, [focused.id]: arranged(focused.id) },
+      });
     setAllLocks((old) => ({
       ...old,
       [key]: locked.includes(focused.id)
@@ -200,10 +150,8 @@ export default function OutfitCanvas({ go }: PageProps) {
       !alternatives.some((g) => g.id === next)
     )
       return;
-    const spot =
-      layout[focused.id] ??
-      defaultSpot(members.indexOf(focused), members.length);
-    const positions = { ...layout, [next]: spot };
+    const positions = { ...layout };
+    if (layout[focused.id]) positions[next] = layout[focused.id]!;
     delete positions[focused.id];
     setIds(ids.map((id) => (id === focused.id ? next : id)));
     setLiveLayout({ key, positions });
@@ -218,12 +166,96 @@ export default function OutfitCanvas({ go }: PageProps) {
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const board = useRef<HTMLDivElement>(null);
+  const [stage, setStage] = useState({
+    w: 340,
+    h: 410,
+    spread: design.spread,
+    scale: design.scale,
+  });
+  const [shapes, setShapes] = useState<Record<string, Silhouette>>({});
+  useEffect(() => {
+    const el = board.current;
+    if (!el) return;
+    const measure = () =>
+      setStage({
+        w: el.clientWidth || 340,
+        h: el.clientHeight || 410,
+        spread: design.spread,
+        scale: design.scale,
+      });
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    window.addEventListener('bello-design-change', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('bello-design-change', measure);
+    };
+  }, []);
+  const auto = useMemo(
+    () =>
+      composeLayout(
+        members.map((g) => ({ ...g, shape: shapes[g.id] })),
+        stage.w,
+        stage.h,
+        stage.spread,
+        Object.fromEntries(
+          Object.entries(layout).map(([id, p]) => [
+            id,
+            { x: (p.x * stage.w) / 100, y: (p.y * stage.h) / 100 },
+          ]),
+        ),
+      ),
+    [members, shapes, stage, layout],
+  );
+  useEffect(()=>{
+    if(liveLayout?.key===key)setLayouts(old=>({...old,[key]:liveLayout.positions}));
+  },[liveLayout,key,setLayouts]);
+  function arranged(id: string): Spot {
+    return (
+      layout[id] ?? {
+        x: (100 * auto[id]!.x) / stage.w,
+        y: (100 * auto[id]!.y) / stage.h,
+      }
+    );
+  }
+  function arrangeAgain(includeFixed = false) {
+    const positions: Layout = {};
+    for (const id of locked)
+      if (!includeFixed && auto[id]) positions[id] = arranged(id);
+    if (includeFixed) setAllLocks((old) => ({ ...old, [key]: [] }));
+    setLiveLayout({ key, positions });
+  }
   const drag = useRef<{ id: string; x: number; y: number; spot: Spot } | null>(
     null,
   );
   function move(id: string, pos: Spot) {
     if (locked.includes(id)) return;
-    const point = { x: clamp(pos.x, 12, 88), y: clamp(pos.y, 13, 87) };
+    const pose = auto[id];
+    if (!pose) return;
+    const scale = pos.scale ?? arranged(id).scale ?? 1,
+      angle = ((pos.angle ?? arranged(id).angle ?? pose.angle) * Math.PI) / 180;
+    const marginX = Math.min(
+      49,
+      (50 *
+        scale *
+        (Math.abs(Math.cos(angle)) * pose.width +
+          Math.abs(Math.sin(angle)) * pose.height)) /
+        stage.w,
+    );
+    const marginY = Math.min(
+      49,
+      (50 *
+        scale *
+        (Math.abs(Math.sin(angle)) * pose.width +
+          Math.abs(Math.cos(angle)) * pose.height)) /
+        stage.h,
+    );
+    const point = {
+      ...arranged(id),
+      ...pos,
+      x: clamp(pos.x, marginX, 100 - marginX),
+      y: clamp(pos.y, marginY, 100 - marginY),
+    };
     setLiveLayout((previous) => ({
       key,
       positions: {
@@ -283,10 +315,7 @@ export default function OutfitCanvas({ go }: PageProps) {
       } else {
         const saved = await saveLook(name, ids, editLookId ?? undefined);
         const positions: Layout = Object.fromEntries(
-          members.map((item, i) => [
-            item.id,
-            layout[item.id] ?? defaultSpot(i, members.length),
-          ]),
+          Object.entries(layout).filter(([id]) => ids.includes(id)),
         );
         setLayouts((prev) => ({ ...prev, [saved.id]: positions }));
         setAllLocks((old) => ({
@@ -320,29 +349,34 @@ export default function OutfitCanvas({ go }: PageProps) {
           <h1>직접 코디</h1>
           <p>
             {look?.name || '새 조합'} <span>·</span>{' '}
-            {mode === 'sample' ? '샘플 옷장' : '내 옷장'}
+            옷장
           </p>
         </div>
-        <button
+        <Button variant="custom"
           className="wc-icon"
           aria-label={'저장한 코디 ' + outfits.length}
           onClick={() => go('saved')}
         >
           <Icon name="save" />
-        </button>
+        </Button>
       </div>
       <div className="wc-editor">
         <div>
-          <div className="wc-board" ref={board} aria-label="코디 캔버스">
+          <div
+            className="wc-board composed-board"
+            ref={board}
+            aria-label="코디 캔버스" data-drawer={drawer}
+          >
             <div className="wc-board-label">
               <Icon name="layer" size={14} />
               {members.length}벌
             </div>
             {members.length ? (
-              members.map((g, i) => {
-                const spot = layout[g.id] ?? defaultSpot(i, members.length);
+              members.map((g) => {
+                const spot = arranged(g.id),
+                  pose = auto[g.id]!;
                 return (
-                  <button
+                  <Button variant="custom"
                     key={g.id}
                     className={'wc-cutout' + (active === g.id ? ' active' : '')}
                     aria-label={g.name + ' 위치 조절'}
@@ -351,15 +385,21 @@ export default function OutfitCanvas({ go }: PageProps) {
                       {
                         left: spot.x + '%',
                         top: spot.y + '%',
-                        width:
-                          (members.length > 4
-                            ? Math.max(17, 64 / Math.sqrt(members.length))
-                            : members.length === 1
-                              ? 53
-                              : 40) + '%',
-                        '--layer': i + 1,
+                        width: pose.width * (spot.scale ?? 1) * stage.scale,
+                        height: pose.height * (spot.scale ?? 1) * stage.scale,
+                        '--layer': spot.layer ?? pose.layer,
+                        '--piece-angle': (spot.angle ?? pose.angle) + 'deg',
                       } as CSSProperties
                     }
+                    onLoadCapture={(e) => {
+                      const img = e.target as HTMLImageElement;
+                      if (img.naturalWidth) {
+                        const shape = silhouette(img);
+                        setShapes((old) =>
+                          old[g.id] === shape ? old : { ...old, [g.id]: shape },
+                        );
+                      }
+                    }}
                     onPointerDown={(e) => pointerDown(e, g.id, spot)}
                     onPointerMove={pointerMove}
                     onPointerUp={() => {
@@ -385,8 +425,8 @@ export default function OutfitCanvas({ go }: PageProps) {
                       }
                     }}
                   >
-                    <GarmentPhoto item={g} />
-                  </button>
+                    <GarmentPhoto item={g} cutout shared />
+                  </Button>
                 );
               })
             ) : (
@@ -402,36 +442,78 @@ export default function OutfitCanvas({ go }: PageProps) {
           {focused && (
             <div className="canvas-context">
               <b>{focused.name}</b>
-              <button
+              {(['작게', '크게', '회전', '맨 앞으로'] as const).map(
+                (action) => (
+                  <Button
+                    key={action}
+                    disabled={locked.includes(focused.id)}
+                    onClick={() => {
+                      const p = arranged(focused.id),
+                        pose = auto[focused.id]!;
+                      if (action === '회전')
+                        move(focused.id, {
+                          ...p,
+                          angle: ((p.angle ?? pose.angle) + 15) % 360,
+                        });
+                      else if (action === '맨 앞으로')
+                        move(focused.id, {
+                          ...p,
+                          layer:
+                            1 +
+                            Math.max(
+                              ...members.map(
+                                (g) => layout[g.id]?.layer ?? auto[g.id]!.layer,
+                              ),
+                            ),
+                        });
+                      else
+                        move(focused.id, {
+                          ...p,
+                          scale: clamp(
+                            (p.scale ?? 1) + (action === '크게' ? 0.1 : -0.1),
+                            0.55,
+                            1.45,
+                          ),
+                        });
+                    }}
+                  >
+                    {action}
+                  </Button>
+                ),
+              )}
+              <Button variant="custom"
                 aria-pressed={locked.includes(focused.id)}
                 onClick={toggleLock}
               >
                 {locked.includes(focused.id) ? '고정 풀기' : '이 옷 고정'}
-              </button>
-              <button
+              </Button>
+              <Button
                 disabled={locked.includes(focused.id) || !alternatives.length}
                 onClick={() => setSheet('swap')}
               >
                 같은 분류로 교체
-              </button>
+              </Button>
             </div>
           )}
-          {members.length > 0 && (
-            <div className="wc-selected">
-              {members.map((g) => (
-                <button
-                  key={g.id}
-                  aria-label={g.name + ' 코디에서 빼기'}
-                  onClick={() => toggle(g.id)}
-                >
-                  {g.name}
-                  <Icon name="close" size={12} />
-                </button>
-              ))}
+          {focused && (
+            <Button
+              className="wc-text"
+              disabled={locked.includes(focused.id)}
+              onClick={() => toggle(focused.id)}
+            >
+              선택한 옷 빼기
+            </Button>
+          )}
+          {!!members.length && (
+            <div className="wc-subactions">
+              <Button onClick={() => arrangeAgain()}>자동 배치</Button>
+              {Object.keys(layout).length > 0 && (
+                <Button onClick={() => arrangeAgain(true)}>배치 초기화</Button>
+              )}
             </div>
           )}
           <div className="wc-actions">
-            <button
+            <Button variant="primary"
               className="wc-solid"
               disabled={!members.length}
               onClick={() => {
@@ -442,24 +524,24 @@ export default function OutfitCanvas({ go }: PageProps) {
             >
               <Icon name="save" size={16} />
               코디 저장
-            </button>
-            <button
+            </Button>
+            <Button variant="secondary"
               className="wc-outline"
               disabled={!members.length}
               onClick={() => go('fitting')}
             >
               피팅으로 보기
-            </button>
+            </Button>
           </div>
           <div className="wc-subactions">
-            <button
+            <Button
               className="wc-text"
               onClick={() => (ids.length ? setSheet('reset') : newLook())}
             >
               새 코디
-            </button>
+            </Button>
             {look && (
-              <button
+              <Button
                 className="wc-text"
                 onClick={() => {
                   setError('');
@@ -467,21 +549,21 @@ export default function OutfitCanvas({ go }: PageProps) {
                 }}
               >
                 저장한 코디 삭제
-              </button>
+              </Button>
             )}
           </div>
         </div>
         <section>
-          <h2>옷장에서 고르기</h2>
-          <WardrobeGrid
+          <Button className="wardrobe-tray-trigger" aria-expanded={drawer} onClick={()=>setDrawer(!drawer)}><Icon name="closet"/>{drawer?'옷장 접기':'옷장에서 고르기'} <Icon name="down"/></Button>
+          {drawer&&<WardrobeGrid
             onPick={(item) => toggle(item.id)}
             marked={ids}
             compact
-          />
+          />}
           {!garments.length && (
-            <button className="wc-outline" onClick={() => go('register')}>
+            <Button variant="secondary" className="wc-outline" onClick={() => go('register')}>
               옷 등록
-            </button>
+            </Button>
           )}
         </section>
       </div>
@@ -489,10 +571,10 @@ export default function OutfitCanvas({ go }: PageProps) {
         <Sheet title="교체할 의류" onClose={() => setSheet(null)}>
           <div className="swap-choices">
             {alternatives.map((g) => (
-              <button key={g.id} onClick={() => swap(g.id)}>
+              <Button key={g.id} onClick={() => swap(g.id)}>
                 <GarmentPhoto item={g} />
                 <span>{g.name}</span>
-              </button>
+              </Button>
             ))}
           </div>
         </Sheet>
@@ -513,7 +595,7 @@ export default function OutfitCanvas({ go }: PageProps) {
           >
             <label>
               코디 이름
-              <input
+              <TextField
                 required
                 autoFocus
                 maxLength={80}
@@ -527,9 +609,9 @@ export default function OutfitCanvas({ go }: PageProps) {
                 {error}
               </p>
             )}
-            <button className="wc-solid full" disabled={busy || !name.trim()}>
+            <Button variant="primary" className="wc-solid full" disabled={busy || !name.trim()}>
               {busy ? '저장 중' : '저장하기'}
-            </button>
+            </Button>
           </form>
         </Sheet>
       )}
@@ -555,10 +637,10 @@ export default function OutfitCanvas({ go }: PageProps) {
             </p>
           )}
           <div className="wc-actions">
-            <button className="wc-outline" onClick={() => setSheet(null)}>
+            <Button variant="secondary" className="wc-outline" onClick={() => setSheet(null)}>
               취소
-            </button>
-            <button
+            </Button>
+            <Button variant="primary"
               className="wc-solid"
               disabled={busy}
               onClick={() =>
@@ -566,7 +648,7 @@ export default function OutfitCanvas({ go }: PageProps) {
               }
             >
               {sheet === 'delete' ? '삭제하기' : '새 코디 시작'}
-            </button>
+            </Button>
           </div>
         </Sheet>
       )}

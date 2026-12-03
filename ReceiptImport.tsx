@@ -1,5 +1,7 @@
+import { Select } from "./ui/choices";
+import { Button, Toggle } from "./ui/controls";
 import { useState, useRef } from 'react';
-import { type StudioGarment, useScopedState, useStudio } from './studio';
+import { testWardrobe, type StudioGarment, useScopedState, useStudio } from './studio';
 import { GarmentPhoto, Icon } from './presentation';
 
 export type ReceiptChannel = 'email' | 'mall';
@@ -68,7 +70,7 @@ function OrderRow({
   onClick: () => void;
 }) {
   return (
-    <button onClick={onClick}>
+    <Button onClick={onClick}>
       <span className="wc-ledger-img">
         {item && <GarmentPhoto item={item} />}
       </span>
@@ -77,7 +79,7 @@ function OrderRow({
         <small>{row.date} · 샘플</small>
       </span>
       <b>{row.price.toLocaleString('ko-KR')}원</b>
-    </button>
+    </Button>
   );
 }
 
@@ -128,10 +130,10 @@ export default function ReceiptImport({
   }
   return (
     <section className="wc wc-narrow">
-      <button className="wc-back" onClick={close}>
+      <Button variant="custom" className="wc-back" onClick={close}>
         <Icon name="back" size={16} />
         구매 내역
-      </button>
+      </Button>
       <div className="wc-title">
         <div>
           <h1>{isMail ? '이메일 주문서' : '승인 쇼핑몰'}</h1>
@@ -149,7 +151,7 @@ export default function ReceiptImport({
           <p className="wc-description">
             {isMail
               ? '이메일 계정 연동 전이에요. 기기에서 선택한 .eml 주문서를 열어 상품 정보를 확인하고 직접 기록할 수 있어요.'
-              : '연동이 승인된 쇼핑몰은 아직 없어요. 샘플 주문으로 승인 이후의 가져오기 과정을 확인할 수 있어요.'}
+              : '연결된 쇼핑몰이 없어요. 구매 내역에서 상품 링크로 등록할 수 있어요.'}
           </p>
           <dl className="wc-facts">
             <div>
@@ -161,31 +163,31 @@ export default function ReceiptImport({
               <dd>직접 선택한 상품 정보</dd>
             </div>
           </dl>
-          <label className="wc-check">
-            <input
+          {(isMail || testWardrobe) && <label className="wc-check">
+            <Toggle
               type="checkbox"
               checked={agreed}
               onChange={(e) => setAgreed(e.target.checked)}
             />
             선택한 주문 정보만 확인하는 데 동의해요
-          </label>
+          </label>}
           <div className="wc-actions">
             {isMail && (
-              <button
+              <Button variant="primary"
                 className="wc-solid"
                 disabled={!agreed}
                 onClick={() => file.current?.click()}
               >
                 기기의 .eml 열기
-              </button>
+              </Button>
             )}
-            <button
+            {testWardrobe && <Button variant="primary"
               className={isMail ? 'wc-outline' : 'wc-solid'}
               disabled={!agreed}
               onClick={startDemo}
             >
               샘플 주문으로 체험
-            </button>
+            </Button>}
           </div>
           <input
             ref={file}
@@ -211,16 +213,16 @@ export default function ReceiptImport({
               {!isMail && (
                 <label className="wc-form-label">
                   샘플 판매처
-                  <select
+                  <Select aria-label="샘플 판매처"
                     value={store}
-                    onChange={(e) => {
-                      setStore(e.target.value);
+                    onValueChange={choice => {
+                      setStore(choice);
                       setSelected([]);
                     }}
                   >
                     <option>스튜디오 02</option>
                     <option>룸 편집숍</option>
-                  </select>
+                  </Select>
                 </label>
               )}
               <div className="wc-order-list">
@@ -229,7 +231,7 @@ export default function ReceiptImport({
                   const item = garments.find((g) => g.id === row.garment);
                   return (
                     <label key={row.id}>
-                      <input
+                      <Toggle
                         type="checkbox"
                         disabled={duplicate}
                         checked={!duplicate && selected.includes(row.id)}
@@ -255,13 +257,13 @@ export default function ReceiptImport({
                   );
                 })}
               </div>
-              <button
+              <Button variant="primary"
                 className="wc-solid"
                 disabled={!pending.length}
                 onClick={() => setStage('confirm')}
               >
                 선택한 {pending.length}건 확인
-              </button>
+              </Button>
             </>
           ) : (
             <>
@@ -277,16 +279,16 @@ export default function ReceiptImport({
                 ))}
               </div>
               <div className="wc-actions">
-                <button className="wc-outline" onClick={() => setStage('pick')}>
+                <Button variant="secondary" className="wc-outline" onClick={() => setStage('pick')}>
                   다시 선택
-                </button>
-                <button
+                </Button>
+                <Button variant="primary"
                   className="wc-solid"
                   disabled={!pending.length}
                   onClick={confirm}
                 >
                   샘플 구매 내역에 담기
-                </button>
+                </Button>
               </div>
             </>
           )}

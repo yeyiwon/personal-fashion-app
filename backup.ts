@@ -57,13 +57,7 @@ export async function importWardrobe(file: File) {
     !Array.isArray(json.images)
   )
     invalid();
-  if (
-    json.garments.some(
-      (row: Garment) =>
-        !row || (row.photoUnavailable === true && !row.purchase),
-    )
-  )
-    invalid();
+  if (json.garments.some((row: Garment) => !row)) invalid();
   const garments: Garment[] = json.garments.map((row: Garment) => ({
     id: id(row?.id),
     ...garmentFields(row, row.color),
@@ -91,6 +85,10 @@ export async function importWardrobe(file: File) {
     if (!unique.has(key) || images.has(key)) invalid();
     const prepared = await prepareImage(bytesFromUrl(row.original));
     if (prepared.hash !== row.hash) invalid();
+    if (typeof row.preview === 'string' && row.preview.startsWith('data:image/png;')) {
+      const restored = await prepareImage(bytesFromUrl(row.preview));
+      prepared.preview = restored.preview;
+    }
     images.set(key, prepared);
   }
   if (garments.some((g) => images.has(g.id) === (g.photoUnavailable === true)))

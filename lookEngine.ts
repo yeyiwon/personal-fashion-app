@@ -25,7 +25,7 @@ function labCurve(value: number) {
 }
 
 // Convert sRGB into CIELAB (D65) so hue and lightness can be weighted separately.
-function lab(hex: string) {
+export function lab(hex: string) {
   const [r, g, b] = [1, 3, 5].map((start) => {
     const value = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
@@ -100,6 +100,9 @@ const weatherTerms: Record<Climate, RegExp> = {
   추움: /코트|울|메리노|패딩|부츠|니트|기모/,
   '비·눈': /부츠|파카|재킷|트렌치|나일론|레인/,
 };
+export function matchesOccasion(item: Garment & { material?: string }, occasion: Occasion) {
+  return occasionTerms[occasion].test(item.name + ' ' + (item.material ?? ''));
+}
 export const paletteChoices = [
   { name: '슬레이트 블루', hex: '#71899b' },
   { name: '버터 옐로', hex: '#decc8b' },
@@ -129,9 +132,11 @@ export function arrange<T extends Item>(
   options: {
     locked?: string[];
     variation?: number;
+    useWeather?: boolean;
     color?: string;
     harmony?: Harmony;
     style?: string;
+    fit?:string;
     signals?: Record<string, number>;
   } = {},
 ): T[] {
@@ -149,10 +154,10 @@ export function arrange<T extends Item>(
     (!pinned('상의') &&
       !pinned('하의') &&
       has('원피스') &&
-      (conditions.occasion === '데이트' || (!has('상의') && !has('하의'))));
+      (conditions.occasion === '데이트' || !has('상의') || !has('하의')));
   if (dress) slots.push('원피스');
   else slots.push('상의', '하의');
-  if (conditions.weather !== '따뜻함' || pinned('아우터')) slots.push('아우터');
+  if (options.useWeather === false || conditions.weather !== '따뜻함' || pinned('아우터')) slots.push('아우터');
   slots.push('신발', '가방');
   if (pinned('기타') || (!slots.some(has) && has('기타'))) slots.push('기타');
   const offset = Math.max(0, options.variation ?? 0);
@@ -162,8 +167,9 @@ export function arrange<T extends Item>(
     const candidates = available.filter((g) => g.category === category);
     const score = (g: T) => {
       const text = g.name + ' ' + (g.material ?? '');
-      let value = occasionTerms[conditions.occasion].test(text) ? 15 : 0;
-      if (weatherTerms[conditions.weather].test(text)) value += 18;
+      let value = matchesOccasion(g, conditions.occasion) ? 15 : 0;
+      if (options.useWeather !== false && weatherTerms[conditions.weather].test(text)) value += 18;
+      if (options.fit && (g.style+' '+text).includes(options.fit)) value+=9;
       if (options.style?.includes('캐주얼') && /데님|스니커|티셔츠/.test(text))
         value += 9;
       if (options.style?.includes('미니멀') && lab(g.color).chroma < 24)

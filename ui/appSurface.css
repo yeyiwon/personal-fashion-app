@@ -1,0 +1,204 @@
+#root.bello-app-shell {
+  min-height:100dvh;
+  background:radial-gradient(ellipse at 0% 15%,rgba(137,204,207,.26),transparent 65%),
+    radial-gradient(ellipse at 100% 85%,rgba(182,221,218,.20),transparent 65%),#F5F3F0;
+  background-attachment:fixed;
+}
+#root.bello-app-shell :is(.route-layer,.page-frame,.masthead,.space[data-agent-home],.bello-dialogue,.journal-month,.journal-day,.dialogue-stage,.collection-stage,.journey-stage,.look-thumbnail,.wc .composed-board,.home-look-surface) {
+  background:transparent;box-shadow:none;border-color:transparent;
+}
+#root.bello-app-shell :is(.home-look-surface,.composed-board,.look-thumbnail,.journal-month,.journal-day,.dialogue-stage,.collection-stage)::before,
+#root.bello-app-shell :is(.home-look-surface,.composed-board,.look-thumbnail,.journal-month,.journal-day,.dialogue-stage,.collection-stage)::after {content:none}
+#root.bello-app-shell .dock-color-tool {background:none;border:0;box-shadow:none;backdrop-filter:none}
+#root.bello-app-shell .dock-color-tool svg {filter:none}
+
+/* The same composer surface is mounted in home, conversation and travel. */
+#root.bello-app-shell .agent-composer.agent-composer {
+  box-sizing:border-box;max-width:100%;border:0;border-radius:28px;padding:2px 5px;
+  background:var(--pearl-surface);color:var(--pearl-icon);box-shadow:none;backdrop-filter:none;
+}
+#root.bello-app-shell .agent-composer form.brief-input {
+  display:flex;align-items:center;flex-flow:row nowrap;gap:0;margin:0;padding:0;width:100%;min-height:44px;background:none;border:0;box-shadow:none;
+}
+#root.bello-app-shell .agent-composer .ask-line {display:flex;align-items:center;min-width:0;flex:1}
+#root.bello-app-shell .agent-composer .ask-tools {display:flex;align-items:center;gap:0}
+#root.bello-app-shell .agent-composer .brief-input button[data-icon-button] {
+  flex:none;width:44px;height:44px;min-width:44px;display:grid;place-items:center;padding:0;background:transparent;color:var(--pearl-icon);border:0;box-shadow:none;
+}
+#root.bello-app-shell .agent-composer .brief-input .ask-tools button:last-child {
+  background:transparent;color:var(--pearl-icon);opacity:1;
+}
+#root.bello-app-shell .agent-composer .brief-input button svg {width:22px;height:22px;color:inherit}
+#travel-composer-slot:empty {display:none}
+#root #travel-composer-slot:not(:empty) {
+  width:min(440px,calc(100% - 32px));margin:0 auto;
+  padding:6px 0 calc(max(56px,var(--ui-nav-height)) + var(--rail-gap) + 8px);
+}
+#root #travel-composer-slot .agent-composer {position:relative;inset:auto;width:100%;margin:0}
+@media(max-width:729px){
+  #root .route-layer:has(>#travel-composer-slot:not(:empty)):not([hidden]) {grid-template-rows:auto minmax(0,1fr) auto}
+  #root main.page-travel:has(.journey-detail) {padding-bottom:0;scroll-padding-bottom:6px}
+}
+#root.bello-app-shell .journey-detail .journey-stage .look-thumbnail {max-width:none;width:100%;margin-inline:auto;height:clamp(190px,min(76vw,calc(100dvh - 635px)),440px);transition:height var(--soft-time) var(--soft-easing)}
+#root.bello-app-shell .journal-month,#root.bello-app-shell .journal-day {background:none;box-shadow:none;border:0;border-radius:0}
+#root.bello-app-shell .journal-day {border-top:1px solid #39565524;padding:14px 0}
+#root .journal-month .lk-dates {--calendar-day-height:clamp(44px,11.5vw,51px);grid-auto-rows:auto;gap:1px 0;border:0}
+.trip-ribbon {box-sizing:border-box;min-width:0;height:16px;line-height:16px;font-size:11px;font-weight:550;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding-inline:6px;color:#234d50;background:rgba(137,204,207,.35)}
+.trip-ribbon[data-start] {border-start-start-radius:8px;border-end-start-radius:8px}
+.trip-ribbon[data-end] {border-start-end-radius:8px;border-end-end-radius:8px}
+.travel-day-preview {padding-block:6px 12px}
+.travel-day-preview .trip-return {width:100%;background:none;border:0;text-align:left}
+.travel-day-preview>small,.field-caption {display:block;color:#4e6465;font-size:13px;margin-bottom:7px}
+.date-surface {min-width:0}
+.date-trigger,.range-panel button,.select-results button {font:inherit;color:inherit;cursor:pointer;border:0;background:transparent}
+.date-trigger {display:flex;align-items:center;justify-content:space-between;background:var(--pearl-surface);border-radius:16px;padding:0 15px;width:100%;min-height:48px}
+.date-trigger svg {width:21px;height:21px;color:#365e60}
+.elastic-body {display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--soft-time) var(--soft-easing)}
+.elastic-body[data-open=true] {grid-template-rows:1fr}
+.elastic-body>div {overflow:hidden;min-height:0}
+.range-panel {padding:12px 6px;margin-top:8px;border-radius:18px;background:var(--pearl-sheet);color:#252527}
+.range-panel header,.range-month,.range-summary {display:flex;align-items:center;justify-content:space-between;padding-inline:6px}
+.range-panel header {font-size:14px}
+.range-panel header button {color:#365e60;font-size:13px;min-height:44px}
+.range-month button {min-width:44px;min-height:44px;display:grid;place-items:center}
+.range-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:3px;text-align:center}
+.range-grid small {font-size:11px;padding:6px;color:#576667}
+.range-grid button {min-width:0;min-height:44px;padding:0;border-radius:0;font-size:15px;transition:background-color .18s}
+.range-grid button[aria-pressed=true] {background:#d9edeb}
+.range-grid button[data-edge] {background:#afd8d8;font-weight:650}
+.range-grid [data-edge=first] {border-radius:16px 0 0 16px}
+.range-grid [data-edge=last] {border-radius:0 16px 16px 0}
+.range-grid [data-edge=both] {border-radius:16px}
+.range-grid button[aria-current=date] {font-weight:800;color:#285659}
+.range-summary {font-size:13px;min-height:28px;gap:8px}
+.range-panel .range-apply {width:100%;min-height:44px;border-radius:22px;background:#252527;color:white}
+.range-apply:disabled {opacity:.45}
+.select-results {display:grid}
+.select-results button {text-align:left;padding:8px 12px;min-height:44px}
+.elastic-select {min-width:0;overflow:hidden;border-radius:15px}
+.elastic-select>.ui-select {width:100%}
+.elastic-select:has([aria-expanded=true]) {background:#ffffffe0}
+.elastic-select-options {max-height:240px;overflow:auto;outline:none;padding:4px;transition:max-height .25s,opacity .2s}
+.elastic-select-options[data-closed] {max-height:0;opacity:0}
+.elastic-select-options .ui-option {min-height:44px;border:0;border-radius:10px;color:#252527}
+.elastic-select-options [data-selected],.select-results [aria-pressed=true] {background:#ddf3f1}
+.elastic-select-options [data-focus] {outline:1px solid #285659;outline-offset:-2px}
+.select-query {width:100%;min-height:44px;font-size:16px}
+.elastic-fields {grid-template-columns:minmax(0,1fr);gap:16px}
+.elastic-fields .filter-swatches {display:flex;overflow-x:auto;gap:4px;padding:3px;scrollbar-width:thin}
+.filter-swatches button {flex:0 0 auto;min-width:50px;min-height:52px;white-space:nowrap;border:0;background:none;color:inherit;font:inherit;font-size:12px}
+.filter-swatches i {display:block;margin:2px auto 6px;width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1px #25252714}
+.filter-swatches [aria-pressed=true] i {outline:2px solid #285659;outline-offset:2px}
+.elastic-fields details summary {min-height:44px;align-content:center;cursor:pointer;font-size:14px}
+#root[data-keyboard] #travel-composer-slot:not(:empty) {padding-bottom:calc(var(--home-keyboard,0px) + 6px)}
+#root[data-keyboard]:has(.page-travel) .bottom-navigation {visibility:hidden;pointer-events:none}
+#root .journey-detail .journey-days button {border:0;box-shadow:none}
+#root .journey-detail .journey-days button[aria-pressed=true] {background:none;color:#285659}
+.journey-detail>* {min-width:0}
+.journey-days {position:relative;isolation:isolate;scrollbar-width:none;touch-action:pan-x pan-y;user-select:none;cursor:grab}
+.journey-days::-webkit-scrollbar {display:none}
+.journey-days:active {cursor:grabbing}
+.journey-days button:not([data-icon-button]) {width:78px;height:86px;position:relative;z-index:1;cursor:inherit}
+#root .journey-days .organic-selection {position:absolute;inset:0 auto auto 0;z-index:0;border-radius:15px;pointer-events:none;background:#89cccf59}
+.journey-workspace .journey-days button[aria-pressed=true] {background:transparent}
+.journey-workspace {padding-bottom:12px}
+@media(prefers-reduced-motion:reduce){.elastic-body,.elastic-select-options,.range-grid button,#root.bello-app-shell .journey-stage .look-thumbnail{transition:none}}
+
+#root .journey-title h2 {font:650 22px/1.25 var(--ui-font);letter-spacing:-.04em}
+#root .journey-detail .journey-weather-label:has(:only-child) {min-height:18px}
+
+/* Pearl is shared by controls in the app and by dialogs mounted outside the shell. */
+:is(#root,.ui-dialog) :is(.ui-select,[data-ui=field],.ui-combo input) {background:var(--pearl-surface);border-color:transparent;box-shadow:none}
+:is(#root,.ui-dialog) .morphing-control {background:var(--pearl-surface);border:0;box-shadow:none}
+:is(#root,.ui-dialog) .morphing-control .organic-selection {background:var(--pearl);border:0;box-shadow:none}
+:is(#root,.ui-dialog) .morphing-control button[aria-pressed=true] {color:var(--pearl-icon)}
+#root.bello-app-shell .adaptive-dock .organic-selection {background:var(--pearl-charcoal);border:0;box-shadow:none}
+#root.bello-app-shell .adaptive-dock .organic-selection::before,#root.bello-app-shell .adaptive-dock .organic-selection::after {content:none}
+#root.bello-app-shell .adaptive-dock a[aria-current=page] {color:white}
+#root.bello-app-shell .agent-composer .brief-input .composer-send .send-disc {display:grid;place-items:center;width:28px;height:28px;background:var(--matte-aqua);color:var(--pearl-icon);border:0;border-radius:50%;box-shadow:none}
+#root.bello-app-shell .agent-composer .brief-input .send-disc svg {width:12px;height:12px;filter:none}
+#root.bello-app-shell .agent-composer textarea {color:var(--pearl-charcoal);caret-color:var(--pearl-icon);border:0;box-shadow:none}
+#root.bello-app-shell .agent-composer textarea::placeholder {color:var(--pearl-muted);opacity:1}
+#root.bello-app-shell .agent-composer:focus-within {outline:none;box-shadow:none}
+#root.bello-app-shell .agent-composer textarea:focus {outline:none}
+#root.bello-app-shell .composer-preview {color:var(--pearl-charcoal)}
+#root.bello-app-shell .composer-preview button {color:inherit}
+#root .place-input {display:flex;align-items:center;gap:9px;padding:0 7px 0 14px;color:var(--pearl-icon)}
+#root .place-input input {width:0;min-width:0;flex:1;height:48px;min-height:44px;border:0;outline:0;background:none;padding:0;box-shadow:none;color:var(--pearl-charcoal);font:400 16px/1.4 var(--ui-font)}
+.place-input button,.place-list button,.place-status button {background:none;border:0;color:inherit;font:inherit;cursor:pointer}
+.place-input button {display:grid;place-items:center;min-width:44px;min-height:44px}
+#root .place-search {border:0;box-shadow:none;outline:0}
+.place-list {max-height:min(32dvh,244px);overflow:auto;overscroll-behavior:contain;scroll-padding:4px}
+.place-list button {display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 16px;text-align:start;color:var(--pearl-charcoal)}
+.place-list button>svg {flex:none;width:19px;height:19px;color:var(--season-deep)}
+.place-list small {display:block;font:var(--type-caption);color:var(--ui-muted);margin-top:2px}
+.place-list [aria-selected=true] {background:var(--pearl)}
+.place-status {margin:6px 16px 14px;color:var(--ui-muted);font:var(--type-caption)}
+.place-status button {text-decoration:underline;margin-left:8px}
+#root .elastic-search:focus-within {outline:0}
+:root[data-key-navigation] #root :is(.place-search,.elastic-search,.agent-composer):has(:focus-visible) {outline:2px solid var(--season-deep);outline-offset:2px}
+#root .elastic-select-options {transition-timing-function:var(--soft-easing)}
+#root .space[data-agent-home] .home-climate.product-weather {left:var(--home-gutter,20px);right:auto;top:calc(env(safe-area-inset-top) + clamp(61px,8dvh,76px));width:auto;max-width:calc(100% - 40px);transform:none}
+.product-weather .climate-group {justify-items:start;gap:5px}
+.product-weather .climate-place {gap:12px;font-size:13px;color:var(--ui-muted)}
+.product-weather .climate-reading {gap:10px}
+.product-weather .climate-reading b {font-size:clamp(30px,8vw,35px);font-weight:620}
+.product-weather .climate-reading>span {font-size:14px}
+.product-weather .climate-reading small,.product-weather .climate-range {font-size:12px;color:var(--ui-muted)}
+#root .space[data-agent-home] .brief-footer {row-gap:clamp(7px,1.15dvh,12px)}
+#root .space[data-agent-home] .brief-footer .brief-heading {margin:0 0 4px}
+#root .journey-detail {gap:clamp(8px,1.15dvh,12px)}
+#root .journal-month .lk-dates button.is-today {background:transparent;color:white;font-weight:720}
+#root .journal-month .lk-dates [aria-pressed=true] .day-number {font-weight:700}
+#root .ui-record-heading .ui-segments {background:var(--pearl-surface);border:0;box-shadow:none}
+#root .ui-record-heading .ui-segments .organic-selection {background:var(--pearl-charcoal);border:0;box-shadow:none}
+#root .ui-record-heading .ui-segments button {color:var(--pearl-icon);background:transparent;box-shadow:none;transition:color .22s var(--soft-easing)}
+#root .ui-record-heading .ui-segments button[aria-selected=true] {color:#fff}
+#root .ui-record-heading .ui-segments button svg {color:inherit;filter:none}
+@media(prefers-reduced-motion:reduce){#root .ui-record-heading .ui-segments button {transition:none}}
+.journal-worn-color {display:flex;align-items:center;gap:7px;margin:4px 0 8px;font-size:12px;color:var(--pearl-icon)}
+.journal-worn-color i {width:12px;height:12px;border-radius:4px}
+#root .composer-anchor {min-width:0;height:48px;pointer-events:none}
+.focus-layer {position:fixed;inset:var(--focus-top,0px) 0 auto;height:var(--view-height,100dvh);z-index:31;pointer-events:none;color:var(--pearl-charcoal)}
+.focus-layer[data-open=true] {pointer-events:auto}
+.focus-glass {position:absolute;inset:0;visibility:hidden;opacity:0;background:rgba(245,243,240,.76);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);transition:opacity .38s var(--soft-easing),visibility 0s .38s}
+.focus-layer[data-open=true] .focus-glass {visibility:visible;opacity:1;transition-delay:0s}
+.focus-input {position:absolute;left:var(--field-left);width:var(--field-width);top:0;transform:translateY(var(--idle-y));pointer-events:auto}
+.focus-layer[data-open=true] .focus-input {transform:translateY(calc(var(--view-height) - var(--field-height) - max(8px,env(safe-area-inset-bottom))))}
+.focus-layer .focus-input {transition:transform .38s var(--soft-easing)}
+#root[data-keyboard] .focus-input {transition:none}
+#root .focus-layer .focus-thread {position:absolute;top:env(safe-area-inset-top);bottom:calc(var(--field-height) + max(16px,env(safe-area-inset-bottom) + 8px));left:50%;right:auto;transform:translateX(-50%);width:min(560px,calc(100% - 38px));background:none;box-shadow:none;pointer-events:auto;animation:focus-appear .38s var(--soft-easing)}
+#root .focus-thread>header {flex:none;min-height:54px}
+#root .focus-thread>header>div {display:grid;justify-items:center;gap:3px}
+.focus-thread header small,.focus-status {font:var(--type-caption);color:var(--ui-muted)}
+.focus-status,.focus-intro {display:block;padding:8px 4px}
+#root .focus-thread .dialogue-scroll {flex:1;overflow:auto;overscroll-behavior:contain;min-height:0;touch-action:pan-y;padding:14px 0 20px}
+#root .focus-thread article>.signature-response {justify-self:start}
+#root .focus-thread article>button {justify-self:start;margin-left:33px}
+#root .focus-thread article {display:grid;gap:14px;margin:0 0 26px}
+#root .focus-thread .dialogue-user {justify-self:end;max-width:83%;margin:0 0 6px auto;padding:10px 14px;border:0;border-radius:18px 18px 5px 18px;background:var(--pearl,#e5eeea);color:var(--pearl-charcoal,#343a3d);line-height:1.62;box-shadow:none;overflow-wrap:anywhere}
+#root .focus-thread .dialogue-answer {background:transparent;border:0;box-shadow:none}
+#root:has(.route-layer:not([hidden])>.focus-layer[data-open=true]) .bottom-navigation {visibility:hidden;opacity:0;translate:0 7px;transition:opacity .30s var(--soft-easing),translate .38s var(--soft-easing),visibility 0s .38s}
+.route-layer:has(>.focus-layer) > :is(.space,.page-frame,.masthead){transition:scale .38s var(--soft-easing)}
+.route-layer:has(>.focus-layer[data-open=true]) > :is(.space,.page-frame,.masthead){scale:.99}
+#root .route-layer:has(>.focus-layer[data-open=true])>.page-frame {overflow:hidden}
+#root .focus-thread[data-exiting] {animation:focus-leave .38s var(--soft-easing) forwards;pointer-events:none}
+@keyframes focus-leave {to{opacity:0}}
+@keyframes focus-appear {from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(update:slow){.focus-glass {backdrop-filter:none;-webkit-backdrop-filter:none;background:#f1f4f0}#root.bello-app-shell .agent-composer {background:var(--pearl)}}
+@media(prefers-reduced-motion:reduce){.focus-glass,.focus-layer .focus-input,#root .focus-layer .focus-thread,.route-layer:has(>.focus-layer)>*,#root .bottom-navigation {animation:none!important;transition:none!important}}
+
+.compact-weather{width:100%;box-sizing:border-box;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:7px 0;color:var(--pearl-charcoal);text-align:left;font-variant-numeric:tabular-nums}
+.compact-weather>div{position:relative;padding-inline-start:23px;justify-self:start;white-space:nowrap}
+.compact-weather>div:nth-child(2){justify-self:center}.compact-weather>div:last-child{justify-self:end}
+.compact-weather dt{font:var(--type-caption);font-size:11px;color:var(--secondary)}.compact-weather dt svg{position:absolute;left:0;top:50%;transform:translateY(-50%);width:17px;height:17px;color:#537b7c}
+.compact-weather dd{margin:3px 0 0;font-size:14px;line-height:1.25;font-weight:590}
+#root .space[data-agent-home] .home-climate.product-weather{width:min(350px,calc(100% - var(--home-gutter,20px) * 2));max-width:none}
+#root .product-weather .climate-group{width:100%;box-sizing:border-box;gap:5px}
+.product-weather .climate-unavailable{display:flex;align-items:center;gap:7px;min-height:32px}
+#root .product-weather .climate-reading{justify-content:flex-start}
+#root .product-weather .climate-reading small{margin-top:3px}
+#root .focus-thread .signature-copy{font-size:15px;line-height:1.72}
+#root .focus-thread .dialogue-composition{gap:14px}
+#root .space[data-agent-home] .brief-footer .brief-heading{margin-bottom:clamp(6px,1.5dvh,14px)}
+.signature-response>.minimal-spinner{margin:3px}

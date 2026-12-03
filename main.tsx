@@ -1,144 +1,145 @@
-import { useEffect, useState, useRef } from 'react';
+import {IconContext} from 'react-icons';
+import {BrandWordmark} from './ui/BrandWordmark';
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+import { Button, Disclosure } from "./ui/controls";
+import { Tabs } from './ui/choices';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+  useRef,
+  type MouseEvent,
+} from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import './style.css';
+import NavigationRail from './NavigationRail';
+import { agentPreview } from './agent/preview';
+import FlowLinks from './agent/FlowLinks';
 import Closet from './Closet';
 import Looks from './Looks';
 import Atelier from './Atelier';
 import Settings from './Settings';
+import Onboarding from './Onboarding';
 import Home from './Home';
-import Space from './Space';
+import Stage from './Stage';
+import SpaceHome from './SpaceHome';
 import Lookbook from './Lookbook';
-import { capabilities } from './featureStatus';
+import Directory from './Directory';
 import { providerDirectory } from './provider-contracts';
-import { StudioProvider, useStudio, type PageProps } from './studio';
-import { Icon, Sheet, haptic } from './presentation';
+import { StudioProvider, useScopedState, useStudio, testWardrobe } from './studio';
+import { Icon, haptic } from './presentation';
 import {
-  sections,
   titles,
-  stateRoutes,
   closetPages,
   lookPages,
   atelierPages,
-  activeTab,
+  activeTab, canonicalRoute,
   navItems,
 } from './routes';
+import { studioEnabled, inFrame, menuReview } from './design/runtime';
+import { bindFrame } from './design/bridge';
+import './optical.css';
+import './interface.css';
+import './glass.css';
+import './navigation.css';
+import './homeInteraction.css';
+import './mobileSystem.css';
+import './ui/system.css';
+import './ui/adaptive.css';
+import './ui/fashionWorkspace.css';
+import { PageHeader } from './ui/controls';
+import {garmentTransition} from './ui/garmentTransition';
+import { MotionConfig } from 'motion/react';
+import {installGlassSurfaces} from './glassSurfaces';
+const DesignStudio =
+  import.meta.env.DEV || import.meta.env.VITE_BELLO_DESIGN_STUDIO === '1'
+    ? lazy(() => import('./design/DesignStudio'))
+    : null;
+const HomeReview =
+  import.meta.env.DEV || import.meta.env.VITE_BELLO_DESIGN_STUDIO === '1'
+    ? lazy(() => import('./design/HomeInteractionReview')) : null;
+const MenuStudy =
+  import.meta.env.DEV || import.meta.env.VITE_BELLO_DESIGN_STUDIO === '1'
+    ? lazy(() => import('./design/menu/MenuStudy'))
+    : null;
+if (inFrame) bindFrame();
+// Vite serves this module at the app root in development and in assets/ in the build.
+const modulePath = new URL(import.meta.url).pathname;
+const appDirectory = modulePath.slice(0, import.meta.env.DEV
+  ? modulePath.lastIndexOf('/') + 1
+  : modulePath.lastIndexOf('/assets/') + 1);
 function route() {
-  return location.hash.replace(/^#\/?/, '').split('?')[0] || 'home';
+  const start = (window as Window & { belloStart?: string }).belloStart;
+  if (studioEnabled && start && !location.hash) return start;
+  if (!location.hash && /^https?:$/.test(location.protocol) &&
+    location.pathname!==appDirectory && location.pathname!==appDirectory+'index.html') return 'not-found';
+  const path = location.hash.replace(/^#\/?/, '').split('?')[0] || 'home';
+  const replacement = canonicalRoute(path, testWardrobe);
+  if (replacement !== path) {
+    history.replaceState(history.state, '', '#/' + replacement);
+    return replacement;
+  }
+  return path;
 }
-function Directory({ go }: Pick<PageProps, 'go'>) {
-  const [query, setQuery] = useState('');
-  const q = query.trim().toLocaleLowerCase('ko');
-  const visible = sections
-    .map((s) => ({
-      ...s,
-      items: Object.entries(s.pages).filter(
-        ([, v]) => v.toLowerCase().includes(q) || s.title.includes(q),
-      ),
-    }))
-    .filter((s) => s.items.length);
-  return (
-    <div className="directory">
-      <h1>전체 메뉴</h1>
-      <label className="menu-search">
-        <Icon name="search" size={18} />
-        <input
-          placeholder="기능 찾기"
-          aria-label="기능 찾기"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </label>
-      <div className="directory-groups">
-        {visible.map((s) => (
-          <section key={s.title}>
-            <h2>{s.title}</h2>
-            {s.items.map(([p, n]) => (
-              <a
-                key={p}
-                href={'#/' + p}
-                onClick={(e) => {
-                  e.preventDefault();
-                  go(p);
-                }}
-              >
-                {n}
-                <Icon name="right" size={15} />
-              </a>
-            ))}
-          </section>
-        ))}
-      </div>
-      {!visible.length && <p>일치하는 메뉴가 없어요.</p>}
-      <details className="state-list capability-list">
-        <summary>기능별 이용 범위</summary>
-        {capabilities.map((c) => (
-          <button key={c.label} onClick={() => go(c.page)}>
-            <span>{c.label}</span>
-            <small>{c.state}</small>
-          </button>
-        ))}
-      </details>
-      <details className="state-list">
-        <summary>입력 및 연결 상태 살펴보기</summary>
-        {Object.entries(stateRoutes).map(([p, n]) => (
-          <button key={p} onClick={() => go(p)}>
-            {n}
-            <Icon name="right" size={14} />
-          </button>
-        ))}
-      </details>
-    </div>
-  );
-}
-function Onboarding({ go }: Pick<PageProps, 'go'>) {
-  const { setMode } = useStudio();
-  return (
-    <section className="welcome">
-      <img src="/media/editorial/cover.webp" alt="트렌치와 와인 드레스 착장" />
-      <div>
-        <h1>
-          내 옷으로 시작하는
-          <br />
-          패션 스튜디오
-        </h1>
-        <p>
-          샘플 21벌로 룩을 만들어 보거나, 사진을 등록해 나만의 옷장을 열어
-          보세요.
-        </p>
-        <button
-          className="action"
-          onClick={() => {
-            setMode('sample');
-            go('space');
-          }}
-        >
-          샘플 옷장 둘러보기 <Icon name="arrow" />
-        </button>
-        <button
-          className="quiet"
-          onClick={() => {
-            setMode('personal');
-            go('register');
-          }}
-        >
-          내 첫 옷 등록
-        </button>
-      </div>
-    </section>
-  );
-}
+const profilePages=new Set(['account','preferences','memory','data','privacy','model']);
 function App() {
-  const { mode, setMode } = useStudio();
-  const [page, setPage] = useState(route),
-    [modeOpen, showMode] = useState(false);
+  const { mode, editLookId, selectedIds, garments,outfits } = useStudio();
+  const [,setBaseColor]=useScopedState('look.color','');
+  const [,setBaseSource]=useScopedState('look.color.source','');
+  const [introDone]=useScopedState('intro.complete',false);
+  const [displayName]=useScopedState('display-name',''),[portrait]=useScopedState('profile.portrait','');
+  const [preferences]=useScopedState('look.preferences',{});
+  const [screens,setScreens]=useState(()=>{
+    const fresh=route()==='home'&&!testWardrobe&&!inFrame&&mode==='personal'&&!introDone&&!garments.length&&!outfits.length&&!displayName&&!portrait&&!Object.keys(preferences).length;
+    return [fresh?'onboarding':route()];
+  });
+  const page=screens[screens.length-1];
+  const routeRef=useRef(page);routeRef.current=page;
+  const positions=useRef(new Map<string,{y:number;inner:number;focus:Element|null}>());
+  function setPage(next:string){
+    setScreens(old=>{
+      const index=old.indexOf(next);
+      return index>=0?old.slice(0,index+1):(profilePages.has(next)||['garment','fitting'].includes(next))?[...old,next]:[next];
+    });
+  }
   const main = useRef<HTMLElement>(null);
+  const navigation = useRef(0);
+  useEffect(()=>{
+    const html=document.documentElement;
+    const keyboard=(e:KeyboardEvent)=>{if(e.key==='Tab')html.dataset.keyNavigation='';};
+    const pointer=()=>{delete html.dataset.keyNavigation;};
+    window.addEventListener('keydown',keyboard);window.addEventListener('pointerdown',pointer,true);
+    return ()=>{window.removeEventListener('keydown',keyboard);window.removeEventListener('pointerdown',pointer,true);pointer();};
+  },[]);
+  useEffect(()=>{
+    const view=window.visualViewport, root=document.getElementById('root');
+    if(!view || !root)return;
+    const measure=()=>{
+      const editing=document.activeElement?.matches('input:not([type=file]),textarea,[contenteditable=true]');
+      const inset=editing && view.scale===1 ? Math.max(0,innerHeight-view.height-view.offsetTop) : 0;
+      root.style.setProperty('--home-keyboard',inset+'px');
+      root.toggleAttribute('data-keyboard',inset>70);
+      root.querySelector('.space')?.toggleAttribute('data-keyboard',inset>70);
+    };
+    measure();
+    view.addEventListener('resize',measure);view.addEventListener('scroll',measure);
+    document.addEventListener('focusin',measure);document.addEventListener('focusout',measure);
+    return ()=>{view.removeEventListener('resize',measure);view.removeEventListener('scroll',measure);document.removeEventListener('focusin',measure);document.removeEventListener('focusout',measure);};
+  },[]);
   useEffect(() => {
     const update = () => {
-      const next = route();
-      setPage(next);
-      showMode(false);
-      window.scrollTo(0, 0);
+      const next=route();
+      if(next===routeRef.current)return;
+      navigation.current++;
+      const animateGarment=garmentTransition(next);
+      flushSync(()=>setPage(next));
+      const previous=positions.current.get(next);
+      window.scrollTo(0,previous?.y??0);
+      main.current?.scrollTo(0,previous?.inner??0);
+      if(previous?.focus instanceof HTMLElement && previous.focus.isConnected)previous.focus.focus({preventScroll:true});
+      animateGarment?.();
     };
     window.addEventListener('hashchange', update);
     window.addEventListener('popstate', update);
@@ -148,63 +149,77 @@ function App() {
     };
   }, []);
   useEffect(() => {
-    document.title = (titles[page] ?? '페이지') + ' · Wardrobe';
+    document.title =
+      (page === 'design-studio' && studioEnabled
+        ? '디자인 스튜디오'
+        : page === 'menu-study' ? '전체 메뉴 시안' : titles[page] ?? '페이지를 찾을 수 없어요') + ' · BELLO';
+    if (inFrame) window.dispatchEvent(new Event('bello-route'));
   }, [page]);
   function go(next: string) {
+    next = canonicalRoute(next, testWardrobe);
+    if(page==='palette' && next==='home' && history.state?.from==='home'){history.back();return;}
+    if(page==='home' && next==='palette'){
+      const pieces=selectedIds.flatMap(id=>garments.find(g=>g.id===id)??[]);
+      const base=pieces.find(g=>g.category==='상의'||g.category==='원피스')??pieces[0];
+      if(base){setBaseColor(base.color);setBaseSource(base.id);}
+    }
+    if(page==='closet'||profilePages.has(next)||['garment','fitting'].includes(next))positions.current.set(page,{y:window.scrollY,inner:main.current?.scrollTop??0,focus:document.activeElement});
+    const revision = ++navigation.current;
     if (next === page) {
+      main.current?.scrollTo(0, 0);
       window.scrollTo({ top: 0 });
       return;
     }
     const change = () => {
-      history.pushState({ wardrobe: true }, '', '#/' + next);
+      if (revision !== navigation.current) return;
+      if (location.protocol === 'about:') location.hash = '/' + next;
+      else if(page==='not-found'&&next==='home')history.replaceState(null,'',appDirectory+location.search+'#/home');
+      else if(page==='onboarding')history.replaceState(null,'','#/'+next);
+      else history.pushState({ wardrobe: true, from: page }, '', '#/' + next);
       flushSync(() => {
         setPage(next);
-        showMode(false);
       });
+      main.current?.scrollTo(0, 0);
       window.scrollTo(0, 0);
-      main.current?.focus({ preventScroll: true });
+      if (!(['wear','saved','travel'].includes(page) && ['wear','saved','travel'].includes(next))) main.current?.focus({ preventScroll: true });
     };
-    const objectTransition =
-      ['closet', 'garment', 'direct', 'space'].includes(next) &&
-      ['closet', 'garment', 'direct', 'space'].includes(page);
-    if (
-      document.startViewTransition &&
-      objectTransition &&
-      !matchMedia('(prefers-reduced-motion: reduce)').matches
-    )
-      document.startViewTransition(change);
-    else change();
+    const animateGarment=garmentTransition(next);
+    change();
+    animateGarment?.();
     haptic('selection');
   }
-  const props = { page, go },
+  const items = navItems,
     tab = activeTab(page);
-  function nav(mobile: boolean) {
-    return (
-      <nav
-        className={mobile ? 'dock' : 'top-tabs'}
-        aria-label={mobile ? '모바일 주요 메뉴' : '주요 메뉴'}
-      >
-        {navItems.map(([p, n, icon]) => (
-          <a
-            key={p}
-            href={'#/' + p}
-            aria-current={tab === p ? 'page' : undefined}
-            onClick={(e) => {
-              if (!e.ctrlKey && !e.metaKey) {
-                e.preventDefault();
-                go(p);
-              }
-            }}
-          >
-            {mobile && <Icon name={icon} size={21} />}
-            <span>{n}</span>
-          </a>
-        ))}
-      </nav>
-    );
+  function follow(e: MouseEvent<HTMLAnchorElement>, to: string) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    go(to);
   }
+  function back() {
+    if (history.state?.wardrobe) history.back();
+    else if(profilePages.has(page) && page!=='account')go('account');
+    else go(items.some(([path]) => path === tab) && tab !== page ? tab : 'home');
+  }
+  // 이전 버전은 지우지 않았다: #/home-reel(옆으로 넘기는 홈), #/home-classic(처음의 홈).
+  if(page==='home-interactions' && HomeReview && !inFrame)
+    return <Suspense fallback={<p>홈을 여는 중…</p>}><HomeReview edit={()=>go('design-studio')}/></Suspense>;
+  if (page === 'design-studio' && DesignStudio && !inFrame)
+    return (
+      <Suspense fallback={<p>디자인 스튜디오를 여는 중…</p>}>
+        <DesignStudio />
+      </Suspense>
+    );
+  if (MenuStudy && (page === 'menu-study' || (menuReview && page === 'tools')))
+    return <Suspense fallback={<p>전체 메뉴를 여는 중…</p>}><MenuStudy follow={follow} /></Suspense>;
+  if(!Object.hasOwn(titles,page)&&!['home','onboarding','lookbook','home-classic','home-reel'].includes(page)){
+    return <main className="bello-system-state"><h1>404</h1><p>페이지를 찾을 수 없어요.</p><Button variant="primary" onClick={()=>go('home')}>홈으로 돌아가기</Button></main>;
+  }
+  if (page==='onboarding')return <Onboarding go={go}/>;
+  if (page === 'home-reel') return <Stage go={go} />;
+  function frame(page:string,visible:boolean) {
+    const props={page,go};
   let content =
-    page === 'home' ? (
+    page === 'edit-look' && editLookId ? <Closet page="direct" go={go}/> : page === 'memory' ? <FlowLinks {...props}/> : page === 'home-classic' ? (
       <Home {...props} />
     ) : page === 'connections' ? (
       <section className="connections">
@@ -215,29 +230,24 @@ function App() {
         </p>
         <div>
           {Object.values(providerDirectory).map((provider) => (
-            <details key={provider.name}>
-              <summary>
-                <b>{provider.name}</b>
-                <small>외부 API 연동 필요</small>
-              </summary>
+            <Disclosure title={<> <b>{provider.name}</b><small>외부 API 연동 필요</small> </>} key={provider.name}>
+
               <dl>
                 <dt>필요한 권한</dt>
                 <dd>{provider.requires}</dd>
                 <dt>현재 이용 가능</dt>
                 <dd>{provider.local}</dd>
               </dl>
-              <button className="quiet" onClick={() => go(provider.page)}>
+              <Button variant="secondary" className="quiet" onClick={() => go(provider.page)}>
                 기능 열기 <Icon name="arrow" size={15} />
-              </button>
-            </details>
+              </Button>
+            </Disclosure>
           ))}
         </div>
       </section>
     ) : page === 'lookbook' ? (
       <Lookbook {...props} />
-    ) : page === 'space' ? (
-      <Space {...props} />
-    ) : page === 'tools' ? (
+    ) : page === 'tools' && testWardrobe ? (
       <Directory go={go} />
     ) : page === 'onboarding' ? (
       <Onboarding go={go} />
@@ -252,13 +262,14 @@ function App() {
     ) : (
       <section className="notfound">
         <h1>이 화면을 찾을 수 없어요</h1>
-        <button className="action" onClick={() => go('tools')}>
-          전체 메뉴 열기
-        </button>
+        <Button variant="primary" className="action" onClick={() => go('home')}>
+          홈으로
+        </Button>
       </section>
     );
   return (
     <>
+      {page === 'home' || (page==='palette' && (!testWardrobe || inFrame)) ? <SpaceHome active={visible} go={go} paletteOpen={page==='palette'} /> : <>
       <a
         className="skip"
         href="#main-content"
@@ -269,115 +280,63 @@ function App() {
       >
         본문으로 건너뛰기
       </a>
-      <header className="masthead">
+      {['garment','model','fitting'].includes(page)?<PageHeader className="masthead detail-mast"><div className="mast-inner">
+        <Button variant="custom" className="head-back" aria-label="뒤로 가기" onClick={back}><Icon name="back"/></Button>
+        {page==='garment'?<span className="bello-mark"><BrandWordmark/></span>:<h1>{page==='model'?'체형·핏 프로필':'가상 피팅'}</h1>}
+        <div id={page+'-header-tools'}/>
+      </div></PageHeader>:<PageHeader className="masthead">
         <div className="mast-inner">
-          <a
-            href="#/home"
-            className="wordmark"
-            aria-label="Wardrobe 홈"
-            onClick={(e) => {
-              e.preventDefault();
-              go('home');
-            }}
-          >
-            Wardrobe<span>.</span>
-          </a>
-          {nav(false)}
-          <div className="head-actions">
-            <button
-              className="scope-button"
-              onClick={() => showMode(true)}
-              aria-haspopup="dialog"
+          <div className="head-identity">
+            {!['saved','travel'].includes(page) && !items.some(([path]) => page === path) && (
+              <Button variant="custom" className="head-back" aria-label="뒤로 가기" onClick={back}>
+                <Icon name="back" size={19} />
+              </Button>
+            )}
+            <a
+              href="#/home"
+              className="wordmark bello-mark"
+              aria-label="BELLO 홈"
+              onClick={e => follow(e, 'home')}
             >
-              <i className={mode} />
-              {mode === 'sample' ? '샘플 옷장' : '개인 옷장'}
-              <Icon name="down" size={13} />
-            </button>
-            <button
-              className={'round-btn' + (page === 'tools' ? ' current' : '')}
-              aria-label="전체 메뉴"
-              onClick={() => go('tools')}
-            >
-              <Icon name="grid" size={19} />
-            </button>
-            <button
-              className="round-btn user-button"
-              aria-label="마이페이지"
-              onClick={() => go('account')}
-            >
-              <Icon name="user" size={18} />
-            </button>
+              <BrandWordmark/>
+            </a>
           </div>
+          {agentPreview==='sample' && <span className="preview-context">체험</span>}
+          {page==='account'&&<div id="account-tools"/>}
+          {!profilePages.has(page) && <a className="profile-link" href="#/account" onClick={e=>follow(e,'account')} aria-label="내 프로필"><Icon name="user"/></a>}
         </div>
-      </header>
+      </PageHeader>}
       <main
-        id="main-content"
+        id={visible ? "main-content" : undefined}
         tabIndex={-1}
-        ref={main}
+        ref={visible ? main : undefined}
         className={'page-frame page-' + page}
       >
-        {page !== 'home' && (
-          <nav className="crumb" aria-label="페이지 탐색">
-            <button
-              aria-label="뒤로 가기"
-              onClick={() => {
-                if (history.state?.wardrobe) history.back();
-                else go('home');
-              }}
-            >
-              <Icon name="back" size={15} />
-              뒤로
-            </button>
-            <span>/</span>
-            <button onClick={() => go('tools')}>전체 메뉴</button>
-          </nav>
-        )}
-        {content}
+        {!testWardrobe && ['wear','saved','travel'].includes(page) ?
+          <Tabs heading="기록"  label="기록 보기" value={page} change={go} items={[{value:'wear',label:'캘린더',icon:<PiCalendarBlank/>},{value:'saved',label:'저장한 코디',icon:<PiBookmarkSimple/>},{value:'travel',label:'여행',icon:<PiSuitcaseRolling/>}]}>
+            {content}
+          </Tabs> : content}
       </main>
-      {nav(true)}
-      {modeOpen && (
-        <Sheet title="사용할 옷장" onClose={() => showMode(false)}>
-          {(
-            [
-              [
-                'sample',
-                '샘플 옷장',
-                '준비된 의류 21벌과 다섯 가지 착장을 체험해요.',
-              ],
-              [
-                'personal',
-                '개인 옷장',
-                '이 기기에 등록한 의류와 저장한 코디를 사용해요.',
-              ],
-            ] as const
-          ).map(([v, n, s]) => (
-            <button
-              className="mode-choice"
-              key={v}
-              onClick={() => {
-                setMode(v);
-                showMode(false);
-              }}
-              aria-pressed={v === mode}
-            >
-              <span>
-                <strong>{n}</strong>
-                <small>{s}</small>
-              </span>
-              {v === mode ? (
-                <Icon name="check" />
-              ) : (
-                <Icon name="right" size={16} />
-              )}
-            </button>
-          ))}
-        </Sheet>
-      )}
-    </>
-  );
+      {page==='travel'&&<div id="travel-composer-slot"/>}
+      </>}
+    </>);
+  }
+  return <>{screens.map((screen,index)=><div className="route-layer" hidden={index!==screens.length-1} key={screen==='palette'?'home':['saved','travel'].includes(screen)?'wear':screen}>{frame(screen,index===screens.length-1)}</div>)}
+    {!profilePages.has(page) && !['garment','fitting'].includes(page) && <NavigationRail hidden={page==='palette'} active={tab} follow={follow} homeColors={page==='home'||page==='palette' ? selectedIds.flatMap(id=>garments.find(g=>g.id===id)?.color??[]) : undefined}/>}
+  </>;
 }
+import './ui/productJournal.css';
+
+
+installGlassSurfaces();
 createRoot(document.getElementById('root')!).render(
   <StudioProvider>
-    <App />
+    <IconContext.Provider value={{className:"soft-icon"}}><MotionConfig reducedMotion="user"><App /></MotionConfig></IconContext.Provider>
   </StudioProvider>,
 );
+
+import './ui/brand.css';
+import './ui/focused.css';
+import './ui/reactive.css';
+import './ui/appSurface.css';
+import {PiCalendarBlank,PiBookmarkSimple,PiSuitcaseRolling} from 'react-icons/pi';

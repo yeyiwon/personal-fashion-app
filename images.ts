@@ -212,7 +212,26 @@ function cluster(map: Map<number, Cluster>, r: number, g: number, b: number, wei
   map.set(key, C);
 }
 
-/** Center-weighted color estimate that suppresses an edge color only when it dominates the border. */
+/** Only connected backdrop pixels can reach the perimeter. Interior pattern colours survive. */
+export function perimeterMask(width:number,height:number,accept:(pixel:number)=>boolean) {
+  const mask=new Uint8Array(width*height),queue=new Int32Array(width*height);
+  let tail=0;
+  const add=(pixel:number)=>{
+    if(mask[pixel]||!accept(pixel))return;
+    mask[pixel]=1;queue[tail++]=pixel;
+  };
+  for(let x=0;x<width;x++){add(x);add((height-1)*width+x);}
+  for(let y=0;y<height;y++){add(y*width);add(y*width+width-1);}
+  for(let i=0;i<tail;i++){
+    const pixel=queue[i],x=pixel%width;
+    if(x>0)add(pixel-1);
+    if(x+1<width)add(pixel+1);
+    if(pixel>=width)add(pixel-width);
+    if(pixel+width<mask.length)add(pixel+width);
+  }
+  return {mask,count:tail};
+}
+
 export function representativeColor(
   data: Uint8ClampedArray,
   width: number,
@@ -221,7 +240,7 @@ export function representativeColor(
   const edges = new Map<number, Cluster>(),
     all = new Map<number, Cluster>(),
     subject = new Map<number, Cluster>();
-  let edgeWeight = 0,
+  let borderPixels=0, edgeWeight = 0,
     totalWeight = 0,
     subjectWeight = 0;
   const ranked = (m: Map<number, Cluster>) =>
@@ -230,15 +249,26 @@ export function representativeColor(
     for (let x = 0; x < width; x++) {
       const i = 4 * (width * y + x);
       if (x > 1 && y > 1 && x < width - 2 && y < height - 2) continue;
-      if (data[i + 3]! < 128) continue;
+      borderPixels++;
+      if (data[i + 3]! < 224) continue;
       cluster(edges, data[i]!, data[i + 1]!, data[i + 2]!, 1);
       edgeWeight++;
     }
   const edge = ranked(edges);
   const bg =
-    edge && edge.weight > edgeWeight * 0.55
+    edge && edgeWeight>=borderPixels*.72 && edge.weight > edgeWeight * 0.55
       ? [edge.r / edge.weight, edge.g / edge.weight, edge.b / edge.weight]
       : null;
+  // Shadows on a studio backdrop lose light in all channels together.
+  // Restrict that estimate to the exterior; do not discard a similar colour inside the garment.
+  const matte=bg ? perimeterMask(width,height,pixel=>{
+    const i=pixel*4;
+    if(data[i+3]<96)return true;
+    const dr=bg[0]-data[i],dg=bg[1]-data[i+1],db=bg[2]-data[i+2];
+    const dark=(dr+dg+db)/3;
+    return Math.hypot(dr,dg,db)<28 ||
+      (dark>=0 && dark<49 && Math.max(dr,dg,db)-Math.min(dr,dg,db)<11);
+  }).mask:null;
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
       const i = 4 * (width * y + x),
@@ -248,18 +278,30 @@ export function representativeColor(
         g = data[i + 1]!,
         b = data[i + 2]!;
       const distance = ((2 * (x + 0.5)) / width - 1) ** 2 + ((2 * (y + 0.5)) / height - 1) ** 2;
-      const weight = alpha / 255 / (1 + distance * 2);
+      const weight = (alpha / 255) ** 4 / (1 + distance * 2);
       cluster(all, r, g, b, weight);
       totalWeight += weight;
-      if (bg && Math.hypot(r - bg[0]!, g - bg[1]!, b - bg[2]!) < 38) continue;
+      if (matte?.[i/4]) continue;
       cluster(subject, r, g, b, weight);
       subjectWeight += weight;
     }
-  const color = ranked(subjectWeight > totalWeight * 0.08 ? subject : all);
+  const candidates = subjectWeight > totalWeight * 0.018 ? subject : all;
+  const color = ranked(candidates);
   if (!color) invalid('투명한 영역만 있는 사진이에요. 의류가 보이는 사진을 선택해 주세요.');
-  return (
-    '#' + [color.r, color.g, color.b].map((c) => hex(Math.round(c / color.weight), 2)).join('')
-  );
+  // A fold can win a single quantisation bin while the illuminated fabric is split
+  // among neighbouring bins. Average only nearby tones with the same colour cast.
+  const mean=(c:Cluster)=>[c.r/c.weight,c.g/c.weight,c.b/c.weight];
+  const base=mean(color);
+  const sum=[0,0,0];
+  let mass=0;
+  for(const entry of candidates.values()){
+    const channels=mean(entry),delta=channels.map((v,c)=>v-base[c]);
+    const exposure=.2126*delta[0]+.7152*delta[1]+.0722*delta[2];
+    if(exposure < -26 || exposure>54 || Math.max(...delta)-Math.min(...delta)>22)continue;
+    for(let c=0;c<3;c++)sum[c]+=channels[c]*entry.weight;
+    mass+=entry.weight;
+  }
+  return '#'+sum.map(v=>hex(Math.round(v/mass),2)).join('');
 }
 
 export async function prepareImage(file: Blob): Promise<PreparedImage> {
@@ -294,10 +336,8 @@ export async function prepareImage(file: Blob): Promise<PreparedImage> {
     const factor = Math.min(1, PREVIEW_EDGE / Math.max(width, height));
     previewCanvas.width = Math.max(1, Math.round(width * factor));
     previewCanvas.height = Math.max(1, Math.round(height * factor));
-    const ctx = previewCanvas.getContext('2d', { alpha: false });
+    const ctx = previewCanvas.getContext('2d');
     if (!ctx) invalid('이 기기에서 이미지 처리를 시작할 수 없어요.');
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, previewCanvas.width, previewCanvas.height);
     const scale = 64 / Math.max(width, height);
@@ -306,8 +346,10 @@ export async function prepareImage(file: Blob): Promise<PreparedImage> {
     const sampler = sample.getContext('2d', { willReadFrequently: true });
     if (!sampler) invalid('사진 색상을 읽을 수 없어요.');
     sampler.drawImage(img, 0, 0, sample.width, sample.height);
+    const pixels = sampler.getImageData(0, 0, sample.width, sample.height).data;
+    const transparent = header.type !== 'image/jpeg' && pixels.some((v, i) => i % 4 === 3 && v < 255);
     const color = representativeColor(
-      sampler.getImageData(0, 0, sample.width, sample.height).data,
+      pixels,
       sample.width,
       sample.height,
     );
@@ -317,7 +359,7 @@ export async function prepareImage(file: Blob): Promise<PreparedImage> {
           value
             ? resolve(value)
             : reject(new WardrobeError('INVALID', '미리보기를 만들 수 없어요.')),
-        'image/jpeg',
+        transparent ? 'image/png' : 'image/jpeg',
         0.84,
       ),
     );

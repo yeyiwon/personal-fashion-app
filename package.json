@@ -4,25 +4,36 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.12.0"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "dev:local": "vite --host 127.0.0.1 --port 5188 --strictPort",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
+    "build:studio": "npm run typecheck && vite build --mode design-studio --outDir dist-studio",
     "preview": "vite preview --host 127.0.0.1",
-    "test:flow": "node service-check.mjs"
+    "test:flow": "node service-check.mjs",
+    "lint": "oxlint .",
+    "test": "node scripts/navigation-check.mjs && node scripts/layout-check.mjs && node scripts/calendar-state-check.mjs",
+    "build:alpha": "npm run typecheck && vite build --base=/ && node -e \"require('node:fs').copyFileSync('dist/index.html','dist/404.html')\"",
+    "preview:local": "vite preview --host 127.0.0.1 --port 5199 --strictPort"
   },
   "dependencies": {
+    "@headlessui/react": "^2.2.10",
+    "lucide-react": "0.562.0",
+    "motion": "12.43.0",
+    "pretendard": "^1.3.9",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "react-icons": "5.3.0"
   },
   "devDependencies": {
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "oxlint": "1.96.0",
     "playwright-core": "1.65.1",
     "typescript": "5.9.3",
-    "vite": "8.3.0"
+    "vite": "8.4.1"
   }
 }

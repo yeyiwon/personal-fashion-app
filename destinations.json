@@ -1,0 +1,12 @@
+{
+  "seoul": {"name":"서울","country":"대한민국","zone":"Asia/Seoul","lat":37.5665,"lon":126.978},
+  "busan": {"name":"부산","country":"대한민국","zone":"Asia/Seoul","lat":35.1796,"lon":129.0756},
+  "jeju": {"name":"제주","country":"대한민국","zone":"Asia/Seoul","lat":33.4996,"lon":126.5312},
+  "tokyo": {"name":"도쿄","country":"일본","zone":"Asia/Tokyo","lat":35.6762,"lon":139.6503},
+  "osaka": {"name":"오사카","country":"일본","zone":"Asia/Tokyo","lat":34.6937,"lon":135.5023},
+  "paris": {"name":"파리","country":"프랑스","zone":"Europe/Paris","lat":48.8566,"lon":2.3522},
+  "london": {"name":"런던","country":"영국","zone":"Europe/London","lat":51.5072,"lon":-0.1276},
+  "newyork": {"name":"뉴욕","country":"미국","zone":"America/New_York","lat":40.7128,"lon":-74.0060},
+  "bangkok": {"name":"방콕","country":"태국","zone":"Asia/Bangkok","lat":13.7563,"lon":100.5018},
+  "taipei": {"name":"타이베이","country":"대만","zone":"Asia/Taipei","lat":25.0330,"lon":121.5654}
+}

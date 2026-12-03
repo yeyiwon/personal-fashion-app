@@ -18,7 +18,13 @@ export interface PurchaseInfo {
   purchasedAt: string;
 }
 
-export interface GarmentDraft {
+interface Attributes {
+  brand?: string;
+  material?: string;
+  season?: string;
+  style?: string;
+}
+export interface GarmentDraft extends Attributes {
   name: string;
   category: Category;
   condition?: Condition;
@@ -27,7 +33,7 @@ export interface GarmentDraft {
   purchase?: PurchaseInfo;
 }
 
-export interface Garment {
+export interface Garment extends Attributes {
   id: string;
   name: string;
   category: Category;
@@ -132,7 +138,15 @@ export function garmentFields(draft: GarmentDraft, fallbackColor: string) {
       }
     }
   }
+  const attributes: Attributes = {};
+  for (const key of ['brand','material','season','style'] as const) {
+    const value = draft[key];
+    if (value === undefined || value === '') continue;
+    if (typeof value !== 'string' || value.length > 80) throw new WardrobeError('INVALID','의류 속성은 80자 이내로 입력해 주세요.');
+    attributes[key] = value.trim();
+  }
   return {
+    ...attributes,
     name,
     category,
     condition,

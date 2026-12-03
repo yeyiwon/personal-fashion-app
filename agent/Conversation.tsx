@@ -1,0 +1,76 @@
+import {useRef,useState} from 'react';
+import {motion,useReducedMotion} from 'motion/react';
+import {PiPushPin,PiSunHorizon,PiPalette} from 'react-icons/pi';
+import type {Garment} from '../domain';
+import {useScopedState,useStudio} from '../studio';
+import {Button,IconButton} from '../ui/controls';
+import {Select} from '../ui/choices';
+import {SignatureResponse} from '../ui/SignatureResponse';
+import LookThumbnail from '../LookThumbnail';
+import {PaintField} from '../ui/PaintField';
+import {GarmentPhoto,Icon,message} from '../presentation';
+import {fashionColor} from '../fashionColors';
+import {harmony,matchLook,methods,type Method} from '../paletteHarmony';
+import {wardrobeTools} from './outfitAgent';
+
+export type Exchange = {id:string;question:string;answer:string;retry?:boolean;streamed?:boolean;source?:string;ids?:string[];reason?:string;weather?:string;method?:Method;colors?:string[];kind?:'outfit'|'wardrobe'};
+type Actions={update:(id:string,patch:Partial<Exchange>)=>void;apply:(ids:string[])=>void;close:()=>void;ask:(q:string)=>void;busy:boolean};
+function OutfitResult({row,items,update,apply,close,busy}:Actions & {row:Exchange;items:Garment[]}) {
+  const {garments,saveLook,outfits,notify}=useStudio();
+  const [pins,setPins]=useScopedState<string[]>('look.pinned',[]);
+  const [anchor]=useScopedState('agent.anchor','');
+  const [selection,select]=useState(''),[palette,showPalette]=useState(false),[saving,setSaving]=useState(false);
+  const selected=items.find(g=>g.id===selection);
+  const ids=items.map(g=>g.id),locked=ids.filter(id=>pins.includes(id)||id===anchor);
+  const complete=wardrobeTools.verify_outfit(ids,garments,locked);
+  const saved=outfits.some(o=>o.garmentIds.length===ids.length && ids.every(id=>o.garmentIds.includes(id)));
+  const actual=Array.from(new Set(items.map(g=>g.color))).slice(0,5);
+  const pigments=row.colors??actual;
+  const candidates=selected?garments.filter(g=>g.category===selected.category && !ids.includes(g.id) && g.condition!=='수선 필요'):[];
+  function revise(next:string[],extra:Partial<Exchange>={}) {
+    if(!wardrobeTools.verify_outfit(next,garments.filter(g=>g.condition!=='수선 필요'),locked)){notify('현재 옷장에서 이 조합을 적용할 수 없어요.');return;}
+    update(row.id,{ids:next,reason:undefined,colors:undefined,...extra});
+  }
+  async function save() {
+    if(!complete||saving||saved)return;
+    setSaving(true);
+    try {await saveLook(items.slice(0,2).map(g=>g.name).join(' · '),ids);notify('저장한 코디에 담았어요.');}
+    catch(e){notify(message(e));}finally{setSaving(false);}
+  }
+  function usePalette(method:Method) {
+    const tones=harmony(selected?.color??row.colors?.[0]??items[0].color,method);
+    const next=matchLook(garments,ids,tones,locked,.5).map(g=>g.id);
+    revise(next,{method,colors:tones});select('');
+    if(next.length===ids.length&&ids.every(id=>next.includes(id)))notify('이 옷장에서는 현재 조합이 가장 가까워요.');
+  }
+  return <div className="dialogue-result">
+    <div className="dialogue-composition"><div className="dialogue-stage"><LookThumbnail items={items} portrait select={id=>select(id===selection?'':id)} selected={selection}/></div>
+      <div className="dialogue-detail">
+        <Button onClick={()=>showPalette(!palette)} aria-expanded={palette}><PiPalette/>팔레트 변경</Button>
+      </div></div>
+    {(row.colors || palette || /색|배색|팔레트|톤온톤|톤인톤/.test(row.question)) && <div className="dialogue-pigments"><span><PaintField colors={pigments} preset="chat"/></span><small>{row.colors?'추천 배색 · ':'코디 색상 · '}{pigments.map(hex=>fashionColor(hex).name).join(' · ')}</small></div>}
+    {palette && <div className="dialogue-inline"><Select aria-label="추천 배색" value={row.method??''} onValueChange={m=>{if(methods.includes(m as Method))usePalette(m as Method);}}><option value="" disabled>배색 선택</option>{methods.map(m=><option key={m}>{m}</option>)}</Select></div>}
+    {selected && <div className="dialogue-inline"><div><b>{selected.name}</b><Button disabled={selected.id===anchor} aria-pressed={locked.includes(selected.id)} onClick={()=>setPins(prev=>prev.includes(selected.id)?prev.filter(id=>id!==selected.id):[...prev,selected.id])}><PiPushPin/>{locked.includes(selected.id)?'고정됨':'고정'}</Button></div>
+      {!locked.includes(selected.id) && <div className="dialogue-candidates">{candidates.length?candidates.map(g=><Button key={g.id} aria-label={g.name+'로 교체'} onClick={()=>{revise(ids.map(id=>id===selected.id?g.id:id));select(g.id);}}><GarmentPhoto item={g} cutout/><span>{g.name}</span></Button>):<small>교체할 같은 종류의 옷이 없어요.</small>}</div>}
+    </div>}
+
+    <div className="dialogue-actions"><Button disabled={!complete||busy} onClick={()=>{apply(ids);close();}}>코디 적용<Icon name="check"/></Button>
+      <IconButton aria-label={saved?'저장됨':'코디 저장'} aria-pressed={saved} disabled={saved||saving||!complete} onClick={()=>void save()}><Icon name={saved?'saved-mark':'save'}/></IconButton></div>
+  </div>;
+}
+export function Conversation({rows,pending,partial,close,update,apply,ask,busy}:Actions & {rows:Exchange[];pending:string;partial:string}) {
+  const {garments}=useStudio();const reduced=useReducedMotion();
+  const last=rows.at(-1)?.id;
+  const historyOnEntry=useRef(new Set(rows.map(row=>row.id)));
+  return <>
+    {rows.at(-1)?.source==='옷장 추천 엔진'&&<small className="focus-status">AI에 연결되지 않아 내 옷장 정보로 추천했어요.</small>}
+    {!rows.length && !pending && <div className="dialogue-intro"><p>지금 가진 옷으로 어떤 코디를 해볼까요?</p><Button onClick={()=>ask('내일 출근할 때 입을 옷과 어울리는 색 조합을 알려줘.')}>내일 출근 코디 골라줘</Button></div>}
+    {rows.map(row=>{const items=(row.ids??[]).flatMap(id=>garments.find(g=>g.id===id)??[]);return <motion.article key={row.id} data-turn initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}}>
+      <p className="dialogue-user">{row.question}</p><div className="dialogue-answer"><div><SignatureResponse identity={row.id} text={row.answer} historical={historyOnEntry.current.has(row.id)} streamed={row.streamed} phase={row.id===last?'complete':'idle'}/></div></div>
+      {row.retry && <Button disabled={busy} onClick={()=>ask(row.question)}>다시 요청</Button>}
+      {row.weather && <p className="dialogue-weather"><PiSunHorizon/>{row.weather}</p>}
+      {row.kind==='outfit'&&items.length>0 && <OutfitResult row={row} items={items} {...{close,update,apply,ask,busy}}/>}
+      {row.kind==='wardrobe'&&items.length>0 && <div className="dialogue-found">{items.map(g=><figure key={g.id}><GarmentPhoto item={g}/><figcaption>{g.name}</figcaption></figure>)}</div>}
+    </motion.article>;})}
+    {pending && <article data-turn><p className="dialogue-user">{pending}</p><div className="dialogue-answer" aria-busy={busy}><SignatureResponse identity={'pending:'+rows.length+pending} phase={partial?'streaming':busy?'thinking':'idle'} text={partial||'옷장을 확인하고 있어요…'}/></div></article>}</>;
+}

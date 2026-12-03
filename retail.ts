@@ -10,6 +10,7 @@ export async function searchRetail(
   query: string,
   signal?: AbortSignal,
 ): Promise<RetailOffer[]> {
+  if (!/^https?:$/.test(location.protocol)) throw Error('파일 미리보기에서는 판매처에서 직접 검색할 수 있어요.');
   const res = await fetch(
     '/api/shopping?q=' + encodeURIComponent(query.trim()),
     { signal },

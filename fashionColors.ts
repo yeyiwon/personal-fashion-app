@@ -1,0 +1,120 @@
+import { lab } from './lookEngine';
+import type { Garment } from './domain';
+export const swatches = [
+  ['블랙', '#202020', '무채색'],
+  ['차콜', '#46484b', '무채색'],
+  ['그레이', '#838489', '무채색'],
+  ['멜란지 그레이', '#b2b1b0', '무채색'],
+  ['실버', '#cbcdd0', '무채색'],
+  ['화이트', '#f8f8f6', '무채색'],
+  ['아이보리', '#f1ead7', '뉴트럴'],
+  ['크림', '#eee0bb', '뉴트럴'],
+  ['베이지', '#c7b49b', '뉴트럴'],
+  ['오트밀', '#d1c7b3', '뉴트럴'],
+  ['샌드', '#d5bea1', '뉴트럴'],
+  ['올리브', '#616942', '그린'],
+  ['와인', '#4f1f2c', '레드'],
+  ['카멜', '#b68e61', '브라운'],
+  ['모카', '#846a5b', '브라운'],
+  ['브라운', '#574135', '브라운'],
+  ['카키', '#838365', '그린'],
+  ['그린', '#477453', '그린'],
+  ['네이비', '#293347', '블루'],
+  ['데님 블루', '#536a83', '블루'],
+  ['페일 민트', '#d7ece1', '그린'],
+  ['민트', '#a6d7bb', '그린'],
+  ['아이스 민트', '#e3f3eb', '그린'],
+  ['더스티 민트', '#92b8ad', '그린'],
+  ['세이지', '#a4ad90', '그린'],
+  ['더스티 로즈', '#b79b9c', '핑크'],
+  ['라이트 블루', '#abc5d6', '블루'],
+  ['버건디', '#773e4c', '레드'],
+  ['로즈', '#bd8795', '핑크'],
+  ['레드', '#bb3238', '레드'],
+  ['버터 옐로', '#e6d18a', '옐로'],
+  ['라벤더 미스트', '#ede6f7', '퍼플'],
+  ['페일 라벤더', '#decfea', '퍼플'],
+  ['파우더 핑크', '#f1dce3', '핑크'],
+  ['아이스 블루', '#dceaf3', '블루'],
+  ['슬레이트 블루', '#879ab0', '블루'],
+  ['라일락', '#ac95b2', '퍼플'],
+  ['오렌지', '#d28c53', '오렌지'],
+].map(([name, hex, group]) => ({ name, hex, group, lab: lab(hex) }));
+// Additional measured dark values are aliases of existing fashion names. They do
+// not add duplicate swatches to the user's palette or modify the stored colour.
+const shadowSwatches = [
+  {name:'브라운',lab:lab('#35251f')},
+  {name:'네이비',lab:lab('#1c2230')},
+  {name:'와인',lab:lab('#3a1721')},
+].map(({name,lab})=>({swatch:swatches.find(s=>s.name===name)!,lab}));
+
+export function fashionColor(hex: string, garment?: Pick<Garment, 'name' | 'material'>) {
+  const c = lab(hex);
+  if (garment && c.chroma < 12 && c.light > 48 && /실버|은색|스털링|스테인리스|silver/i.test(garment.name+' '+(garment.material??''))) {
+    return swatches.find(s=>s.name==='실버')!;
+  }
+  const distance = (s: (typeof swatches)[number]) =>
+    Math.hypot(c.light - s.lab.light, c.a - s.lab.a, c.b - s.lab.b);
+  const closest=swatches.reduce((best, s) =>
+    distance(s) < distance(best) ? s : best,
+  );
+  if(c.light>32 || c.chroma<4)return closest;
+  let result=closest,best=distance(closest);
+  for(const alias of shadowSwatches){
+    const delta=Math.hypot(c.light-alias.lab.light,c.a-alias.lab.a,c.b-alias.lab.b);
+    if(delta<best){result=alias.swatch;best=delta;}
+  }
+  return result;
+}
+export function rankedGarmentColors<T extends Pick<Garment,'name'|'material'|'color'>>(items:readonly T[]){
+  const tones=new Map<string,{item:T;count:number}>();
+  for(const item of items){
+    const name=fashionColor(item.color,item).name;
+    const tone=tones.get(name);
+    if(tone)tone.count++;
+    else tones.set(name,{item,count:1});
+  }
+  return [...tones.values()].sort((a,b)=>b.count-a.count);
+}
+
+// Prefer the more specific name in phrases such as 멜란지 그레이.
+export function namedOutfitColor(question:string) {
+  return swatches.reduce<(typeof swatches)[number] | undefined>((best,swatch)=>
+    question.includes(swatch.name) && (!best || swatch.name.length>best.name.length)?swatch:best,undefined);
+}
+
+export function matchesGarment(g: Garment, query: string) {
+  const tone = fashionColor(g.color,g);
+  const text = [
+    g.name,
+    g.category,
+    g.category==='기타'?'소품 액세서리':'',
+    tone.name,
+    tone.group,
+    g.material,
+    g.brand,
+    g.season,
+    g.style,
+    g.purchase?.shop,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLocaleLowerCase('ko');
+  return query
+    .trim()
+    .toLocaleLowerCase('ko')
+    .split(/\s+/)
+    .every((word) => text.includes(word));
+}
+
+/** Use the same fashion vocabulary for the wardrobe, analysis and profile. */
+export function wardrobeColors<T extends Garment>(garments: readonly T[]) {
+  const groups = new Map<string, {name:string;hex:string;items:T[]}>();
+  for (const item of garments) {
+    const tone = fashionColor(item.color,item);
+    const group = groups.get(tone.name);
+    if (group) group.items.push(item);
+    else groups.set(tone.name,{name:tone.name,hex:item.color,items:[item]});
+  }
+  return [...groups.values()].sort((a,b)=>b.items.length-a.items.length || a.name.localeCompare(b.name,'ko'));
+}

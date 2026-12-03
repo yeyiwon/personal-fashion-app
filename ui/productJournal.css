@@ -1,0 +1,103 @@
+/* Shared editorial surfaces on profile, records and the opened conversation. */
+:root{--journal-ink:#24211f;--journal-muted:#736c67;--journal-paper:#f7f4f1;--journal-panel:var(--pearl-surface);--journal-rim:none;--journal-serif:Baskerville,"AppleMyungjo","Batang",Georgia,serif}
+#root:has(.personal-profile,.journal-month,.page-saved){background:linear-gradient(140deg,#f6f2f0,#fbf9f7 55%,#f2eeed);color:var(--journal-ink)}
+#root:has(.personal-profile,.journal-month,.page-saved) .masthead{background:transparent;box-shadow:none;border:0}
+#root:has(.personal-profile,.journal-month,.page-saved) .wordmark.bello-mark{font:400 33px/.96 var(--journal-serif);letter-spacing:-.06em}
+#root :is(.page-account,.page-wear,.page-saved){max-width:560px;margin-inline:auto;padding-inline:clamp(16px,4.6vw,24px)}
+#root :is(.journal-title,.ui-record-heading){margin:8px 0 16px}
+#root :is(.journal-title,.ui-record-heading) h1{font:650 clamp(24px,6.1vw,30px)/1.25 var(--journal-serif);letter-spacing:-.06em}
+#root :is(.journal-title,.ui-record-heading) p{margin:6px 0 0;color:var(--journal-muted);font-size:12px;line-height:1.5;word-break:keep-all}
+#root .ui-record-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+#root .ui-record-heading .ui-segments{flex:none;margin-top:0}
+#root .ui-record-heading .ui-segments button{min-width:48px;padding:0 9px;font-size:12px}
+#root .ui-record-heading .organic-selection{background:var(--pearl-charcoal);box-shadow:none}
+#root .ui-record-heading .ui-segments [role=tab][aria-selected=true]{color:white;background:transparent}
+.journal-month,.journal-day,.personal-stats,.personal-report,.personal-links{background:var(--journal-panel);border:1px solid #ffffffc9;border-radius:22px;box-shadow:var(--journal-rim)}
+.journal-month{padding:8px 4px 12px}
+#root .journal-month .lk-month{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;margin:0 5px 8px}
+#root .journal-month .lk-month h2{width:auto;min-width:0;height:auto;text-align:center;white-space:nowrap}
+#root .journal-month .lk-month h2 button[data-ui]{display:inline-flex;width:auto;min-width:0;white-space:nowrap;word-break:keep-all;font-size:clamp(17px,4.65vw,23px);font-weight:650;letter-spacing:-.045em}
+#root .journal-month .lk-month>button{background:transparent;box-shadow:none;border:0}
+#root .journal-month .lk-dates{margin:0;padding:0;position:relative}
+#root .journal-month .lk-wday{font-size:11px;padding:2px 0 6px;color:var(--journal-muted)}
+#root .journal-month{--calendar-atmosphere:35%;background:radial-gradient(ellipse at 0% 0%,color-mix(in srgb,var(--season-aqua) var(--calendar-atmosphere),transparent),transparent 68%),var(--season-ivory)}
+#root .journal-month .lk-dates .calendar-lens{background:none;border:0;box-shadow:none;backdrop-filter:none;transition:none;z-index:0}
+#root .journal-month .calendar-lens::before,#root .journal-month .calendar-lens::after{content:none}
+.journal-month .calendar-lens>i,.journal-month .journal-date-tint{position:absolute;inset:3px;border-radius:14px;pointer-events:none}
+.calendar-lens>i{transition:background-color var(--soft-time) var(--soft-easing)}
+@media(prefers-reduced-motion:reduce){.calendar-lens>i{transition:none}}
+#root .journal-month .day-number{position:relative}
+#root .journal-month [data-day][aria-pressed=true]{color:#183e41;font-weight:650;background:transparent}
+#root .journal-month button[data-day].is-today{font-weight:780;color:var(--season-deep)}
+
+#root .journal-day{margin:14px 0;padding:13px 14px 16px}
+#root .journal-day>header,.journal-entry-top{display:flex;align-items:center;gap:4px}
+#root .journal-day header h2{margin:0 auto 0 0;font-size:17px}
+.journal-entry-top strong{margin-right:auto;min-width:0;font-size:13px;font-weight:550;overflow-wrap:anywhere}
+.journal-entry>small{display:block;font-size:12px;margin:8px 0}
+.journal-entry p{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--journal-muted);line-height:1.55;margin:12px 0 0}.journal-entry p svg{flex:none}
+.journal-photos{display:flex;overflow-x:auto;gap:6px;scroll-snap-type:x proximity;margin-top:5px}
+.journal-photos figure{margin:0;flex:0 0 calc((100% - 18px) / 4);min-width:0;scroll-snap-align:start}
+.journal-photos img{width:100%;height:clamp(66px,19vw,90px);object-fit:contain;padding:3px;background:#ede8e580;border-radius:13px}
+.journal-photos figcaption{font-size:10px;text-align:center;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:var(--journal-muted)}
+.journal-empty{padding:20px 0;color:var(--journal-muted);text-align:center}.journal-empty svg{font-size:24px}.journal-empty p{margin:6px 0;font-size:13px}
+.personal-profile{padding-bottom:18px}.personal-identity{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:8px 0 var(--section-space)}
+#root .personal-identity .ui-profile{padding:0;gap:10px;min-width:0}.personal-identity .ui-profile>div{min-width:0;overflow-wrap:anywhere}
+#root .personal-identity .ui-portrait{width:66px;height:66px;min-width:66px;background:var(--journal-panel);box-shadow:var(--journal-rim);border-radius:50%}
+#root .personal-identity .ui-portrait span{font:400 36px var(--journal-serif)}.personal-identity .ui-profile p{font-size:12px}
+#root .personal-identity>button{font-size:12px;white-space:nowrap;padding:0 12px;background:var(--journal-panel);box-shadow:var(--journal-rim)}
+.personal-stats{display:grid;grid-template-columns:repeat(3,1fr);padding:12px 0}
+#root .personal-stats button{display:flex;flex-direction:column;gap:4px;border-radius:0;border:0;background:none;min-width:0;color:var(--journal-ink);box-shadow:none}
+#root .personal-stats button+button{border-left:1px solid #33271e13}
+.personal-stats button svg{width:21px;height:21px}.personal-stats strong{font-size:22px;line-height:1.05}.personal-stats span{font-size:12px;color:#6f6863}
+#root .personal-report{margin:16px 0;padding:4px 15px}
+#root .personal-report summary,#root .personal-settings summary{display:flex;align-items:center;gap:12px}
+#root .personal-report summary{min-height:69px}.personal-report b,.personal-report small{display:block}.personal-report small{font-size:11px;color:var(--journal-muted);margin-top:4px;font-weight:400}
+.report-mark{display:flex;align-items:center;padding-left:5px}.report-mark i{display:block;width:18px;height:23px;border-radius:50%;margin-left:-5px;border:1px solid #fff5}
+.personal-report p{font-size:13px;line-height:1.5}.personal-links{padding:3px 14px}
+#root .personal-links>button,#root .personal-settings summary{background:none;border:0;box-shadow:none;display:flex;align-items:center;width:100%;gap:10px;min-height:52px;padding:0;font-size:14px;color:var(--journal-ink);text-align:left}
+#root .personal-links>button+button,#root .personal-settings{border-top:1px solid #443d3510;border-radius:0}
+.personal-links>button>svg:first-child,.personal-settings summary>svg:first-child{width:19px;height:19px}
+.personal-links>button>svg:last-child,.personal-settings summary>svg:last-child,.personal-report summary>svg:last-child{margin-left:auto;width:14px;height:14px;color:var(--journal-muted)}
+.personal-links small{color:var(--journal-muted);font-size:12px}.personal-settings .settings-link{font-size:13px}
+.profile-form,.profile-form label{display:grid;gap:8px}
+@media(prefers-reduced-motion:reduce){#root .journal-month .calendar-lens{transition:none}}
+/* The composer stays mounted while the outfit gives way to the conversation. */
+#root .space:has([data-conversing]) :is(.g,.home-look-surface,.home-climate,.palette-workspace){opacity:0!important;pointer-events:none!important}
+#root .space .agent-brief[data-conversing]{z-index:31;background:var(--app-paper);top:calc(env(safe-area-inset-top) + 58px);bottom:0;pointer-events:none}
+#root .agent-brief[data-conversing] :is(.brief-heading,.look-actions,.look-palette,.brief-onboarding){display:none}
+#root .space .agent-brief[data-conversing] .brief-footer{bottom:var(--dock-clearance)}
+#root[data-keyboard] .space .agent-brief[data-conversing] .brief-footer{bottom:7px}
+#root .agent-brief[data-conversing] .agent-composer{border-radius:24px}
+#root .agent-brief[data-conversing] .brief-input{grid-template-columns:minmax(0,1fr) auto;align-items:center;min-height:45px}
+#root .agent-brief[data-conversing] .ask-tools{height:auto}
+#root .agent-brief[data-conversing] .ask-tools button{width:40px;min-width:44px}
+.bello-dialogue{position:absolute;inset:0 var(--home-gutter) var(--brief-foot);display:flex;flex-direction:column;pointer-events:auto;touch-action:pan-y;min-height:0;color:var(--journal-ink)}
+#root .bello-dialogue>header{min-height:48px;display:flex;align-items:center;justify-content:space-between}
+.bello-dialogue>header>div{display:flex;align-items:center;gap:8px}.bello-dialogue h2{font:630 18px/1.1 var(--ui-font);margin:0;letter-spacing:-.025em}
+.bello-dialogue>header>div>svg,.dialogue-answer>svg{width:22px;height:22px;padding:0;background:none;color:#282421;flex:none}
+.dialogue-scroll{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;min-height:0;flex:1;padding:4px 1px 8px;scrollbar-width:thin}
+.dialogue-scroll article{margin:4px 0 19px}.dialogue-user,.dialogue-answer p{font-size:14px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-line}
+.dialogue-user{width:fit-content;max-width:83%;margin:0 0 14px auto;border-radius:18px 18px 5px 18px;padding:11px 14px;color:#fffaf7;background:linear-gradient(150deg,#44403d,#292624);box-shadow:0 3px 8px #322a2412}
+.dialogue-answer{display:flex;align-items:flex-start;gap:7px}.dialogue-answer p{margin:0;max-width:100%;padding:0;background:none;color:var(--journal-ink)}
+.dialogue-weather{font-size:12px;color:var(--journal-muted);display:flex;align-items:center;gap:6px;margin:8px 0 7px 31px}
+.dialogue-result{padding:0;margin:14px 0}
+.dialogue-composition{display:grid;grid-template-columns:44% minmax(0,1fr);gap:10px;align-items:stretch}.dialogue-stage{overflow:hidden;border-radius:15px;background:linear-gradient(145deg,#eee7e1,#f4efea);display:grid;align-items:center}
+#root .dialogue-stage .look-thumbnail{width:100%;height:auto;aspect-ratio:220/295;background:none}
+.dialogue-detail{align-self:center;min-width:0}.dialogue-detail h3,.dialogue-detail h4{margin:3px 0;display:flex;align-items:center;gap:6px;font-size:14px}.dialogue-detail h4{font-size:12px}
+#root .dialogue-pigments{display:block;width:100%;padding:4px 0;background:none;border:0;text-align:left}
+.dialogue-pigments>span{display:block;height:49px}
+.dialogue-pigments b{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:500;color:#615952;margin:2px 0 6px}
+.dialogue-items,.dialogue-candidates,.dialogue-follow,.dialogue-found{display:flex;gap:5px;overflow:auto;overscroll-behavior-inline:contain}
+#root .dialogue-items button{position:relative;flex:none;width:44px;height:48px;padding:2px;background:#f1ece7;border:1px solid transparent;border-radius:11px}
+#root .dialogue-items button[aria-pressed=true]{border-color:#393431}
+.dialogue-items button img,.dialogue-candidates img,.dialogue-found img{width:100%;height:100%;object-fit:contain}
+.dialogue-items button svg{position:absolute;right:1px;top:1px;width:11px;height:11px}
+.dialogue-candidates button{display:grid;flex:0 0 65px;min-width:0;gap:3px}.dialogue-candidates img{height:48px}.dialogue-candidates span{font-size:10px}
+.dialogue-inline{border-top:1px solid #342e2614;padding:8px 2px;margin-top:7px}.dialogue-inline>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:5px}.dialogue-inline b{font-size:13px}.dialogue-inline small{display:block;font-size:11px;margin:5px 0;color:var(--journal-muted)}
+.dialogue-reason{display:flex;gap:7px;align-items:flex-start;background:#ece6df80;padding:9px 10px;font-size:12px;line-height:1.45;border-radius:12px}.dialogue-reason svg{flex:none}
+.dialogue-actions,.dialogue-follow{display:flex;gap:6px}.dialogue-actions{justify-content:flex-end;margin-top:7px}
+#root .dialogue-actions button,#root .dialogue-follow button,#root .dialogue-intro button{background:#f9f6f3;border:1px solid #dfd8d066;border-radius:17px;min-height:44px;font-size:12px;padding:0 11px}
+#root .dialogue-actions button:last-child:not(:disabled){background:#302b29;color:white}
+.dialogue-follow button{flex:none}.dialogue-intro{padding:22px 0}.dialogue-intro p{font-size:16px}
+.dialogue-found figure{flex:0 0 64px;margin:7px 0}.dialogue-found img{height:65px}.dialogue-found figcaption{font-size:11px}

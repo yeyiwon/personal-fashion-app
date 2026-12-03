@@ -1,3 +1,5 @@
+import { Select } from "./ui/choices";
+import { Button, TextField, Disclosure } from "./ui/controls";
 import { useEffect, useRef, useState } from 'react';
 import {
   CATEGORIES,
@@ -9,16 +11,22 @@ import {
   type Condition,
 } from './domain';
 import { type PreparedImage, localImageProcessor } from './images';
-import { addGarment, updateGarment, listGarments } from './storage';
+import { separatePhoto } from './photoTools';
+import { fashionColor, swatches } from './fashionColors';
+import { categoryFromText } from './localVision';
+import { suggestCategory } from './stylistActions';
+import { addGarment, updateGarment, listGarments, getImage, addGarmentWithoutPhoto } from './storage';
 import { Sheet, Icon, usePhoto, message, GarmentPhoto } from './presentation';
 
 export function GarmentForm({
   files,
+  embedded=false, autoAnalyze=true, manual=false,onSaving,
   edit,
   onClose,
   onSaved,
 }: {
   files: File[];
+  embedded?:boolean; autoAnalyze?:boolean; manual?:boolean; onSaving?:(value:boolean)=>void;
   edit?: Garment;
   onClose: () => void;
   onSaved: (item: Garment) => void;
@@ -33,25 +41,81 @@ export function GarmentForm({
       edit ? { ...edit } : { name: '', category: '기타' },
     ),
     lock = useRef(false);
-  const url = usePhoto(prepared?.preview ?? null);
+  const [analysis, setAnalysis] = useState('');
+  const touchedCategory = useRef(false);
+  const [hasCategory, confirmCategory] = useState(!!edit);
+
+  const masking = useRef<AbortController | null>(null);
+  const [separating, setSeparating] = useState(false);
+  const [cutout, setCutout] = useState<{ preview: Blob; color: string } | null>(
+    null,
+  );
+  const [useCutout, setUseCutout] = useState(false);
+  const url = usePhoto(
+    (useCutout ? cutout?.preview : prepared?.preview) ?? null,
+  );
+  const touchedColor=useRef(false);
+  const [showOriginal,setShowOriginal]=useState(false);
+  const originalUrl=usePhoto(showOriginal?prepared?.original??null:null);
+  async function removeBackground(source=prepared) {
+    if (!source || masking.current) return;
+    const request = new AbortController();
+    masking.current = request;
+
+    setSeparating(true);
+    try {
+      const result = await separatePhoto(source.original, request.signal, /가방|핸드백|bag/i.test(file?.name??edit?.name??"") || draft.category==="가방");
+      if (request.signal.aborted) return;
+      setCutout(result);
+      setUseCutout(true);setShowOriginal(false);
+      const named=categoryFromText(draft.name||file?.name||edit?.name||'');
+      const inferred=named??result.category??(autoAnalyze?await suggestCategory(source.preview,request.signal).catch(()=>null):null);
+      if(request.signal.aborted)return;
+      if(inferred&&!touchedCategory.current)confirmCategory(true);
+      setDraft(d=>({...d,color:touchedColor.current?d.color:result.color,
+        category:inferred&&!touchedCategory.current?inferred:d.category}));
+      setAnalysis(named?'이름에서 분류를, 분리한 옷 사진에서 대표색을 읽었어요. 저장 전에 확인해 주세요.':'옷 사진에서 읽은 결과를 확인해 주세요.');
+    } catch (err) {
+      if (!request.signal.aborted) setAnalysis(message(err));
+    } finally {
+      if (masking.current === request) {
+        masking.current = null;
+        setSeparating(false);
+      }
+    }
+  }
   useEffect(() => {
     let live = true;
+    touchedCategory.current = !!edit;touchedColor.current=false;setShowOriginal(false);
+
+    confirmCategory(!!edit);
+    masking.current?.abort();
+    masking.current = null;
+    setCutout(null);
+    setUseCutout(false);
+    setSeparating(false);
+    setAnalysis('');
     setError('');
     setPrepared(null);
     setDuplicate(undefined);
-    if (edit) return;
+    if(edit){
+      if(!edit.photoUnavailable)void getImage(edit.id,'original').then(photo=>photo?localImageProcessor.prepare(photo):null).then(image=>{if(live)setPrepared(image);}).catch(()=>{});
+      return ()=>{live=false;masking.current?.abort();};
+    }
     if (!file) return;
     setDraft({
       name: file.name.replace(/\.[^.]+$/, '').slice(0, 80),
-      category: '기타',
+      category: (autoAnalyze&&categoryFromText(file.name)) || '기타',
       condition: '착용 중',
     });
+    if(autoAnalyze&&categoryFromText(file.name))confirmCategory(true);
     localImageProcessor
       .prepare(file)
       .then((data) => {
         if (live) {
           setPrepared(data);
-          setDraft((d) => ({ ...d, color: data.color }));
+          setDraft((d) => ({ ...d, color:touchedColor.current?d.color:data.color }));
+
         }
       })
       .catch((e) => {
@@ -59,22 +123,34 @@ export function GarmentForm({
       });
     return () => {
       live = false;
+      masking.current?.abort();
     };
   }, [file, edit]);
+  useEffect(()=>{
+    if(!autoAnalyze || edit || !prepared || manual)return;
+    setAnalysis('사진에서 의류와 배경을 구분하고 있어요.');
+    void removeBackground(prepared);
+    return ()=>{if(masking.current){masking.current.abort();masking.current=null;setSeparating(false);setAnalysis('');}};
+  },[autoAnalyze,prepared,edit,manual]);
   const next = () => {
     if (pos + 1 < files.length) setPos((i) => i + 1);
     else onClose();
   };
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (lock.current || (!edit && !prepared)) return;
+    if (lock.current || separating || !hasCategory || (!edit && (manual ? !draft.color : !prepared))) return;
     lock.current = true;
-    setBusy(true);
+    setBusy(true);onSaving?.(true);
     setError('');
     try {
       const item = edit
-        ? await updateGarment(edit.id, draft)
-        : await addGarment(draft, prepared!);
+        ? await updateGarment(edit.id, draft, cutout ? (useCutout?cutout.preview:prepared?.preview) : undefined)
+        : manual ? await addGarmentWithoutPhoto(draft) : await addGarment(
+            draft,
+            useCutout && cutout
+              ? { ...prepared!, preview: cutout.preview, color: cutout.color }
+              : prepared!,
+          );
       onSaved(item);
       if (edit) onClose();
       else next();
@@ -90,24 +166,18 @@ export function GarmentForm({
       }
     } finally {
       lock.current = false;
-      setBusy(false);
+      setBusy(false);onSaving?.(false);
     }
   }
-  return (
-    <Sheet
-      title={edit ? '의류 정보 수정' : '옷 등록'}
-      onClose={() => {
-        if (!lock.current) onClose();
-      }}
-    >
+  const content = <>
       {!edit && files.length > 1 && (
         <p className="small">
           사진 {pos + 1} / {files.length} · 한 벌씩 확인해 주세요.
         </p>
       )}
-      <form onSubmit={submit}>
-        <div className="formPreview">
-          {edit ? (
+      <form className="intake-form" onSubmit={submit}>
+        {!manual && <div className="formPreview">
+          {originalUrl ? <img src={originalUrl} alt="의류 원본"/> : edit && !cutout ? (
             <GarmentPhoto item={edit} />
           ) : url ? (
             <img src={url} alt="등록할 의류" />
@@ -116,7 +186,30 @@ export function GarmentForm({
               {error ? '사진을 확인해 주세요' : '사진을 준비하고 있어요'}
             </span>
           )}
-        </div>
+        </div>}
+        {prepared && (
+          <div className="cutout-actions">
+            {cutout ? (
+              <Button variant="secondary"
+                type="button"
+                className="plain"
+                onClick={() => {
+                  setShowOriginal(!showOriginal);
+                }}
+              >
+                {!showOriginal ? '원본 보기' : '배경 분리본 보기'}
+              </Button>
+            ) : null}
+              <Button variant="secondary"
+                type="button"
+                className="plain"
+                busy={separating}
+                onClick={() => {if(edit){touchedCategory.current=false;touchedColor.current=false;}void removeBackground();}}
+              >
+                {separating ? '배경 분리 중…' : edit?'사진·이름으로 다시 분석':cutout?'배경 다시 분리':'배경 분리'}
+              </Button>
+          </div>
+        )}
         {duplicate && (
           <div className="wc-duplicate">
             <GarmentPhoto item={duplicate} />
@@ -128,14 +221,14 @@ export function GarmentForm({
             </div>
           </div>
         )}
-        {!edit && (
-          <p className="wc-form-note">
-            사진에서 대표색을 추출했어요. 이름과 분류를 직접 확인해 주세요.
+        {analysis && (
+          <p className="wc-form-note" role="status">
+            {analysis}
           </p>
         )}
         <label>
           의류 이름
-          <input
+          <TextField
             required
             maxLength={80}
             value={draft.name}
@@ -145,37 +238,54 @@ export function GarmentForm({
         <div className="fields">
           <label>
             분류
-            <select
+            <Select
               aria-label="분류"
-              value={draft.category}
-              onChange={(e) =>
-                setDraft({ ...draft, category: e.target.value as Category })
-              }
+              required value={hasCategory ? draft.category : ''}
+              onValueChange={choice => {
+                touchedCategory.current = true; confirmCategory(true);
+                setDraft({ ...draft, category: choice as Category });
+              }}
             >
+              <option value="" disabled>종류 선택</option>
               {CATEGORIES.map((x) => (
                 <option key={x}>{x}</option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
+            대표색
+            <Select aria-label="대표색" className="intake-color" leading={<i aria-hidden="true" style={{background:draft.color??'#888888'}}/>}
+              value={draft.color?fashionColor(draft.color,{name:draft.name??'',material:draft.material}).name:''}
+              onValueChange={choice => {touchedColor.current=true;setDraft({
+                  ...draft,
+                  color: swatches.find((s) => s.name === choice)!.hex,
+                });}}
+            >
+              <option value="" disabled>대표색 선택</option>
+              {swatches.map((s) => (
+                <option key={s.name}>{s.name}</option>
+              ))}
+            </Select>
+          </label>
+        </div>
+        <label>소재 <TextField maxLength={80} placeholder="미확인 · 선택 입력" value={draft.material??''} onChange={e=>setDraft({...draft,material:e.target.value})}/></label>
+        <Disclosure title="상세 정보" className="garment-attributes">
+          <label>
             상태
-            <select
+            <Select
               aria-label="상태"
               value={draft.condition ?? '착용 중'}
-              onChange={(e) =>
-                setDraft({ ...draft, condition: e.target.value as Condition })
-              }
+              onValueChange={choice => setDraft({ ...draft, condition: choice as Condition })}
             >
               {CONDITIONS.map((x) => (
                 <option key={x}>{x}</option>
               ))}
-            </select>
+            </Select>
           </label>
-        </div>
-        <div className="fields">
+
           <label>
             구매 가격 (선택)
-            <input
+            <TextField
               type="number"
               min="0"
               step="1"
@@ -191,16 +301,36 @@ export function GarmentForm({
               }
             />
           </label>
+
+
+          {draft.purchase&&(['purchasedAt','shop','url'] as const).map(key=><label key={key}>{({purchasedAt:'구매일',shop:'판매처',url:'상품 링크'})[key]}
+            <TextField type={key==='purchasedAt'?'date':key==='url'?'url':'text'} value={draft.purchase![key]} onChange={e=>{const value=e.target.value;setDraft(d=>({...d,purchase:{...d.purchase!,[key]:value}}));}}/></label>)}
           <label>
-            대표색
+            색상 직접 지정
             <input
-              aria-label="대표색"
+              aria-label="색상 직접 지정"
               type="color"
               value={draft.color ?? '#888888'}
-              onChange={(e) => setDraft({ ...draft, color: e.target.value })}
+              onChange={(e) => {touchedColor.current=true;setDraft({ ...draft, color: e.target.value });}}
             />
           </label>
-        </div>
+          {(
+            [
+              ['brand', '브랜드'],
+              ['season', '계절'],
+              ['style', '스타일'],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key}>
+              {label}
+              <TextField
+                value={draft[key] ?? ''}
+                maxLength={80}
+                onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+              />
+            </label>
+          ))}
+        </Disclosure>
         {error && (
           <p role="alert" className="error">
             {error}
@@ -208,21 +338,24 @@ export function GarmentForm({
         )}
         <div className="actions">
           {!edit && (files.length > 1 || duplicate) && (
-            <button
+            <Button variant="secondary"
               type="button"
               className="plain"
               disabled={busy}
               onClick={next}
             >
               건너뛰기
-            </button>
+            </Button>
           )}
-          <button className="primary" disabled={busy || (!edit && !prepared)}>
-            <Icon name="check" />
-            {busy ? '저장 중' : edit ? '변경 저장' : '옷장에 저장'}
-          </button>
+          <Button variant="primary"
+            className="primary"
+            busy={busy} disabled={separating || !hasCategory || !draft.name.trim() || (!edit && (manual ? !draft.color : !prepared))}
+          >
+            {!busy&&<Icon name="check" />}
+            {busy ? '저장 중' : edit ? '변경 저장' : '옷장에 추가하기'}
+          </Button>
         </div>
       </form>
-    </Sheet>
-  );
+    </>;
+  return embedded ? content : <Sheet editing dismissible={!busy} title={edit?"의류 정보 수정":"옷 추가하기"} onClose={onClose}>{content}</Sheet>;
 }

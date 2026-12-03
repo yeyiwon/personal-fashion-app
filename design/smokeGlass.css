@@ -1,0 +1,17 @@
+/* Archived smoke material. The product ships the clear material. */
+:root[data-theme=dark]{color-scheme:dark;--surface-rgb:48 46 47;--page-ground:#211f20;--surface-field:#353232;--front:#f6f3ef;--secondary:#c6c0bb;--edge:#ffffff25;--ui-ink:var(--front);--ui-muted:var(--secondary);--ui-paper:#302e30;--ui-canvas:var(--page-ground);--ui-soft:#3a3738;--ui-frost:#353234;--ui-line:var(--edge);--journal-ink:var(--front);--journal-muted:var(--secondary);--journal-paper:var(--page-ground);--journal-panel:var(--optical-panel);--journal-rim:inset 0 1px 0 #ffffff15}
+[data-theme=dark] body,[data-theme=dark] #root,[data-theme=dark] #root .space[data-agent-home]{--app-paper:var(--page-ground);--app-ink:var(--front);background:var(--page-ground);color:var(--front)}
+[data-theme=dark] #root :is(.page-frame,.masthead,.personal-profile,.color-workbench,.agent-brief[data-conversing]){background:var(--page-ground);color:var(--front)}
+[data-theme=dark] #root :is(.bello-mark .brand-word,.home-profile,.profile-link,.head-back,.brief-heading h1,.journal-title h1,.ui-record-heading h1,.lk-month h2 button,.lk-month>button,.lk-dates button,.lk-wday,.personal-links button,.personal-settings summary,.color-options summary,.palette-pieces summary,.pigment-hero h1,.wc-title h1,.color-legend button,.wc-piece strong){color:var(--front)}
+[data-theme=dark] #root :is(.personal-links,.personal-settings,.journal-month,.journal-day,.dialogue-result,.dialogue-answer p,.ui-options,.color-legend button,.dialogue-follow button,.dialogue-actions button,.dialogue-inline,.wc-piece-photo){background:var(--ui-paper);color:var(--front);border-color:var(--edge)}
+[data-theme=dark] #root :is(.brief-heading>p,.ui-record-heading p,.color-note,.color-legend small,.journal-entry p,.sample-label){color:var(--secondary)}
+[data-theme=dark] :is(#root,.ui-dialog) button[data-variant=primary],[data-theme=dark] #root .ui-segments button:is([data-selected],[aria-pressed=true]){color:#252323}
+[data-theme=dark] #root .ui-segments button:not([data-selected]):not([aria-pressed=true]){color:var(--front)}
+[data-theme=dark] #root .look-actions button{color:var(--front)}
+[data-theme=dark] #root .agent-composer{box-shadow:inset 0 0 0 1px #ffffff38}
+:root[data-theme=dark]{--studio-light:#454143;--studio-mid:#353234;--studio-shade:#252325}
+[data-theme=dark] #root :is(.ui-select,.lk-label,.lk-sectionline,.lk-diaryform,.palette-method,.palette-pieces,.lk-screen h2){color:var(--front)}
+[data-theme=dark] #root .personal-identity>.ui-profile h2{color:var(--front)}
+[data-theme=dark] #root .color-legend button[aria-pressed=false]{opacity:.86}
+[data-theme=dark] #root .space[data-agent-home] .nearby-picker{background:var(--ui-paper);color:var(--front)}
+[data-theme=dark] :is(.ui-dialog-panel,.ui-options){background:var(--ui-paper);color:var(--front)}

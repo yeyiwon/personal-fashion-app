@@ -1,0 +1,133 @@
+/* The global rail has its own optical surface, independent of the home drawer. */
+#root {
+  --bello-ink:#211f22;
+  --bello-silver:#efedef;
+  --rail-gap: max(calc(var(--bd-tabBottom, 12) * 1px), env(safe-area-inset-bottom));
+  --rail-hit: clamp(44px, calc(var(--bd-tabHeight, 46) * 1px + 1.9dvh), 76px);
+  --dock-clearance: calc(var(--rail-gap) + var(--rail-hit) + 24px);
+}
+#root .studio-dock.dock {
+  --pad: 4px;
+  position: fixed;
+  inset: auto auto calc(var(--rail-gap) + var(--home-keyboard, 0px)) 50%;
+  z-index: 30;
+  width: min(calc((var(--bd-tabWidth, 83) + 11) * 1%), 488px, calc(100% - 14px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: var(--pad);
+  margin: 0;
+  transform: translateX(-50%);
+  isolation: isolate;
+  border: 0;
+  border-radius: 30px;
+  overflow: hidden;
+  --surface-back: var(--rail-back);
+  background:linear-gradient(162deg,#fcfbfbf5,#f5f3f3ec);
+  -webkit-backdrop-filter: var(--rail-back);
+  backdrop-filter: var(--rail-back);
+  box-shadow: var(--glass-outline);
+}
+#root .studio-dock .dock-track { position: absolute; pointer-events: none; inset: var(--pad); z-index: -1; }
+#root .studio-dock .dock-track i {
+  display: block; width: calc(100% / 3); height: 100%; opacity: 0;
+  transform: translateX(clamp(0%, calc(var(--position, 1) * 100%), 200%));
+  transition: opacity .15s;
+}
+#root .studio-dock .dock-track i[data-visible='true'] { opacity: 1; }
+#root .studio-dock .dock-track b {
+  display: block; height: min(100%, 56px); width: min(100%, 52px); margin: 2px auto;
+  border-radius: calc(var(--bd-tabRadius, 22) * 1px + 4px);
+  background: rgb(47 47 47 / calc(.04 + var(--tabs-fill, .03)));
+  box-shadow: inset 0 .65px .5px rgb(255 255 255 / var(--g-highlight));
+  animation: none;
+}
+#root .studio-dock.dock a {
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: calc(var(--bd-tabGap, 3) * 1px); min-height: var(--rail-hit); min-width: 0; border: 0;
+  border-radius: 26px; color: #555; background: none; box-shadow: none;
+  text-decoration: none; -webkit-tap-highlight-color: transparent;
+}
+#root .studio-dock a svg { width: calc(var(--bd-tabFont, 11) * 1px + 12px); height: calc(var(--bd-tabFont, 11) * 1px + 12px); stroke-width: 1.6; flex: none; }
+#root .studio-dock .nav-caption { font: 510 calc(var(--bd-tabLabel, 10) * 1px + 2px)/1 'Pretendard Variable',sans-serif; opacity:1; max-width:none; margin:0; white-space:nowrap; }
+#root .studio-dock a[aria-current] { color:#191919; }
+#root .studio-dock a:focus-visible { outline-offset: -2px; }
+#root .space { bottom: var(--home-keyboard, 0px); }
+#root .space :is(.change-look, .drawer-pieces) {
+  left: var(--shuffle-x, 19%); transform:translateX(-50%); bottom: var(--drawer-foot, 66px);
+  min-height: 44px; padding: 0 8px; gap: 4px; font-size: 11px;
+  border: 0; background: transparent; box-shadow: none; backdrop-filter: none;
+}
+#root .space .drawer-toggle { font-size: 12px; font-weight: 540; }
+#root .space .drawer-toggle::before { top: 4px; width: 22px; height: 2.5px; background: #505b5b; }
+#root .space.far .drawer-toggle::before { top: calc(50% - 1.5px); width: 34px; height: 3px; }
+#root .space .space-line { bottom: calc(var(--drawer-foot, 66px) + 50px + var(--lift, 0px)); }
+#root .space .look-strip { bottom: calc(var(--drawer-foot, 66px) + 44px); }
+#root .space .drawer-empty { bottom: calc(var(--drawer-foot, 66px) + 76px); }
+#root .space .tray-tabs { align-items: center; height: 44px; gap: 3px; }
+.tray-categories { display: flex; align-items: center; flex: 1; min-width: 0; }
+#root .tray-tabs button { min-height: 44px; }
+#root .tray-tabs .tray-search-key { flex: 0 0 44px; display: grid; place-items: center; }
+#root .tray-query, #root .menu-search-field {
+  display: flex; align-items: center; width: 100%; gap: 9px; padding-inline: 12px 4px;
+  border-radius: 16px; color: #323b3a; min-height: 44px;
+  background: rgb(241 244 243 / var(--search-fill, .1));
+  -webkit-backdrop-filter: var(--search-back); backdrop-filter: var(--search-back);
+}
+#root :is(.tray-query, .menu-search-field) input {
+  flex: 1; min-width: 0; font: inherit; font-size: 16px; border: 0; padding: 0;
+  background: transparent; color: inherit; box-shadow: none; outline: 0;
+}
+#root :is(.tray-query, .menu-search-field):focus-within { outline: 1px solid #596867; outline-offset: -1px; }
+#root :is(.tray-query, .menu-search-field) input::-webkit-search-cancel-button { appearance: none; }
+#root :is(.tray-query,.menu-search-field) button { flex: none; min-width: 44px; min-height: 44px; font-size: 13px; }
+
+#root .masthead:has(.head-identity) { border: 0; background: rgb(248 249 247 / .66); backdrop-filter: blur(10px); }
+#root .mast-inner {
+  display: flex; align-items: center; justify-content: space-between; max-width: 1100px;
+  padding-inline: max(env(safe-area-inset-left), calc(var(--bd-headerPad, 18) * 1px));
+  height: calc(var(--bd-headerHeight, 54) * 1px);
+}
+.head-identity { display: flex; align-items: center; gap: 4px; }
+#root .masthead :is(.head-back, .header-menu) {
+  display: inline-flex; gap: 7px; align-items: center; justify-content: center;
+  min-width: 44px; min-height: 44px; border: 0; border-radius: 9px;
+  background: transparent; box-shadow: none; backdrop-filter: none; color: #35413f;
+}
+#root .masthead .head-back { margin-left: -10px; width: calc(var(--bd-buttonSize, 44) * 1px); }
+#root .masthead :is(.head-back,.header-menu):hover { background: #5669620a; }
+.header-menu,.header-location { font: 510 13px/1 'Pretendard Variable', sans-serif; text-decoration: none; }
+.header-location { color: #52605c; }
+#root main.page-frame { padding-bottom: var(--dock-clearance); scroll-padding-bottom: var(--dock-clearance); }
+@media (max-width:729px) {
+  #root:has(> .studio-dock) { display:flex; flex-direction:column; height:100dvh; }
+  #root main.page-frame { flex:1; min-height:0; overflow:auto; margin:0 auto; overscroll-behavior-y:contain; }
+}
+@media (min-width:730px) {
+  #root .masthead { position:sticky; top:0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .studio-dock *, .recommendation-steps i { transition: none; animation: none; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  #root .studio-dock.dock { background: #f6f8f7; backdrop-filter: none; }
+}
+
+#root .space .change-look {border:0;background:none;box-shadow:none;backdrop-filter:none;color:#414c49;font-weight:540;}
+#root .space .keep:disabled {color:#495450;}
+#root .space .drawer-toggle::before {top:7px;opacity:.43;height:2px;width:20px;}
+#root .space .drawer-toggle {padding-top:4px;}
+#root .space.far .drawer-toggle {padding:0;}
+#root .space .g[data-worn='1'], #root .space > canvas:first-child, #root .space .home-empty {filter:blur(var(--scene-blur,0px)) brightness(var(--scene-light,1));}
+#root .command-field a span {color:#192221;font-weight:650;font-size:11px;background:rgb(251 252 251 / .84);border-radius:5px;padding:1px 4px;top:calc(50% + var(--cmd-size,44px)/2 - 3px);text-shadow:none;}
+#root .space .command-field a svg {filter:drop-shadow(0 0 2px #fff);stroke-width:1.8;}
+#root .space.no-gl .gdock {background:rgb(242 246 246 / .28);border-radius:24px;box-shadow:var(--glass-outline);}
+#root .space.no-gl.far .tray-tabs::before {content:'';position:absolute;inset:-6px -8px auto;height:calc(var(--bd-drawerHeight,128)*1px);background:rgb(244 247 247/.75);border-radius:20px;z-index:-1;}
+
+#root .flow-links.work-modes {gap:0;max-width:none;justify-content:flex-start;border-bottom:1px solid #d3d5d0;margin:0 0 1.25rem;flex-wrap:wrap}
+#root .work-modes a {min-height:44px;display:inline-flex;align-items:center;padding:0 .75rem;color:#656863;text-decoration:none}
+#root .work-modes a[aria-current] {color:#171a17;box-shadow:inset 0 -2px #292c28;font-weight:650}
+.profile-edit summary {cursor:pointer;font-size:.85rem;min-height:44px;align-content:center;color:#50534f}
+
+#root .masthead .preview-context {font-size:11px;letter-spacing:.01em;color:#625f63;margin-inline-start:auto}
+#root .studio-dock a[data-tab=home][aria-current] svg {fill:currentColor}

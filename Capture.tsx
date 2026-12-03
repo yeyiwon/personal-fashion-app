@@ -1,3 +1,4 @@
+import { IconButton, Button } from "./ui/controls";
 import { useEffect, useRef, useState } from 'react';
 import { IMAGE_ACCEPT } from './images';
 import { Icon, message, usePhoto } from './presentation';
@@ -5,14 +6,14 @@ import { Icon, message, usePhoto } from './presentation';
 function Shot({ file, remove }: { file: File; remove: () => void }) {
   const url = usePhoto(file);
   return (
-    <button
+    <IconButton
       type="button"
       aria-label={file.name + ' 촬영 목록에서 제거'}
       onClick={remove}
     >
       {url && <img alt="" src={url} />}
       <span>×</span>
-    </button>
+    </IconButton>
   );
 }
 
@@ -157,13 +158,13 @@ export default function Capture({
             <strong>
               {requesting ? '카메라를 여는 중' : '카메라 미리보기'}
             </strong>
-            <button
+            <Button variant="primary"
               className="wc-solid light"
               disabled={requesting}
               onClick={enable}
             >
               카메라 켜기
-            </button>
+            </Button>
           </div>
         )}
         <div className="wc-reticle" aria-hidden="true">
@@ -180,30 +181,30 @@ export default function Capture({
         </p>
       )}
       <div className="wc-shutterbar">
-        <button
+        <Button variant="custom"
           className="wc-tool"
           onClick={() => album.current?.click()}
           disabled={shots.length >= 24}
         >
           <Icon name="photo" />
           앨범
-        </button>
-        <button
+        </Button>
+        <Button variant="custom"
           className="wc-shutter"
           disabled={!active || busy || shots.length >= 24}
           aria-label="사진 촬영"
           onClick={capture}
         >
           <i />
-        </button>
-        <button
+        </Button>
+        <Button variant="custom"
           className="wc-tool"
           disabled={!shots.length}
           onClick={() => onReview(shots)}
         >
           <Icon name="check" />
           확인
-        </button>
+        </Button>
       </div>
       <input
         hidden
@@ -230,14 +231,14 @@ export default function Capture({
               />
             ))}
           </div>
-          <button className="wc-solid full" onClick={() => onReview(shots)}>
+          <Button variant="primary" className="wc-solid full" onClick={() => onReview(shots)}>
             촬영한 옷 {shots.length}벌 확인
-          </button>
+          </Button>
         </>
       )}
-      <button className="wc-text" onClick={() => go('register')}>
+      <Button className="wc-text" onClick={() => go('register')}>
         등록 방법으로 돌아가기
-      </button>
+      </Button>
     </div>
   );
 }

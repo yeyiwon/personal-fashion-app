@@ -216,8 +216,8 @@ export default function Home({ go }: PageProps) {
           <section className="look-index">
             <div className="section-title">
               <h2>이 룩의 옷</h2>
-              <button onClick={() => go('space')}>
-                공간에서 보기 <Icon name="diagonal" size={13} />
+              <button onClick={() => go('closet')}>
+                옷장에서 보기 <Icon name="diagonal" size={13} />
               </button>
             </div>
             <div className="piece-strip">

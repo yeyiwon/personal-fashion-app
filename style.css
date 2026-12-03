@@ -15,10 +15,10 @@
   --muted: #5d6773;
   --line: #d9dce0;
   --accent: #2448a0;
-  --paper: #f7f8fa;
+  --paper: #fafaf9;
   --serif: Instrument, Georgia, serif;
   font-family:
-    -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic',
+    'Pretendard Variable', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic',
     'Noto Sans KR', sans-serif;
   background: var(--paper);
   color: var(--ink);

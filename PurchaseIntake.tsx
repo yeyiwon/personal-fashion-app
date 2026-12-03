@@ -1,15 +1,24 @@
-import { useRef, useState, type FormEvent } from 'react';
+import {Spinner} from './ui/Spinner';
+import {DateRangePicker} from './ui/DateRangePicker';
+import { Select } from "./ui/choices";
+import { Button, Disclosure, TextField } from "./ui/controls";
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import ReceiptImport, {
   DemoPurchaseRows,
   type ReceiptChannel,
 } from './ReceiptImport';
+import {swatches} from './fashionColors';
+import { productLinkDetails,receiptDetails } from './purchaseReview';
+import { receiptText, separatePhoto } from './photoTools';
 import { readReceiptMessage } from './receiptMessage';
 import { portableSha256 } from './images';
 import { CATEGORIES, type Category } from './domain';
 import { IMAGE_ACCEPT, localImageProcessor } from './images';
 import { addPurchaseGarment, addGarment } from './storage';
 import { GarmentPhoto, Icon, message, usePhoto } from './presentation';
-import { useStudio, type PageProps } from './studio';
+import { useStudio, testWardrobe, type PageProps } from './studio';
+
+import { categoryFromText } from './localVision';
 
 function today() {
   const d = new Date();
@@ -20,38 +29,68 @@ function today() {
   ].join('-');
 }
 
-export default function PurchaseIntake({ page, go }: PageProps) {
+export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=true, onComplete,onSaving }: PageProps & {embedded?:boolean;autoAnalyze?:boolean;onComplete?:()=>void;onSaving?:(value:boolean)=>void}) {
   const { mode, setMode, garments, refresh, setActiveGarmentId, notify } =
     useStudio();
-  const [purchaseForm, open] = useState(false);
+  const [purchaseForm, open] = useState(embedded);
   const [channel, setChannel] = useState<ReceiptChannel | null>(null);
   const [mail, setMail] = useState<{ text: string; file: File } | null>(null);
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [shop, setShop] = useState('');
   const [date, setDate] = useState(today);
-  const [category, setCategory] = useState<Category>('상의');
+  const [category, setCategory] = useState<Category|''>('');
   const [price, setPrice] = useState('');
   const [photo, setPhoto] = useState<File>();
+  const [color,setColor]=useState('');
+  const receiptInput=useRef<HTMLInputElement>(null),photoInput=useRef<HTMLInputElement>(null);
   const [receipt, setReceipt] = useState<File>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const preview = usePhoto(receipt ?? null);
+  const garmentPreview = usePhoto(photo ?? null);
   const isLink = page === 'purchase-link';
   const editing = isLink || purchaseForm;
+  const [reviewing,setReviewing]=useState(false),[reading,setReading]=useState(false),[analysis,setAnalysis]=useState('');
+  const pending=useRef<AbortController|null>(null);
+  useEffect(()=>()=>{pending.current?.abort();},[page]);
+  function fillEvidence(text:string) {
+    const row=receiptDetails(text);
+    setName(row.name);setShop(row.shop);setPrice(row.price);setCategory(autoAnalyze?categoryFromText(row.name)??'':'');
+    return !!(row.name||row.shop||row.price);
+  }
+  async function reviewCapture(f:File) {
+    pending.current?.abort();const run=new AbortController();pending.current=run;
+    setReceipt(f);setReading(true);setReviewing(false);setError('');setAnalysis('');
+    if(!autoAnalyze){setReading(false);setReviewing(true);return;}
+    try {
+      const text=await receiptText(f,AbortSignal.any([run.signal,AbortSignal.timeout(35000)]));
+      if(run.signal.aborted)return;
+      setAnalysis(fillEvidence(text)?'읽어 온 구매 정보를 확인해 주세요.':'자동으로 확인된 항목이 없어요. 캡처를 보며 입력해 주세요.');
+    } catch {if(!run.signal.aborted){fillEvidence('');setAnalysis('문자를 읽지 못했어요. 내용을 직접 확인해 주세요.');}}
+    finally {if(!run.signal.aborted){setReading(false);setReviewing(true);}}
+  }
+  function reviewLink() {
+    const row=productLinkDetails(url);
+    if(!row){setError('상품 페이지 주소를 확인해 주세요.');return;}
+    setShop(row.shop);setName(row.name);setCategory(autoAnalyze?categoryFromText(row.name)??'':'');setError('');setReviewing(true);
+    setAnalysis(row.name?'주소에서 읽은 이름과 판매처를 확인해 주세요.':'판매처를 확인했어요. 상품 이름을 입력해 주세요.');
+  }
   const records = garments.filter(
     (g) => g.purchase || (mode === 'sample' && g.price !== null),
   );
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (lock.current) return;
-    if (mode !== 'personal') {
+    if(!photo&&!color){setError('사진이 없으면 옷의 대표색을 선택해 주세요.');return;}
+    if(!category){setError('분류를 선택해 주세요.');return;}
+    if (!embedded && mode !== 'personal') {
       setMode('personal');
       return;
     }
     lock.current = true;
-    setBusy(true);
+    setBusy(true);onSaving?.(true);
     setError('');
     try {
       const evidence = mail?.file ?? receipt;
@@ -63,6 +102,7 @@ export default function PurchaseIntake({ page, go }: PageProps) {
       const draft = {
         name,
         category,
+        color:photo?undefined:color,
         price: price === '' ? null : Number(price),
         purchase: {
           url: url.trim(),
@@ -71,25 +111,34 @@ export default function PurchaseIntake({ page, go }: PageProps) {
           sourceKey,
         },
       };
-      const item = photo
-        ? await addGarment(draft, await localImageProcessor.prepare(photo))
+      const image = photo ? await localImageProcessor.prepare(photo) : null;
+      let keptOriginal = false;
+      if (image && autoAnalyze) {
+        try {
+          const mask = await separatePhoto(image.original, AbortSignal.timeout(35000), category === '가방');
+          image.preview = mask.preview;
+          image.color = mask.color;
+        } catch { keptOriginal = true; }
+      }
+      const item = image
+        ? await addGarment(draft, image)
         : await addPurchaseGarment(draft);
       await refresh();
       setActiveGarmentId(item.id);
-      notify('구매 정보와 함께 내 옷장에 등록했어요.');
-      go('garment');
+      notify(keptOriginal ? '배경을 분리하기 어려워 원본 사진과 구매 정보를 저장했어요.' : '구매 정보와 함께 내 옷장에 등록했어요.');
+      if(onComplete)onComplete();else go('garment');
     } catch (err) {
       setError(message(err));
     } finally {
       lock.current = false;
-      setBusy(false);
+      setBusy(false);onSaving?.(false);
     }
   }
   async function readMail(file: File) {
     try {
       const local = await readReceiptMessage(file);
       setMode('personal');
-      setMail(local);
+      setMail(local);fillEvidence(local.text);setReviewing(true);
       setError('');
       setChannel(null);
       open(true);
@@ -109,45 +158,43 @@ export default function PurchaseIntake({ page, go }: PageProps) {
     );
   if (!editing)
     return (
-      <div className="wc">
+      <div className="wc purchase-journal">
         <div className="wc-title">
           <div>
             <h1>구매 내역</h1>
             <p>
               {mode === 'sample'
-                ? '샘플 주문을 선택해 가져오기를 체험해 보세요.'
-                : '구매일과 판매처를 함께 기록한 옷이에요.'}
+                ? '샘플 옷장'
+                : records.length + '건의 구매 기록'}
             </p>
           </div>
         </div>
-        <div className="wc-actions">
-          <button
-            className="wc-solid"
+        <div className="capture-choices purchase-choices">
+          <Button
             onClick={() => {
               setMode('personal');
               open(true);
             }}
           >
-            구매 내역 캡처 등록
-          </button>
-          <button
-            className="wc-outline"
+            <Icon name="photo" size={22} /><strong>캡처로 등록</strong><small>구매 화면이나 영수증</small>
+          </Button>
+          <Button
             onClick={() => {
               setMode('personal');
               go('purchase-link');
             }}
           >
-            상품 링크 입력
-          </button>
+            <Icon name="diagonal" size={22} /><strong>상품 링크 입력</strong><small>판매처 주소로 기록</small>
+          </Button>
         </div>
         <div className="wc-list">
           {(
             [
-              ['email', '이메일 주문서', '선택한 .eml 파일 · 이메일 연결 과정'],
-              ['mall', '승인 쇼핑몰', '연동 상태와 주문 선택'],
+              ['email', '이메일 주문서', '.eml 파일 가져오기'],
+              ['mall', '승인 쇼핑몰', '샘플 주문 가져오기'],
             ] as const
-          ).map(([key, title, desc]) => (
-            <button
+          ).filter(() => testWardrobe).map(([key, title, desc]) => (
+            <Button variant="custom"
               className="wc-row"
               key={key}
               onClick={() => setChannel(key)}
@@ -158,7 +205,7 @@ export default function PurchaseIntake({ page, go }: PageProps) {
                 <small>{desc}</small>
               </span>
               <Icon name="right" size={16} />
-            </button>
+            </Button>
           ))}
         </div>
         {error && (
@@ -168,9 +215,9 @@ export default function PurchaseIntake({ page, go }: PageProps) {
         )}
         {mode === 'sample' && <DemoPurchaseRows go={go} />}
         {records.length ? (
-          <div className="wc-ledger">
-            {records.map((item) => (
-              <button
+          <div className="wc-ledger"><h2>구매한 옷</h2>
+            {records.slice().sort((a,b) => (b.purchase?.purchasedAt ?? b.createdAt).localeCompare(a.purchase?.purchasedAt ?? a.createdAt)).map((item) => (
+              <Button
                 key={item.id}
                 onClick={() => {
                   setActiveGarmentId(item.id);
@@ -192,7 +239,7 @@ export default function PurchaseIntake({ page, go }: PageProps) {
                     ? '금액 미입력'
                     : item.price.toLocaleString('ko-KR') + '원'}
                 </b>
-              </button>
+              </Button>
             ))}
           </div>
         ) : mode === 'sample' ? null : (
@@ -212,42 +259,43 @@ export default function PurchaseIntake({ page, go }: PageProps) {
           <p>확인한 상품 정보를 내 옷장에 보관해요.</p>
         </div>
       </div>
-      {mode === 'sample' ? (
+      {mode === 'sample' && !embedded ? (
         <div className="wc-empty">
           <p>구매 정보는 개인 옷장에 저장해요.</p>
-          <button className="wc-solid" onClick={() => setMode('personal')}>
+          <Button variant="primary" className="wc-solid" onClick={() => setMode('personal')}>
             내 옷장에서 등록하기
-          </button>
+          </Button>
         </div>
       ) : (
-        <form className="wc-fields" onSubmit={submit}>
+        <form className="wc-fields" onSubmit={e=>{if(!reviewing){e.preventDefault();if(isLink)reviewLink();return;}void submit(e);}}>
           {mail && (
-            <details open>
-              <summary>선택한 주문 이메일</summary>
+            <Disclosure title={<> 선택한 주문 이메일 </>} defaultOpen>
+
               <pre className="wc-mail">{mail.text}</pre>
               <p className="wc-hint">
                 확인할 상품 정보만 아래에 입력해 주세요. 이메일 본문은 저장되지
                 않아요.
               </p>
-            </details>
+            </Disclosure>
           )}
           {isLink ? (
             <label>
               상품 링크
-              <input
+              <TextField
                 required
                 type="url"
                 placeholder="https://shop.example.com/item"
                 maxLength={2048}
                 value={url}
-                onChange={(e) => setUrl(e.target.value)}
+                onChange={(e) => {setUrl(e.target.value);setReviewing(false);}}
               />
             </label>
           ) : (
             <>
-              <label>
-                구매 내역 캡처 <small>선택 · 이 화면에서만 확인</small>
-                <input
+              <div role="group" aria-label="구매 내역 캡처" className="purchase-photo-field">
+                <span>구매 내역 캡처 <small>선택 · 이 화면에서만 확인</small></span>
+                <Button type="button" onClick={()=>receiptInput.current?.click()}><Icon name="photo"/>{receipt?'캡처 변경':'캡처 선택'}</Button>
+                <input hidden ref={receiptInput}
                   type="file"
                   accept={IMAGE_ACCEPT}
                   onChange={(e) => {
@@ -257,12 +305,12 @@ export default function PurchaseIntake({ page, go }: PageProps) {
                       e.target.value = '';
                       setReceipt(undefined);
                     } else {
-                      setReceipt(f);
+                      if(f)void reviewCapture(f);
                       setError('');
                     }
                   }}
                 />
-              </label>
+              </div>
               {preview && (
                 <img
                   className="wc-receipt"
@@ -272,9 +320,14 @@ export default function PurchaseIntake({ page, go }: PageProps) {
               )}
             </>
           )}
+          {reading && <p role="status"><Spinner/> 캡처에서 구매 정보를 읽는 중…</p>}
+          {isLink && !reviewing && <Button variant="primary" className="wc-solid" type="button" onClick={reviewLink}>상품 정보 확인</Button>}
+          {!isLink && !reviewing && !reading && <Button className="wc-text" type="button" onClick={()=>setReviewing(true)}>직접 입력</Button>}
+          {analysis && <p role="status">{analysis}</p>}
+          {reviewing && <>
           <label>
             상품 이름
-            <input
+            <TextField
               required
               maxLength={80}
               value={name}
@@ -284,28 +337,21 @@ export default function PurchaseIntake({ page, go }: PageProps) {
           <div className="wc-cols">
             <label>
               분류
-              <select
+              <Select aria-label="분류"
                 value={category}
-                onChange={(e) => setCategory(e.target.value as Category)}
+                onValueChange={choice => setCategory(choice as Category)}
               >
+                <option value="" disabled>종류 선택</option>
                 {CATEGORIES.map((c) => (
                   <option key={c}>{c}</option>
                 ))}
-              </select>
+              </Select>
             </label>
-            <label>
-              구매일
-              <input
-                required
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
-            </label>
+            <DateRangePicker label="구매일" single start={date} end={date} change={setDate}/>
           </div>
           <label>
             판매처 <small>선택</small>
-            <input
+            <TextField
               maxLength={100}
               value={shop}
               onChange={(e) => setShop(e.target.value)}
@@ -313,7 +359,7 @@ export default function PurchaseIntake({ page, go }: PageProps) {
           </label>
           <label>
             구매 가격 <small>선택 · 원</small>
-            <input
+            <TextField
               type="number"
               inputMode="numeric"
               min="0"
@@ -326,7 +372,7 @@ export default function PurchaseIntake({ page, go }: PageProps) {
           {!isLink && (
             <label>
               상품 링크 <small>선택</small>
-              <input
+              <TextField
                 type="url"
                 maxLength={2048}
                 value={url}
@@ -335,22 +381,21 @@ export default function PurchaseIntake({ page, go }: PageProps) {
               />
             </label>
           )}
-          <label>
-            의류 사진 <small>선택 · 옷장에 저장</small>
-            <input
+          {!photo&&<label>대표색<Select aria-label="대표색" value={color} onValueChange={setColor} required><option value="" disabled>대표색 선택</option>{swatches.map(s=><option key={s.hex} value={s.hex}>{s.name}</option>)}</Select></label>}
+          <div role="group" aria-label="의류 사진" className="purchase-photo-field">
+            <span>의류 사진 <small>선택 · 옷장에 저장</small></span>
+            <Button type="button" onClick={()=>photoInput.current?.click()}><Icon name="photo"/>{photo?'사진 변경':'의류 사진 선택'}</Button>
+            <input hidden ref={photoInput}
               type="file"
               accept={IMAGE_ACCEPT}
               onChange={(e) => setPhoto(e.target.files?.[0])}
             />
-          </label>
-          {error && (
-            <p role="alert" className="wc-alert">
-              {error}
-            </p>
-          )}
-          <button className="wc-solid full" disabled={busy}>
-            {busy ? '저장 중' : '옷장에 등록'}
-          </button>
+          </div>
+          {garmentPreview && <img className="wc-receipt" src={garmentPreview} alt="등록할 상품 사진" />}
+          <Button variant="primary" className="wc-solid full" disabled={busy || !category || (!photo&&!color)}>
+            {busy ? '저장 중' : '옷장에 추가하기'}
+          </Button></>}
+          {error && <p className="wc-alert" role="alert">{error}</p>}
         </form>
       )}
     </div>

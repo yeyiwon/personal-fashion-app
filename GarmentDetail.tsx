@@ -1,0 +1,65 @@
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
+import {PiDotsThreeBold} from 'react-icons/pi';
+import {Button,Disclosure,IconButton,ListRow} from './ui/controls';
+import {BottomSheet} from './ui/choices';
+import PhotoActions from './ui/PhotoActions';
+import {GarmentForm} from './GarmentForm';
+import {GarmentPhoto,Icon,message,usePhoto} from './presentation';
+import {useStudio,useScopedState,type PageProps} from './studio';
+import {deleteGarment,replaceGarmentPhoto} from './storage';
+import {prepareImage,type PreparedImage} from './images';
+import {separatePhoto} from './photoTools';
+import {tryOnHome} from './agent/homeSelection';
+import {arrange,firstConditions} from './lookEngine';
+import {fashionColor} from './fashionColors';
+
+export default function GarmentDetail({go}:PageProps){
+  const {garments,mode,activeGarmentId,setSelectedIds,refresh,notify}=useStudio();
+  const [,setAnchor]=useScopedState('agent.anchor',''),[,clearProposal]=useScopedState('agent.homeProposal',null);
+  const [,setFitting]=useScopedState('fitting.garment','');
+  const item=garments.find(g=>g.id===activeGarmentId)??garments[0];
+  const [panel,setPanel]=useState<''|'manage'|'edit'|'photo'|'delete'>('');
+  const [header,setHeader]=useState<HTMLElement|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+  const [draft,setDraft]=useState<PreparedImage|null>(null),preview=usePhoto(draft?.preview??null);
+  const preparing=useRef<AbortController|null>(null);
+  useLayoutEffect(()=>setHeader(document.getElementById('garment-header-tools')),[]);
+  useEffect(()=>()=>preparing.current?.abort(),[]);
+  if(!item)return <div className="wc wc-empty"><h2>선택할 옷이 없어요</h2><Button onClick={()=>go('closet')}>옷장으로</Button></div>;
+  const selected=item;
+  const color=fashionColor(item.color,item).name;
+  const fit=item.style?.match(/(?:슬림|레귤러|오버|루즈)\s?핏/)?.[0];
+  const purchase=item.purchase;
+  function close(){if(!busy){setPanel('');setError('');setDraft(null);}}
+  async function photo(file:File){
+    preparing.current?.abort();const controller=new AbortController();preparing.current=controller;
+    setBusy(true);setDraft(null);setError('');
+    try{const image=await prepareImage(file);controller.signal.throwIfAborted();
+      const matte=await separatePhoto(image.original,controller.signal,selected.category==='가방').catch(()=>null);
+      if(!controller.signal.aborted)setDraft(matte?{...image,preview:matte.preview,color:matte.color}:image);
+    }catch(e){if(!controller.signal.aborted)setError(message(e));}finally{if(!controller.signal.aborted)setBusy(false);}
+  }
+  async function save(remove:boolean){
+    if(busy||(!remove&&!draft))return;
+    setBusy(true);setError('');
+    try{if(remove)await deleteGarment(selected.id);else await replaceGarmentPhoto(selected.id,draft!);
+      await refresh();setPanel('');setDraft(null);
+      if(remove){setSelectedIds(ids=>ids.filter(id=>id!==selected.id));go('closet');}
+      notify(remove?'의류를 삭제했어요.':'사진을 변경했어요.');
+    }catch(e){setError(message(e));}finally{setBusy(false);}
+  }
+  return <article className="detail-view garment-view">
+    {header&&mode==='personal'&&createPortal(<IconButton aria-label="의류 더보기" onClick={()=>setPanel('manage')}><PiDotsThreeBold/></IconButton>,header)}
+    <figure className="garment-hero" data-shared-garment={item.id}><GarmentPhoto item={item} shared cutout/></figure>
+    <div className="garment-identity"><small>{item.category==='기타'?'소품':item.category}</small><div><h1>{item.name}</h1><span><i style={{background:item.color}}/>{color}</span></div>
+      <div className="garment-tags">{[item.material,fit,item.condition].filter(Boolean).map(s=><small key={s}>{s}</small>)}</div></div>
+    <Disclosure title="의류 정보"><dl>{[['분류',item.category],['대표색',color],['브랜드',item.brand],['소재',item.material],['계절',item.season],['스타일',item.style]].filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></Disclosure>
+    <Disclosure title="구매 정보">{purchase||item.price!=null?<dl>{[['구매일',purchase?.purchasedAt],['판매처',purchase?.shop],['가격',item.price!=null?item.price.toLocaleString('ko-KR')+'원':'']].filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}{purchase?.url&&<div><dt>상품 링크</dt><dd><a href={purchase.url} target="_blank" rel="noreferrer">판매처 열기</a></dd></div>}</dl>:<p>등록한 구매 정보가 없어요.</p>}</Disclosure>
+    <footer className="detail-actions"><Button variant="primary" onClick={()=>{const ids=arrange(garments,firstConditions,{locked:[item.id]}).map(g=>g.id);if(!ids.includes(item.id)){notify('수선이 끝난 뒤 코디할 수 있어요.');return;}setAnchor(item.id);clearProposal(null);tryOnHome(mode,ids);go('home');}}><Icon name="ai"/>이 옷으로 코디하기</Button>
+      <Button variant="secondary" onClick={()=>{setFitting(item.id);go('fitting');}}><Icon name="fit"/>가상 피팅</Button></footer>
+    {panel==='manage'&&<BottomSheet title="의류 관리" onClose={close}>{([['edit','의류 정보 수정','edit'],['photo','사진 변경','camera'],['delete','의류 삭제','trash']] as const).map(([p,label,icon])=><ListRow key={p} label={label} icon={<Icon name={icon}/>} open={()=>setPanel(p)}/>)}</BottomSheet>}
+    {panel==='edit'&&<GarmentForm files={[]} edit={item} onClose={close} onSaved={()=>{void refresh();setPanel('');notify('변경사항을 저장했어요.');}}/>}
+    {panel==='photo'&&<BottomSheet title="사진 변경" editing dismissible={!busy} onClose={close}><div className="photo-review">{preview?<img src={preview} alt="변경할 의류 사진"/>:<GarmentPhoto item={item} cutout/>}</div><PhotoActions choose={photo} disabled={busy}/>{error&&<p role="alert">{error}</p>}<Button variant="primary" disabled={busy||!draft} onClick={()=>void save(false)}>{busy?'사진 처리 중':'사진 저장'}</Button></BottomSheet>}
+    {panel==='delete'&&<BottomSheet title="이 의류를 삭제할까요?" dismissible={!busy} onClose={close}><p>{item.name}의 사진과 정보가 삭제돼요.</p>{error&&<p role="alert">{error}</p>}<div className="photo-actions"><Button disabled={busy} onClick={close}>취소</Button><Button variant="primary" disabled={busy} onClick={()=>void save(true)}>삭제하기</Button></div></BottomSheet>}
+  </article>;
+}

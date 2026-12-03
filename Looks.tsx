@@ -1,7 +1,11 @@
+import { Select } from "./ui/choices";
+import { Button, TextField, Toggle, Disclosure } from "./ui/controls";
+import { testWardrobe } from './studio';
 import {
   useState,
   useRef,
   useEffect,
+  useMemo,
   type CSSProperties,
   type FormEvent,
 } from 'react';
@@ -19,7 +23,7 @@ import {
   shuffleLook,
   suggestions,
   climates,
-  colorFamily,
+
   firstConditions,
   firstPreferences,
   idsToItems,
@@ -31,12 +35,17 @@ import {
 import { DiaryPage } from './LookDiary';
 import { getForecast, forecastCities, type ForecastCity } from './forecast';
 import {
-  deviceIntents,
   deviceStylistAvailable,
-  readLocalIntent,
   type StyleTool,
 } from './stylistActions';
+import { interpret } from './agent/modelRouter';
+import { executeOutfit } from './agent/outfitAgent';
+import {wardrobeColors} from './fashionColors';
+import {ContinuousColorLens} from './ui/ContinuousColorLens';
+import {GarmentTile} from './WardrobeGrid';
+import { tryOnHome,requestWardrobeColor } from './agent/homeSelection';
 import './looks.css';
+import StylingGallery from './StylingGallery';
 
 export function LookHead({ title, text }: { title: string; text?: string }) {
   return (
@@ -51,7 +60,7 @@ export function Miniatures({ items }: { items: StudioGarment[] }) {
   return (
     <div className="lk-minis">
       {items.map((g) => (
-        <span key={g.id} title={g.name}>
+        <span key={g.id} title={g.name} data-garment-id={g.id}>
           <GarmentPhoto item={g} />
         </span>
       ))}
@@ -75,7 +84,7 @@ function Picker<T extends string>({
       <legend>{label}</legend>
       <div className="lk-pills">
         {values.map((v) => (
-          <button
+          <Button variant="custom"
             type="button"
             aria-pressed={value === v}
             className={value === v ? 'active' : ''}
@@ -83,7 +92,7 @@ function Picker<T extends string>({
             onClick={() => change(v)}
           >
             {v}
-          </button>
+          </Button>
         ))}
       </div>
     </fieldset>
@@ -96,9 +105,9 @@ function Empty({ go }: Pick<PageProps, 'go'>) {
       <Icon name="closet" size={36} />
       <h2>코디에 사용할 옷을 추가해 주세요</h2>
       <p>입을 수 있는 의류가 생기면 조합이 여기에 표시돼요.</p>
-      <button className="lk-main" onClick={() => go('closet')}>
+      <Button variant="primary" className="lk-main" onClick={() => go('closet')}>
         옷장 열기
-      </button>
+      </Button>
     </div>
   );
 }
@@ -148,7 +157,7 @@ function LookBoard({
       }}
     >
       {items.map((g) => (
-        <button
+        <Button variant="custom"
           type="button"
           aria-label={g.name + ' 선택'}
           aria-pressed={active === g.id}
@@ -167,7 +176,7 @@ function LookBoard({
               ✦
             </span>
           )}
-        </button>
+        </Button>
       ))}
       <div className="lk-board-palette" aria-label="코디 색상">
         {items.map((g) => (
@@ -182,7 +191,6 @@ function OutfitComposer({ page, go }: PageProps) {
   const {
     garments,
     outfits,
-    mode,
     selectedIds,
     setSelectedIds,
     setEditLookId,
@@ -316,25 +324,93 @@ function OutfitComposer({ page, go }: PageProps) {
       setSaving(false);
     }
   }
+  const resultActions = (
+    <>
+      <div className="lk-pair">
+        <Button variant="secondary" className="lk-secondary" onClick={() => handoff('direct')}>
+          직접 편집
+        </Button>
+        <Button variant="primary"
+          className="lk-main"
+          onClick={() => {
+            setEditingSave(!editingSave);
+            setName((fromColor ? paletteName : conditions.occasion) + ' 코디');
+          }}
+        >
+          코디 저장
+        </Button>
+      </div>
+      {editingSave && (
+        <form className="lk-savebox" onSubmit={save}>
+          <label className="lk-label">
+            코디 이름
+            <TextField
+              required
+              maxLength={80}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </label>
+          <Button variant="primary" className="lk-main" disabled={saving}>
+            저장하기
+          </Button>
+        </form>
+      )}
+      <div className="lk-pair">
+        <Button variant="secondary" className="lk-secondary" onClick={() => handoff('fitting')}>
+          가상 피팅
+        </Button>
+        <Button variant="secondary" className="lk-secondary" onClick={() => handoff('wear-add')}>
+          입은 날 기록
+        </Button>
+      </div>
+    </>
+  );
+  if (!fromColor) {
+    return (
+      <StylingGallery
+        conditions={conditions}
+        result={result}
+        items={items}
+        wardrobe={subset}
+        selected={selected}
+        pinned={pinned}
+        fix={fix}
+        swap={swap}
+        select={setActive}
+        variation={variation}
+        total={choices.length}
+        custom={Object.keys(override).length > 0}
+        choose={(index) => {
+          setVariation(index);
+          setOverride({});
+          setActive('');
+        }}
+        changeOccasion={(occasion) => {
+          setConditions({ ...conditions, occasion });
+          resetComposition();
+        }}
+        weather={() => go('weather')}
+        shuffle={switchLook}
+        openResult={() => handoff('result')}
+        resultActions={resultActions}
+        empty={<Empty go={go} />}
+      />
+    );
+  }
   const title = result
     ? '코디 결과'
     : page === 'palette'
       ? '팔레트 코디'
-      : inColor
-        ? '색상별 코디'
-        : 'AI 코디';
+      : '색상별 코디';
   return (
-    <section
-      className={'lk-screen lk-composer ' + (fromColor ? 'color-mode' : '')}
-    >
+    <section className="lk-screen lk-composer color-mode">
       <LookHead
         title={title}
         text={
           inColor
             ? '마음에 드는 색에서 시작해 옷장의 색을 겹쳐 보세요.'
-            : result
-              ? undefined
-              : '상황을 고르고, 오늘 꼭 입고 싶은 한 벌을 고정하세요.'
+            : undefined
         }
       />
       {inColor && (
@@ -344,7 +420,7 @@ function OutfitComposer({ page, go }: PageProps) {
         >
           <div className="lk-spectrum">
             {paletteChoices.map((p) => (
-              <button
+              <Button variant="custom"
                 key={p.hex}
                 type="button"
                 aria-label={p.name}
@@ -356,7 +432,7 @@ function OutfitComposer({ page, go }: PageProps) {
                 }}
               >
                 <span>{color === p.hex ? '✓' : ''}</span>
-              </button>
+              </Button>
             ))}
           </div>
           <div className="lk-swatch-caption">
@@ -385,81 +461,18 @@ function OutfitComposer({ page, go }: PageProps) {
           <p className="lk-note">
             {harmonyNotes[harmony]} 보유한 옷 중 가까운 조합을 골라요.
           </p>
-          <button className="lk-link" onClick={() => go('color-analysis')}>
+          <Button className="lk-link" onClick={() => go('color-analysis')}>
             내 옷장 색상 분포 보기 <Icon name="right" size={14} />
-          </button>
+          </Button>
         </div>
-      )}
-      {!inColor && !result && (
-        <div className="lk-occasion">
-          <Picker
-            label="입을 상황"
-            value={conditions.occasion}
-            values={occasions}
-            change={(occasion) => {
-              setConditions({ ...conditions, occasion });
-              resetComposition();
-            }}
-          />
-          <button className="lk-link" onClick={() => go('weather')}>
-            {conditions.weather} · 날씨와 일정 설정{' '}
-            <Icon name="right" size={14} />
-          </button>
-        </div>
-      )}
-      {!result && !inColor && choices.length > 0 && (
-        <fieldset className="lk-choicegroup">
-          <legend>오늘의 추천 {choices.length}가지</legend>
-          <div>
-            {choices.map((look, i) => {
-              const firstChanged = look.find(
-                (g, k) => choices[0][k].id !== g.id,
-              );
-              const frequent = look.find((g) => signals[g.id]);
-              const reason = firstChanged
-                ? firstChanged.name + '로 ' + firstChanged.category + ' 변주'
-                : frequent
-                  ? frequent.name + ' · 저장·착용 기록 반영'
-                  : conditions.occasion + ' · ' + conditions.weather + ' 기준';
-              return (
-                <button
-                  key={look.map((g) => g.id).join()}
-                  type="button"
-                  aria-pressed={
-                    i === variation && !Object.keys(override).length
-                  }
-                  onClick={() => {
-                    setVariation(i);
-                    setOverride({});
-                    setActive('');
-                  }}
-                >
-                  <span>
-                    {['취향에 가까운 룩', '두 번째 룩', '세 번째 룩'][i]}
-                  </span>
-                  <span className="lk-choicehues">
-                    {look.map((g) => (
-                      <i key={g.id} style={{ background: g.color }} />
-                    ))}
-                  </span>
-                  <small>{reason}</small>
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
       )}
       {items.length > 0 ? (
         <div className="lk-workspace">
           <div className="lk-composition">
             <div className="lk-caption">
-              <strong>
-                {fromColor
-                  ? paletteName + ' · ' + harmony
-                  : conditions.occasion + ' 코디'}
-              </strong>
+              <strong>{paletteName + ' · ' + harmony}</strong>
               <span>
-                {mode === 'sample' ? '샘플 옷장' : '내 옷장'} · {items.length}벌
+                옷장 · {items.length}벌
               </span>
             </div>
             <LookBoard
@@ -475,12 +488,12 @@ function OutfitComposer({ page, go }: PageProps) {
                   <small>{selected.category}</small>
                   <strong>{selected.name}</strong>
                 </div>
-                <button
+                <Button variant="custom"
                   aria-pressed={pinned.includes(selected.id)}
                   onClick={() => fix(selected.id)}
                 >
                   {pinned.includes(selected.id) ? '고정 해제' : '이 옷 고정'}
-                </button>
+                </Button>
               </div>
             )}
             {selected &&
@@ -489,10 +502,10 @@ function OutfitComposer({ page, go }: PageProps) {
                 <div className="lk-alts">
                   <span>부분 교체</span>
                   {alternatives.map((g) => (
-                    <button key={g.id} type="button" onClick={() => swap(g.id)}>
+                    <Button key={g.id} type="button" onClick={() => swap(g.id)}>
                       <i style={{ background: g.color }} />
                       {g.name}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               )}
@@ -501,12 +514,12 @@ function OutfitComposer({ page, go }: PageProps) {
             {!result && (
               <label className="lk-label">
                 꼭 입을 옷
-                <select
+                <Select aria-label="꼭 입을 옷"
                   value=""
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      if (!pinned.includes(e.target.value)) fix(e.target.value);
-                      setActive(e.target.value);
+                  onValueChange={choice => {
+                    if (choice) {
+                      if (!pinned.includes(choice)) fix(choice);
+                      setActive(choice);
                     }
                   }}
                 >
@@ -517,82 +530,27 @@ function OutfitComposer({ page, go }: PageProps) {
                       {pinned.includes(g.id) ? ' · 고정됨' : ''}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
             {!result && (
               <div className="lk-pair">
-                <button className="lk-secondary" onClick={switchLook}>
+                <Button variant="secondary" className="lk-secondary" onClick={switchLook}>
                   랜덤 조합
-                </button>
-                <button
+                </Button>
+                <Button variant="primary"
                   className="lk-main"
                   onClick={() =>
                     page === 'colors' ? go('palette') : handoff('result')
                   }
                 >
                   {page === 'colors' ? '팔레트 상세 보기' : '코디 결과 보기'}
-                </button>
+                </Button>
               </div>
             )}
-            {result && (
-              <>
-                <div className="lk-pair">
-                  <button
-                    className="lk-secondary"
-                    onClick={() => handoff('direct')}
-                  >
-                    직접 편집
-                  </button>
-                  <button
-                    className="lk-main"
-                    onClick={() => {
-                      setEditingSave(!editingSave);
-                      setName(
-                        (fromColor ? paletteName : conditions.occasion) +
-                          ' 코디',
-                      );
-                    }}
-                  >
-                    코디 저장
-                  </button>
-                </div>
-                {editingSave && (
-                  <form className="lk-savebox" onSubmit={save}>
-                    <label className="lk-label">
-                      코디 이름
-                      <input
-                        required
-                        maxLength={80}
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                      />
-                    </label>
-                    <button className="lk-main" disabled={saving}>
-                      저장하기
-                    </button>
-                  </form>
-                )}
-                <div className="lk-pair">
-                  <button
-                    className="lk-secondary"
-                    onClick={() => handoff('fitting')}
-                  >
-                    가상 피팅
-                  </button>
-                  <button
-                    className="lk-secondary"
-                    onClick={() => handoff('wear')}
-                  >
-                    입은 날 기록
-                  </button>
-                </div>
-              </>
-            )}
+            {result && resultActions}
             <p className="lk-note">
-              {fromColor
-                ? '보유 의류의 대표색을 비교한 기기 내 배색 추천이에요.'
-                : '날씨·상황·취향 규칙으로 옷장에서 골랐어요. 생성형 AI 추천은 연결 전이에요.'}
+              보유 의류의 대표색을 비교한 기기 내 배색 추천이에요.
             </p>
           </div>
         </div>
@@ -604,69 +562,30 @@ function OutfitComposer({ page, go }: PageProps) {
 }
 
 function ColorAnalysis({ go }: Pick<PageProps, 'go'>) {
-  const { garments } = useStudio();
-  const [, setColor] = useScopedState('look.color', paletteChoices[0].hex);
-  const [filter, setFilter] = useState('');
-  const groups = Array.from(new Set(garments.map((g) => colorFamily(g.color))))
-    .map((label) => ({
-      label,
-      items: garments.filter((g) => colorFamily(g.color) === label),
-    }))
-    .sort((a, b) => b.items.length - a.items.length);
-  const chosen = groups.find((group) => group.label === filter) ?? groups[0];
-  return (
-    <section className="lk-screen">
-      <LookHead
-        title="옷장 색상 분석"
-        text="등록한 대표색을 색상 계열별로 모았어요."
-      />
-      {chosen ? (
-        <>
-          <div className="lk-color-bar">
-            {groups.map((g) => (
-              <button
-                key={g.label}
-                aria-label={g.label + ' ' + g.items.length + '벌'}
-                style={{ flex: g.items.length, background: g.items[0].color }}
-                onClick={() => setFilter(g.label)}
-              />
-            ))}
-          </div>
-          <div className="lk-colorlist">
-            {groups.map((g) => (
-              <button
-                key={g.label}
-                aria-pressed={chosen.label === g.label}
-                onClick={() => setFilter(g.label)}
-              >
-                <i style={{ background: g.items[0].color }} />
-                {g.label}
-                <b>{g.items.length}벌</b>
-              </button>
-            ))}
-          </div>
-          <h2>{chosen.label}</h2>
-          <div className="lk-itemgrid">
-            {chosen.items.map((g) => (
-              <button
-                key={g.id}
-                onClick={() => {
-                  setColor(g.color);
-                  go('palette');
-                }}
-              >
-                <GarmentPhoto item={g} />
-                <span>{g.name}</span>
-                <small>이 색으로 코디</small>
-              </button>
-            ))}
-          </div>
-        </>
-      ) : (
-        <Empty go={go} />
-      )}
-    </section>
-  );
+  const { garments,mode,setActiveGarmentId } = useStudio();
+  const groups = useMemo(()=>wardrobeColors(garments),[garments]);
+  const [selected,choose]=useState('');
+  const [limit,setLimit]=useState(24);
+  function chooseColor(name:string){choose(name);setLimit(24);}
+  const group=groups.find(g=>g.name===selected)??groups[0];
+  const anchor=group?.items.find(g=>g.condition!=='수선 필요');
+  return <section className="lk-screen wardrobe-analysis">
+    <LookHead title="내 옷장의 컬러" text={garments.length?garments.length+'벌의 옷으로 이루어진 컬러 컬렉션':undefined}/>
+    {group ? <>
+      <ContinuousColorLens label="보유 비중별 옷장 색상" colors={groups.map(g=>({name:g.name,hex:g.hex,count:g.items.length}))}
+        selected={group.name} choose={chooseColor} total={garments.length}/>
+      <div className="paint-count" aria-live="polite"><h2><i style={{background:group.hex}}/>{group.name}</h2><span>{group.items.length}벌</span></div>
+      <div className="wc-grid">{group.items.slice(0,limit).map(g=><GarmentTile key={g.id} item={g} choose={()=>{
+        setActiveGarmentId(g.id);go('garment');
+      }}/>)}</div>
+      {group.items.length>limit && <Button onClick={()=>setLimit(n=>n+24)}>의류 더 보기</Button>}
+      <Button variant="primary" disabled={!anchor} onClick={()=>{
+        if(!anchor)return;
+        requestWardrobeColor(mode,{name:group.name,hex:anchor.color,id:anchor.id});
+        go('home');
+      }}><Icon name="sparkles" size={18}/>이 색으로 코디하기</Button>
+    </>:<Empty go={go}/>}
+  </section>;
 }
 
 function Weather({ go }: Pick<PageProps, 'go'>) {
@@ -714,11 +633,11 @@ function Weather({ go }: Pick<PageProps, 'go'>) {
       <div className="lk-weather">
         <label className="lk-label">
           도시
-          <select
+          <Select aria-label="도시"
             disabled={loading}
             value={city}
-            onChange={(e) => {
-              setCity(e.target.value as ForecastCity);
+            onValueChange={choice => {
+              setCity(choice as ForecastCity);
               setForecast(null);
               setError('');
             }}
@@ -728,11 +647,11 @@ function Weather({ go }: Pick<PageProps, 'go'>) {
                 {v}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
-        <button className="lk-secondary" disabled={loading} onClick={read}>
+        <Button variant="secondary" className="lk-secondary" disabled={loading} onClick={read}>
           {loading ? '예보 확인 중…' : '도시 예보 가져오기'}
-        </button>
+        </Button>
         {error && (
           <p role="status" className="lk-note">
             {error}
@@ -763,7 +682,7 @@ function Weather({ go }: Pick<PageProps, 'go'>) {
                 CC BY 4.0
               </a>
             </small>
-            <button
+            <Button
               className="lk-link"
               onClick={() => {
                 setConditions({ ...conditions, weather: climate });
@@ -771,7 +690,7 @@ function Weather({ go }: Pick<PageProps, 'go'>) {
               }}
             >
               예보 적용 · {climate}
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -787,9 +706,9 @@ function Weather({ go }: Pick<PageProps, 'go'>) {
         value={conditions.occasion}
         change={(occasion) => setConditions({ ...conditions, occasion })}
       />
-      <button className="lk-main" onClick={() => go('ai')}>
+      <Button variant="primary" className="lk-main" onClick={() => go('ai')}>
         이 조건으로 코디 보기
-      </button>
+      </Button>
     </section>
   );
 }
@@ -800,7 +719,7 @@ const quickQuestions = [
   '사고 싶은 옷과 내 옷의 조합은?',
 ];
 function Stylist({ go }: Pick<PageProps, 'go'>) {
-  const { garments, outfits, notify, setSelectedIds, setEditLookId } =
+  const { garments, outfits, mode, notify, setSelectedIds, setEditLookId } =
     useStudio();
   const [tools, setTools] = useState<StyleTool[]>([]);
   const [question, setQuestion] = useState(''),
@@ -832,61 +751,60 @@ function Stylist({ go }: Pick<PageProps, 'go'>) {
       request.current = null;
     };
   }, []);
-  const items = arrange(garments, conditions, {
-    style: prefs.style,
-    color: tools.includes('palette') ? contextColor : prefs.color,
-    signals: affinity(outfits, wearRows),
-  });
+  const [submitted,setSubmitted] = useState('');
+  const [learnEdits,setLearnEdits] = useScopedState('agent.learnEdits',false);
+  const [manual,setManual] = useScopedState<Record<string,number>>('agent.manual', {});
+  const [favorites,setFavorites] = useScopedState<string[][]>('agent.favorites', []);
+  const memory = useMemo(() => {
+    const signals = affinity([...outfits, ...favorites.map(garmentIds=>({garmentIds}))],wearRows);
+    if (learnEdits) for (const [id,count] of Object.entries(manual)) signals[id]=(signals[id]??0)+count;
+    return {style:prefs.style,color:tools.includes('palette') ? contextColor : prefs.color,signals};
+  },[outfits,favorites,wearRows,learnEdits,manual,prefs,tools,contextColor]);
+  const result = useMemo(() => submitted && tools.includes('outfit')
+    ? executeOutfit(submitted,garments,conditions,memory) : null,[submitted,tools,garments,conditions,memory]);
+  const items = result ? idsToItems(result.ids,garments) : asked ? [] : arrange(garments,conditions,memory);
+  const sameLook = (ids:string[])=>!!result && ids.length===result.ids.length && ids.every(id=>result.ids.includes(id));
+  const remembered = favorites.some(sameLook);
   async function run(value: string) {
     const q = value.trim();
     if (!q || busy) return;
-    setQuestion(q);
+    setBusy(true);
     setAsked(true);
-    let next = readLocalIntent(q);
-    let engine = '기기 내 키워드 규칙';
-    if (deviceOn && ready) {
-      setBusy(true);
-      setTools([]);
-      setSource('');
-      const controller = new AbortController();
-      request.current = controller;
-      const timeout = window.setTimeout(() => controller.abort(), 15000);
+    setQuestion(q);
+    setTools([]);
+    setSource('');
+    const controller = new AbortController();
+    request.current = controller;
+    const timeout = window.setTimeout(()=>controller.abort(),15000);
+    try {
+      let choice;
       try {
-        next = await deviceIntents(q, controller.signal);
-        engine = '이 기기의 AI';
+        choice=await interpret(q,conditions,deviceOn && ready,controller.signal);
       } catch {
-        if (request.current !== controller) return;
-        engine = '기기 AI 응답 없음 · 키워드 규칙';
-      } finally {
-        clearTimeout(timeout);
-        if (request.current === controller) {
-          request.current = null;
-          setBusy(false);
-        }
+        if(request.current!==controller) return;
+        choice=await interpret(q,conditions,false,new AbortController().signal);
+        choice.model='기기 AI 미응답 · 로컬 문장 분류';
       }
+      if (request.current!==controller) return;
+      setConditions(choice.conditions);
+      setSubmitted(q);
+      setTools(choice.tools);
+      setSource(choice.model);
+    } finally {
+      window.clearTimeout(timeout);
+      if(request.current===controller){request.current=null;setBusy(false);}
     }
-    const occasion = occasions.find((v) => q.includes(v));
-    if (occasion) setConditions({ ...conditions, occasion });
-    setTools(next);
-    setSource(engine);
   }
   return (
-    <section className="lk-screen">
-      <LookHead
-        title="AI 스타일리스트"
-        text="궁금한 점을 적으면 옷장에 맞는 도구를 함께 열어요."
-      />
-      <div className={'lk-concierge ' + (tools.length ? 'resolved' : '')}>
-        <div className="lk-orbit" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </div>
-        <p>오늘 어떤 옷이 고민인가요?</p>
-      </div>
+    <section className="lk-screen stylist-page">
+      <LookHead title="AI 스타일리스트" />
+      {items.length > 0 && !asked && <div className="stylist-look">
+        <Miniatures items={items.slice(0, 5)} />
+        <Button className="lk-link" onClick={() => go('ai')}>오늘의 코디 보기 <Icon name="right" size={15} /></Button>
+      </div>}
       <div className="lk-suggestions">
         {quickQuestions.map((q) => (
-          <button
+          <Button
             type="button"
             key={q}
             disabled={busy}
@@ -894,7 +812,7 @@ function Stylist({ go }: Pick<PageProps, 'go'>) {
           >
             {q}
             <Icon name="right" size={15} />
-          </button>
+          </Button>
         ))}
       </div>
       <form
@@ -904,20 +822,20 @@ function Stylist({ go }: Pick<PageProps, 'go'>) {
         }}
         className="lk-query"
       >
-        <input
+        <TextField
           value={question}
           aria-label="스타일링 질문"
           placeholder="예: 비 오는 날 출근 코디와 어울리는 색"
           maxLength={160}
           onChange={(e) => setQuestion(e.target.value)}
         />
-        <button disabled={busy || !question.trim()}>
-          {busy ? '선택 중…' : '질문하기'}
-        </button>
+        <Button disabled={busy || !question.trim()}>
+          <span className="visually-hidden">{busy?'선택 중…':'질문하기'}</span><Icon name="message" size={21} />
+        </Button>
       </form>
       {ready ? (
         <label className="lk-pack">
-          <input
+          <Toggle
             type="checkbox"
             checked={deviceOn}
             disabled={busy}
@@ -925,14 +843,17 @@ function Stylist({ go }: Pick<PageProps, 'go'>) {
           />
           이 기기에 설치된 AI로 요청 해석
         </label>
-      ) : (
+      ) : !asked && <p className="lk-note">현재 옷장의 색과 착용 조건으로 추천해요.</p>}
+      <Disclosure title={<> 취향 기억 설정 </>} className="lk-note">
+        <label><Toggle type="checkbox" checked={learnEdits} onChange={e=>{
+          setLearnEdits(e.target.checked);
+          if(!e.target.checked) setManual({});
+        }}/> 홈에서 직접 고른 옷을 이 기기에 기억</label>
+        {!!favorites.length && <Button className="lk-link" onClick={()=>setFavorites([])}>기억한 추천 지우기</Button>}
+      </Disclosure>
+      {testWardrobe && source && (
         <p className="lk-note">
-          이 브라우저에서는 기기 내 키워드 규칙으로 도구를 선택해요.
-        </p>
-      )}
-      {source && (
-        <p className="lk-note">
-          {source} · 선택된 도구 {tools.length}개
+          {source}
         </p>
       )}
       {asked && !busy && !tools.length && (
@@ -952,9 +873,9 @@ function Stylist({ go }: Pick<PageProps, 'go'>) {
                     setConditions({ ...conditions, weather })
                   }
                 />
-                <button className="lk-link" onClick={() => go('weather')}>
+                <Button className="lk-link" onClick={() => go('weather')}>
                   도시 예보 확인 <Icon name="right" size={14} />
-                </button>
+                </Button>
               </section>
             );
           if (key === 'palette')
@@ -963,7 +884,7 @@ function Stylist({ go }: Pick<PageProps, 'go'>) {
                 <h2>이 색을 중심으로</h2>
                 <div className="lk-quickcolor">
                   {paletteChoices.map((p) => (
-                    <button
+                    <Button variant="custom"
                       key={p.hex}
                       aria-label={p.name}
                       aria-pressed={contextColor === p.hex}
@@ -974,10 +895,10 @@ function Stylist({ go }: Pick<PageProps, 'go'>) {
                       }}
                     >
                       {contextColor === p.hex ? '✓' : ''}
-                    </button>
+                    </Button>
                   ))}
                 </div>
-                <button
+                <Button
                   className="lk-link"
                   onClick={() => {
                     setColor(contextColor);
@@ -985,7 +906,7 @@ function Stylist({ go }: Pick<PageProps, 'go'>) {
                   }}
                 >
                   배색 방식 비교 <Icon name="right" size={14} />
-                </button>
+                </Button>
               </section>
             );
           if (key === 'shopping')
@@ -996,15 +917,15 @@ function Stylist({ go }: Pick<PageProps, 'go'>) {
                   보유한 {garments.length}벌과 조합해 볼 구매 후보를 선택해요.
                 </p>
                 <div className="lk-pair">
-                  <button
+                  <Button variant="secondary"
                     className="lk-secondary"
                     onClick={() => go('wishlist')}
                   >
                     관심 상품
-                  </button>
-                  <button className="lk-main" onClick={() => go('shop')}>
+                  </Button>
+                  <Button variant="primary" className="lk-main" onClick={() => go('shop')}>
                     구매 후보 찾기
-                  </button>
+                  </Button>
                 </div>
               </section>
             );
@@ -1023,13 +944,15 @@ function Stylist({ go }: Pick<PageProps, 'go'>) {
               <p>
                 {items.length
                   ? items.map((g) => g.name).join(' · ')
-                  : '의류를 먼저 등록해 주세요.'}
+                  : result?.message}
               </p>
               <div className="lk-pair">
-                <button className="lk-secondary" onClick={() => go('ai')}>
-                  다른 조합 보기
-                </button>
-                <button
+                <Button variant="primary" className="lk-main" disabled={!result?.ids.length} onClick={()=>{
+                  if(!result?.ids.length) return;
+                  tryOnHome(mode,result.ids);
+                  go('home');
+                }}>홈에 입히기</Button>
+                <Button variant="primary"
                   className="lk-main"
                   disabled={!items.length}
                   onClick={() => {
@@ -1040,8 +963,14 @@ function Stylist({ go }: Pick<PageProps, 'go'>) {
                   }}
                 >
                   이 조합 편집
-                </button>
+                </Button>
               </div>
+              {!!result?.ids.length && <Button variant="custom" className="lk-link" aria-pressed={remembered} onClick={()=>{
+                setFavorites(rows=>remembered ? rows.filter(ids=>!sameLook(ids)) : [...rows.slice(-49),result.ids]);
+              }}>{remembered ? '취향 기억 취소' : '이 조합을 취향으로 기억'}</Button>}
+              {testWardrobe && result && <Disclosure title={<> 사용한 도구 </>} className="lk-note"><ol>{result.calls.map(call=><li key={call.name} data-tool={call.name}>
+                {{search_wardrobe:'옷장 검색',recommend_outfit:'코디 추천',verify_outfit:'보유 의류 확인'}[call.name]} · {call.count}벌
+              </li>)}</ol></Disclosure>}
             </section>
           );
         })}
@@ -1054,7 +983,7 @@ export default function Looks(props: PageProps) {
   if (props.page === 'color-analysis') return <ColorAnalysis {...props} />;
   if (props.page === 'weather') return <Weather {...props} />;
   if (props.page === 'stylist') return <Stylist {...props} />;
-  if (['calendar', 'wear', 'analytics', 'travel'].includes(props.page))
+  if (['wear-add', 'wear', 'travel'].includes(props.page))
     return <DiaryPage {...props} />;
   return <OutfitComposer key={props.page} {...props} />;
 }

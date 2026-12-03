@@ -1,0 +1,10 @@
+import {swatches} from '../fashionColors';
+
+const fashionWords = [...swatches.map(s=>s.name),'검정','검은색','흰색','파란색','미니멀','클래식','캐주얼','스트리트','스포티','빈티지','스타일','실루엣','핏','색상','계열','색감'];
+export function declaredTastes(message:string) {
+  return message.split(/(?<=[.!?。！？])\s*|\n/).map(s=>s.trim()).filter(s=>{
+    if (!s||s.length>200||/[?？]|(?:너|친구|가족|엄마|아빠|부모님|동생|언니|누나|형|오빠|동료|그녀|그 사람|그분)(?:은|는|가|이|께서)|오늘|이번|내일|지 말|저장하지|기억하지/.test(s)) return false;
+    return fashionWords.some(word=>s.includes(word)) &&
+      /(?:좋아해|선호해|싫어해|안 좋아해|좋아하지 않아|선호하지 않아|즐겨 입어)(?:요)?[.!。！]?$/.test(s);
+  }).map(s=>s.replace(/[.!。！]$/,''));
+}

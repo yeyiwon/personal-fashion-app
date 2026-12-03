@@ -1,3 +1,6 @@
+import {BrandWordmark} from './ui/BrandWordmark';
+import {Spinner} from './ui/Spinner';
+import { Toast } from './ui/controls';
 import {
   createContext,
   useCallback,
@@ -14,6 +17,11 @@ import { itemName, outfitMembers, type Garment, type Outfit } from './domain';
 import * as db from './storage';
 import { sampleGarments, sampleOutfits } from './sample';
 
+import { agentPreview, trialWorkspace } from './agent/preview';
+import { inFrame, menuReview, studioEnabled } from './design/runtime';
+
+export const testWardrobe = studioEnabled && (menuReview || inFrame || new URLSearchParams(location.search).has('wardrobe-preview'));
+export const productHome = !testWardrobe || !!agentPreview;
 export type Mode = 'personal' | 'sample';
 export interface StudioGarment extends Garment {
   image?: string;
@@ -46,7 +54,7 @@ export function useStudio() {
   if (!store) throw Error('옷장을 열 수 없어요.');
   return store;
 }
-const prefix = 'wardrobe.studio.v2.';
+export const wardrobePrefix = trialWorkspace ? 'bello.ia.trial.v1.' : 'wardrobe.studio.v2.';
 const change = 'studio-scope-change';
 function read(key: string) {
   try {
@@ -101,10 +109,13 @@ function useKey<T>(key: string, initial: T): [T, Setter<T>] {
 }
 export function useScopedState<T>(key: string, initial: T): [T, Setter<T>] {
   const { mode } = useStudio();
-  return useKey(prefix + mode + '.' + key, initial);
+  return useKey(wardrobePrefix + mode + '.' + key, initial);
 }
 function rememberedMode(): Mode | null {
-  const value = read(prefix + 'mode');
+  if (agentPreview) return agentPreview === 'sample' ? 'sample' : 'personal';
+  if (menuReview) return 'sample';
+  if (!testWardrobe) return 'personal';
+  const value = read(wardrobePrefix + 'preview.mode');
   return value === 'personal' || value === 'sample' ? value : null;
 }
 export function StudioProvider({ children }: { children: ReactNode }) {
@@ -125,6 +136,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     timer.current = window.setTimeout(() => setNotice(''), 3400);
   }, []);
   const refresh = useCallback(async () => {
+    if (menuReview || agentPreview === 'sample') {
+      setReady(true);
+      return;
+    }
     const seq = ++revision.current;
     try {
       const [garments, outfits] = await Promise.all([
@@ -136,8 +151,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       setError('');
       if (initial.current) {
         choose(
-          rememberedMode() ??
-            (garments.length || outfits.length ? 'personal' : 'sample'),
+          rememberedMode() ?? 'sample',
         );
         initial.current = false;
       }
@@ -156,15 +170,16 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('focus', refresh);
   }, [refresh]);
   const setMode = (next: Mode) => {
+    if (!testWardrobe || menuReview) return;
     choose(next);
     initial.current = false;
     try {
-      write(prefix + 'mode', next);
+      write(wardrobePrefix + 'preview.mode', next);
     } catch (err) {
       notify(String(err));
     }
   };
-  const scoped = prefix + mode + '.';
+  const scoped = wardrobePrefix + mode + '.';
   const [selectedIds, setSelectedIds] = useKey<string[]>(
     scoped + 'selection',
     [],
@@ -178,7 +193,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     null,
   );
   const [sampleLooks, setSampleLooks] = useKey<Outfit[]>(
-    prefix + 'sample.outfits',
+    wardrobePrefix + 'sample.outfits',
     sampleOutfits,
   );
   const garments: StudioGarment[] =
@@ -237,15 +252,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         notify,
       }}
     >
-      {ready ? children : <div className="boot">옷장을 여는 중…</div>}
+      {ready ? children : <main className="bello-system-state" aria-busy="true"><BrandWordmark/><Spinner label="옷장을 여는 중"/></main>}
       {error && (
         <div className="store-error" role="alert">
           {error} <button onClick={() => void refresh()}>다시 열기</button>
         </div>
       )}
-      <div role="status" className={'toast' + (notice ? ' visible' : '')}>
-        {notice}
-      </div>
+      <Toast message={notice}/>
     </Context.Provider>
   );
 }

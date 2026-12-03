@@ -1,3 +1,9 @@
+import { Select } from "./ui/choices";
+import { Slider, SegmentedControl, Button, Disclosure } from "./ui/controls";
+import SearchField from './ui/SearchField';
+import { smallPhoto } from './photoTools';
+import { CATEGORIES, type Category } from './domain';
+import { mediaUrl } from './media';
 import {
   useEffect,
   useRef,
@@ -5,9 +11,9 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { GarmentPhoto, Icon } from './presentation';
+import { GarmentPhoto, Icon, Sheet } from './presentation';
 import { IMAGE_ACCEPT, prepareImage } from './images';
-import { useScopedState, useStudio, type PageProps } from './studio';
+import { testWardrobe, useScopedState, useStudio, type PageProps } from './studio';
 import {
   editorial,
   hairNames,
@@ -66,14 +72,14 @@ function Tab({
   children: ReactNode;
 }) {
   return (
-    <button
+    <Button variant="custom"
       type="button"
       className={'at-tab' + (chosen ? ' on' : '')}
       aria-pressed={chosen}
       onClick={onClick}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 function Next({
@@ -88,7 +94,7 @@ function Next({
   disabled?: boolean;
 }) {
   return (
-    <button
+    <Button variant="secondary"
       type="button"
       className={secondary ? 'at-next at-secondary' : 'at-next'}
       onClick={onClick}
@@ -96,17 +102,17 @@ function Next({
     >
       {children}
       <Icon name="right" size={17} />
-    </button>
+    </Button>
   );
 }
 function Subnav({ items, go }: { items: [string, string][] } & Nav) {
   return (
     <nav className="at-subnav" aria-label="관련 메뉴">
-      {items.map(([p, t]) => (
-        <button key={p} onClick={() => go(p)}>
+      {items.filter(([p])=>testWardrobe || !['price-unavailable','product-unavailable'].includes(p)).map(([p, t]) => (
+        <Button key={p} onClick={() => go(p)}>
           {t}
           <Icon name="right" size={14} />
-        </button>
+        </Button>
       ))}
     </nav>
   );
@@ -143,9 +149,9 @@ function Measure({
           <small>{suffix}</small>
         </output>
       </span>
-      <input
+      <Slider
         aria-label={title}
-        type="range"
+
         min={min}
         max={max}
         value={value}
@@ -154,22 +160,7 @@ function Measure({
     </label>
   );
 }
-async function smallPhoto(preview: Blob) {
-  const bitmap = await createImageBitmap(preview);
-  const canvas = document.createElement('canvas'),
-    scale = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    bitmap.close();
-    throw new Error('사진을 미리 볼 수 없어요.');
-  }
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return canvas.toDataURL('image/jpeg', 0.72);
-}
-function ModelRoom({ go }: Nav) {
+export function ModelRoom({ go }: Nav) {
   const [figure, setFigure] = useScopedState<Figure>('model', initialFigure);
   const [ownPhoto, setOwnPhoto] = useScopedState<string>('model-reference', '');
   const [face, setFace] = useScopedState<string>('model-face', '');
@@ -219,9 +210,9 @@ function ModelRoom({ go }: Nav) {
       <Heading
         title="개인 모델"
         aside={
-          <button className="at-arrowlink" onClick={() => go('fitting')}>
+          <Button variant="custom" className="at-arrowlink" onClick={() => go('fitting')}>
             피팅룸 <Icon name="right" size={16} />
-          </button>
+          </Button>
         }
       >
         내 옷을 입혀 볼 모델의 기준을 정해요.
@@ -270,52 +261,27 @@ function ModelRoom({ go }: Nav) {
           <h2>모델 설정</h2>
           <div className="at-line">
             <strong>기본 모델</strong>
-            <div className="at-segment">
-              <Tab
-                chosen={figure.base === 'f'}
-                onClick={() => tweak('base', 'f')}
-              >
-                여성형
-              </Tab>
-              <Tab
-                chosen={figure.base === 'm'}
-                onClick={() => tweak('base', 'm')}
-              >
-                남성형
-              </Tab>
-            </div>
+            <SegmentedControl label="기본 모델" value={figure.base} options={[{value:'f',label:'여성형'},{value:'m',label:'남성형'}]}
+              change={value=>tweak('base',value==='f'?'f':'m')}/>
           </div>
           {view === 'diagram' && (
             <div className="at-angle">
               <label>
                 회전 각도 <output>{angle}°</output>
-                <input
+                <Slider
                   aria-label="모델 회전 각도"
-                  type="range"
+
                   min="0"
                   max="359"
                   value={angle}
                   onChange={(e) => setAngle(+e.target.value)}
                 />
               </label>
-              <div className="at-segment">
-                {[
-                  [0, '정면'],
-                  [90, '측면'],
-                  [180, '후면'],
-                ].map(([v, t]) => (
-                  <Tab
-                    key={v}
-                    chosen={angle === v}
-                    onClick={() => setAngle(Number(v))}
-                  >
-                    {t}
-                  </Tab>
-                ))}
-              </div>
+              <SegmentedControl label="회전 방향" value={String(angle)} change={v=>setAngle(Number(v))}
+                options={[{value:'0',label:'정면'},{value:'90',label:'측면'},{value:'180',label:'후면'}]}/>
             </div>
           )}
-          <div className="at-measures">
+          <Disclosure title={<> 실측·비율 직접 조정 </>} className="manual-measures"><div className="at-measures">
             <Measure
               title="키"
               min={140}
@@ -372,20 +338,12 @@ function ModelRoom({ go }: Nav) {
               suffix="%"
               onChange={(v) => tweak('torso', v)}
             />
-          </div>
+          </div></Disclosure>
+          <Disclosure title="도식 외형 설정" className="manual-measures">
           <div className="at-line">
             <strong>헤어</strong>
-            <div className="at-segment">
-              {(Object.keys(hairNames) as Figure['hair'][]).map((h) => (
-                <Tab
-                  key={h}
-                  chosen={figure.hair === h}
-                  onClick={() => tweak('hair', h)}
-                >
-                  {hairNames[h]}
-                </Tab>
-              ))}
-            </div>
+            <SegmentedControl label="헤어" value={figure.hair} change={v=>tweak('hair',v as Figure['hair'])}
+              options={Object.entries(hairNames).map(([value,label])=>({value,label}))}/>
           </div>
           <div className="at-line">
             <strong>헤어 색상</strong>
@@ -396,7 +354,7 @@ function ModelRoom({ go }: Nav) {
                 ['#8c6045', '체스트넛'],
                 ['#b6a079', '애쉬 블론드'],
               ].map(([color, label]) => (
-                <button
+                <Button variant="custom"
                   key={color}
                   aria-label={label}
                   aria-pressed={(figure.hairColor ?? '#3f302b') === color}
@@ -409,7 +367,7 @@ function ModelRoom({ go }: Nav) {
           <p className="at-note">
             조절값은 회전 가능한 비율 도식에 반영돼요. 실사 사진은 고정
             예시이며, 개인 이미지 생성은 API 연결이 필요해요.
-          </p>
+          </p></Disclosure>
           <h3>
             참고 사진 <small>선택</small>
           </h3>
@@ -433,11 +391,11 @@ function ModelRoom({ go }: Nav) {
             ].map((r) => (
               <div key={r.name}>
                 {r.src && <img src={r.src} alt={r.name + ' 참고 사진'} />}
-                <button disabled={busy} onClick={() => r.ref.current?.click()}>
+                <Button disabled={busy} onClick={() => r.ref.current?.click()}>
                   <Icon name="photo" size={16} />
                   {r.name} 사진 {r.src ? '변경' : '선택'}
-                </button>
-                {r.src && <button onClick={r.clear}>{r.name} 사진 삭제</button>}
+                </Button>
+                {r.src && <Button onClick={r.clear}>{r.name} 사진 삭제</Button>}
               </div>
             ))}
           </div>
@@ -482,11 +440,47 @@ function FitRoom({ page, go }: PageProps) {
   const { garments, outfits, selectedIds, setSelectedIds, notify, mode } =
     useStudio();
   const [figure, setFigure] = useScopedState<Figure>('model', initialFigure);
-  const [ownPhoto] = useScopedState<string>('model-reference', '');
+  const [ownPhoto, setOwnPhoto] = useScopedState<string>('model-reference', '');
   const [reference, setReference] = useScopedState<'model' | 'own'>(
     'fitting-source',
     'model',
   );
+  const [photoMenu, setPhotoMenu] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  const upload = useRef(0);
+  useEffect(
+    () => () => {
+      upload.current++;
+    },
+    [],
+  );
+  function dismissPhotoMenu() {
+    upload.current++;
+    setPhotoBusy(false);
+    setPhotoError('');
+    setPhotoMenu(false);
+  }
+  async function usePhoto(file?: File) {
+    if (!file) return;
+    const id = ++upload.current;
+    setPhotoBusy(true);
+    setPhotoError('');
+    try {
+      const { preview } = await prepareImage(file);
+      const data = await smallPhoto(preview);
+      if (upload.current !== id) return;
+      setOwnPhoto(data);
+      setReference('own');
+      dismissPhotoMenu();
+    } catch (error) {
+      if (upload.current !== id) return;
+      setPhotoError(
+        error instanceof Error ? error.message : '사진을 읽을 수 없어요.',
+      );
+      setPhotoBusy(false);
+    }
+  }
   const [saved, setSaved] = useScopedState<SavedFit[]>('fit-boards', []);
   const [position, setPosition] = useState(50);
   const [candidateId, setCandidateId] = useScopedState<string>(
@@ -557,7 +551,7 @@ function FitRoom({ page, go }: PageProps) {
         date: new Date().toISOString(),
       },
     ]);
-    notify('피팅 보드의 모델 설정과 선택한 옷을 저장했어요.');
+    notify('피팅에 사용할 사진 설정과 옷을 저장했어요.');
   }
   const savedCurrent =
     !!recent &&
@@ -606,9 +600,9 @@ function FitRoom({ page, go }: PageProps) {
         <Heading
           title="착장 비교"
           aside={
-            <button className="at-arrowlink" onClick={() => go('fitting')}>
+            <Button variant="custom" className="at-arrowlink" onClick={() => go('fitting')}>
               피팅룸 <Icon name="right" size={15} />
-            </button>
+            </Button>
           }
         >
           같은 모델의 두 가지 고정 착장 예시예요.
@@ -627,9 +621,9 @@ function FitRoom({ page, go }: PageProps) {
             <div className="at-slider-rule">
               <span>‹ ›</span>
             </div>
-            <input
+            <Slider
               className="at-drag"
-              type="range"
+
               min="0"
               max="100"
               value={position}
@@ -682,240 +676,216 @@ function FitRoom({ page, go }: PageProps) {
     );
   return (
     <>
-      <Heading
-        title="가상 피팅"
-        aside={
-          <button className="at-arrowlink" onClick={() => go('model')}>
-            모델 편집 <Icon name="right" size={16} />
-          </button>
-        }
-      >
-        모델 옆에 입혀 보고 싶은 옷을 놓아 보세요.
-      </Heading>
-      <div className="at-fit-layout">
-        <div className="at-fitting-set">
-          <div className="at-fitting-person">
-            <img
-              src={
-                own
-                  ? ownPhoto
-                  : matched
-                    ? editorial(matched.file)
-                    : modelSrc(figure.base)
-              }
-              alt={
-                own
-                  ? '내 참고 사진'
-                  : matched
-                    ? '선택한 샘플 코디의 고정 착장 예시'
-                    : '기본 모델 착장 예시'
-              }
-            />
-            <small>
-              {own
-                ? '내 참고 사진'
-                : matched
-                  ? '선택 코디 착장 예시'
-                  : '기본 착장 예시'}
-            </small>
-          </div>
-          <div className="at-fitting-rail">
-            {candidate && (
-              <button
-                onClick={() => setCandidateId('')}
-                aria-label={candidate.name + ' 후보 제외'}
-              >
-                <img src={photoPath(candidate.id)} alt={candidate.name} />
-              </button>
-            )}
-            {selected.slice(0, candidate ? 2 : 3).map((g) => (
-              <button
-                key={g.id}
-                aria-label={g.name + ' 선택 해제'}
-                onClick={() => toggle(g.id)}
-              >
-                <GarmentPhoto item={g} />
-              </button>
-            ))}
-            {!selected.length && !candidate && (
-              <span>
-                입혀 볼 옷을
-                <br />
-                선택해 주세요
-              </span>
-            )}
-            {selected.length > (candidate ? 2 : 3) && (
-              <small>외 {selected.length - (candidate ? 2 : 3)}벌</small>
-            )}
-          </div>
-        </div>
-        <section className="at-controls">
-          <div className="at-sectiontitle">
-            <h2>피팅 준비</h2>
-            <small>
-              {figure.height} cm · {figure.weight} kg
-            </small>
-          </div>
-          {ownPhoto && (
-            <div className="at-line">
-              <strong>모델 이미지</strong>
-              <div className="at-segment">
-                <Tab chosen={!own} onClick={() => setReference('model')}>
-                  기본 모델
-                </Tab>
-                <Tab chosen={own} onClick={() => setReference('own')}>
-                  내 사진
-                </Tab>
-              </div>
-            </div>
-          )}
-          {outfits.length > 0 && (
-            <label className="at-field">
-              저장한 코디 가져오기
-              <select
-                value=""
-                onChange={(e) => {
-                  const look = outfits.find((o) => o.id === e.target.value);
-                  if (look) setSelectedIds(look.garmentIds);
-                }}
-              >
-                <option value="">코디 선택</option>
-                {outfits.map((o) => (
-                  <option value={o.id} key={o.id}>
-                    {o.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <div className="at-sectiontitle">
-            <h3>옷장에서 선택</h3>
-            <small>{selected.length}벌 선택</small>
-          </div>
-          {garments.length ? (
-            <div className="at-picker">
-              {garments.map((g) => (
-                <button
-                  key={g.id}
-                  aria-pressed={selectedIds.includes(g.id)}
-                  onClick={() => toggle(g.id)}
-                >
-                  <div>
-                    <GarmentPhoto item={g} />
-                    {selectedIds.includes(g.id) && (
-                      <i>
-                        <Icon name="check" size={12} />
-                      </i>
-                    )}
-                  </div>
-                  <small>{g.name}</small>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <Next secondary onClick={() => go('register')}>
-              첫 옷 등록하기
-            </Next>
-          )}
-          <label className="at-field">
-            구매 후보 추가
-            <select
-              value={candidate?.id ?? ''}
-              onChange={(e) => setCandidateId(e.target.value)}
-            >
-              <option value="">구매 후보 없음</option>
-              {products.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} · 샘플 상품
-                </option>
-              ))}
-            </select>
-          </label>
-          {selected.length > 0 && (
-            <details className="at-details">
-              <summary>한 벌만 교체</summary>
-              <label className="at-field">
-                교체할 옷
-                <select
-                  value={replacement?.id ?? ''}
-                  onChange={(e) => setReplaceId(e.target.value)}
-                >
-                  <option value="">선택</option>
-                  {selected.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {replacement &&
-                (alternatives.length ? (
-                  <div className="at-picker">
-                    {alternatives.map((g) => (
-                      <button
-                        key={g.id}
-                        onClick={() => {
-                          setSelectedIds((ids) =>
-                            ids.map((id) => (id === replaceId ? g.id : id)),
-                          );
-                          setReplaceId('');
-                          notify('선택한 한 벌만 교체했어요.');
-                        }}
-                      >
-                        <div>
-                          <GarmentPhoto item={g} />
-                        </div>
-                        <small>{g.name}</small>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="at-note">
-                    같은 분류에서 교체할 다른 옷이 없어요.
-                  </p>
-                ))}
-            </details>
-          )}
-          <Next onClick={() => go('fitting-result')}>착장 비교 예시 보기</Next>
-          <p className="at-note">
-            AI 피팅 생성은 외부 API 연결 후 이용할 수 있어요. 선택한 옷은 피팅
-            보드에서 확인할 수 있어요.
-          </p>
-          {recent && (
-            <button
-              className="at-textbtn"
+      <Heading title="가상 피팅">전신 사진과 입어 볼 옷을 골라 착용 이미지를 준비하세요.</Heading>
+      {photoMenu && (
+        <Sheet title="피팅에 쓸 사진" onClose={dismissPhotoMenu}>
+          <div className="fit-sources">
+            <Button variant="custom"
+              aria-pressed={!own}
               onClick={() => {
-                setSelectedIds(
-                  recent.ids.filter((id) => garments.some((g) => g.id === id)),
-                );
-                setFigure(recent.figure);
-                setCandidateId(recent.product ?? '');
-                setReference(
-                  recent.source === 'own' && ownPhoto ? 'own' : 'model',
-                );
-                notify('마지막 피팅 보드의 모델과 옷을 가져왔어요.');
+                setReference('model');
+                dismissPhotoMenu();
               }}
             >
-              마지막 피팅 보드 다시 열기
-            </button>
-          )}
-          <details className="at-details">
-            <summary>생성 요청 상태 예시</summary>
-            <Subnav
-              go={go}
-              items={[
-                ['fitting-wait', '대기 상태'],
-                ['fitting-error', '실패 상태'],
-              ]}
-            />
-          </details>
+              샘플 모델 {!own && <Icon name="check" size={16} />}
+            </Button>
+            {ownPhoto && (
+              <Button variant="custom"
+                aria-pressed={own}
+                onClick={() => {
+                  setReference('own');
+                  dismissPhotoMenu();
+                }}
+              >
+                보관한 내 사진 {own && <Icon name="check" size={16} />}
+              </Button>
+            )}
+            <label>
+              {photoBusy ? '사진 여는 중…' : '내 전신 사진 열기'}
+              <Icon name="photo" size={16} />
+              <input
+                type="file"
+                accept={IMAGE_ACCEPT}
+                aria-label="내 전신 사진 열기"
+                disabled={photoBusy}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  void usePhoto(file);
+                }}
+              />
+            </label>
+            {photoError && <p role="alert">{photoError}</p>}
+            <Button
+              onClick={() => {
+                dismissPhotoMenu();
+                go('model');
+              }}
+            >
+              모델 설정 <Icon name="right" size={16} />
+            </Button>
+          </div>
+        </Sheet>
+      )}
+      <div className="fit-workspace">
+        <section className="fit-inputs" aria-label="가상 피팅 입력">
+          <Button variant="custom" className="fit-photo-input" aria-label="전신 사진 선택" onClick={() => setPhotoMenu(true)}>
+            {own ? <img src={ownPhoto} alt="선택한 내 전신 사진" /> :
+              <img src={modelSrc(figure.base)} alt="참고용 모델 예시" />}
+            <span><Icon name="photo" size={16} />{own ? '전신 사진 변경' : '내 전신 사진 선택'}</span>
+          </Button>
+          <div className="fit-garment-input">
+            {selected[0] ? <GarmentPhoto item={selected[0]} cutout /> : candidate ? <img src={photoPath(candidate.id)} alt={candidate.name} /> : <Icon name="closet" size={28} />}
+            <span>{selected[0]?.name ?? candidate?.name ?? '의류 선택 전'}{selected.length > 1 && ' 외 ' + (selected.length - 1) + '벌'}</span>
+          </div>
+        </section>
+        <p className="fit-disclosure">현재는 사진과 옷을 기기에 보관할 수 있어요. AI 착용 이미지 생성은 연동 전입니다.</p>
+        <section className="fit-board">
+          <section className="at-controls">
+            {outfits.length > 0 && (
+              <label className="at-field">
+                저장한 코디 가져오기
+                <Select aria-label="저장한 코디 가져오기"
+                  value=""
+                  onValueChange={choice => {
+                    const look = outfits.find((o) => o.id === choice);
+                    if (look) setSelectedIds(look.garmentIds);
+                  }}
+                >
+                  <option value="">코디 선택</option>
+                  {outfits.map((o) => (
+                    <option value={o.id} key={o.id}>
+                      {o.name}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            )}
+            <div className="at-sectiontitle">
+              <h3>옷장에서 선택</h3>
+              <small>{selected.length}벌 선택</small>
+            </div>
+            {garments.length ? (
+              <div className="at-picker">
+                {garments.map((g) => (
+                  <Button variant="custom"
+                    key={g.id}
+                    aria-pressed={selectedIds.includes(g.id)}
+                    onClick={() => toggle(g.id)}
+                  >
+                    <div>
+                      <GarmentPhoto item={g} />
+                      {selectedIds.includes(g.id) && (
+                        <i>
+                          <Icon name="check" size={12} />
+                        </i>
+                      )}
+                    </div>
+                    <small>{g.name}</small>
+                  </Button>
+                ))}
+              </div>
+            ) : (
+              <Next secondary onClick={() => go('register')}>
+                첫 옷 등록하기
+              </Next>
+            )}
+            {(testWardrobe || candidate) && <label className="at-field">
+              구매 후보 추가
+              <Select aria-label="구매 후보 추가"
+                value={candidate?.id ?? ''}
+                onValueChange={choice => setCandidateId(choice)}
+              >
+                <option value="">구매 후보 없음</option>
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} · 샘플 상품
+                  </option>
+                ))}
+              </Select>
+            </label>}
+            {selected.length > 0 && (
+              <Disclosure title={<> 한 벌만 교체 </>} className="at-details">
+
+                <label className="at-field">
+                  교체할 옷
+                  <Select aria-label="교체할 옷"
+                    value={replacement?.id ?? ''}
+                    onValueChange={choice => setReplaceId(choice)}
+                  >
+                    <option value="">선택</option>
+                    {selected.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+                {replacement &&
+                  (alternatives.length ? (
+                    <div className="at-picker">
+                      {alternatives.map((g) => (
+                        <Button
+                          key={g.id}
+                          onClick={() => {
+                            setSelectedIds((ids) =>
+                              ids.map((id) => (id === replaceId ? g.id : id)),
+                            );
+                            setReplaceId('');
+                            notify('선택한 한 벌만 교체했어요.');
+                          }}
+                        >
+                          <div>
+                            <GarmentPhoto item={g} />
+                          </div>
+                          <small>{g.name}</small>
+                        </Button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="at-note">
+                      같은 분류에서 교체할 다른 옷이 없어요.
+                    </p>
+                  ))}
+              </Disclosure>
+            )}
+            <Next
+              disabled={savedCurrent || (!selected.length && !candidate)}
+              onClick={saveBoard}
+            >
+              {savedCurrent ? '보드 저장됨' : '피팅 보드 저장'}
+            </Next>
+            {testWardrobe && <Next secondary onClick={() => go('fitting-result')}>
+              샘플 착장 사진 비교
+            </Next>}
+            {recent && (
+              <Button
+                className="at-textbtn"
+                onClick={() => {
+                  setSelectedIds(
+                    recent.ids.filter((id) =>
+                      garments.some((g) => g.id === id),
+                    ),
+                  );
+                  setFigure(recent.figure);
+                  setCandidateId(recent.product ?? '');
+                  setReference(
+                    recent.source === 'own' && ownPhoto ? 'own' : 'model',
+                  );
+                  notify('마지막 피팅 보드의 모델과 옷을 가져왔어요.');
+                }}
+              >
+                마지막 피팅 보드 다시 열기
+              </Button>
+            )}
+          </section>
         </section>
       </div>
     </>
   );
 }
 
-type Reference = { src: string; color: string; name: string };
+type Reference = { src: string; color: string; name: string; category?: Category };
 function ImageSearch({ page, go }: PageProps) {
   const { garments, setSelectedIds } = useStudio();
   const [ref, setRef] = useScopedState<Reference | null>(
@@ -932,14 +902,14 @@ function ImageSearch({ page, go }: PageProps) {
     },
     [],
   );
-  async function choose(source: File | string, name: string) {
+  async function choose(source: File | string, name: string, category?: Category) {
     const id = ++task.current;
     setBusy(true);
     setError('');
     try {
       let file: File;
       if (typeof source === 'string') {
-        const r = await fetch(source);
+        const r = await fetch(mediaUrl(source));
         if (!r.ok) throw Error('예시 사진을 열 수 없어요.');
         file = new File([await r.blob()], 'sample.webp', {
           type: 'image/webp',
@@ -951,7 +921,7 @@ function ImageSearch({ page, go }: PageProps) {
           ? source
           : await smallPhoto(prepared.preview);
       if (id !== task.current) return;
-      setRef({ src, color: prepared.color, name });
+      setRef({ src, color: prepared.color, name, category });
     } catch (err) {
       if (id === task.current)
         setError(
@@ -961,32 +931,32 @@ function ImageSearch({ page, go }: PageProps) {
       if (id === task.current) setBusy(false);
     }
   }
-  const matches = ref ? matchReference(ref.color, garments) : [];
+  const matches = ref?.category ? matchReference(ref.color, garments.filter(g=>g.category===ref.category)) : [];
   const result = page === 'image-result' && !!ref;
   return (
     <>
-      <Heading title={result ? '내 옷장에서 찾은 조합' : '이미지로 코디 찾기'}>
+      <Heading title={result ? '내 옷장에서 찾은 옷' : '이미지로 코디 찾기'}>
         {result
-          ? '참고 사진의 대표색에 가까운 옷을 분류별로 골랐어요.'
+          ? '선택한 분류에서 사진의 대표색과 가까운 옷을 골랐어요.'
           : '마음에 든 착장 사진에서 내 옷과 이어지는 색을 찾아요.'}
       </Heading>
       <div className="at-reference-layout">
         <section className={'at-reference ' + (!ref ? 'empty' : '')}>
           {ref ? (
             <>
-              <img src={ref.src} alt={ref.name} />
+              <img src={mediaUrl(ref.src)} alt={ref.name} />
               <span className="at-stage-label">{ref.name}</span>
             </>
           ) : (
             <div className="at-upload-target">
               <Icon name="photo" size={44} />
               <h2>참고 착장 사진</h2>
-              <button
+              <Button
                 className="at-textbtn"
                 onClick={() => input.current?.click()}
               >
                 앨범에서 선택
-              </button>
+              </Button>
             </div>
           )}
           {ref && (
@@ -997,7 +967,11 @@ function ImageSearch({ page, go }: PageProps) {
           )}
         </section>
         <section className="at-controls">
-          <h2>{result ? '가까운 색 조합' : '참고 이미지 선택'}</h2>
+          {ref && <label className="reference-category">찾을 의류 분류
+            <Select aria-label="찾을 의류 분류" value={ref.category??''} onValueChange={choice => setRef({...ref,category:choice as Category})}>
+              <option value="" disabled>분류 선택</option>{CATEGORIES.map(c=><option key={c}>{c}</option>)}
+            </Select></label>}
+          {result && <h2>비슷한 색의 {ref?.category??'옷'}</h2>}
           {result ? (
             <>
               {matches.length ? (
@@ -1033,17 +1007,17 @@ function ImageSearch({ page, go }: PageProps) {
             </>
           ) : (
             <>
-              <div className="at-photo-input">
-                <button disabled={busy} onClick={() => input.current?.click()}>
+              {ref && <div className="at-photo-input">
+                <Button disabled={busy} onClick={() => input.current?.click()}>
                   <Icon name="photo" size={17} />
                   {busy
                     ? '사진 색상 읽는 중'
                     : ref
                       ? '다른 사진 선택'
                       : '내 사진 선택'}
-                </button>
+                </Button>
                 {ref && (
-                  <button
+                  <Button
                     onClick={() => {
                       task.current++;
                       setBusy(false);
@@ -1051,31 +1025,31 @@ function ImageSearch({ page, go }: PageProps) {
                     }}
                   >
                     지우기
-                  </button>
+                  </Button>
                 )}
-              </div>
+              </div>}
               <p className="at-note">
                 사진과 추출한 색상은 이 기기에 보관돼요.
               </p>
               <h3>착장 예시로 시작</h3>
               <div className="at-reference-samples">
                 {[
-                  ['look-2', '크롭 트렌치'],
-                  ['model-m', '메리노 니트'],
-                  ['model-f', '블랙 스커트'],
-                ].map(([p, n]) => (
-                  <button
+                  ['look-2', '크롭 트렌치','아우터'],
+                  ['model-m', '메리노 니트','상의'],
+                  ['model-f', '블랙 스커트','하의'],
+                ].map(([p, n, category]) => (
+                  <Button
                     disabled={busy}
                     key={p}
-                    onClick={() => void choose(editorial(p), n + ' 착장 예시')}
+                    onClick={() => void choose(editorial(p), n + ' 착장 예시', category as Category)}
                   >
                     <img src={editorial(p)} alt="" />
                     {n}
-                  </button>
+                  </Button>
                 ))}
               </div>
-              <Next disabled={!ref || busy} onClick={() => go('image-result')}>
-                내 옷에서 색상 조합 찾기
+              <Next disabled={!ref?.category || busy} onClick={() => go('image-result')}>
+                같은 분류에서 찾기
               </Next>
             </>
           )}
@@ -1112,36 +1086,38 @@ function ProductCard({
   toggle: () => void;
 }) {
   return (
-    <article className="at-product">
+    <article className="at-product" style={{ '--cloth': product.color } as CSSProperties}>
       <div className="at-product-visual">
-        <button
+        <Button variant="custom"
           className="at-product-image"
           onClick={open}
           aria-label={product.name + ' 상세 보기'}
         >
           <img loading="lazy" src={photoPath(product.id)} alt={product.name} />
-        </button>
-        <button
+        </Button>
+        <Button variant="custom"
           aria-label={product.name + (saved ? ' 관심 해제' : ' 관심 저장')}
           aria-pressed={saved}
           className="at-bookmark"
           onClick={toggle}
         >
           <Icon name="save" size={16} />
-        </button>
+        </Button>
       </div>
-      <button className="at-product-info" onClick={open}>
+      <Button variant="custom" className="at-product-info" onClick={open}>
         <span>
           {product.tone} · {product.category}
         </span>
         <strong>{product.name}</strong>
         <small>{won(product.price)}</small>
-      </button>
+      </Button>
     </article>
   );
 }
-function RetailSearch() {
-  const [query, setQuery] = useState(''),
+function RetailSearch({ initial, savedOnly = false }: { initial: string; savedOnly?: boolean }) {
+  const [saved, setSaved] = useScopedState<RetailOffer[]>('retail-offers', []);
+  const [query, setQuery] = useState(initial),
+    [searchOpen, setSearchOpen] = useState(true),
     [results, setResults] = useState<RetailOffer[]>([]),
     [error, setError] = useState(''),
     [pending, setPending] = useState(false),
@@ -1173,42 +1149,24 @@ function RetailSearch() {
     }
   }
   return (
-    <details className="at-details at-retail">
-      <summary>제휴몰 상품 검색</summary>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-      >
-        <label className="at-field">
-          찾고 싶은 상품
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            maxLength={80}
-            placeholder="예: 네이비 메리노 니트"
-            type="search"
-          />
-        </label>
-        <button className="at-smallbtn" disabled={!query.trim() || pending}>
-          {pending ? '검색 중' : '제휴몰 검색'}
-        </button>
-      </form>
+    <section className="at-retail market-search" aria-label="판매처 상품">
+      {savedOnly ? <h2>저장한 판매처 상품</h2> : <SearchField open={searchOpen} setOpen={setSearchOpen} value={query} change={setQuery}
+        label="판매처 상품 검색" placeholder="상품명 또는 브랜드" autoFocus={false} maxLength={60}
+        submitQuery={()=>void submit()} submitDisabled={query.trim().length < 2} pending={pending}/>}
       <div aria-live="polite">
         {error && <p>{error}</p>}
         {submitted && results.length === 0 && (
           <p>조건과 일치하는 상품이 없어요.</p>
         )}
       </div>
-      {results.length > 0 && (
+      {(savedOnly ? saved : results).length > 0 && (
         <>
           <p>
             애드픽 제휴 상품 · 구매 시 수수료를 받을 수 있어요. 최종 옵션과
             배송비는 판매처에서 확인해 주세요.
           </p>
           <ul className="at-live-list">
-            {results.map((offer) => (
+            {(savedOnly ? saved : results).map((offer) => (
               <li key={offer.id}>
                 <a
                   href={offer.link}
@@ -1224,6 +1182,10 @@ function RetailSearch() {
                     {new Date(offer.observedAt).toLocaleString('ko-KR')} 조회
                   </small>
                 </a>
+                <Button variant="custom" className="offer-save" aria-label={offer.title + ' 관심 저장'} aria-pressed={saved.some(row => row.id === offer.id)}
+                  onClick={() => setSaved(rows => rows.some(row => row.id === offer.id) ? rows.filter(row => row.id !== offer.id) : [offer, ...rows])}>
+                  <Icon name={saved.some(row => row.id === offer.id) ? 'check' : 'save'} size={18} />
+                </Button>
               </li>
             ))}
           </ul>
@@ -1241,11 +1203,14 @@ function RetailSearch() {
           네이버 쇼핑에서 직접 검색 ↗
         </a>
       )}
-    </details>
+      {savedOnly && !saved.length && <p className="at-note">저장한 판매처 상품이 없어요.</p>}
+    </section>
   );
 }
 function Shopping({ page, go }: PageProps) {
   const { garments, notify } = useStudio();
+  const [searchItem] = useScopedState('agent.shopQuery', '');
+  const [priceRules] = useScopedState<unknown[]>('price-alerts', []);
   const [chosen, select] = useScopedState<string>(
     'shop-product',
     products[0].id,
@@ -1316,12 +1281,19 @@ function Shopping({ page, go }: PageProps) {
     );
   if (page === 'shop' || page === 'wishlist') {
     const wish = page === 'wishlist';
+    if (!testWardrobe) return <>
+      <Heading title={wish ? '관심 상품' : '상품 찾기'} aside={!wish && <Button variant="custom" className="at-arrowlink" onClick={()=>go('wishlist')}>관심 상품 <Icon name="save" size={16}/></Button>}/>
+      <RetailSearch key={page} savedOnly={wish} initial={wish ? '' : searchItem} />
+      {wish && wishlist.length>0 && <section><h2>이전에 저장한 비교 후보</h2>
+        <div className="at-product-grid">{products.filter(p=>wishlist.includes(p.id)).map(productCard)}</div></section>}
+      {wish && priceRules.length>0 && <Next secondary onClick={()=>go('price-alerts')}>저장한 목표 가격 보기</Next>}
+    </>;
     return (
       <>
         <Heading
           title={wish ? '관심 상품' : '맞춤 쇼핑'}
           aside={
-            <button
+            <Button variant="custom"
               className="at-arrowlink"
               onClick={() => {
                 setFilter('전체');
@@ -1331,25 +1303,14 @@ function Shopping({ page, go }: PageProps) {
             >
               {wish ? '쇼핑' : '관심 ' + wishlist.length}
               <Icon name={wish ? 'right' : 'save'} size={16} />
-            </button>
+            </Button>
           }
         >
           {wish
             ? '구매를 고민하는 샘플 상품을 모아두세요.'
             : '옷장에 있는 옷과 함께 입을 구매 후보를 살펴보세요.'}
         </Heading>
-        {!wish && (
-          <div className="at-shop-feature">
-            <img src={photoPath('trench')} alt="샌드 컬러 크롭 트렌치" />
-            <div>
-              <span>샘플 셀렉션</span>
-              <h2>크롭 트렌치</h2>
-              <button onClick={() => open('trench')}>
-                내 옷과 맞춰보기 <Icon name="right" size={16} />
-              </button>
-            </div>
-          </div>
-        )}
+        <RetailSearch key={page} savedOnly={wish} initial={wish ? '' : searchItem || (garments.find(g => g.category === '상의')?.name ?? '')} />
         <div className="at-sectiontitle">
           <h2>{wish ? '저장한 후보' : '샘플 상품'}</h2>
           <span>{candidates.length}개</span>
@@ -1373,24 +1334,24 @@ function Shopping({ page, go }: PageProps) {
         <div className="at-sort">
           <label>
             예산{' '}
-            <select
+            <Select
               aria-label="최대 가격"
               value={budget}
-              onChange={(e) => setBudget(e.target.value)}
+              onValueChange={choice => setBudget(choice)}
             >
               <option value="all">전체</option>
               <option value="80000">8만원 이하</option>
               <option value="100000">10만원 이하</option>
-            </select>
+            </Select>
           </label>
-          <select
+          <Select
             aria-label="정렬"
             value={sort}
-            onChange={(e) => setSort(e.target.value)}
+            onValueChange={choice => setSort(choice)}
           >
             <option value="wardrobe">내 옷 조합순</option>
             <option value="price">낮은 가격순</option>
-          </select>
+          </Select>
         </div>
         {candidates.length ? (
           <div className="at-product-grid">{candidates.map(productCard)}</div>
@@ -1407,7 +1368,7 @@ function Shopping({ page, go }: PageProps) {
                 샘플 상품 보기
               </Next>
             ) : (
-              <button
+              <Button
                 className="at-textbtn"
                 onClick={() => {
                   setFilter('전체');
@@ -1415,7 +1376,7 @@ function Shopping({ page, go }: PageProps) {
                 }}
               >
                 필터 초기화
-              </button>
+              </Button>
             )}
           </Blank>
         )}
@@ -1432,9 +1393,7 @@ function Shopping({ page, go }: PageProps) {
               ['shop', '맞춤 쇼핑'],
             ]}
           />
-        ) : (
-          <RetailSearch />
-        )}
+        ) : null}
       </>
     );
   }
@@ -1469,13 +1428,11 @@ function Shopping({ page, go }: PageProps) {
             <div key={i}>
               <label className="at-field">
                 후보 {i === 0 ? 'A' : 'B'}
-                <select
+                <Select aria-label="후보"
                   value={p.id}
-                  onChange={(e) =>
-                    i === 0
-                      ? select(e.target.value)
-                      : setAlternative(e.target.value)
-                  }
+                  onValueChange={choice => i === 0
+                      ? select(choice)
+                      : setAlternative(choice)}
                 >
                   {products
                     .filter((x) =>
@@ -1486,7 +1443,7 @@ function Shopping({ page, go }: PageProps) {
                         {x.name}
                       </option>
                     ))}
-                </select>
+                </Select>
               </label>
               <img src={photoPath(p.id)} alt={p.name} />
               <h2>{p.name}</h2>
@@ -1527,9 +1484,9 @@ function Shopping({ page, go }: PageProps) {
               : product.name
         }
         aside={
-          <button className="at-arrowlink" onClick={() => go('shop')}>
+          <Button variant="custom" className="at-arrowlink" onClick={() => go('shop')}>
             쇼핑 <Icon name="right" size={15} />
-          </button>
+          </Button>
         }
       >
         {priceCompare
@@ -1538,7 +1495,7 @@ function Shopping({ page, go }: PageProps) {
             ? '같이 입을 옷과 이미 가진 비슷한 옷을 확인해요.'
             : '샘플 카탈로그'}
       </Heading>
-      <div className="at-product-layout">
+      <div className="at-product-layout" style={{ '--cloth': product.color } as CSSProperties}>
         <section className="at-detail-photo">
           <img src={photoPath(product.id)} alt={product.name} />
           <span className="at-stage-label">샘플 상품</span>
@@ -1546,7 +1503,7 @@ function Shopping({ page, go }: PageProps) {
         <section className="at-controls">
           <div className="at-sectiontitle">
             <h2>{product.name}</h2>
-            <button
+            <Button variant="custom"
               className="at-bookmark inline"
               aria-pressed={wishlist.includes(product.id)}
               aria-label="관심 상품 저장 또는 해제"
@@ -1560,7 +1517,7 @@ function Shopping({ page, go }: PageProps) {
               }}
             >
               <Icon name="save" size={20} />
-            </button>
+            </Button>
           </div>
           <p className="at-product-meta">
             <i style={{ background: product.color }} />
@@ -1628,17 +1585,8 @@ function Shopping({ page, go }: PageProps) {
               <div className="at-line">
                 <strong>옵션</strong>
                 {sizes ? (
-                  <div className="at-segment">
-                    {sizes.map((s) => (
-                      <Tab
-                        key={s}
-                        chosen={size === s}
-                        onClick={() => setSize(s)}
-                      >
-                        {s}
-                      </Tab>
-                    ))}
-                  </div>
+                  <SegmentedControl label="사이즈" value={size} change={setSize}
+                    options={sizes.map(value=>({value,label:value}))}/>
                 ) : (
                   <span>{optionLabel(product)}</span>
                 )}
@@ -1671,12 +1619,14 @@ function Shopping({ page, go }: PageProps) {
     </>
   );
 }
+import FitProfile from './FitProfile';
+import VirtualFitting from './VirtualFitting';
 export default function Atelier({ page, go }: PageProps) {
+  if(page==='model')return <FitProfile/>;
+  if(page==='fitting')return <VirtualFitting/>;
   return (
     <div className="at">
-      {page === 'model' ? (
-        <ModelRoom go={go} />
-      ) : page.startsWith('fitting') ? (
+      {page.startsWith('fitting') ? (
         <FitRoom page={page} go={go} />
       ) : page.startsWith('image-') ? (
         <ImageSearch page={page} go={go} />

@@ -8,7 +8,9 @@ import type { Garment, GarmentDraft, Outfit } from './domain';
 import { MAX_IMAGE_BYTES, MAX_IMAGE_PIXELS } from './images';
 import type { PreparedImage } from './images';
 
-const DB_NAME = 'personal-fashion-wardrobe';
+import { trialWorkspace } from './agent/preview';
+
+const DB_NAME = trialWorkspace ? 'bello-ia-trial-v1' : 'personal-fashion-wardrobe';
 const STORES = ['garments', 'images', 'outfits', 'profile'] as const;
 type Store = (typeof STORES)[number];
 interface ImageRecord extends PreparedImage {
@@ -186,7 +188,9 @@ export async function getImage(
     const image: ImageRecord | undefined = await result(
       tx.objectStore('images').get(id),
     );
-    return image?.[kind] ?? null;
+    const photo = image?.[kind];
+    if (photo?.size) return photo;
+    return kind === 'preview' && image?.original?.size ? image.original : null;
   });
 }
 
@@ -200,7 +204,7 @@ function validatePrepared(image: PreparedImage): void {
     !['image/jpeg', 'image/png', 'image/webp'].includes(image.original.type) ||
     image.preview.size < 1 ||
     image.preview.size > MAX_IMAGE_BYTES ||
-    image.preview.type !== 'image/jpeg' ||
+    !['image/jpeg','image/png'].includes(image.preview.type) ||
     !/^[a-f0-9]{64}$/.test(image.hash) ||
     !/^#[a-f0-9]{6}$/i.test(image.color) ||
     !Number.isSafeInteger(image.width) ||
@@ -282,6 +286,9 @@ export async function addPurchaseGarment(
 ): Promise<Garment> {
   if (!draft.purchase)
     throw new WardrobeError('INVALID', '구매 정보를 입력해 주세요.');
+  return addGarmentWithoutPhoto(draft);
+}
+export async function addGarmentWithoutPhoto(draft:GarmentDraft):Promise<Garment> {
   const fields = garmentFields(draft, '#a8aab0');
   return transaction(['garments', 'profile'], 'readwrite', async (tx) => {
     await preventOrderDuplicate(tx, draft);
@@ -304,8 +311,9 @@ export async function addPurchaseGarment(
 export async function updateGarment(
   id: string,
   draft: GarmentDraft,
+  replacement?: Blob,
 ): Promise<Garment> {
-  return transaction(['garments'], 'readwrite', async (tx) => {
+  return transaction(replacement ? ['garments','images'] : ['garments'], 'readwrite', async (tx) => {
     const store = tx.objectStore('garments');
     const old: Garment | undefined = await result(store.get(id));
     if (!old) throw new WardrobeError('NOT_FOUND', '이 의류가 옷장에 없어요.');
@@ -322,11 +330,44 @@ export async function updateGarment(
       ...fields,
       updatedAt: new Date().toISOString(),
     };
+    for (const key of ['brand','season','style','material'] as const) {
+      if (draft[key] !== undefined && !draft[key]?.trim()) delete updated[key];
+    }
+    if(replacement){
+      if(!replacement.size || replacement.size>MAX_IMAGE_BYTES || !['image/png','image/jpeg','image/webp'].includes(replacement.type))
+        throw new WardrobeError('INVALID','미리보기 형식을 확인해 주세요.');
+      const images=tx.objectStore('images'),image:ImageRecord|undefined=await result(images.get(id));
+      if(!image)throw new WardrobeError('NOT_FOUND','원본 사진을 찾을 수 없어요.');
+      await result(images.put({...image,preview:replacement,color:updated.color}));
+    }
     await result(store.put(updated));
     return updated;
   });
 }
 
+export async function fittingPortrait(mode:string,photo?:Blob):Promise<Blob|null>{
+  return storedPhoto('fitting-portrait.'+mode,photo);
+}
+export async function storedPhoto(id:string,photo?:Blob):Promise<Blob|null>{
+  if(photo)await transaction(['profile'],'readwrite',tx=>result(tx.objectStore('profile').put({id,photo})));
+  if(photo)return photo;
+  const row=await transaction(['profile'],'readonly',tx=>result(tx.objectStore('profile').get(id)));
+  return row?.photo instanceof Blob?row.photo:null;
+}
+export async function replaceGarmentPhoto(id:string,image:PreparedImage) {
+  validatePrepared(image);
+  return transaction(['garments','images'],'readwrite',async tx=>{
+    const garments=tx.objectStore('garments'), images=tx.objectStore('images');
+    const garment:Garment|undefined=await result(garments.get(id));
+    if(!garment)throw new WardrobeError('NOT_FOUND','이 의류가 옷장에 없어요.');
+    const duplicate=await result(images.index('hash').getKey(image.hash));
+    if(duplicate!==undefined&&duplicate!==id)throw new WardrobeError('DUPLICATE','이미 다른 옷에 등록된 사진이에요.');
+    const updated={...garment,updatedAt:new Date().toISOString()};
+    delete updated.photoUnavailable;
+    await result(images.put({...image,garmentId:id}));
+    await result(garments.put(updated));
+  });
+}
 export async function deleteGarment(id: string): Promise<void> {
   await transaction(
     ['garments', 'images', 'outfits'],

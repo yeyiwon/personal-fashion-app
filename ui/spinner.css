@@ -1,0 +1,5 @@
+.minimal-spinner{display:inline-block;vertical-align:middle;box-sizing:border-box;flex:0 0 auto;width:20px;height:20px;border:1.75px solid rgba(82,126,127,.19);border-top-color:#497779;border-radius:50%;animation:bello-spinner-turn 850ms linear infinite}
+@keyframes bello-spinner-turn{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.minimal-spinner{animation:none}}
+.bello-system-state{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:17px;text-align:center;padding:20px;box-sizing:border-box}
+.bello-system-state h1,.bello-system-state p{margin:0}.bello-system-state h1{font-size:36px;font-weight:550;letter-spacing:-.055em}.bello-system-state .brand-word{font-size:28px}.bello-system-state button{min-height:44px}

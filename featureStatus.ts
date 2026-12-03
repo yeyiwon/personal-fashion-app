@@ -15,11 +15,6 @@ export const capabilities: {
     state: '실제 구현 완료',
   },
   {
-    page: 'space',
-    label: '의류 레일 탐색 · 선택 · 피팅 보드',
-    state: '실제 구현 완료',
-  },
-  {
     page: 'recognition',
     label: 'AI 재질 인식 · 자동 배경 제거',
     state: '외부 API 연동 필요',
@@ -66,7 +61,7 @@ export const capabilities: {
     state: '실제 구현 완료',
   },
   {
-    page: 'calendar',
+    page: 'wear',
     label: '착용 기록 · 월간 캘린더',
     state: '실제 구현 완료',
   },
@@ -95,7 +90,6 @@ export const capabilities: {
   { page: 'wishlist', label: '관심 상품 · 목표 가격 저장', state: '실제 구현 완료' },
   { page: 'price-alerts', label: '실시간 가격 알림 발송', state: '외부 API 연동 필요' },
   { page: 'lookbook', label: '저장 코디 편집 · 룩북 이미지 내보내기', state: '실제 구현 완료' },
-  { page: 'analytics', label: '착용 횟수 · 활용도 · 착용당 비용', state: '실제 구현 완료' },
   { page: 'travel', label: '날짜별 여행 코디 · 짐 체크리스트', state: '실제 구현 완료' },
   { page: 'preferences', label: '취향 설정 · 저장 및 착용 이력 반영', state: '실제 구현 완료' },
   { page: 'stylist', label: '질문에 맞는 코디·배색·날씨·구매 도구 구성', state: '실제 구현 완료' },
