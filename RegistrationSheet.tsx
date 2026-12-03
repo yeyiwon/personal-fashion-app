@@ -15,10 +15,10 @@ import './ui/registration.css';
 const methods=[
   {key:'camera',name:'사진 촬영',icon:PiCamera},{key:'album',name:'앨범에서 선택',icon:PiImages},
   {key:'manual',name:'직접 입력',icon:PiPencilSimple},{key:'link',name:'상품 링크',icon:PiLink},
-  {key:'receipt',name:'구매 내역 캡처',icon:PiReceipt},
+  {key:'receipt',name:'구매 내역',icon:PiReceipt},
 ] as const;
 type Method=typeof methods[number]['key']|'';
-export default function RegistrationSheet({onClose,camera=false,initialMethod}:{onClose:()=>void;camera?:boolean;initialMethod?:'receipt'|'link'}){
+export default function RegistrationSheet({onClose,go,camera=false,initialMethod}:{onClose:()=>void;go:(page:string)=>void;camera?:boolean;initialMethod?:'receipt'|'link'}){
   const {refresh,notify,mode,setMode}=useStudio();
   const [method,setMethod]=useState<Method>(initialMethod??(camera?'camera':'')),[files,setFiles]=useState<File[]>([]);
   const [auto,setAuto]=useState(true),[saving,setSaving]=useState(false);
@@ -53,7 +53,7 @@ export default function RegistrationSheet({onClose,camera=false,initialMethod}:{
           try { sessionStorage.setItem('bello.intake.arrival',g.id); } catch { /* Storage is optional for the entry animation. */ }
           notify('옷장에 추가했어요 · '+g.name);}} onClose={finish}/>:
       method==='camera'?<Capture go={()=>setMethod('')} onReview={review}/>:
-      method==='link'||method==='receipt'?<PurchaseIntake onSaving={setSaving} key={method} page={method==='link'?'purchase-link':'purchases'} go={()=>setMethod('')} embedded autoAnalyze={auto}
+      method==='link'||method==='receipt'?<PurchaseIntake onSaving={setSaving} key={method} page={method==='link'?'purchase-link':'purchases'} go={page=>{if(page==='purchase-link')setMethod('link');else go(page);}} embedded autoAnalyze={auto}
         onComplete={()=>{saved.current++;finish();}}/>:
       <>{mode==='sample' && <p className="intake-note">새로 등록한 옷은 개인 옷장에 저장해요.</p>}
         {agentPreview==='first' && <Button type="button" onClick={()=>void example()}>예시 원피스로 등록 연습</Button>}

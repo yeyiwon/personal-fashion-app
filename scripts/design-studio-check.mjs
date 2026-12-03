@@ -28,7 +28,7 @@ export async function verifyDesignStudio(page, origin) {
   assert.equal(Number(await height.inputValue()), next);
   await button('홈 코디 공간').click();
   await frame.locator('.gdock').click();
-  await frame.getByRole('tab', { name: '상의' }).waitFor();
+  await frame.getByRole('button', { name: '상의', exact: true }).waitFor();
   await button('시안 비교').click();
   await page.frameLocator('iframe').nth(2).locator('.gdock').waitFor();
   assert.equal(await page.locator('iframe').count(), 3);

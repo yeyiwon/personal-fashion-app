@@ -20,7 +20,7 @@ export async function verifyService(page, origin) {
   await visit('closet');
   await button('갤러리').click();
   await button('크롭 트렌치').waitFor();
-  for (const width of [320, 390, 768, 1280]) {
+  for (const width of [320, 375, 390, 430, 768, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     check(
       await page.evaluate(
@@ -73,9 +73,15 @@ export async function verifyService(page, origin) {
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
   await visit('saved');
   await page.getByRole('button', { name: /출근 조합/ }).click();
+  await button('코디 관리').click();
+  await page.getByRole('menuitem', {name:'코디 수정'}).click();
   for (const name of ['검증 셔츠', '검증 재킷'])
     await button(name + ' 위치 조절').waitFor();
   await page.reload();
+  await visit('saved');
+  await page.getByRole('button', {name:/출근 조합/}).click();
+  await button('코디 관리').click();
+  await page.getByRole('menuitem', {name:'코디 수정'}).click();
   await button('검증 재킷 위치 조절').waitFor();
   await visit('purchase-link');
   await page
@@ -85,7 +91,12 @@ export async function verifyService(page, origin) {
   await page.getByLabel('상품 이름').fill('링크 구매품');
   await button('분류').click();
   await page.getByRole('option', { name: '상의', exact: true }).click();
+  await page.getByRole('combobox', {name:'대표색'}).fill('블랙');
+  await page.getByRole('option', {name:'블랙', exact:true}).click();
   await button('옷장에 추가하기').click();
+  await page.getByRole('dialog').waitFor({state:'hidden'});
+  await button('갤러리').click();
+  await button('링크 구매품').click();
   await heading('링크 구매품').waitFor();
   await page.locator('summary').filter({hasText:'구매 정보'}).click();
   await page.getByRole('link', { name: /판매처 열기/ }).waitFor();
@@ -103,7 +114,12 @@ export async function verifyService(page, origin) {
   await page.getByLabel('상품 이름').fill('이메일 구매품');
   await button('분류').click();
   await page.getByRole('option', { name: '아우터', exact: true }).click();
+  await page.getByRole('combobox', {name:'대표색'}).fill('블랙');
+  await page.getByRole('option', {name:'블랙', exact:true}).click();
   await button('옷장에 추가하기').click();
+  await page.getByRole('dialog').waitFor({state:'hidden'});
+  await button('갤러리').click();
+  await button('이메일 구매품').click();
   await heading('이메일 구매품').waitFor();
   await visit('purchases');
   await page.getByRole('button', { name: /승인 쇼핑몰/ }).click();
@@ -121,17 +137,19 @@ export async function verifyService(page, origin) {
     '채널 간 중복 방지',
   );
   await visit('closet');
+  await button('갤러리').click();
   await button('크롭 트렌치').waitFor();
   check((await button('검증 재킷').count()) === 0, '샘플·개인 옷장 격리');
   await page
     .locator('.wc-switch')
     .getByRole('button', { name: '개인 옷장' })
     .click();
+  await button('갤러리').click();
   await button('검증 재킷').waitFor();
   await button('이메일 구매품').waitFor();
   check((await button('크롭 트렌치').count()) === 0, '개인 데이터에 샘플 유입');
   check(!errors.length, '페이지 오류 ' + errors.join(', '));
-  return 'PASS: 4 sizes, multi-image import, real outfit save/reopen, purchase link, selected .eml, sample store consent + cross-channel dedupe, mode isolation.';
+  return 'PASS: 6 sizes, multi-image import, real outfit save/reopen, purchase link, selected .eml, sample store consent + cross-channel dedupe, mode isolation.';
 }
 
 if (

@@ -32,7 +32,7 @@ function today() {
 export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=true, onComplete,onSaving }: PageProps & {embedded?:boolean;autoAnalyze?:boolean;onComplete?:()=>void;onSaving?:(value:boolean)=>void}) {
   const { mode, setMode, garments, refresh, setActiveGarmentId, notify } =
     useStudio();
-  const [purchaseForm, open] = useState(embedded);
+  const [purchaseForm, open] = useState(false);
   const [channel, setChannel] = useState<ReceiptChannel | null>(null);
   const [mail, setMail] = useState<{ text: string; file: File } | null>(null);
   const [name, setName] = useState('');
@@ -193,7 +193,7 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
               ['email', '이메일 주문서', '.eml 파일 가져오기'],
               ['mall', '승인 쇼핑몰', '샘플 주문 가져오기'],
             ] as const
-          ).filter(() => testWardrobe).map(([key, title, desc]) => (
+          ).filter(([key]) => key === 'email' || testWardrobe).map(([key, title, desc]) => (
             <Button variant="custom"
               className="wc-row"
               key={key}
