@@ -54,6 +54,23 @@ async function detailHeadings(image:ImageBitmap,signal:AbortSignal){
   }).sort((a,b)=>a.bottom-b.bottom);
 }
 
+// A rectangular editorial photograph can itself be an island on a white detail sheet.
+function isPhotoPanel(region:ImageData){
+  const {width:w,height:h,data}=region;
+  const coverage=(vertical:boolean,position:number)=>{
+    let colored=0;
+    for(let i=5;i<95;i++){
+      const x=Math.floor(w*(vertical?position:i)/100);
+      const y=Math.floor(h*(vertical?i:position)/100);
+      const offset=4*(y*w+x);
+      if(data[offset+3]>64 && Math.min(data[offset],data[offset+1],data[offset+2])<230)colored++;
+    }
+    return colored/90;
+  };
+  const sides=[coverage(true,7),coverage(true,93),coverage(false,7),coverage(false,93)].sort((a,b)=>b-a);
+  return sides[1]>.93 && sides[2]>.60 && sides[3]>.42;
+}
+
 function hasLeaderLine(region:ImageData){
   const {data,width:w,height:h}=region;
   const gap=Math.max(2,Math.round(w*.022));
@@ -94,7 +111,7 @@ export async function catalogViews(blob:Blob,signal:AbortSignal):Promise<Catalog
       const w=Math.min(canvas.width-left,width+2*pad),h=Math.min(canvas.height-top,height+2*pad);
       const region=ctx.getImageData(left,top,w,h);
       const section=headings.filter(heading=>heading.bottom<top/canvas.height).at(-1);
-      if((section?.weight??0)<0 || hasLeaderLine(region))continue;
+      if((section?.weight??0)<0 || isPhotoPanel(region) || hasLeaderLine(region))continue;
       let ink=0;
       for(let i=0;i<region.data.length;i+=4){
         if(region.data[i+3]>64 && Math.min(region.data[i],region.data[i+1],region.data[i+2])<231)ink++;
