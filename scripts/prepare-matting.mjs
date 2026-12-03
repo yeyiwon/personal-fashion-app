@@ -34,10 +34,13 @@ if(hash(await read(model),'md5')!==digest){
   if(hash(bytes,'md5')!==digest)throw Error('U2NETP model integrity failed');
   await writeFile(join(root,model),bytes);
 }
-for(const [name,url] of [
-  ['ORT-LICENSE.txt','https://raw.githubusercontent.com/microsoft/onnxruntime/v1.17.3/LICENSE'],
-  ['MODEL-LICENSE.txt','https://raw.githubusercontent.com/xuebinqin/U-2-Net/master/LICENSE'],
-]){
-  if(!(await read(name)).length)await writeFile(join(root,name),await download(url));
+const expected={
+  'u2netp.onnx':'309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8',
+  'ort.wasm.min.js':'654435ead2d823e56d5893ec53be49f6ddb7e827096561aae63501071470cf23',
+  'ort-wasm-simd.wasm':'6783fcd6647ce1b426a527c31412a9c40894552faa609e9c931b3239a3438071',
+  'ort-wasm.wasm':'969afd00c79afead28a90b6acd01bd64abe4b5ac8bc9650c3dee3aefc6e0cea6',
+};
+for(const [name,digest] of Object.entries(expected)){
+  if(hash(await read(name),'sha256')!==digest)throw Error('Asset verification failed: '+name);
 }
 console.log('U2NETP and ONNX Runtime Web ready');
