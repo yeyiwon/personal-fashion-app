@@ -13,7 +13,7 @@ export function GarmentTools({anchor,close,children,label}:{anchor:HTMLElement;c
     let live=true;
     const surface=anchor.querySelector<HTMLElement>('.wc-piece-photo')??anchor;
     const stop=autoUpdate(surface,el,async()=>{
-      const {x,y,middlewareData}=await computePosition(surface,el,{strategy:'fixed',placement:'bottom',middleware:[offset(surface===anchor?4:-48),flip({padding:8}),shift({padding:8}),hide()]});
+      const {x,y,middlewareData}=await computePosition(surface,el,{strategy:'fixed',placement:'bottom',middleware:[offset(5),flip({padding:8}),shift({padding:8}),hide()]});
       if(!live)return;
       Object.assign(el.style,{left:x+'px',top:y+'px',visibility:middlewareData.hide?.referenceHidden?'hidden':'visible'});
     },{animationFrame:true});

@@ -138,11 +138,13 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
     const run = new AbortController(); activeRequest.current = run;
     setQuery('');setPartial('');setBusy(true); setPending(question);setExpanded(true);setNotice('');setMissing('');
     try {
+      if(/첫 옷.*등록/.test(question)){respond(question,'사진이나 상품 링크로 첫 옷을 추가할 수 있어요.',{followup:'register'});return;}
+      if(question==='구매 전 코디'){respond(question,'고민 중인 상품 링크나 사진을 보내 주세요. 이미 저장한 옷은 위시리스트에서 골라 주세요.',{followup:'candidates'});return;}
       const link=question.match(/https?:\/\/[^\s<>"']+/i)?.[0];
       if((link&&productLinkDetails(link))||(photoBlob&&/구매|살까|살지|상품|사도/.test(question))){
         const draft:CandidateInput={url:link||'',note:question.replace(link||'','').trim()};
         if(photoBlob){const key=mode+'.'+crypto.randomUUID();await storedPhoto('purchase.'+key,photoBlob);draft.photoKey=key;draft.image=await smallPhoto(photoBlob);draft.color=photoColor;}
-        run.signal.throwIfAborted();setCandidateDraft(draft);respond(question,'위시리스트에서 상품을 확인하고 내 옷과 조합해 보세요.');navigate('candidates');return;
+        run.signal.throwIfAborted();setCandidateDraft(draft);respond(question,'위시리스트에서 상품을 확인하고 내 옷과 조합해 보세요.',{followup:'candidates'});return;
       }
       if(/짐\s*싸|패킹|여행\s*(준비|계획|일정|가방)|\d+\s*박|\d+\s*일.*여행|여행.*\d+\s*일/.test(question)){
         setTripRequest(question);respond(question,'여행 일정에 맞춰 날짜별 코디와 챙길 옷을 정리할 수 있어요.');navigate('travel');return;
@@ -163,7 +165,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
       }
       if(/기억|취향/.test(question)&&/알려|보여|뭐|확인/.test(question)&&!/코디/.test(question)){
         const details=[explicitPrefs.style,explicitPrefs.color?fashionColor(explicitPrefs.color).name:'',...notes.filter(n=>!omitted.includes(n))].filter(Boolean);
-        respond(question,details.length?details.join(' · '):'아직 직접 저장한 취향이나 기억이 없어요.');return;
+        respond(question,details.length?details.join(' · '):'아직 직접 저장한 취향이나 기억이 없어요.',{followup:'memory'});return;
       }
       if(/지난|저번|어제|착장 기록/.test(question)&&/입었|뭐 입|착장|기록/.test(question)){
         const date=/어제/.test(question)?shiftDate(localDate(),-1):undefined;
@@ -214,7 +216,15 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
       if (!choice.tools.includes('outfit') && choice.tools.includes('weather')) {
         respond(question,live ? live.label+' · '+live.degrees+'° '+live.condition : later ? '요청한 날짜의 예보는 아직 확인하지 못했어요.' : '현재 날씨를 확인할 수 없어요. 홈에서 날씨 지역을 확인해 주세요.');return;
       }
-      if (!choice.tools.includes('outfit') && choice.tools.includes('shopping')) {setShopQuery(question);navigate('shop');return;}
+      if (!choice.tools.includes('outfit') && choice.tools.includes('shopping')) {
+        const query=question.replace(/상품\s*검색|찾아\s*줘|검색해\s*줘|구매하고 싶어/g,'').trim().slice(0,70);
+        if(query.length<2){respond(question,'찾을 상품명이나 품번을 알려 주세요.');return;}
+        const response=await fetch('/api/product?'+new URLSearchParams({q:query}),{signal:run.signal});
+        if(!response.ok){respond(question,'판매처 검색에 연결할 수 없어요.',{retry:true});return;}
+        const data=await response.json();
+        const products:{title:string;url:string}[]=Array.isArray(data.items)?data.items.flatMap((hit:{title?:string;url?:string})=>typeof hit?.title==='string'&&typeof hit.url==='string'&&productLinkDetails(hit.url)?[{title:hit.title,url:hit.url}]:[]).slice(0,6):[];
+        respond(question,products.length?'판매처에서 찾은 상품이에요.':'해당 이름으로 확인된 상품이 없어요.',{products});return;
+      }
       if (!choice.tools.includes('outfit') && !requestedColor) {
         respond(question,'입을 상황이나 함께 입고 싶은 옷을 알려주세요.'); return;
       }
@@ -246,7 +256,9 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
       const facts=[lead];
       if(resultColors.length>=2)facts.push(resultColors[0]+' 톤에 '+resultColors[1]+' 컬러를 더했어요.');
       if(live)facts.push(live.label+'의 현재 기온은 '+live.degrees+'°예요. '+lead);
-      const written=choice.model==='Mac 기기 언어 모델'?await streamDescription(question,facts,run.signal,setPartial):null;
+      const context=JSON.stringify({anchor:base?.id,items:garments.filter(g=>currentIds.includes(g.id)||result.ids.includes(g.id)).slice(0,12)
+        .map(g=>({id:g.id,ownership:g.ownership??'owned',selected:currentIds.includes(g.id),pinned:pins.includes(g.id)||g.id===base?.id}))});
+      const written=choice.model==='Mac 기기 언어 모델'?await streamDescription(question,facts,run.signal,setPartial,context):null;
       run.signal.throwIfAborted();
       respond(question,written??lead,{kind:'outfit',ids:result.ids,reason,streamed:!!written,source:written?'기기 언어 모델':'옷장 추천 엔진',weather:live?live.label+' · '+live.degrees+'° '+live.condition:undefined});
       setProposal({question, model:choice.model, reason, ids:result.ids, occasion:choice.conditions.occasion, calls:result.calls,
@@ -294,7 +306,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
         setPhotoBlob(null);setAttachedId('');
       }} cancel={cancel} voice={speech?()=>{setExpanded(true);if(localVoice.current||listening)dictate();else setSheet('voice');}:undefined}
       attach={f=>void fromPhoto(f)} hasGarments={!!usable.length} pickGarment={()=>setSheet('anchor')} preview={photoPreview}
-      attachment={(attached?((attached.ownership==='candidate'?'위시리스트 · ':attached.ownership==='temporary'?'임시 · ':'')+attached.name):'')||(photoBlob?'사진 색상 참고':'')} remove={()=>{setAttachedId('');setPhotoBlob(null);}}/>}><Conversation rows={exchanges} pending={pending} partial={partial} busy={busy} close={closeChat} apply={apply} ask={q=>void recommend(q)}
+      attachment={(attached?((attached.ownership==='candidate'?'위시리스트 · ':attached.ownership==='temporary'?'임시 · ':'')+attached.name):'')||(photoBlob?'사진 색상 참고':'')} remove={()=>{setAttachedId('');setPhotoBlob(null);}}/>}><Conversation navigate={navigate} rows={exchanges} pending={pending} partial={partial} busy={busy} close={closeChat} apply={apply} ask={q=>void recommend(q)}
       update={(id,patch)=>{if(patch.ids)chatLook.current=patch.ids;setExchanges(prev=>prev.map(row=>row.id===id?{...row,...patch}:row));}}/></FocusChat>}
     {notice && <div className="brief-notice" role="status">{notice} {missing && <Button onClick={()=>{setShopQuery(missing);navigate('shop');}}>{missing} 상품 찾기</Button>}</div>}
     </div>

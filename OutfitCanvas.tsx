@@ -101,6 +101,7 @@ export function SavedOutfits({go}:PageProps){
   </section></LayoutGroup>;
 }
 export default function OutfitCanvas({ go }: PageProps) {
+  const style=useGarmentStyling(go);
   const {
     stylingGarments:garments,mode,
     outfits,
@@ -526,6 +527,7 @@ export default function OutfitCanvas({ go }: PageProps) {
           {focused&&toolAnchor?.isConnected&&!sheet&&<GarmentTools anchor={toolAnchor} close={()=>setToolAnchor(null)} label={focused.name+' 도구'}>
             <button aria-label={locked.includes(focused.id)?'고정 풀기':'이 옷 고정'} aria-pressed={locked.includes(focused.id)} onClick={toggleLock}><PiPushPin/></button>
             <button aria-label="같은 분류로 교체" disabled={locked.includes(focused.id)||!alternatives.length} onClick={()=>setSheet('swap')}><PiArrowsClockwise/></button>
+            <button aria-label="이 조합으로 BELLO에게 묻기" title="이 조합으로 묻기" onClick={()=>{setToolAnchor(null);style(focused,true,ids);}}><Icon name="ai"/></button>
             <button aria-label="선택한 옷 빼기" disabled={locked.includes(focused.id)} onClick={()=>toggle(focused.id)}><PiMinus/></button>
           </GarmentTools>}
           {!!members.length && (
