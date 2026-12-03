@@ -21,8 +21,8 @@ function suggestedWords(text:string) {
   const sku=lines.flatMap(s=>s.match(/[A-Z\d][A-Z\d._-]{3,}/gi)??[]).find(s=>/\d/.test(s)&&(/[a-z]/i.test(s)||s.includes('-')));
   return (sku??lines.find(line=>/[a-z]{3,}|[가-힣]{2,}|\d{5,}/i.test(line))??'').slice(0,70);
 }
-interface Props {photo?:File;auto:boolean;onManual:(url:string)=>void;onSaved:(item:Garment)=>void;onClose:()=>void;onSaving?:(v:boolean)=>void}
-export default function ProductCapture({photo,auto,onManual,onSaved,onClose,onSaving}:Props){
+interface Props {readOnSelect?:boolean;photo?:File;auto:boolean;onManual:(url:string)=>void;onSaved:(item:Garment)=>void;onClose:()=>void;onSaving?:(v:boolean)=>void}
+export default function ProductCapture({photo,readOnSelect=false,auto,onManual,onSaved,onClose,onSaving}:Props){
   const [url,setUrl]=useState(''),[q,setQ]=useState(''),[hits,setHits]=useState<Hit[]>([]);
   const [kind,setKind]=useState<Category|''>('');
   const orderedHits=kind ? [...hits].sort((a,b)=>rank(b)-rank(a)) : hits;
@@ -81,6 +81,9 @@ export default function ProductCapture({photo,auto,onManual,onSaved,onClose,onSa
       }
     });
   }
+  useEffect(()=>{
+    if(readOnSelect && auto && photo)readPhoto(photo);
+  },[readOnSelect,auto,photo]);
   function compareColor(){
     if(!photo||!product?.images[index])return;
     void task('두 사진의 대표색을 읽는 중',async signal=>{

@@ -41,6 +41,7 @@ export function FocusChat({open,close,subtitle,composer,children,turn}:{open:boo
     function place(){
       const r=slot!.getBoundingClientRect(),h=bar!.offsetHeight||48,v=window.visualViewport;
       const top=v?.offsetTop??0;
+      if (!r.width || host?.hidden) { delete layer!.dataset.placed; return; }
       slot!.style.height=h+'px';
       layer!.style.setProperty('--focus-top',top+'px');
       layer!.style.setProperty('--view-height',(v?.height??innerHeight)+'px');
@@ -48,6 +49,7 @@ export function FocusChat({open,close,subtitle,composer,children,turn}:{open:boo
       layer!.style.setProperty('--field-left',r.left+'px');
       layer!.style.setProperty('--field-width',r.width+'px');
       layer!.style.setProperty('--field-height',h+'px');
+      layer!.dataset.placed='true';
     }
     const observer=new ResizeObserver(place);observer.observe(slot);observer.observe(bar);place();
     const trackPageScroll=(event:Event)=>{if(!(event.target instanceof Node)||!layer.contains(event.target))place();};
@@ -83,7 +85,7 @@ export function FocusChat({open,close,subtitle,composer,children,turn}:{open:boo
     observer.observe(content);return ()=>observer.disconnect();
   },[open,turn,host]);
   return <><div className="composer-anchor" ref={anchor}/>{host&&createPortal(
-    <div className="focus-layer" ref={surface} data-open={open} role={open?'dialog':undefined} aria-modal={open||undefined} aria-label={open?'BELLO 대화':undefined}>
+    <div className="focus-layer" ref={surface} data-open={open} data-exiting={exiting||undefined} role={open?'dialog':undefined} aria-modal={open||undefined} aria-label={open?'BELLO 대화':undefined}>
       <div className="focus-glass" aria-hidden="true"/>
       {(open||exiting)&&<section inert={!open} data-exiting={exiting||undefined} className="focus-thread bello-dialogue"><header>
         <IconButton onClick={close} aria-label="대화 닫고 돌아가기"><Icon name="back"/></IconButton>

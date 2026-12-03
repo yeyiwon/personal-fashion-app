@@ -165,7 +165,8 @@
 .focus-layer[data-open=true] .focus-glass {visibility:visible;opacity:1;transition-delay:0s}
 .focus-input {position:absolute;left:var(--field-left);width:var(--field-width);top:0;transform:translateY(var(--idle-y));pointer-events:auto}
 .focus-layer[data-open=true] .focus-input {transform:translateY(calc(var(--view-height) - var(--field-height) - max(8px,env(safe-area-inset-bottom))))}
-.focus-layer .focus-input {transition:transform .38s var(--soft-easing)}
+.focus-layer:not([data-placed]) .focus-input {visibility:hidden}
+.focus-layer:is([data-open=true],[data-exiting]) .focus-input {transition:transform .38s var(--soft-easing)}
 #root[data-keyboard] .focus-input {transition:none}
 #root .focus-layer .focus-thread {position:absolute;top:env(safe-area-inset-top);bottom:calc(var(--field-height) + max(16px,env(safe-area-inset-bottom) + 8px));left:50%;right:auto;transform:translateX(-50%);width:min(560px,calc(100% - 38px));background:none;box-shadow:none;pointer-events:auto;animation:focus-appear .38s var(--soft-easing)}
 #root .focus-thread>header {flex:none;min-height:54px}

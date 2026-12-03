@@ -556,6 +556,7 @@ export default function DesignStudio() {
         <div className="ds-brand">
           <b>bello</b>
           <span>디자인 스튜디오</span>
+          <a href="./spatial.html">공간 시안</a>
         </div>
         <label className="ds-device-select">
           <G n="phone" />

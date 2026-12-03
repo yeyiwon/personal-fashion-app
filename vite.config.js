@@ -26,6 +26,7 @@ export default defineConfig(({ mode, command }) => {
     if (process.env[key] === undefined) process.env[key] = value;
   return {
     base: command === 'build' ? './' : '/',
+    build: mode === 'design-studio' ? { rollupOptions: { input: { app: 'index.html', spatial: 'spatial.html' } } } : {},
     define:
       mode === 'design-studio'
         ? { 'import.meta.env.VITE_BELLO_DESIGN_STUDIO': JSON.stringify('1') }

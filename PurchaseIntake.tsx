@@ -30,10 +30,10 @@ function today() {
   ].join('-');
 }
 
-export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=true, onComplete,onSaving,manualUrl }: PageProps & {manualUrl?:string;embedded?:boolean;autoAnalyze?:boolean;onComplete?:()=>void;onSaving?:(value:boolean)=>void}) {
+export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=true, receiptEntry=false, onComplete,onSaving,manualUrl }: PageProps & {receiptEntry?:boolean;manualUrl?:string;embedded?:boolean;autoAnalyze?:boolean;onComplete?:()=>void;onSaving?:(value:boolean)=>void}) {
   const { mode, setMode, garments, refresh, setActiveGarmentId, notify } =
     useStudio();
-  const [purchaseForm, open] = useState(false);
+  const [purchaseForm, open] = useState(receiptEntry);
   const [channel, setChannel] = useState<ReceiptChannel | null>(null);
   const [mail, setMail] = useState<{ text: string; file: File } | null>(null);
   const [ownership,setOwnership]=useState<Ownership>('owned');
@@ -257,12 +257,12 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
     );
   return (
     <div className="wc wc-narrow">
-      <div className="wc-title">
+      {!receiptEntry&&<div className="wc-title">
         <div>
           <h1>{isLink ? '상품 링크 등록' : '구매 내역 등록'}</h1>
           <p>확인한 상품 정보를 내 옷장에 보관해요.</p>
         </div>
-      </div>
+      </div>}
       {mode === 'sample' && !embedded ? (
         <div className="wc-empty">
           <p>구매 정보는 개인 옷장에 저장해요.</p>
@@ -297,6 +297,7 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
           ) : (
             <>
               <div role="group" aria-label="구매 내역 캡처" className="purchase-photo-field">
+                {receiptEntry&&!reviewing&&<Button type="button" onClick={()=>setChannel('email')}>이메일 주문서 가져오기</Button>}
                 <span>구매 내역 캡처 <small>선택 · 이 화면에서만 확인</small></span>
                 <Button type="button" onClick={()=>receiptInput.current?.click()}><Icon name="photo"/>{receipt?'캡처 변경':'캡처 선택'}</Button>
                 <input hidden ref={receiptInput}
