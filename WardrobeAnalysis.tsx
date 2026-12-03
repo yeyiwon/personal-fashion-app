@@ -18,8 +18,9 @@ function swatchInk(hex:string) {
   });
   return .2126*r+.7152*g+.0722*b>.179?'#101010':'#fff';
 }
+import {GarmentActions} from './ui/GarmentActions';
 export default function WardrobeAnalysis({go}: Pick<PageProps,'go'>) {
-  const {garments,setActiveGarmentId,setSelectedIds,setEditLookId}=useStudio();
+  const {garments,setSelectedIds,setEditLookId}=useStudio();
   const [entries]=useScopedState<WearEntry[]>('look.wear',[]);
   const [days,setDays]=useState('30'), [category,setCategory]=useState('');
   const [metric,setMetric]=useState<string>(metrics[0]), [limit,setLimit]=useState(8);
@@ -60,12 +61,13 @@ export default function WardrobeAnalysis({go}: Pick<PageProps,'go'>) {
     metric==='자주 기록'?count(b.id)-count(a.id):metric==='기록이 적은 순'?count(a.id)-count(b.id):0);
   const anchor=scope.find(g=>g.id===anchorId&&g.condition!=='수선 필요')??group?.items.find(g=>g.condition!=='수선 필요');
   const outfit=useMemo(()=>anchor?arrange(garments,firstConditions,{locked:[anchor.id],useWeather:false,variation}):[],[garments,anchor,variation]);
-  function detail(g:StudioGarment){setActiveGarmentId(g.id);go('garment');}
+  const [tools,setTools]=useState<{item:StudioGarment;anchor:HTMLButtonElement}|null>(null);
   function compose(g?:StudioGarment) {
     setAnchorId(g?.id??'');setVariation(v=>v+1);
     document.getElementById('wardrobe-outfit')?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
   }
   return <section className="wc wardrobe-analysis wardrobe-story">
+    {tools&&<GarmentActions {...tools} go={go} close={()=>setTools(null)}/>}
     <header><h1>옷장 분석</h1></header>
     <section className="analysis-intro"><div><h2>옷장 활용도</h2><p>내가 가진 옷 <b>{garments.length}벌</b></p></div>
       <SegmentedControl label="활용 기간" value={days} options={['7','30','90'].map(value=>({value,label:value+'일'}))} change={setDays}/>
@@ -81,7 +83,7 @@ export default function WardrobeAnalysis({go}: Pick<PageProps,'go'>) {
         return <button key={c.name} type="button" aria-label={c.name+' '+c.items.length+'벌 '+pct+'%'} aria-pressed={active} style={{flexBasis:(45+Math.min(135,pct*2.6)+(active?16:0))+'px',flexGrow:0,flexShrink:0,backgroundColor:c.hex,color:swatchInk(c.hex)}} onClick={()=>{setTone(c.name);setAnchorId('');setColorLimit(6);}}><span>{c.name}</span></button>;
       })}</div>
       <div className="color-caption" aria-live="polite"><strong>{group.name}</strong><span>{group.items.length}벌 · {Math.round(group.items.length/scope.length*100)}%</span></div>
-      <div className="color-garments">{group.items.slice(0,colorLimit).map(g=><button type="button" key={g.id} onClick={()=>detail(g)} aria-label={g.name}><GarmentPhoto item={g} cutout/><small>{g.name}</small></button>)}</div>
+      <div className="color-garments">{group.items.slice(0,colorLimit).map(g=><button type="button" key={g.id} onClick={e=>setTools({item:g,anchor:e.currentTarget})} aria-label={g.name}><GarmentPhoto item={g} cutout/><small>{g.name}</small></button>)}</div>
       {group.items.length>colorLimit&&<Button onClick={()=>setColorLimit(n=>n+12)}>같은 색 옷 더 보기</Button>}
       <Button disabled={!group.items.some(g=>g.condition!=='수선 필요')} onClick={()=>compose(group.items.find(g=>g.condition!=='수선 필요'))}>이 색으로 코디하기</Button></section>}
     <section><h2>옷별 착장 기록</h2>
@@ -89,10 +91,10 @@ export default function WardrobeAnalysis({go}: Pick<PageProps,'go'>) {
         {label:highest>1?'자주 기록한 옷':'착장을 기록한 옷',items:mostRecorded},
         {label:'착장 기록이 적은 옷',items:lessRecorded}
       ].filter(group=>group.items.length).map(group=><div key={group.label}><h3>{group.label}</h3>
-        {group.items.map(g=><button key={g.id} onClick={()=>detail(g)}><GarmentPhoto item={g} cutout/><span>{g.name}</span><small>{count(g.id)}회</small></button>)}
+        {group.items.map(g=><button key={g.id} onClick={e=>setTools({item:g,anchor:e.currentTarget})}><GarmentPhoto item={g} cutout/><span>{g.name}</span><small>{count(g.id)}회</small></button>)}
       </div>)}</div>:<p>최근 {days}일의 착장 기록이 부족해요.</p>}
       <details className="wear-metrics"><summary>옷별 기록 자세히 보기</summary><Select aria-label="분석 조건" value={metric} onValueChange={v=>{setMetric(v);setLimit(8);}}>{metrics.map(m=><option key={m}>{m}</option>)}</Select>
-      <div className="analysis-rail">{results.slice(0,limit).map(g=><div key={g.id}><GarmentTile item={g} choose={()=>detail(g)}/><small>{metric==='착용당 비용'?Math.round(g.price!/stats.get(g.id)!.all).toLocaleString()+'원 / 전체 기록 1회':metric==='최근 착장'?stats.get(g.id)?.last:'최근 '+days+'일 · '+count(g.id)+'회 기록'}</small><Button disabled={g.condition==='수선 필요'} onClick={()=>compose(g)}>이 옷으로 코디</Button></div>)}</div>
+      <div className="analysis-rail">{results.slice(0,limit).map(g=><div key={g.id}><GarmentTile item={g} choose={el=>setTools({item:g,anchor:el})}/><small>{metric==='착용당 비용'?Math.round(g.price!/stats.get(g.id)!.all).toLocaleString()+'원 / 전체 기록 1회':metric==='최근 착장'?stats.get(g.id)?.last:'최근 '+days+'일 · '+count(g.id)+'회 기록'}</small><Button disabled={g.condition==='수선 필요'} onClick={()=>compose(g)}>이 옷으로 코디</Button></div>)}</div>
       {!results.length&&recorded.length>0&&<p>이 조건에 해당하는 옷이 없어요.</p>}{results.length>limit&&<Button onClick={()=>setLimit(n=>n+12)}>기록 더 보기</Button>}</details></section>
     <section id="wardrobe-outfit"><h2>내 옷으로 새 코디</h2>{outfit.length&&anchor?<><p>{anchor.name}에 맞춰 고른 조합</p><LookThumbnail items={outfit}/><div className="outfit-options"><Button onClick={()=>setVariation(v=>v+1)}>다른 조합</Button><Button variant="primary" onClick={()=>{setEditLookId(null);setSelectedIds(outfit.map(g=>g.id));go('direct');}}>직접 코디에서 열기</Button></div></>:<p>함께 코디할 수 있는 옷을 등록해 주세요.</p>}</section></>}
   </section>;

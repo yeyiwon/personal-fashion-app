@@ -1,4 +1,4 @@
-import { design } from './design/runtime';
+import { design,inFrame } from './design/runtime';
 import {
   finishes,
   opticalSettings,
@@ -96,9 +96,12 @@ export function installGlassSurfaces() {
     return { map, displace, blur, mask, finish, key: '' };
   });
   function update() {
+    // Product controls use the same normal map as the optical editor. Its travel range is 0–40 px.
+    const material=inFrame?design:{...design,refraction:40*.60,reflection:38};
+
     const root = document.documentElement.style;
     for (const s of surfaces) {
-      const opt = opticalSettings(design, s.finish);
+      const opt = opticalSettings(material, s.finish);
       const key = [opt.depth, opt.power].join('-');
       if (supported && key !== s.key) {
         s.map.setAttribute(
@@ -135,7 +138,7 @@ export function installGlassSurfaces() {
     }
     root.setProperty(
       '--g-edge',
-      String(0.1 + design.fresnel / 600 + design.reflection / 750),
+      String(0.1 + design.fresnel / 600 + material.reflection / 750),
     );
     root.setProperty('--g-highlight', String(0.12 + design.highlight / 310));
     root.setProperty('--g-shadow', String(design.shadow / 150));

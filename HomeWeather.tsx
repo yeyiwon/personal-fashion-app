@@ -1,3 +1,5 @@
+import {BottomSheet,Select} from './ui/choices';
+import {destinations} from './forecast';
 import {Spinner} from './ui/Spinner';
 import CompactWeather from './ui/CompactWeather';
 import {useEffect,useState} from 'react';
@@ -10,15 +12,16 @@ export {loadHomeWeather,type Reading} from './homeWeatherData';
 export default function HomeWeather({
   date,
   inline = false, inert=false,
-  onReading, openSettings,
+  onReading,
 }: {
   date: string;
   openDiary?: () => void;
-  openSettings?:()=>void;
+
   inline?: boolean; inert?:boolean;
   onReading?: (reading: Reading | null) => void;
 }) {
-  const [savedSource] = useScopedState<Source | null>(
+  const [choosePlace,setChoosePlace]=useState(false);
+  const [savedSource,setSource] = useScopedState<Source | null>(
     'home.weather.source',
     null,
   );
@@ -77,10 +80,11 @@ export default function HomeWeather({
   const failed=status==='error'||status==='denied';
   return <div inert={inert||undefined} className={'home-climate weather-summary'+(inline?' product-weather':'')} data-hud>
     <div className="climate-group" role="group" aria-label="오늘의 날씨">
-      <div className="climate-place"><time>{date}</time>{reading && <span><PiMapPin/>{reading.label}</span>}
-        {failed && openSettings && <button type="button" onClick={openSettings}>지역 설정</button>}</div>
+      <div className="climate-place"><time>{date}</time><button type="button" aria-label="날씨 지역 설정" onClick={()=>setChoosePlace(true)}><PiMapPin/>{reading?.label??'지역 설정'}</button></div>
       {reading ? <div className="climate-reading"><WeatherArt reading={reading}/><b>{reading.degrees}°</b><span>{reading.condition}{reading.high!=null&&reading.low!=null&&<small>최고 {reading.high}° · 최저 {reading.low}°</small>}</span></div>
         : <div className="climate-unavailable" role="status">{!failed&&<Spinner/>} {failed?'날씨를 확인할 수 없어요':'날씨 확인 중'}</div>}
       <CompactWeather reading={reading}/>
-    </div></div>;
+    </div>{choosePlace&&<BottomSheet title="날씨 지역" onClose={()=>setChoosePlace(false)}>
+      <Select aria-label="날씨 지역" value={savedSource||'device'} onValueChange={v=>{setSource(v as Source);setChoosePlace(false);}}><option value="device">현재 위치 · 자동</option>{Object.entries(destinations).map(([id,p])=><option key={id} value={id}>{p.name}</option>)}</Select>
+    </BottomSheet>}</div>;
 }

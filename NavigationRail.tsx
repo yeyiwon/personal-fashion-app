@@ -2,7 +2,7 @@ import {MorphingSelection} from './ui/MorphingSegmentedControl';
 import { useEffect, useRef, type MouseEvent } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { Icon } from './presentation';
-import {softTransition} from './ui/livingMaterial';
+import {lensSpring} from './ui/livingMaterial';
 import { useHomeDesign } from './design/runtime';
 import { navItems } from './routes';
 
@@ -28,7 +28,7 @@ export default function NavigationRail({ active, follow, homeColors, hidden=fals
   const outfitColors=[...new Set(homeColors?.filter(Boolean))];
   const design = useHomeDesign();
   const reduced = useReducedMotion();
-  const spring=reduced?{duration:0}:softTransition;
+  const spring=reduced?{duration:0}:lensSpring;
   return <LayoutGroup><div className="bottom-navigation" hidden={hidden} data-color-tool={homeColors!==undefined||undefined}>
     <nav className="dock studio-dock adaptive-dock" aria-label="주요 메뉴" data-rail={design.railForm ?? 'oval'}>
       <MorphingSelection value={active}/>

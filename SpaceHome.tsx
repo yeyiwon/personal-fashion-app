@@ -1,4 +1,4 @@
-import {ProfilePortrait} from './ui/BelloSymbol';
+import {BelloSymbol,ProfilePortrait} from './ui/BelloSymbol';
 import { Button, IconButton, SegmentedControl } from "./ui/controls";
 import { frameLook } from './design/bridge';
 import { design, inFrame } from './design/runtime';
@@ -63,7 +63,7 @@ const slotOfCategory: Record<string, Slot> = {
 
 export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: (page: string) => void; paletteOpen?: boolean; active?:boolean }) {
   const {
-    garments,
+    garments,stylingGarments,
     outfits,
     selectedIds,
     setSelectedIds,
@@ -72,7 +72,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
     notify,
     mode: wardrobeMode,
   } = useStudio();
-  const items = garments;
+  const items = useMemo(()=>[...garments,...stylingGarments.filter(g=>g.ownership&&g.ownership!=='owned'&&selectedIds.includes(g.id))],[garments,stylingGarments,selectedIds]);
   const [weather, setWeather] = useState<Reading | null>(null);
   const [portrait]=useScopedState('profile.portrait','');
   const [preferences]=useScopedState<{style?:string;color?:string}>('look.preferences',{});
@@ -478,7 +478,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
         <BrandWordmark/>{agentPreview==='sample' && <small className="sample-label">체험</small>}
       </span>
       {productHome && <Button variant="custom" className="home-profile profile-link" inert={inChat||undefined} data-hud aria-label="내 프로필" onClick={()=>go('account')}><ProfilePortrait photo={portrait}/></Button>}
-      <HomeWeather inert={inChat} date={today} openSettings={()=>{go('account');requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('#account-tools button')?.click());}} inline={productHome} onReading={setWeather}/>
+      <HomeWeather inert={inChat} date={today} inline={productHome} onReading={setWeather}/>
       {(productHome || (paletteOpen && inFrame)) && <>
         <div className="home-look-surface" aria-hidden="true"><div className="home-look-bounds"/></div>
         <Suspense fallback={null}><AgentBrief key={wardrobeMode}
@@ -722,9 +722,8 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
 
       {!items.length && (
         <section className="home-empty" data-hud>
-          <Icon name="closet" size={46}/>
+          <BelloSymbol/>
           <div>
-            <h2>아직 등록한 옷이 없어요</h2>
             <Button onClick={() => go('register')}>
               <Icon name="camera" size={18} /> 첫 옷 등록{' '}
               <Icon name="arrow" size={17} />

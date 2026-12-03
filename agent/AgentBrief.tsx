@@ -1,3 +1,4 @@
+import {useMemo} from 'react';
 import {declaredTastes} from './declaredTaste';
 import {FocusChat,useFocusHistory} from './FocusChat';
 import { Button, IconButton, Disclosure } from "../ui/controls";
@@ -30,6 +31,7 @@ import {useVoiceInput} from './useVoiceInput';
 import {homeClimate} from '../homeWeatherData';
 import {OutfitMessage} from './OutfitMessage';
 
+import {takeGarmentChat} from './homeSelection';
 type Proposal = { question: string; ids: string[]; occasion: string; climate: string; anchor: string; calls: ToolCall[]; reason?: string; model?:string };
 type Props = {
   expanded:boolean;setExpanded:(open:boolean)=>void;palette:boolean; shuffle:()=>void; save:()=>void; saved:boolean; canSave:boolean;
@@ -38,7 +40,8 @@ type Props = {
   apply: (ids: string[]) => void; navigate: (page: string) => void; resize: () => void;
 };
 export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,shuffle,save,saved,canSave,setDrawer, weather, worn, compact, apply, navigate, resize }: Props) {
-  const { mode, garments, outfits, saveLook } = useStudio();
+  const { mode, garments:owned,stylingGarments,selectedIds, outfits, saveLook } = useStudio();
+  const garments=useMemo(()=>[...owned,...stylingGarments.filter(g=>g.ownership&&g.ownership!=='owned'&&selectedIds.includes(g.id))],[owned,stylingGarments,selectedIds]);
   const [pins,setPins]=useScopedState<string[]>('look.pinned',[]);
   const setExpanded=useFocusHistory('home',setChatOpen);
   const [exchanges,setExchanges]=useScopedState<Exchange[]>('agent.conversation',[]);
@@ -82,6 +85,15 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
   const panel = useRef<HTMLElement>(null), input = useRef<HTMLTextAreaElement>(null);
 
   const [attachedId,setAttachedId]=useState('');
+  useEffect(()=>{
+    function openRequested(){
+      if(panel.current?.closest<HTMLElement>('.route-layer')?.hidden)return;
+      const id=takeGarmentChat(mode);if(!id)return;
+      setAttachedId(id);chatLook.current=null;setExpanded(true);
+    }
+    const frame=requestAnimationFrame(openRequested);
+    return ()=>cancelAnimationFrame(frame);
+  });
   const attached=garments.find(g=>g.id===attachedId);
   const [photoColor, setPhotoColor] = useState('');
   const [photoBlob,setPhotoBlob]=useState<Blob|null>(null);
@@ -197,7 +209,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
         }
       }
       if (!choice.tools.includes('outfit') && choice.tools.includes('weather')) {
-        respond(question,live ? live.label+' · '+live.degrees+'° '+live.condition : later ? '요청한 날짜의 예보는 아직 확인하지 못했어요.' : '현재 날씨를 확인할 수 없어요. MY 설정에서 날씨 지역을 확인해 주세요.');return;
+        respond(question,live ? live.label+' · '+live.degrees+'° '+live.condition : later ? '요청한 날짜의 예보는 아직 확인하지 못했어요.' : '현재 날씨를 확인할 수 없어요. 홈에서 날씨 지역을 확인해 주세요.');return;
       }
       if (!choice.tools.includes('outfit') && choice.tools.includes('shopping')) {setShopQuery(question);navigate('shop');return;}
       if (!choice.tools.includes('outfit') && !requestedColor) {
@@ -247,6 +259,8 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
   const usable = garments.filter(g=>g.condition!=='수선 필요');
   const complete = usable.some(g=>g.category==='원피스') || ['상의','하의'].every(c=>usable.some(g=>g.category===c));
 
+  const displayed=usable.filter(g=>worn.includes(g.id));
+  const completeLook=displayed.some(g=>g.category==='원피스')||['상의','하의'].every(category=>displayed.some(g=>g.category===category));
   const runColorRequest=useRef(recommend);
   runColorRequest.current=recommend;
   useEffect(()=>{
@@ -268,13 +282,8 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
         <IconButton aria-label={saved?'코디 저장 해제':'코디 저장'} aria-pressed={saved} onClick={save} disabled={!canSave}><Icon name={saved?'saved-mark':'save'} size={24}/></IconButton>
       </div>
     </>}
-    {!!garments.length && !complete && !compact && <div className="brief-onboarding">
-
-      <Button variant="primary" onClick={()=>navigate('register')}>옷 추가하기 <Icon name="arrow" size={15}/></Button>
-    </div>}
-    {!!garments.length&&!complete&&!compact&&<p className="brief-inventory-hint">상의와 하의 또는 원피스가 필요해요. <button type="button" onClick={()=>navigate('direct')}>위시리스트와 직접 코디</button></p>}
-    {!!garments.length&&complete&&!palette&&<div className="brief-heading"><OutfitMessage scope={mode} key={worn.join('|')} inventory={usable} pieces={worn.flatMap(id=>garments.find(g=>g.id===id)??[])} weather={weather} compact={compact} active/></div>}
-    {!compact&&<FocusChat open={expanded} close={closeChat} turn={pending||exchanges.at(-1)?.question||''} composer={<Composer field={input} text={query} change={setQuery} expanded={expanded} open={()=>setExpanded(true)} busy={busy} reading={readingPhoto} listening={listening}
+    {completeLook&&!palette&&<div className="brief-heading"><OutfitMessage scope={mode} key={worn.join('|')} inventory={usable} pieces={worn.flatMap(id=>garments.find(g=>g.id===id)??[])} weather={weather} compact={compact} active/></div>}
+    {!compact&&<FocusChat open={expanded} close={closeChat} turn={pending||exchanges.at(-1)?.question||''} suggestions={!exchanges.length&&!pending&&<div className="chat-prompts" role="group" aria-label="추천 질문">{['오늘 뭐 입지?', '내일 출근 코디', '내 옷으로 새 코디', '구매 전 코디'].map(prompt=><button key={prompt} type="button" onClick={()=>{setQuery(prompt);input.current?.focus();}}>{prompt}</button>)}</div>} composer={<Composer field={input} text={query} change={setQuery} expanded={expanded} open={()=>setExpanded(true)} busy={busy} reading={readingPhoto} listening={listening}
       submit={()=>{
         const item=attached??(photoBlob?matchReference(photoColor,usable)[0]:undefined);
         const question=query.trim()||(attached?'이 옷을 기준으로 코디해 줘':'사진 색에 어울리는 코디를 골라줘');
@@ -282,7 +291,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
         setPhotoBlob(null);setAttachedId('');
       }} cancel={cancel} voice={speech?()=>{setExpanded(true);if(localVoice.current||listening)dictate();else setSheet('voice');}:undefined}
       attach={f=>void fromPhoto(f)} hasGarments={!!usable.length} pickGarment={()=>setSheet('anchor')} preview={photoPreview}
-      attachment={attached?.name||(photoBlob?'사진 색상 참고':'')} remove={()=>{setAttachedId('');setPhotoBlob(null);}}/>}><Conversation rows={exchanges} pending={pending} partial={partial} busy={busy} close={closeChat} apply={apply} ask={q=>void recommend(q)}
+      attachment={(attached?((attached.ownership==='candidate'?'위시리스트 · ':attached.ownership==='temporary'?'임시 · ':'')+attached.name):'')||(photoBlob?'사진 색상 참고':'')} remove={()=>{setAttachedId('');setPhotoBlob(null);}}/>}><Conversation rows={exchanges} pending={pending} partial={partial} busy={busy} close={closeChat} apply={apply} ask={q=>void recommend(q)}
       update={(id,patch)=>{if(patch.ids)chatLook.current=patch.ids;setExchanges(prev=>prev.map(row=>row.id===id?{...row,...patch}:row));}}/></FocusChat>}
     {notice && <div className="brief-notice" role="status">{notice} {missing && <Button onClick={()=>{setShopQuery(missing);navigate('shop');}}>{missing} 상품 찾기</Button>}</div>}
     </div>

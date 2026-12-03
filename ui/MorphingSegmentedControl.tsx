@@ -1,4 +1,4 @@
-import {softTransition} from './livingMaterial';
+import {lensSpring} from './livingMaterial';
 import {Tab,TabList} from '@headlessui/react';
 import {useLayoutEffect,useRef,type ReactNode} from 'react';
 import {animate,motion,useReducedMotion,useMotionValue} from 'motion/react';
@@ -24,7 +24,7 @@ export function MorphingSelection({value,scrollable=false}:{value:string;scrolla
       width.set(w+extension);height.set(from.h+(to.h-from.h)*t);
     };
     draw(progress);
-    const transition=moving?animate(0,1,{...softTransition,onUpdate:draw}):null;
+    const transition=moving?animate(0,1,{...lensSpring,onUpdate:draw}):null;
     const observer=new ResizeObserver(()=>{to=rect();draw(progress);});observer.observe(target);observer.observe(host);
     if(scrollable){const left=to.x-4,right=to.x+to.w+4;if(left<host.scrollLeft||right>host.scrollLeft+host.clientWidth)
       host.scrollTo({left:left<host.scrollLeft?left:right-host.clientWidth,behavior:reduced?'instant':'smooth'});}

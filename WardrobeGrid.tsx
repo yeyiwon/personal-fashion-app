@@ -67,19 +67,19 @@ export function WardrobeGrid({
 
 type ProductTileProps={
   name:string; photo:ReactNode; detail:ReactNode; tone?:string;
-  category?:string; selected?:boolean; entering?:boolean; choose:()=>void;
+  category?:string; selected?:boolean; entering?:boolean; choose:(element:HTMLButtonElement)=>void;
 };
 export function ProductTile({name,photo,detail,tone,category,selected,entering,choose}:ProductTileProps){
   return <Button variant="custom" type="button" className={'wc-piece'+(selected?' marked':'')}
     style={{'--cloth':tone} as CSSProperties} data-category={category} data-entering={entering||undefined}
-    aria-label={name} aria-pressed={selected} onClick={choose}>
+    aria-label={name} aria-pressed={selected} onClick={event=>choose(event.currentTarget)}>
     <span className="wc-piece-photo">{photo}{selected&&<i><Icon name="check" size={13}/></i>}</span>
     {detail&&<span className="wc-piece-type">{tone&&<i style={{backgroundColor:tone}}/>}{detail}</span>}
     <strong>{name}</strong>
   </Button>;
 }
 
-export function GarmentTile({item:g,selected,entering,choose,shared=false}:{item:StudioGarment;shared?:boolean;selected?:boolean;entering?:boolean;choose:()=>void}){
+export function GarmentTile({item:g,selected,entering,choose,shared=false}:{item:StudioGarment;shared?:boolean;selected?:boolean;entering?:boolean;choose:(element:HTMLButtonElement)=>void}){
   return <ProductTile category={g.category} name={g.name} photo={<GarmentPhoto item={g} cutout shared={shared}/>}
     detail={(g.ownership==='candidate'?'위시리스트 · ':g.ownership==='temporary'?'임시 · ':'')+(g.category==='기타'?'소품':g.category)+' · '+fashionColor(g.color,g).name}
     tone={g.color} selected={selected} entering={entering} choose={choose}/>;

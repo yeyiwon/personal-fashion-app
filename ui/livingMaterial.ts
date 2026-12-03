@@ -15,6 +15,8 @@ export const livingMaterial = {
   organic: .65,
 } as const;
 
+// Elasticity 40 keeps one visible overshoot within a half-second gesture.
+export const lensSpring={type:"spring",stiffness:405,damping:33-20*.40,mass:.9} as const;
 export const softEase=[.2,.75,.25,1] as const;
 export const softTransition={duration:.36,ease:softEase} as const;
 export const softTiming='cubic-bezier(.2,.75,.25,1)';

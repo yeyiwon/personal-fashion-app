@@ -22,7 +22,7 @@ const methods=[
 ] as const;
 type Method=typeof methods[number]['key']|'';
 export default function RegistrationSheet({onClose,go,camera=false,initialMethod,destination}:{onClose:()=>void;go:(page:string)=>void;camera?:boolean;destination?:"owned"|"candidate";initialMethod?:'receipt'|'link'}){
-  const {refresh,notify,mode,setMode}=useStudio();
+  const {refresh,notify,mode,setMode,setSelectedIds,setEditLookId,selectedIds}=useStudio();
   const [method,setMethod]=useState<Method>(initialMethod??(camera?'camera':'')),[files,setFiles]=useState<File[]>([]);
   const backRef=useRef<(()=>boolean)|null>(null);
   const [stage,setStage]=useState(''),[visitedLink,setVisitedLink]=useState(initialMethod==='link');
@@ -30,7 +30,9 @@ export default function RegistrationSheet({onClose,go,camera=false,initialMethod
   const [auto,setAuto]=useState(true),[saving,setSaving]=useState(false);
   const album=useRef<HTMLInputElement>(null),saved=useRef(0),reduced=useReducedMotion();
   const [position,setPosition]=useState(0),[manualPhoto,setManualPhoto]=useState(false),[manualUrl,setManualUrl]=useState<string>();
+  const lastSaved=useRef<Garment|null>(null);
   function track(g:Garment){
+    lastSaved.current=g;
     saved.current++;
     try{sessionStorage.setItem('bello.intake.arrival',g.id);}catch{/* optional motion */}
     notify(destinations[g.ownership??'owned']+'에 저장했어요 · '+g.name);
@@ -38,9 +40,15 @@ export default function RegistrationSheet({onClose,go,camera=false,initialMethod
   function advance(){if(position+1<files.length){setPosition(position+1);setManualPhoto(false);}else finish();}
   function review(items:File[]){if(items.length){setStage('');setPosition(0);setManualPhoto(false);setMethod('album');setFiles(items);}}
   function finish(){
-    if(saved.current && agentPreview==='sample'){location.assign('?agent-preview=first#/'+(destination==='candidate'?'candidates':'closet'));return;}
+    const item=lastSaved.current;
+    const next=item?.ownership==='temporary'?'direct':(item?.ownership??destination)==='candidate'?'candidates':'closet';
+    if(saved.current && agentPreview==='sample'){
+      if(next==='direct'&&item)sessionStorage.setItem('bello.intake.try',item.id);
+      location.assign('?agent-preview=first#/'+next);return;
+    }
     if(saved.current){setMode('personal');void refresh();}
-    onClose();
+    if(item&&next==='direct'){setEditLookId(null);setSelectedIds([...new Set([...selectedIds,item.id])]);}
+    onClose();if(item)go(next);
   }
   function choose(next:Method){
     setHistoryEntry(false);

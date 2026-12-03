@@ -107,7 +107,7 @@ function DragSheet({title,children,onClose,onBack,registration,dismissible=true,
     observer.observe(flow);for(const el of panel.children)if(el!==content)observer.observe(el);
     return ()=>observer.disconnect();
   },[panel,adaptive]);
-  const visibleViewport=()=>({height:window.visualViewport?.height??window.innerHeight,top:window.visualViewport?.offsetTop??0});
+  const visibleViewport=()=>({left:window.visualViewport?.offsetLeft??0,width:window.visualViewport?.width??document.documentElement.clientWidth,height:window.visualViewport?.height??window.innerHeight,top:window.visualViewport?.offsetTop??0});
   const [viewport,setViewport]=useState(visibleViewport);
   useEffect(()=>{
     const vv=window.visualViewport;
@@ -124,7 +124,7 @@ function DragSheet({title,children,onClose,onBack,registration,dismissible=true,
   const dismiss=()=>{if(dismissible)collapse();};
   function toggleHeight(){if(full){setRequested(null);setManual(false);}else setManual(true);}
   return <HDialog open onClose={dismiss} className="ui-dialog intake-dialog">
-    <DialogBackdrop className="ui-backdrop"/><div className="ui-dialog-layout" data-sheet="true" style={{height:viewport.height,top:viewport.top,bottom:'auto'}}>
+    <DialogBackdrop className="ui-backdrop"/><div className="ui-dialog-layout" data-sheet="true" style={{width:viewport.width,left:viewport.left,right:"auto",height:viewport.height,top:viewport.top,bottom:'auto'}}>
     <MotionPanel ref={panelRef} className="sheet ui-dialog-panel intake-panel" data-expanded={full || undefined} data-adaptive={adaptive||undefined}
       drag="y" dragListener={false} dragControls={controls} dragConstraints={{top:0,bottom:0}} dragElastic={{top:.04,bottom:.55}} dragMomentum={false}
       onDragStart={()=>{dragged.current=true;}}

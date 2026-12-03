@@ -5,6 +5,7 @@ import type {Garment} from '../domain';
 import {useScopedState,useStudio} from '../studio';
 import {Button,IconButton} from '../ui/controls';
 import {Select} from '../ui/choices';
+import {BelloSymbol} from '../ui/BelloSymbol';
 import {SignatureResponse} from '../ui/SignatureResponse';
 import LookThumbnail from '../LookThumbnail';
 import {PaintField} from '../ui/PaintField';
@@ -16,7 +17,8 @@ import {wardrobeTools} from './outfitAgent';
 export type Exchange = {id:string;question:string;answer:string;retry?:boolean;streamed?:boolean;source?:string;ids?:string[];reason?:string;weather?:string;method?:Method;colors?:string[];kind?:'outfit'|'wardrobe'};
 type Actions={update:(id:string,patch:Partial<Exchange>)=>void;apply:(ids:string[])=>void;close:()=>void;ask:(q:string)=>void;busy:boolean};
 function OutfitResult({row,items,update,apply,close,busy}:Actions & {row:Exchange;items:Garment[]}) {
-  const {garments,saveLook,outfits,notify}=useStudio();
+  const {stylingGarments:all,garments:owned,saveLook,outfits,notify}=useStudio();
+  const garments=all.filter(g=>owned.includes(g)||items.some(item=>item.id===g.id));
   const [pins,setPins]=useScopedState<string[]>('look.pinned',[]);
   const [anchor]=useScopedState('agent.anchor','');
   const [selection,select]=useState(''),[palette,showPalette]=useState(false),[saving,setSaving]=useState(false);
@@ -59,12 +61,12 @@ function OutfitResult({row,items,update,apply,close,busy}:Actions & {row:Exchang
   </div>;
 }
 export function Conversation({rows,pending,partial,close,update,apply,ask,busy}:Actions & {rows:Exchange[];pending:string;partial:string}) {
-  const {garments}=useStudio();const reduced=useReducedMotion();
+  const {stylingGarments:garments}=useStudio();const reduced=useReducedMotion();
   const last=rows.at(-1)?.id;
   const historyOnEntry=useRef(new Set(rows.map(row=>row.id)));
   return <>
     {rows.at(-1)?.source==='옷장 추천 엔진'&&<small className="focus-status">AI에 연결되지 않아 내 옷장 정보로 추천했어요.</small>}
-    {!rows.length && !pending && <div className="dialogue-intro"><p>지금 가진 옷으로 어떤 코디를 해볼까요?</p><Button onClick={()=>ask('내일 출근할 때 입을 옷과 어울리는 색 조합을 알려줘.')}>내일 출근 코디 골라줘</Button></div>}
+    {!rows.length && !pending && <div className="chat-idle-symbol" aria-hidden="true"><BelloSymbol/></div>}
     {rows.map(row=>{const items=(row.ids??[]).flatMap(id=>garments.find(g=>g.id===id)??[]);return <motion.article key={row.id} data-turn initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}}>
       <p className="dialogue-user">{row.question}</p><div className="dialogue-answer"><div><SignatureResponse identity={row.id} text={row.answer} historical={historyOnEntry.current.has(row.id)} streamed={row.streamed} phase={row.id===last?'complete':'idle'}/></div></div>
       {row.retry && <Button disabled={busy} onClick={()=>ask(row.question)}>다시 요청</Button>}

@@ -1,3 +1,5 @@
+import {GarmentTools} from './ui/GarmentTools';
+import {PiPushPin,PiArrowsClockwise,PiMinus} from 'react-icons/pi';
 import {motion,useReducedMotion,LayoutGroup} from 'motion/react';
 import {tryOnHome} from './agent/homeSelection';
 import {lookTitle} from './styleJournal';
@@ -31,16 +33,20 @@ type Layout = Record<string, Spot>;
 type Layouts = Record<string, Layout>;
 const clamp = (n: number, low: number, high: number) =>
   Math.min(high, Math.max(low, n));
+import {useGarmentStyling} from './ui/GarmentActions';
 export function SavedOutfits({go}:PageProps){
   const {outfits,stylingGarments:garments,mode,setSelectedIds,setEditLookId,removeLook,saveLook,notify}=useStudio();
   const [selected,setSelected]=useState(''),[reverse,setReverse]=useState(false),[removing,setRemoving]=useState(false);
   const [renaming,setRenaming]=useState(false),[newName,setNewName]=useState('');
   const [day,setDay]=useScopedState('look.day',localDate()),[,setDraft]=useScopedState('look.wearDraftId','');
+  const style=useGarmentStyling(go);
+  const [tool,setTool]=useState<{id:string;el:HTMLElement}|null>(null);
   const sorted=[...outfits].sort((a,b)=>(reverse?1:-1)*a.createdAt.localeCompare(b.createdAt));
   const reduced=useReducedMotion();
   const currentIndex=sorted.findIndex(o=>o.id===selected),current=sorted[currentIndex];
   const itemsOf=(look:typeof outfits[number])=>look.garmentIds.flatMap(id=>garments.find(g=>g.id===id)??[]);
   const visibleItems=current?itemsOf(current):[];
+  const activeItem=visibleItems.find(g=>g.id===tool?.id);
   const allOwned=visibleItems.every(g=>!g.ownership||g.ownership==='owned');
   const spring=reduced?{duration:0}:{type:'spring' as const,stiffness:365,damping:38};
   function move(step:number){
@@ -66,8 +72,12 @@ export function SavedOutfits({go}:PageProps){
         <motion.div key={current.id} className="collection-stage" layoutId={reduced?undefined:'saved-image-'+current.id} transition={spring}
           drag={sorted.length>1?'x':false} dragConstraints={{left:0,right:0}} dragMomentum={false} dragElastic={.14}
           onDragEnd={(_,info)=>{if(Math.abs(info.offset.x)>45&&Math.abs(info.offset.x)>Math.abs(info.offset.y))move(info.offset.x<0?1:-1);}}>
-          <LookThumbnail items={visibleItems} portrait/>
+          <LookThumbnail items={visibleItems} portrait select={(id,el)=>setTool({id,el})} selected={tool?.id}/>
         </motion.div>
+        {tool?.el.isConnected&&activeItem&&<GarmentTools anchor={tool.el} close={()=>setTool(null)} label={activeItem.name+' 도구'}>
+          <button aria-label="이 옷으로 AI 코디" onClick={()=>{setSelected('');style(activeItem,true,current.garmentIds);}}><Icon name="ai"/></button>
+          <button aria-label="직접 코디" onClick={()=>{setSelected('');style(activeItem,false,current.garmentIds);}}><Icon name="closet"/></button>
+        </GarmentTools>}
         {sorted.length>1&&<nav className="collection-pager" aria-label="코디 넘기기">
           <Button aria-label="이전 코디" disabled={currentIndex===0} onClick={()=>move(-1)}><Icon name="back"/></Button>
           <span aria-live="polite">{currentIndex+1} / {sorted.length}</span>
@@ -103,6 +113,10 @@ export default function OutfitCanvas({ go }: PageProps) {
     removeLook,
     notify,
   } = useStudio();
+  useEffect(()=>{
+    const id=sessionStorage.getItem('bello.intake.try');
+    if(id&&garments.some(item=>item.id===id)){sessionStorage.removeItem('bello.intake.try');setEditLookId(null);setIds(prev=>Array.from(new Set([...prev,id])));}
+  },[garments,setEditLookId,setIds]);
   const members = useMemo(
     () =>
       ids
@@ -125,7 +139,9 @@ export default function OutfitCanvas({ go }: PageProps) {
     'canvas-locks',
     {},
   );
-  const locked = allLocks[key] ?? [];
+  const [sharedPins,setSharedPins]=useScopedState<string[]>('look.pinned',[]);
+  const locked = Array.from(new Set([...(allLocks[key]??[]),...(editLookId?[]:sharedPins.filter(id=>ids.includes(id)))]));
+  const [toolAnchor,setToolAnchor]=useState<HTMLButtonElement|null>(null);
   const focused = members.find((g) => g.id === active);
   const alternatives = focused
     ? garments.filter(
@@ -142,6 +158,7 @@ export default function OutfitCanvas({ go }: PageProps) {
         key,
         positions: { ...layout, [focused.id]: arranged(focused.id) },
       });
+    if(!editLookId)setSharedPins(prev=>locked.includes(focused.id)?prev.filter(id=>id!==focused.id):[...prev,focused.id]);
     setAllLocks((old) => ({
       ...old,
       [key]: locked.includes(focused.id)
@@ -414,7 +431,7 @@ export default function OutfitCanvas({ go }: PageProps) {
                     onPointerCancel={() => {
                       drag.current = null;
                     }}
-                    onFocus={() => setActive(g.id)}
+                    onClick={e=>{setActive(g.id);setToolAnchor(e.currentTarget);}} onFocus={e=>{setActive(g.id);setToolAnchor(e.currentTarget);}}
                     onKeyDown={(e) => {
                       const d: Record<string, [number, number]> = {
                         ArrowLeft: [-3, 0],
@@ -488,29 +505,13 @@ export default function OutfitCanvas({ go }: PageProps) {
                   </Button>
                 ),
               )}
-              <Button variant="custom"
-                aria-pressed={locked.includes(focused.id)}
-                onClick={toggleLock}
-              >
-                {locked.includes(focused.id) ? '고정 풀기' : '이 옷 고정'}
-              </Button>
-              <Button
-                disabled={locked.includes(focused.id) || !alternatives.length}
-                onClick={() => setSheet('swap')}
-              >
-                같은 분류로 교체
-              </Button>
             </div>
           )}
-          {focused && (
-            <Button
-              className="wc-text"
-              disabled={locked.includes(focused.id)}
-              onClick={() => toggle(focused.id)}
-            >
-              선택한 옷 빼기
-            </Button>
-          )}
+          {focused&&toolAnchor?.isConnected&&!sheet&&<GarmentTools anchor={toolAnchor} close={()=>setToolAnchor(null)} label={focused.name+' 도구'}>
+            <button aria-label={locked.includes(focused.id)?'고정 풀기':'이 옷 고정'} aria-pressed={locked.includes(focused.id)} onClick={toggleLock}><PiPushPin/></button>
+            <button aria-label="같은 분류로 교체" disabled={locked.includes(focused.id)||!alternatives.length} onClick={()=>setSheet('swap')}><PiArrowsClockwise/></button>
+            <button aria-label="선택한 옷 빼기" disabled={locked.includes(focused.id)} onClick={()=>toggle(focused.id)}><PiMinus/></button>
+          </GarmentTools>}
           {!!members.length && (
             <div className="wc-subactions">
               <Button onClick={() => arrangeAgain()}>자동 배치</Button>

@@ -19,7 +19,7 @@ export interface CandidateInput {url?:string;image?:string;photoKey?:string;colo
 interface Candidate {id:string;name:string;category:Category|'';color:string;price:string;url:string;note:string;image:string;photoKey:string;ownedId?:string}
 const blank=():Candidate=>({id:crypto.randomUUID(),name:'',category:'',color:'',price:'',url:'',note:'',image:'',photoKey:''});
 
-export default function PurchaseCandidates({go,add}:Pick<PageProps,'go'>&{add:()=>void}){
+export default function PurchaseCandidates({go,add,onChoose,marked}:Pick<PageProps,'go'>&{add:()=>void;marked?:string[];onChoose?:(item:StudioGarment,anchor:HTMLButtonElement)=>void}){
  const {stylingGarments,garments,mode,refresh,notify,setActiveGarmentId}=useStudio();
  const [rows,setRows]=useScopedState<Candidate[]>('purchase.candidates',[]);
  const [incoming,setIncoming]=useScopedState<CandidateInput|null>('purchase.candidateDraft',null);
@@ -70,7 +70,7 @@ export default function PurchaseCandidates({go,add}:Pick<PageProps,'go'>&{add:()
    const rest=mix.filter(g=>g.id!==candidatePiece.id);setSelected(rest.map(g=>g.id));if(!rest.length)notify('함께 조합할 보유 의류가 없어요.');}
 
  return <section className="candidates-page"><div className="wish-toolbar"><span>위시리스트 {rows.filter(c=>!c.ownedId).length+stylingGarments.filter(g=>g.ownership==='candidate').length}벌</span><Button onClick={add}><Icon name="plus" size={16}/> 위시리스트 추가</Button></div>
- <div className="wc-grid">{stylingGarments.filter(g=>g.ownership==='candidate').map(g=><ProductTile key={g.id} name={g.name} detail={g.category} photo={<GarmentPhoto item={g}/>} choose={()=>{setActiveGarmentId(g.id);go('garment');}}/>)}</div>
+ <div className="wc-grid">{stylingGarments.filter(g=>g.ownership==='candidate').map(g=><ProductTile key={g.id} name={g.name} selected={marked?.includes(g.id)} detail={g.category} photo={<GarmentPhoto item={g}/>} choose={el=>{if(onChoose)onChoose(g,el);else {setActiveGarmentId(g.id);go('garment');}}}/>)}</div>
  {!rows.length&&!stylingGarments.some(g=>g.ownership==='candidate')&&<p className="adaptive-empty">고민 중인 옷의 사진이나 상품 링크를 저장하세요.</p>}
  <div className="wc-grid">{rows.map(c=><ProductTile key={c.id} name={c.name} tone={c.color||undefined}
    photo={c.image?<img src={c.image} alt="" loading="lazy"/>:<Icon name="closet"/>}

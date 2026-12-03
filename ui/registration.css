@@ -2,7 +2,7 @@ body:has(.intake-dialog) .bottom-navigation{display:none}
 .intake-dialog .ui-backdrop{background:radial-gradient(ellipse at 18% 70%,#89cccf30,transparent 70%),#27303516;backdrop-filter:blur(2.5px);animation:sheet-atmosphere .4s ease-out}
 @keyframes sheet-atmosphere{from{opacity:0}to{opacity:1}}
 .intake-dialog:has([data-closing]) .ui-backdrop{opacity:0;transition:opacity .45s}
-.intake-dialog .ui-dialog-layout[data-sheet=true]{padding:0 5px max(4px,env(safe-area-inset-bottom));box-sizing:border-box}
+.intake-dialog .ui-dialog-layout[data-sheet=true]{padding:0;box-sizing:border-box}
 .intake-dialog [data-closing]> *{opacity:0;transition:opacity .14s}
 .sheet-flow{display:flow-root}
 @media(prefers-reduced-motion:reduce){.intake-dialog .ui-backdrop{animation:none;transition:none}}
@@ -75,3 +75,8 @@ body:has(.intake-dialog) .bottom-navigation{display:none}
 .capture-link-field svg {flex:none;width:20px;height:20px}
 .licensed-photo {display:grid;gap:6px}.licensed-photo button {display:flex;align-items:center;gap:12px;text-align:left;background:transparent;border:1px solid #60747748;border-radius:14px;padding:8px 12px}.licensed-photo img {width:66px;height:76px;object-fit:contain}.licensed-photo button[aria-pressed=true] {outline:2px solid #436e72}
 .intake-form input:not([type=file]):not([type=checkbox]) {background:rgb(248 250 249 / .88);border:1px solid #60747748;min-height:48px;border-radius:14px}
+.product-capture .product-hero{width:100%;height:clamp(130px,24dvh,230px);object-fit:contain}
+.product-photo-choices>summary,.product-fields>summary{cursor:pointer;padding:12px 0;font-weight:550}
+.product-photo-choices[open],.product-fields[open]{display:grid;gap:12px}
+.intake-form:has(.product-fields) .actions{display:grid;gap:8px}
+.product-capture .link-field label[hidden]{display:none}

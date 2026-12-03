@@ -1,11 +1,11 @@
 /* One subsetted variable face supplies Hangul, Latin and tabular numerals. */
 :root {
-  --pearl: #e5eeea;
+  --pearl: #eff0f1;
   --pearl-surface: rgba(255,255,255,.56);
-  --pearl-sheet: rgba(248,250,247,.94);
+  --pearl-sheet: rgba(250,249,247,.94);
   --pearl-charcoal: #343a3d;
   --pearl-icon: #354848;
-  --pearl-muted: #74847e;
+  --pearl-muted: #60666b;
   --matte-aqua: #9bcfd0;
   --soft-easing: cubic-bezier(.2,.75,.25,1);
   --soft-time: 360ms;

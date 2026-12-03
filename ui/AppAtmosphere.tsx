@@ -1,12 +1,10 @@
-import {useEffect,useRef} from 'react';
+import type {CSSProperties} from 'react';
+import {useScopedState,useStudio} from '../studio';
 
 export function AppAtmosphere() {
-  const field = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const sync = () => field.current?.toggleAttribute('data-paused', document.hidden);
-    sync();
-    document.addEventListener('visibilitychange', sync);
-    return () => document.removeEventListener('visibilitychange', sync);
-  }, []);
-  return <div ref={field} className="app-atmosphere" aria-hidden="true" />;
+  const {selectedIds,stylingGarments}=useStudio();
+  const [palette]=useScopedState('look.color','');
+  const tone=palette||stylingGarments.find(item=>selectedIds.includes(item.id))?.color;
+  return <div className="app-atmosphere" aria-hidden="true"
+    style={{'--context-tone':tone||'#94cbcb'} as CSSProperties}/>;
 }

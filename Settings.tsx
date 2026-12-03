@@ -3,12 +3,8 @@ import type {FitProfileData} from './FitProfile';
 import {FitSilhouette} from './ui/FitSilhouette';
 import {BelloSymbol, ProfilePortrait} from './ui/BelloSymbol';
 import './ui/identity.css';
-import {createPortal} from 'react-dom';
-import {destinations} from './forecast';
-import {Select} from './ui/choices';
-import type {Source} from './homeWeatherData';
 import {BottomSheet} from './ui/choices';
-import {PiGear,PiCamera } from 'react-icons/pi';
+import {PiCamera } from 'react-icons/pi';
 import { Button, TextField } from "./ui/controls";
 import { ProfileHeader, ListRow, SegmentedControl } from './ui/controls';
 import { testWardrobe, wardrobePrefix } from './studio';
@@ -20,7 +16,7 @@ import { Icon } from './presentation';
 import './settings.css';
 import { smallPhoto } from './photoTools';
 import { IMAGE_ACCEPT, prepareImage } from './images';
-import PersonalStyle from './ui/PersonalStyle';
+
 type PreferencesData={color?:string;style?:string;colors?:string[]};
 const styles = ['미니멀', '캐주얼', '클래식'];
 const occasions = ['일상', '출근', '데이트', '여행'];
@@ -93,20 +89,16 @@ function Account({go}:Pick<PageProps,'go'>){
   const {mode,setMode,notify}=useStudio();
   const [name,setName]=useScopedState('display-name','');
   const [portrait,setPortrait]=useScopedState('profile.portrait','');
-  const [bio,setBio]=useScopedState('profile.bio',''),[bioDraft,setBioDraft]=useState('');
+
   const [fit,setFit]=useScopedState<FitProfileData>('body.fitProfile',{});
-  const [source,setSource]=useScopedState<Source>('home.weather.source','device');
-  const [editing,setEditing]=useState(false),[settings,setSettings]=useState(false),[draft,setDraft]=useState(''),[picture,setPicture]=useState(''),[loading,setLoading]=useState(false);
+  const [editing,setEditing]=useState(false),[draft,setDraft]=useState(''),[picture,setPicture]=useState(''),[loading,setLoading]=useState(false);
   const [notes]=useScopedState<string[]>('agent.notes',[]);
   const [muted]=useScopedState<string[]>('agent.omittedMemories',[]);
-  const recentNote=notes.filter(note=>!muted.includes(note)).at(-1);
+  const recentNotes=notes.filter(note=>!muted.includes(note)).slice(-3);
   const [area,setArea]=useState(''),[detail,setDetail]=useState('');
-  const [header,setHeader]=useState<HTMLElement|null>(null);
-  useEffect(()=>{setHeader(document.getElementById('account-tools'));},[]);
   const sections=[['핏','체형과 핏'],['기억','BELLO가 기억하는 나']] as const;
-  const camera=useRef<HTMLInputElement>(null);
   const file=useRef<HTMLInputElement>(null),version=useRef(0);
-  function edit(){setBioDraft(bio);setDraft(name);setPicture(portrait);setEditing(true);}
+  function edit(){setDraft(name);setPicture(portrait);setEditing(true);}
   function close(){version.current++;setLoading(false);setEditing(false);}
   async function changePhoto(photo?:File){
     if(!photo)return;
@@ -116,16 +108,15 @@ function Account({go}:Pick<PageProps,'go'>){
     finally{if(version.current===request)setLoading(false);}
   }
   return <section className="personal-profile">
-    {header&&createPortal(<Button variant="custom" className="identity-settings" aria-label="계정 및 설정" onClick={()=>setSettings(true)}><PiGear/></Button>,header)}
     <div className="identity-intro">
-      <ProfileHeader name={name} photo={portrait} edit={edit}><small>{bio||'프로필 편집'}</small></ProfileHeader>
+      <ProfileHeader name={name} photo={portrait} edit={edit}/>
     </div>
-    <PersonalStyle go={go}/>
+
     <div className="identity-tools">
       <div className="identity-choices">
         {sections.map(([id,title])=><button type="button" key={id} aria-expanded={area===id} aria-controls="identity-detail" className="identity-choice" data-active={area===id||undefined} onClick={()=>{setDetail(id);setArea(area===id?'':id);}}>
           <span className="identity-tool-art" aria-hidden="true">{id==='핏'?<FitSilhouette fit={fit.fit}/>:<BelloSymbol/>}</span>
-          <span><strong>{title}</strong><small>{id==='핏'?fit.fit??'선호 핏 고르기':recentNote??'기억 살펴보기'}</small></span>
+          <span><strong>{title}</strong><small>{id==='핏'?fit.fit??'선호 핏 고르기':recentNotes.length?recentNotes.join('\n'):'기억 살펴보기'}</small></span>
         </button>)}
       </div>
       <div className="identity-detail" id="identity-detail" data-open={!!area||undefined} aria-hidden={!area} inert={!area}><div>
@@ -136,19 +127,16 @@ function Account({go}:Pick<PageProps,'go'>){
         {detail==='기억'&&<FlowLinks page="memory" go={go}/>}
       </div></div>
     </div>
-    {settings&&<BottomSheet title="계정 및 설정" onClose={()=>setSettings(false)}><div className="identity-settings-content">
-        <label>날씨 지역<Select aria-label="날씨 지역" value={source||'device'} onValueChange={v=>setSource(v as Source)}><option value="device">현재 위치 · 자동</option>
-          {Object.entries(destinations).map(([id,p])=><option key={id} value={id}>{p.name}</option>)}</Select></label>
+    <div className="identity-settings-content">
+        <SettingLink title="AI 연결 및 권한" open={()=>go('connections')}/>
         <SettingLink title="데이터 관리" open={()=>go('data')}/><SettingLink title="계정과 개인정보" open={()=>go('privacy')}/>
         {testWardrobe&&<SettingLink title="테스트 옷장 전환" open={()=>setMode(mode==='sample'?'personal':'sample')}/>}
-      </div></BottomSheet>}
-    {editing&&<BottomSheet editing title="프로필 편집" onClose={close}><form className="profile-form" onSubmit={e=>{e.preventDefault();if(loading)return;setName(draft.trim());setBio(bioDraft.trim());setPortrait(picture);close();notify('프로필을 저장했어요.');}}>
+      </div>
+    {editing&&<BottomSheet editing title="프로필 편집" onClose={close}><form className="profile-form" onSubmit={e=>{e.preventDefault();if(loading)return;setName(draft.trim());setPortrait(picture);close();notify('프로필을 저장했어요.');}}>
       <button className="portrait-preview" type="button" onClick={()=>file.current?.click()} aria-label="프로필 사진 변경"><ProfilePortrait photo={picture}/><span className="portrait-camera"><PiCamera/></span></button>
       <input hidden ref={file} type="file" accept={IMAGE_ACCEPT} onChange={e=>{void changePhoto(e.target.files?.[0]);e.target.value='';}}/>
-      <input hidden ref={camera} type="file" accept="image/*" capture="user" onChange={e=>{void changePhoto(e.target.files?.[0]);e.target.value='';}}/>
-      <Button type="button" className="portrait-capture" onClick={()=>camera.current?.click()}>사진 촬영</Button>
       <label>닉네임<TextField maxLength={24} autoComplete="nickname" value={draft} onChange={e=>setDraft(e.target.value)}/></label>
-      <label>소개 (선택)<TextField maxLength={90} value={bioDraft} onChange={e=>setBioDraft(e.target.value)}/></label>
+
       <Button variant="primary" type="submit" busy={loading}>{loading?'사진 준비 중':'변경사항 저장'}</Button>
     </form></BottomSheet>}
   </section>;

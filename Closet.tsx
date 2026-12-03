@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import GarmentDetail from './GarmentDetail';
 
 import { GarmentPhoto, Icon } from './presentation';
-import { useStudio, testWardrobe, type PageProps } from './studio';
+import { useStudio,useScopedState, testWardrobe, type PageProps } from './studio';
 import OutfitCanvas, { SavedOutfits } from './OutfitCanvas';
 
 import './closet.css';
@@ -92,9 +92,13 @@ function Recognition({ page, go }: PageProps) {
     </div>
   );
 }
+import {GarmentActions} from './ui/GarmentActions';
+import type {StudioGarment} from './studio';
 function Shelf({ page, go }: PageProps) {
-  const { garments, mode, setMode, setActiveGarmentId,setSelectedIds,setEditLookId,notify } = useStudio();
-  const [picked,setPicked]=useState<string[]|null>(null);
+  const { garments, mode, setMode,setSelectedIds,setEditLookId,notify } = useStudio();
+  const [picked,setPicked]=useScopedState<string[]|null>('closet.composeSelection',null);
+  const [tools,setTools]=useState<{item:StudioGarment;anchor:HTMLButtonElement}|null>(null);
+  useEffect(()=>setTools(null),[page,mode]);
   const deepLink=['register','recognition','camera','purchases','purchase-link'].includes(page);
   const [register,setRegister]=useState(false);
   const [arrival,setArrival]=useState('');
@@ -108,6 +112,11 @@ function Shelf({ page, go }: PageProps) {
     } catch { return; }
     setArrival(id);
   },[register,deepLink,garments]);
+  function pick(item:StudioGarment,anchor:HTMLButtonElement){
+    if(!picked){setTools({item,anchor});return;}
+    if(picked.includes(item.id)){setPicked(picked.filter(id=>id!==item.id));return;}
+    if(picked.length<32)setPicked([...picked,item.id]);else notify('32벌까지 선택할 수 있어요.');
+  }
   const wish = page === 'candidates';
   const empty = page === 'closet-empty' || !garments.length;
   return (
@@ -122,8 +131,7 @@ function Shelf({ page, go }: PageProps) {
         </div>
         <WardrobeTools choose={key=>{
           if(key==='register')setRegister(true);
-          else if(wish&&key==='direct')go('direct');
-          else if(key==='direct'&&!empty)setPicked(old=>old??[]);
+          else if(key==='direct'&&(wish||!empty))setPicked(old=>old??[]);
           else go(key);
         }}/>
       </div>
@@ -142,7 +150,7 @@ function Shelf({ page, go }: PageProps) {
           </Button>
         ))}
       </div>}
-      {wish ? <PurchaseCandidates go={go} add={()=>setRegister(true)}/> : empty ? (
+      {wish ? <PurchaseCandidates onChoose={pick} marked={picked??undefined} go={go} add={()=>setRegister(true)}/> : empty ? (
         <div className="wc-empty">
           <Icon name="closet" size={44} />
           <h2>아직 등록한 옷이 없어요</h2>
@@ -153,13 +161,10 @@ function Shelf({ page, go }: PageProps) {
         </div>
       ) : (
         <LivingWardrobe key={mode} selecting={picked!==null} arrival={arrival} marked={picked??undefined}
-          onPick={(item) => {
-            if(picked){if(picked.includes(item.id))setPicked(picked.filter(id=>id!==item.id));else if(picked.length<32)setPicked([...picked,item.id]);else notify("32벌까지 선택할 수 있어요.");return;}
-            setActiveGarmentId(item.id);
-            go('garment');
-          }}
+          onPick={pick}
         />
       )}
+      {tools&&<GarmentActions {...tools} go={go} close={()=>setTools(null)}/>}
       {picked&&<button className="identity-action" onClick={()=>setPicked(null)}>선택 취소</button>}
       {picked && picked.length>0 && <div className="closet-compose"><Button variant="primary" onClick={()=>{setEditLookId(null);setSelectedIds(picked);setPicked(null);go('direct');}}>선택한 {picked.length}벌로 코디하기</Button></div>}
       {(register || deepLink) && <RegistrationSheet destination={wish?'candidate':'owned'} go={go} initialMethod={page==='purchases'?'receipt':page==='purchase-link'?'link':undefined} camera={page==="camera"} onClose={()=>{setRegister(false);if(deepLink)go("closet");}}/>}

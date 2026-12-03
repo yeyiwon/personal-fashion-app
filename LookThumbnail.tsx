@@ -3,7 +3,7 @@ import { composeLayout, fullShape } from './outfitLayout';
 import { GarmentPhoto } from './presentation';
 import type { StudioGarment } from './studio';
 
-export default function LookThumbnail({ items, portrait=false, shared=false, select, selected }: { items: StudioGarment[];portrait?:boolean;shared?:boolean;select?:(id:string)=>void;selected?:string }) {
+export default function LookThumbnail({ items, portrait=false, shared=false, select, selected }: { items: StudioGarment[];portrait?:boolean;shared?:boolean;select?:(id:string,el:HTMLElement)=>void;selected?:string }) {
   const host=useRef<HTMLDivElement>(null);
   const [size,measure]=useState({width:220,height:portrait?295:150});
   const [aspects,setAspects]=useState<Record<string,number>>({});
@@ -31,7 +31,7 @@ export default function LookThumbnail({ items, portrait=false, shared=false, sel
         const p = positions[g.id];
         const Element=select ? "button":"span";
         return (
-          <Element data-piece-id={g.id} type={select?"button":undefined} aria-label={select?g.name+" 선택":undefined} aria-pressed={select?g.id===selected:undefined} onClick={select?()=>select(g.id):undefined}
+          <Element data-piece-id={g.id} type={select?"button":undefined} aria-label={select?g.name+" 선택":undefined} aria-pressed={select?g.id===selected:undefined} onClick={select?e=>select(g.id,e.currentTarget):undefined}
             key={g.id}
             style={{
               left: (p.x / width) * 100 + '%',

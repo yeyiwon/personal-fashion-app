@@ -1,4 +1,4 @@
-import {useMemo,useState,useRef,useLayoutEffect,type CSSProperties} from 'react';
+import {useMemo,useState,useRef,useLayoutEffect} from 'react';
 import {LayoutGroup,motion,useReducedMotion} from 'motion/react';
 import {useStudio,useScopedState,type StudioGarment} from '../studio';
 import {CATEGORIES} from '../domain';
@@ -6,13 +6,14 @@ import {fashionColor,matchesGarment,rankedGarmentColors} from '../fashionColors'
 import {GarmentPhoto,Icon} from '../presentation';
 import {GarmentTile} from '../WardrobeGrid';
 import {SegmentedControl} from './controls';
+import {PiGridFour,PiSquaresFour} from 'react-icons/pi';
 import SearchField from './SearchField';
 
 
 const noFilter={category:'',color:'',material:'',season:''};
 type Filter=typeof noFilter;
 type Density='전체 조망'|'갤러리'|'확대';
-export default function LivingWardrobe({onPick,marked,arrival,selecting}:{onPick:(g:StudioGarment)=>void;marked?:string[];arrival:string;selecting:boolean}){
+export default function LivingWardrobe({onPick,marked,arrival,selecting}:{onPick:(g:StudioGarment,el:HTMLButtonElement)=>void;marked?:string[];arrival:string;selecting:boolean}){
   const {garments}=useStudio();
   const [storedView,setView]=useScopedState<Density>('closet.density','전체 조망');
   const view=storedView==='확대'?'갤러리':storedView;
@@ -56,16 +57,16 @@ export default function LivingWardrobe({onPick,marked,arrival,selecting}:{onPick
         {(options.material.length>0||options.season.length>0)&&<details><summary>소재 · 시즌</summary>{(['material','season'] as const).filter(key=>options[key].length).map(key=><SegmentedControl key={key} scrollable label={key==='material'?'소재':'시즌'} value={draft[key]} change={v=>setDraft({...draft,[key]:v})} options={['',...options[key]].map(value=>({value,label:value||(key==='material'?'모든 소재':'모든 시즌')}))}/>)}</details>}
         </div><div className="elastic-actions"><button onClick={()=>{setDraft(noFilter);setFilters(noFilter);setDrill('');setQuery('');setLimit(24);}}>초기화</button><button onClick={()=>{setFilters(draft);setDrill('');setLimit(24);setOpened(false);}}>필터 적용</button></div></div></div>
     </div>
-    <div className="density-row">{selecting?<b>코디할 옷 선택</b>:<SegmentedControl label="옷장 보기" value={view} options={(['전체 조망','갤러리'] as const).map(value=>({value,label:value}))} change={v=>zoom(v as Density)}/>}
-      <small>{shown.length}벌</small></div>
-    {active>0&&<button className="applied-filter" onClick={()=>{setDraft(effective);setOpened(true);}}>{Object.values(effective).filter(Boolean).map(v=>v==='기타'?'소품':v).join(' · ')} <Icon name="settings" size={15}/></button>}
+    <div className="density-row">{selecting?<b>코디할 옷 선택</b>:<SegmentedControl label="옷장 보기" value={view} options={(['전체 조망','갤러리'] as const).map(value=>({value,label:<span title={value}><span className="sr-only">{value}</span>{value==='갤러리'?<PiGridFour aria-hidden="true"/>:<PiSquaresFour aria-hidden="true"/>}</span>}))} change={v=>{setDrill('');zoom(v as Density);}}/>}
+      {!selecting&&display==='갤러리'&&drill&&<button className="category-back" onClick={()=>{setDrill('');zoom('전체 조망');}} aria-label="카테고리로 돌아가기">‹ {drill==='기타'?'소품':drill}</button>}<small>{shown.length}벌</small></div>
+    {Object.values(filters).some(Boolean)&&<button className="applied-filter" onClick={()=>{setDraft(effective);setOpened(true);}}>{Object.values(effective).filter(Boolean).map(v=>v==='기타'?'소품':v).join(' · ')} <Icon name="settings" size={15}/></button>}
     {shown.length===0?<p className="adaptive-empty">조건에 맞는 옷이 없어요.</p>:display==='전체 조망'?<div className="wardrobe-map" aria-label="카테고리별 옷장 지도">
-      {[groups.slice(0,2),groups.slice(2,4),groups.slice(4)].filter(row=>row.length).map((row,idx)=><div className="map-band" key={idx} style={{minHeight:68+Math.round(165*row.reduce((sum,g)=>sum+g.items.length,0)/Math.max(1,filtered.length))}}>{row.map(({category,items,cover,swatches})=><motion.button layout="position" key={category} type="button" disabled={!items.length} aria-label={(category==='기타'?'소품':category)+' '+items.length+'벌 보기'} style={{flex:Math.max(1,Math.sqrt(items.length)),'--group-color':cover?.color??'#d4d1cc'} as CSSProperties} onClick={()=>{setDrill(category);zoom('갤러리');}}>
+      {groups.map(({category,items,cover,swatches})=><motion.button layout="position" key={category} type="button" aria-label={(category==='기타'?'소품':category)+' '+items.length+'벌 보기'} onClick={()=>{setDrill(category);zoom('갤러리');}}>
         <span>{category==='기타'?'소품':category} <small>{items.length}</small></span>
         {cover&&<motion.div layoutId={shared(cover.id)} transition={{duration:.36}}><GarmentPhoto item={cover} cutout/></motion.div>}
         <i aria-hidden="true">{swatches.map((c,index)=><em key={index} style={{background:c}}/>)}</i>
-      </motion.button>)}</div>)}
-    </div>:<div className="wc-grid density-grid">{shown.slice(0,limit).map(g=><motion.div key={g.id} layoutId={shared(g.id)} transition={{type:'spring',duration:.44,bounce:.06}}><GarmentTile item={g} selected={marked?marked.includes(g.id):undefined} shared={!selecting} entering={arrival===g.id} choose={()=>onPick(g)}/></motion.div>)}</div>}
+      </motion.button>)}
+    </div>:<div className="wc-grid density-grid">{shown.slice(0,limit).map(g=><motion.div key={g.id} layoutId={shared(g.id)} transition={{type:'spring',duration:.44,bounce:.06}}><GarmentTile item={g} selected={marked?marked.includes(g.id):undefined} shared={!selecting} entering={arrival===g.id} choose={el=>onPick(g,el)}/></motion.div>)}</div>}
     {display!=='전체 조망'&&shown.length>limit&&<button className="identity-action" onClick={()=>setLimit(limit+24)}>옷 더 보기</button>}
   </div></LayoutGroup>;
 }

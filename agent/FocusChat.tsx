@@ -17,7 +17,7 @@ export function useFocusHistory(scope:string,setOpen:(value:boolean)=>void){
   };
 }
 
-export function FocusChat({open,close,subtitle,composer,children,turn}:{open:boolean;close:()=>void;subtitle?:string;composer:ReactNode;children:ReactNode;turn:string}){
+export function FocusChat({open,close,subtitle,composer,suggestions,children,turn}:{open:boolean;close:()=>void;subtitle?:string;composer:ReactNode;suggestions?:ReactNode;children:ReactNode;turn:string}){
   const anchor=useRef<HTMLDivElement>(null),surface=useRef<HTMLDivElement>(null),input=useRef<HTMLDivElement>(null),log=useRef<HTMLDivElement>(null);
   const [host,setHost]=useState<HTMLElement|null>(null);
   const [exiting,setExiting]=useState(false);
@@ -93,6 +93,6 @@ export function FocusChat({open,close,subtitle,composer,children,turn}:{open:boo
       </header><div className="dialogue-scroll" ref={log} onScroll={e=>{const el=e.currentTarget;followEnd.current=el.scrollHeight-el.scrollTop-el.clientHeight<48;}}>
         <div role="log" aria-live="polite">{children}</div>
       </div></section>}
-      <div className="focus-input" ref={input}>{composer}</div>
+      <div className="focus-input" ref={input}>{open&&suggestions}{composer}</div>
     </div>,host)}</>;
 }

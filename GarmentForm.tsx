@@ -20,13 +20,13 @@ import { addGarment, updateGarment, listGarments, getImage, addGarmentWithoutPho
 import { Sheet, Icon, usePhoto, message, GarmentPhoto } from './presentation';
 
 export function GarmentForm({
-  files, initial, originalCapture, destination,onChooseImage,
+  files, initial, originalCapture, destination,productFlow=false,onChooseImage,
   embedded=false, autoAnalyze=true, manual=false,onSaving,
   edit,
   onClose,
   onSaved,
 }: {
-  files: File[]; destination?:Ownership; initial?:Partial<GarmentDraft>; originalCapture?:File; onChooseImage?:()=>void;
+  files: File[]; productFlow?:boolean; destination?:Ownership; initial?:Partial<GarmentDraft>; originalCapture?:File; onChooseImage?:()=>void;
   embedded?:boolean; autoAnalyze?:boolean; manual?:boolean; onSaving?:(value:boolean)=>void;
   edit?: Garment;
   onClose: () => void;
@@ -145,14 +145,16 @@ export function GarmentForm({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (lock.current || separating || needsReferenceColor || needsApproval || !hasCategory || (!edit && (manual ? !draft.color : (!prepared || (!cutout && (!maskFailed || !draft.color)))))) return;
+    const action=(e.nativeEvent as SubmitEvent).submitter?.getAttribute('value');
+    const record=productFlow&&action&&Object.hasOwn(destinations,action)?{...draft,ownership:action as Ownership}:draft;
     lock.current = true;
     setBusy(true);onSaving?.(true);
     setError('');
     try {
       const item = edit
         ? await updateGarment(edit.id, draft, cutout?.preview)
-        : manual ? await addGarmentWithoutPhoto(draft) : await addGarment(
-            draft,
+        : manual ? await addGarmentWithoutPhoto(record) : await addGarment(
+            record,
             {...prepared!, ...(cutout ? {preview:cutout.preview,color:cutout.color,maskStatus:'ready' as const}:{maskStatus:'pending' as const}), ...(originalCapture?{capture:(await localImageProcessor.prepare(originalCapture)).original}:{})},
           );
       onSaved(item);
@@ -173,6 +175,106 @@ export function GarmentForm({
       setBusy(false);onSaving?.(false);
     }
   }
+  const fields=<>
+        <label>
+          의류 이름
+          <TextField
+            required
+            maxLength={80}
+            value={draft.name}
+            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+          />
+        </label>
+        <div className="fields">
+          <label>
+            분류
+            <Select
+              aria-label="분류"
+              required value={hasCategory ? draft.category : ''}
+              onValueChange={choice => {
+                touchedCategory.current = true; confirmCategory(true);
+                setDraft({ ...draft, category: choice as Category });
+              }}
+            >
+              <option value="" disabled>종류 선택</option>
+              {CATEGORIES.map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </Select>
+          </label>
+          <label>
+            대표색
+            <Select aria-label="대표색" className="intake-color" leading={<i aria-hidden="true" style={{background:draft.color??'#888888'}}/>}
+              value={draft.color?fashionColor(draft.color,{name:draft.name??'',material:draft.material}).name:''}
+              onValueChange={choice => {touchedColor.current=true;setDraft({
+                  ...draft, colorLocked: true,
+                  color: swatches.find((s) => s.name === choice)!.hex,
+                });}}
+            >
+              <option value="" disabled>대표색 선택</option>
+              {swatches.map((s) => (
+                <option key={s.name}>{s.name}</option>
+              ))}
+            </Select>
+          </label>
+        </div>
+        {!productFlow&&!edit&&destination!=='candidate'&&<label>저장 위치<Select aria-label="저장 위치" value={draft.ownership??'owned'} onValueChange={v=>setDraft(d=>({...d,ownership:v as Ownership}))}>{Object.entries(destinations).map(([v,label])=><option key={v} value={v}>{label}</option>)}</Select></label>}
+        <label>소재 <TextField maxLength={80} placeholder="미확인 · 선택 입력" value={draft.material??''} onChange={e=>setDraft({...draft,material:e.target.value})}/></label>
+        <Disclosure title="상세 정보" className="garment-attributes">
+          {(!draft.ownership || draft.ownership==='owned')&&<label>
+            상태
+            <Select
+              aria-label="상태"
+              value={draft.condition ?? '착용 중'}
+              onValueChange={choice => setDraft({ ...draft, condition: choice as Condition })}
+            >
+              {CONDITIONS.map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </Select>
+          </label>}
+
+          <label>
+            구매 가격 (선택)
+            <TextField
+              type="number"
+              min="0"
+              step="1"
+              max="9999999999"
+              inputMode="numeric"
+              placeholder="원"
+              value={draft.price ?? ''}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  price: e.target.value === '' ? null : Number(e.target.value),
+                })
+              }
+            />
+          </label>
+
+
+          {draft.purchase&&(['purchasedAt','shop','url'] as const).map(key=><label key={key}>{({purchasedAt:'구매일',shop:'판매처',url:'상품 링크'})[key]}
+            <TextField type={key==='purchasedAt'?'date':key==='url'?'url':'text'} value={draft.purchase![key]} onChange={e=>{const value=e.target.value;setDraft(d=>({...d,purchase:{...d.purchase!,[key]:value}}));}}/></label>)}
+          {(
+            [
+              ['brand', '브랜드'],
+              ['season', '계절'],
+              ['style', '스타일'],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key}>
+              {label}
+              <TextField
+                value={draft[key] ?? ''}
+                maxLength={80}
+                onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+              />
+            </label>
+          ))}
+        </Disclosure>
+  </>;
+  const cannotSave=separating || needsReferenceColor || needsApproval || !hasCategory || !draft.name.trim() || (!edit && (manual ? !draft.color : (!prepared || (!cutout && (!maskFailed || !draft.color)))));
   const content = <>
       {!edit && files.length > 1 && (
         <p className="small">
@@ -229,108 +331,13 @@ export function GarmentForm({
             </div>
           </div>
         )}
-        {analysis && (
+        {analysis && (!productFlow||maskFailed||needsApproval) && (
           <p className="wc-form-note" role="status">
             {analysis}
           </p>
         )}
-        <label>
-          의류 이름
-          <TextField
-            required
-            maxLength={80}
-            value={draft.name}
-            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-          />
-        </label>
-        <div className="fields">
-          <label>
-            분류
-            <Select
-              aria-label="분류"
-              required value={hasCategory ? draft.category : ''}
-              onValueChange={choice => {
-                touchedCategory.current = true; confirmCategory(true);
-                setDraft({ ...draft, category: choice as Category });
-              }}
-            >
-              <option value="" disabled>종류 선택</option>
-              {CATEGORIES.map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </Select>
-          </label>
-          <label>
-            대표색
-            <Select aria-label="대표색" className="intake-color" leading={<i aria-hidden="true" style={{background:draft.color??'#888888'}}/>}
-              value={draft.color?fashionColor(draft.color,{name:draft.name??'',material:draft.material}).name:''}
-              onValueChange={choice => {touchedColor.current=true;setDraft({
-                  ...draft, colorLocked: true,
-                  color: swatches.find((s) => s.name === choice)!.hex,
-                });}}
-            >
-              <option value="" disabled>대표색 선택</option>
-              {swatches.map((s) => (
-                <option key={s.name}>{s.name}</option>
-              ))}
-            </Select>
-          </label>
-        </div>
-        {!edit&&destination!=='candidate'&&<label>저장 위치<Select aria-label="저장 위치" value={draft.ownership??'owned'} onValueChange={v=>setDraft(d=>({...d,ownership:v as Ownership}))}>{Object.entries(destinations).map(([v,label])=><option key={v} value={v}>{label}</option>)}</Select></label>}
-        <label>소재 <TextField maxLength={80} placeholder="미확인 · 선택 입력" value={draft.material??''} onChange={e=>setDraft({...draft,material:e.target.value})}/></label>
-        <Disclosure title="상세 정보" className="garment-attributes">
-          {(!draft.ownership || draft.ownership==='owned')&&<label>
-            상태
-            <Select
-              aria-label="상태"
-              value={draft.condition ?? '착용 중'}
-              onValueChange={choice => setDraft({ ...draft, condition: choice as Condition })}
-            >
-              {CONDITIONS.map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </Select>
-          </label>}
-
-          <label>
-            구매 가격 (선택)
-            <TextField
-              type="number"
-              min="0"
-              step="1"
-              max="9999999999"
-              inputMode="numeric"
-              placeholder="원"
-              value={draft.price ?? ''}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  price: e.target.value === '' ? null : Number(e.target.value),
-                })
-              }
-            />
-          </label>
-
-
-          {draft.purchase&&(['purchasedAt','shop','url'] as const).map(key=><label key={key}>{({purchasedAt:'구매일',shop:'판매처',url:'상품 링크'})[key]}
-            <TextField type={key==='purchasedAt'?'date':key==='url'?'url':'text'} value={draft.purchase![key]} onChange={e=>{const value=e.target.value;setDraft(d=>({...d,purchase:{...d.purchase!,[key]:value}}));}}/></label>)}
-          {(
-            [
-              ['brand', '브랜드'],
-              ['season', '계절'],
-              ['style', '스타일'],
-            ] as const
-          ).map(([key, label]) => (
-            <label key={key}>
-              {label}
-              <TextField
-                value={draft[key] ?? ''}
-                maxLength={80}
-                onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
-              />
-            </label>
-          ))}
-        </Disclosure>
+        {productFlow&&<strong>{draft.name||'상품 정보'}</strong>}
+        {productFlow?<details className="product-fields" key={initial?.product?.url} open={!draft.name||!hasCategory||(manual&&!draft.color)||undefined}><summary>정보 수정</summary>{fields}</details>:fields}
         {(error || maskFailed || cutout?.needsReview) && !edit && !onChooseImage && queuedFile && <label>다른 사진으로 다시 시도
           <input type="file" accept={IMAGE_ACCEPT} onChange={e=>{
             const nextFile=e.target.files?.[0];
@@ -355,13 +362,15 @@ export function GarmentForm({
               건너뛰기
             </Button>
           )}
-          <Button variant="primary"
+          {productFlow?(['owned','candidate','temporary'] as const).map((action,i)=><Button key={action} type="submit" value={action}
+            variant={i===0?'primary':'secondary'} disabled={cannotSave||busy}>{['내 옷장에 추가','위시리스트에 저장','바로 코디해 보기'][i]}</Button>):<>          <Button variant="primary"
             className="primary"
-            busy={busy} disabled={separating || needsReferenceColor || needsApproval || !hasCategory || !draft.name.trim() || (!edit && (manual ? !draft.color : (!prepared || (!cutout && (!maskFailed || !draft.color)))))}
+            busy={busy} disabled={cannotSave}
           >
             {!busy&&<Icon name="check" />}
             {busy ? '저장 중' : edit ? '변경 저장' : maskFailed ? '원본과 정보만 보관' : draft.ownership==='candidate'?'위시리스트로 저장':draft.ownership==='temporary'?'임시 코디 의류 저장':'옷장에 추가하기'}
-          </Button>
+          </Button></>}
+
         </div>
       </form>
     </>;
