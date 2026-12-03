@@ -59,3 +59,7 @@ body:has(.intake-dialog) .bottom-navigation{display:none}
 .product-hits small{display:block}
 .product-capture .image-permission{display:flex;flex-direction:row;align-items:center;gap:8px}
 .product-capture .image-permission input{width:20px;height:20px;flex:none}
+
+.capture-clues{display:flex;flex-wrap:wrap;gap:6px}
+.capture-clues button{max-width:100%;overflow-wrap:anywhere}
+.capture-clues button[aria-pressed=true]{font-weight:650;border-color:currentColor}

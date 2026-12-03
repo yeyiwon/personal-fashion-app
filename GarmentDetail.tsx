@@ -12,6 +12,7 @@ import {prepareImage,type PreparedImage} from './images';
 import {separatePhoto} from './photoTools';
 import {tryOnHome} from './agent/homeSelection';
 import {arrange,firstConditions} from './lookEngine';
+import {destinations} from './productEvidence';
 import {fashionColor} from './fashionColors';
 
 export default function GarmentDetail({go}:PageProps){
@@ -55,7 +56,7 @@ export default function GarmentDetail({go}:PageProps){
     {header&&mode==='personal'&&createPortal(<IconButton aria-label="의류 더보기" onClick={()=>setPanel('manage')}><PiDotsThreeBold/></IconButton>,header)}
     <figure className="garment-hero" data-shared-garment={item.id}><GarmentPhoto item={item} shared cutout/></figure>
     <div className="garment-identity"><small>{item.category==='기타'?'소품':item.category}</small><div><h1>{item.name}</h1><span><i style={{background:item.color}}/>{color}</span></div>
-      <div className="garment-tags">{[item.material,fit,item.condition].filter(Boolean).map(s=><small key={s}>{s}</small>)}</div></div>
+      <div className="garment-tags">{[item.material,fit,item.ownership && item.ownership!=='owned'?destinations[item.ownership]:item.condition].filter(Boolean).map(s=><small key={s}>{s}</small>)}</div></div>
     <Disclosure title="의류 정보"><dl>{[['분류',item.category],['대표색',color],['브랜드',item.brand],['소재',item.material],['계절',item.season],['스타일',item.style]].filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></Disclosure>
     {item.product&&<Disclosure title={item.product.match==='confirmed'?'확인한 상품':item.product.match==='reference'?'참고 상품':'상품 미식별'}><dl>
       {Object.entries({'상품명':item.product.title,'판매처 품번':item.product.sku,'옵션':item.product.variant,'색상':item.product.colorName,'판매처 표시 가격':item.product.listedPrice!=null?String(item.product.listedPrice)+' '+(item.product.currency??''):''}).filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>

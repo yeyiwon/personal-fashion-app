@@ -52,7 +52,7 @@ async function bytes(url,type,limit) {
 }
 async function json(url){return JSON.parse((await bytes(url,'json',1024*1024)).data.toString());}
 export async function searchProducts(q) {
-  const all=await Promise.allSettled(Object.entries(shops).filter(([,s])=>s.cdn).map(async ([host])=>{
+  const sources=Object.entries(shops).filter(([,s])=>s.cdn).map(async ([host])=>{
     const url=new URL('https://'+host+'/search/suggest.json');
     url.search=new URLSearchParams({q,'resources[type]':'product','resources[limit]':'8','resources[options][fields]':'title,product_type,variants.sku,vendor,variants.title'}).toString();
     return cached(url.href,async()=>{
@@ -63,12 +63,12 @@ export async function searchProducts(q) {
         return link?.hostname===host && clean(p.title)?[{url:link.href,title:clean(p.title),type:clean(p.type??p.product_type),image:imageURL(p.featured_image?.url,link),shop:host}]:[];
       });
     });
-  }));
+  });
   if(/^\d{6,9}$/.test(q)){
     const page=productURL('https://www.29cm.co.kr/products/'+q);
-    const info=await getProduct(page).catch(()=>null);
-    if(info)all.unshift({status:'fulfilled',value:[{url:info.url,title:info.title,image:info.images[0]?.url??'',shop:page.hostname}]});
+    sources.unshift(getProduct(page).then(info=>[{url:info.url,title:info.title,type:info.type,image:info.images[0]?.url??'',shop:page.hostname}]));
   }
+  const all=await Promise.allSettled(sources);
   if(all.every(r=>r.status==='rejected')) throw Error('unavailable');
   return {items:all.flatMap(r=>r.status==='fulfilled'?r.value:[]),partial:all.some(r=>r.status==='rejected')};
 }
@@ -110,6 +110,9 @@ export function parseProductPage(html,page) {
     id:String(i),label:clean(o.name??p?.color)||'상품 페이지 옵션',sku:clean(o.sku??p?.sku),image:'',color:clean(p?.color),
     price:o.price!=null&&/^\d+(\.\d+)?$/.test(String(o.price))?Number(o.price):null,currency:clean(o.priceCurrency,3)
   }));
+  if(!options.length && (clean(p?.sku)||clean(p?.color))){
+    options.push({id:'0',label:clean(p.color)||'상품 페이지 표기',sku:clean(p.sku),image:'',color:clean(p.color),price:null,currency:''});
+  }
   return {url:page.href,title,brand:clean(p?.brand?.name??p?.brand,80),vendor:clean(p?.brand?.name??p?.brand),type:clean(p?.category),material:clean(p?.material),description:clean(p?.description??meta.get('og:description'),700),images:imagesOf(rows,page),options};
 }
 export async function getProduct(page) {

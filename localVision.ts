@@ -11,11 +11,11 @@ export function visionAvailable() {
 }
 const categories: [Category, RegExp][] = [
   ['원피스', /\b(dress(?:es)?|gowns?|frocks?|one[- ]piece|sundress)\b/i],
-  ['아우터', /\b(jacket|coat|parka|blazer)\b/i],
-  ['상의', /\b(shirts?|blouses?|sweaters?|jerseys?|cardigans?|tops?|tees?|t-shirts?)\b/i],
-  ['하의', /\b(skirt|pants|jeans|trousers|shorts)\b/i],
-  ['신발', /\b(footwear|shoe|sandal|sneaker|boot)\b/i],
-  ['가방', /\b(bag|purse|handbag|backpack)\b/i],
+  ['아우터', /\b(jackets?|coats?|parkas?|blazers?|outerwear|windbreakers?)\b/i],
+  ['상의', /\b(shirts?|blouses?|sweaters?|jerseys?|cardigans?|hoodies?|sweatshirts?|knits?|tops?|tees?|t-shirts?)\b/i],
+  ['하의', /\b(skirts?|pants?|bottoms|jeans|trousers|shorts)\b/i],
+  ['신발', /\b(footwear|shoes?|sandals?|sneakers?|boots?)\b/i],
+  ['가방', /\b(bags?|purses?|handbags?|backpacks?)\b/i],
   ['기타', /\b(hats?|caps?|scarves|scarf|jewel(?:le)?ry|belts?|watches|watch|necklaces?|earrings?|rings?|eyeglasses|sunglasses|glasses|bracelets?)\b/i],
 ];
 export function categoryFromText(text:string):Category|undefined {

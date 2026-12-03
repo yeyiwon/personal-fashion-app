@@ -11,7 +11,7 @@ import {
   type Category,
   type Condition,
 } from './domain';
-import { type PreparedImage, localImageProcessor } from './images';
+import { type PreparedImage, IMAGE_ACCEPT, localImageProcessor } from './images';
 import { separatePhoto } from './photoTools';
 import { fashionColor, swatches } from './fashionColors';
 import { categoryFromText } from './localVision';
@@ -20,20 +20,22 @@ import { addGarment, updateGarment, listGarments, getImage, addGarmentWithoutPho
 import { Sheet, Icon, usePhoto, message, GarmentPhoto } from './presentation';
 
 export function GarmentForm({
-  files, initial, originalCapture, destination,
+  files, initial, originalCapture, destination,onChooseImage,
   embedded=false, autoAnalyze=true, manual=false,onSaving,
   edit,
   onClose,
   onSaved,
 }: {
-  files: File[]; destination?:Ownership; initial?:Partial<GarmentDraft>; originalCapture?:File;
+  files: File[]; destination?:Ownership; initial?:Partial<GarmentDraft>; originalCapture?:File; onChooseImage?:()=>void;
   embedded?:boolean; autoAnalyze?:boolean; manual?:boolean; onSaving?:(value:boolean)=>void;
   edit?: Garment;
   onClose: () => void;
   onSaved: (item: Garment) => void;
 }) {
-  const [pos, setPos] = useState(0),
-    file = files[pos];
+  const [pos, setPos] = useState(0);
+  const [replacement,setReplacement]=useState<{source:File;file:File}>();
+  const queuedFile=files[pos];
+  const file=replacement && replacement.source===queuedFile?replacement.file:queuedFile;
   const [prepared, setPrepared] = useState<PreparedImage | null>(null),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
@@ -56,8 +58,7 @@ export function GarmentForm({
     (useCutout ? cutout?.preview : prepared?.preview) ?? null,
   );
   const touchedColor=useRef(false);
-  const [showOriginal,setShowOriginal]=useState(false);
-  const originalUrl=usePhoto(showOriginal?prepared?.original??null:null);
+  const catalogImage=!!initial?.product?.imageUrl;
   async function removeBackground(source=prepared) {
     if (!source || masking.current) return;
     const request = new AbortController();
@@ -68,7 +69,7 @@ export function GarmentForm({
       const result = await separatePhoto(source.original, request.signal, /가방|핸드백|bag/i.test(file?.name??edit?.name??"") || draft.category==="가방");
       if (request.signal.aborted) return;
       setCutout(result);
-      setUseCutout(true);setShowOriginal(false);
+      setUseCutout(true);
       const named=categoryFromText(draft.name||file?.name||edit?.name||'');
       const inferred=named??result.category??(autoAnalyze?await suggestCategory(source.preview,request.signal).catch(()=>null):null);
       if(request.signal.aborted)return;
@@ -87,7 +88,7 @@ export function GarmentForm({
   }
   useEffect(() => {
     let live = true;
-    touchedCategory.current = !!edit||!!initial?.category;touchedColor.current=false;setShowOriginal(false);
+    touchedCategory.current = !!edit||!!initial?.category;touchedColor.current=!!initial?.color;
 
     confirmCategory(!!edit||!!initial?.category);
     masking.current?.abort();
@@ -129,11 +130,11 @@ export function GarmentForm({
     };
   }, [file, edit, initial, destination]);
   useEffect(()=>{
-    if(!autoAnalyze || edit || !prepared || manual)return;
+    if(!autoAnalyze || edit || !prepared || manual || catalogImage)return;
     setAnalysis('사진에서 의류와 배경을 구분하고 있어요.');
     void removeBackground(prepared);
     return ()=>{if(masking.current){masking.current.abort();masking.current=null;setSeparating(false);setAnalysis('');}};
-  },[autoAnalyze,prepared,edit,manual]);
+  },[autoAnalyze,prepared,edit,manual,catalogImage]);
   const next = () => {
     if (pos + 1 < files.length) setPos((i) => i + 1);
     else onClose();
@@ -177,7 +178,7 @@ export function GarmentForm({
       )}
       <form className="intake-form" onSubmit={submit}>
         {!manual && <div className="formPreview">
-          {originalUrl ? <img src={originalUrl} alt="의류 원본"/> : edit && !cutout ? (
+          {edit && !cutout ? (
             <GarmentPhoto item={edit} />
           ) : url ? (
             <img src={url} alt="등록할 의류" />
@@ -194,10 +195,11 @@ export function GarmentForm({
                 type="button"
                 className="plain"
                 onClick={() => {
-                  setShowOriginal(!showOriginal);
+                  setUseCutout(!useCutout);
+                  if(!touchedColor.current)setDraft(d=>({...d,color:useCutout?prepared.color:cutout.color}));
                 }}
               >
-                {!showOriginal ? '원본 보기' : '배경 분리본 보기'}
+                {useCutout ? '원본을 대표 사진으로 사용' : '배경 분리본을 대표 사진으로 사용'}
               </Button>
             ) : null}
               <Button variant="secondary"
@@ -271,7 +273,7 @@ export function GarmentForm({
         {!edit&&destination!=='candidate'&&<label>저장 위치<Select aria-label="저장 위치" value={draft.ownership??'owned'} onValueChange={v=>setDraft(d=>({...d,ownership:v as Ownership}))}>{Object.entries(destinations).map(([v,label])=><option key={v} value={v}>{label}</option>)}</Select></label>}
         <label>소재 <TextField maxLength={80} placeholder="미확인 · 선택 입력" value={draft.material??''} onChange={e=>setDraft({...draft,material:e.target.value})}/></label>
         <Disclosure title="상세 정보" className="garment-attributes">
-          <label>
+          {(!draft.ownership || draft.ownership==='owned')&&<label>
             상태
             <Select
               aria-label="상태"
@@ -282,7 +284,7 @@ export function GarmentForm({
                 <option key={x}>{x}</option>
               ))}
             </Select>
-          </label>
+          </label>}
 
           <label>
             구매 가격 (선택)
@@ -323,6 +325,14 @@ export function GarmentForm({
             </label>
           ))}
         </Disclosure>
+        {error && !prepared && !edit && !onChooseImage && queuedFile && <label>다른 사진으로 다시 시도
+          <input type="file" accept={IMAGE_ACCEPT} onChange={e=>{
+            const nextFile=e.target.files?.[0];
+            if(nextFile)setReplacement({source:queuedFile,file:nextFile});
+            e.target.value='';
+          }}/>
+        </label>}
+        {error && onChooseImage && <Button type="button" onClick={onChooseImage}>대표 사진 다시 선택</Button>}
         {error && (
           <p role="alert" className="error">
             {error}
