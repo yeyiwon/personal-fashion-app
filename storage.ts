@@ -200,7 +200,7 @@ export async function getImage(
       const old=await result<ImageRecord|undefined>(images.get(id));
       const garment=await result<Garment|undefined>(garments.get(id));
       if(!old || !garment || old.hash!==image.hash || old.maskStatus)return old?.maskStatus==='ready'?old.preview:null;
-      if(!resultMask){await result(images.put({...old,maskStatus:'pending'}));return null;}
+      if(!resultMask || resultMask.needsReview){await result(images.put({...old,maskStatus:'pending'}));return null;}
       await result(images.put({...old,maskStatus:'ready',preview:resultMask.preview,color:resultMask.color}));
       if(garment.color.toLowerCase()===old.color.toLowerCase() && !garment.product?.colorName)
         await result(garments.put({...garment,color:resultMask.color,updatedAt:new Date().toISOString()}));

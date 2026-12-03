@@ -50,7 +50,7 @@ export function GarmentForm({
 
   const masking = useRef<AbortController | null>(null);
   const [separating, setSeparating] = useState(false);
-  const [cutout, setCutout] = useState<{ preview: Blob; color: string } | null>(
+  const [cutout, setCutout] = useState<{ preview: Blob; color: string; needsReview:boolean } | null>(
     null,
   );
   const [useCutout, setUseCutout] = useState(false);
@@ -58,13 +58,14 @@ export function GarmentForm({
     (useCutout ? cutout?.preview : prepared?.preview) ?? null,
   );
   const touchedColor=useRef(false);
+  const [approved,setApproved]=useState(false);
   const [maskFailed,setMaskFailed]=useState(false);
   async function removeBackground(source=prepared) {
     if (!source || masking.current) return;
     const request = new AbortController();
     masking.current = request;
 
-    setSeparating(true);setMaskFailed(false);
+    setSeparating(true);setMaskFailed(false);setApproved(false);
     try {
       const result = await separatePhoto(source.original, request.signal, /가방|핸드백|bag|tote|purse/i.test(file?.name??edit?.name??"") || draft.category==="가방");
       if (request.signal.aborted) return;
@@ -135,13 +136,14 @@ export function GarmentForm({
     void removeBackground(prepared);
     return ()=>{if(masking.current){masking.current.abort();masking.current=null;setSeparating(false);setAnalysis('');}};
   },[prepared,edit,manual]);
+  const needsApproval=!!cutout?.needsReview&&!approved;
   const next = () => {
     if (pos + 1 < files.length) setPos((i) => i + 1);
     else onClose();
   };
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (lock.current || separating || !hasCategory || (!edit && (manual ? !draft.color : (!prepared || (!cutout && (!maskFailed || !draft.color)))))) return;
+    if (lock.current || separating || needsApproval || !hasCategory || (!edit && (manual ? !draft.color : (!prepared || (!cutout && (!maskFailed || !draft.color)))))) return;
     lock.current = true;
     setBusy(true);onSaving?.(true);
     setError('');
@@ -212,6 +214,8 @@ export function GarmentForm({
               </Button>
           </div>
         )}
+        {cutout?.needsReview && <label className="mask-confirm"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/>사람이나 주변 물체 없이 옷만 남았어요</label>}
+        {cutout?.needsReview && <Button type="button" onClick={()=>{setCutout(null);setUseCutout(false);setMaskFailed(true);setAnalysis('원본만 보관해요. 코디에 사용할 사진은 나중에 다시 선택할 수 있어요.');}}>원본만 보관하기</Button>}
         {duplicate && (
           <div className="wc-duplicate">
             <GarmentPhoto item={duplicate} />
@@ -325,14 +329,14 @@ export function GarmentForm({
             </label>
           ))}
         </Disclosure>
-        {(error || maskFailed) && !edit && !onChooseImage && queuedFile && <label>다른 사진으로 다시 시도
+        {(error || maskFailed || cutout?.needsReview) && !edit && !onChooseImage && queuedFile && <label>다른 사진으로 다시 시도
           <input type="file" accept={IMAGE_ACCEPT} onChange={e=>{
             const nextFile=e.target.files?.[0];
             if(nextFile)setReplacement({source:queuedFile,file:nextFile});
             e.target.value='';
           }}/>
         </label>}
-        {(error || maskFailed) && onChooseImage && <Button type="button" onClick={onChooseImage}>대표 사진 다시 선택</Button>}
+        {(error || maskFailed || cutout?.needsReview) && onChooseImage && <Button type="button" onClick={onChooseImage}>대표 사진 다시 선택</Button>}
         {error && (
           <p role="alert" className="error">
             {error}
@@ -351,7 +355,7 @@ export function GarmentForm({
           )}
           <Button variant="primary"
             className="primary"
-            busy={busy} disabled={separating || !hasCategory || !draft.name.trim() || (!edit && (manual ? !draft.color : (!prepared || (!cutout && (!maskFailed || !draft.color)))))}
+            busy={busy} disabled={separating || needsApproval || !hasCategory || !draft.name.trim() || (!edit && (manual ? !draft.color : (!prepared || (!cutout && (!maskFailed || !draft.color)))))}
           >
             {!busy&&<Icon name="check" />}
             {busy ? '저장 중' : edit ? '변경 저장' : maskFailed ? '원본과 정보만 보관' : draft.ownership==='candidate'?'위시리스트로 저장':draft.ownership==='temporary'?'임시 코디 의류 저장':'옷장에 추가하기'}

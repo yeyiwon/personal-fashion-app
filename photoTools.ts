@@ -41,6 +41,7 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false) 
   const {canvas,ctx}=await canvasFor(blob,1280);
   const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
   let category, guide:Uint8ClampedArray|undefined;
+  let needsReview=false;
   let clear=0;
   for(let i=3;i<pixels.data.length;i+=4)if(pixels.data[i]!<8)clear++;
   const transparent=clear>canvas.width*canvas.height*.04;
@@ -62,7 +63,7 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false) 
   signal.throwIfAborted();
   if(transparent)cleanTransparentMatte(pixels,bag || category==='가방');
   if(!transparent && !refineMatte(pixels,guide,bag || category==='가방')){
-    const prediction=await subjectMask(canvas,signal);
+    const prediction=await subjectMask(canvas,signal);needsReview=true;
     if(!refineMatte(pixels,prediction,bag || category==='가방'))throw Error('옷의 경계를 확인할 수 없어요.');
   }
   signal.throwIfAborted();
@@ -86,7 +87,7 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false) 
     ),
   );
   return {
-    preview,
+    preview,needsReview,
     color,
     category,
   };
