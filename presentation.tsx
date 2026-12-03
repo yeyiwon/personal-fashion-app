@@ -6,14 +6,14 @@ import {
 import { getImage } from './storage';
 import type { Garment } from './domain';
 
-import { PiStarFourFill, PiArrowsClockwise, PiMicrophone, PiStop, PiArrowUp, PiCalendarDots, PiTrash, PiArrowRight, PiArrowUpRight, PiBookmarkSimple, PiBookmarkSimpleFill, PiCamera, PiCaretDown, PiCaretLeft, PiCaretRight, PiChatCircleDots, PiCheck, PiCloudSun, PiCoatHanger, PiDotsThree, PiHouse, PiImage, PiMagnifyingGlass, PiPalette, PiPencilSimple, PiPerson, PiPlus, PiPushPin, PiScan, PiShoppingBag, PiSlidersHorizontal, PiSparkle, PiSquaresFour, PiStack, PiTShirt, PiUser, PiX } from 'react-icons/pi';
+import { PiReceipt, PiArrowsClockwise, PiMicrophone, PiStop, PiArrowUp, PiCalendarDots, PiTrash, PiArrowRight, PiArrowUpRight, PiBookmarkSimple, PiBookmarkSimpleFill, PiCamera, PiCaretDown, PiCaretLeft, PiCaretRight, PiChatCircleDots, PiCheck, PiCloudSun, PiCoatHanger, PiDotsThree, PiHouse, PiImage, PiMagnifyingGlass, PiPalette, PiPencilSimple, PiPerson, PiPlus, PiPushPin, PiScan, PiShoppingBag, PiSlidersHorizontal, PiSparkle, PiSquaresFour, PiStack, PiTShirt, PiUser, PiX } from 'react-icons/pi';
 import type { IconType } from 'react-icons';
 const glyphs: Record<string, IconType> = {
   'message': PiChatCircleDots,
   'shirt': PiTShirt,
   'saved-mark': PiBookmarkSimpleFill,
   'calendar': PiCalendarDots,
-  'ai': PiStarFourFill, 'mic': PiMicrophone, 'send': PiArrowUp, 'stop': PiStop, 'delete': PiTrash,
+  'receipt': PiReceipt, 'ai': PiSparkle, 'mic': PiMicrophone, 'send': PiArrowUp, 'stop': PiStop, 'delete': PiTrash,
   'weather': PiCloudSun,
   'shuffle': PiArrowsClockwise,
   'pin': PiPushPin,
@@ -45,24 +45,7 @@ const glyphs: Record<string, IconType> = {
   'layer': PiStack,
   'layers': PiStack,
 };
-const opticalPaths: Record<string, string> = {
-  ai:'M10.7 4.1q.6-.1 1 1.6c.9 4 2.1 5.3 5.8 6.2 1.4.3 1.5 1.1.1 1.5-3.7 1-5 2.5-6 6.2-.4 1.5-1.1 1.4-1.5 0-.9-3.8-2.2-5.2-6-6.1-1.4-.4-1.4-1.1 0-1.5 3.8-1 5.2-2.3 6-6.2q.3-1.6.6-1.7ZM18.9 2.9q.5 2.5 3 3-2.5.6-3 3.1-.6-2.5-3-3.1 2.4-.5 3-3Z',
-  calendar:'M4 7.1q0-2.1 2.2-2.1h11.6Q20 5 20 7.1v11.4q0 2-2.2 2H6.2q-2.2 0-2.2-2ZM4 9.3h16M8 3v4m8-4v4M8.4 13h.2m3.3 0h.2m3.3 0h.2m-7.2 3.6h.2m3.3 0h.2',
-  mic:'M9 6.4a3 3 0 0 1 6 0v5.2a3 3 0 0 1-6 0ZM5.9 11.6a6.1 6.1 0 0 0 12.2 0M12 18v3m-3.1 0h6.2',
-  user:'M15.5 7.4a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM4.9 20q.4-6.5 7.1-6.5t7.1 6.5',
-  send:'M12 20V4.7m-6.6 6.6L12 4.7l6.6 6.6',
-  closet: 'M9.5 6a2.5 2.5 0 1 1 4.2 1.8L12 9.4v1.1L2.9 17a1.2 1.2 0 0 0 .7 2.2h16.8a1.2 1.2 0 0 0 .7-2.2L12 10.5',
-  search: 'M16.6 10.2a6.4 6.4 0 1 1-12.8 0 6.4 6.4 0 0 1 12.8 0ZM15 15l5.5 5.5',
-  save: 'M6 4.8q0-1.5 1.5-1.5h9q1.5 0 1.5 1.5v15.4l-6-3.5-6 3.5Z',
-  plus:'M12 4v16M4 12h16',
-  settings:'M3 7h5m6 0h7M3 17h9m6 0h3M14 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm4 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
-};
 export function Icon({name, size = 21}: {name: string; size?: number}) {
-  const path = opticalPaths[name === 'saved-mark' ? 'save' : name];
-  if (path) return <svg className="soft-icon" data-glyph={name} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d={path} fill={name==='saved-mark'?'currentColor':'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d={path} fill="none" stroke="currentColor" opacity=".22" strokeWidth=".5" transform="translate(.12 -.5)" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>;
   const Glyph = glyphs[name];
   return Glyph ? <Glyph className="soft-icon" data-glyph={name} size={size} aria-hidden="true" focusable="false"/> : null;
 }

@@ -12,7 +12,7 @@ function Shot({ file, remove }: { file: File; remove: () => void }) {
       onClick={remove}
     >
       {url && <img alt="" src={url} />}
-      <span>×</span>
+      <span><Icon name="close" size={14}/></span>
     </IconButton>
   );
 }
