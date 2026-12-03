@@ -5,7 +5,6 @@ import CompactWeather from './ui/CompactWeather';
 import {useEffect,useState} from 'react';
 import {PiMapPin} from 'react-icons/pi';
 import {useScopedState} from './studio';
-import {WeatherArt} from './ui/WeatherArt';
 import {loadHomeWeather,weatherSource,type Reading,type Source} from './homeWeatherData';
 import './homeWeather.css';
 export {loadHomeWeather,type Reading} from './homeWeatherData';
@@ -81,9 +80,7 @@ export default function HomeWeather({
   return <div inert={inert||undefined} className={'home-climate weather-summary'+(inline?' product-weather':'')} data-hud>
     <div className="climate-group" role="group" aria-label="오늘의 날씨">
       <div className="climate-place"><time>{date}</time><button type="button" aria-label="날씨 지역 설정" onClick={()=>setChoosePlace(true)}><PiMapPin/>{reading?.label??'지역 설정'}</button></div>
-      {reading ? <div className="climate-reading"><WeatherArt reading={reading}/><b>{reading.degrees}°</b><span>{reading.condition}{reading.high!=null&&reading.low!=null&&<small>최고 {reading.high}° · 최저 {reading.low}°</small>}</span></div>
-        : <div className="climate-unavailable" role="status">{!failed&&<Spinner/>} {failed?'날씨를 확인할 수 없어요':'날씨 확인 중'}</div>}
-      <CompactWeather reading={reading}/>
+      <CompactWeather reading={reading} unavailable={<>{!failed&&<Spinner/>} {failed?'날씨를 확인할 수 없어요':'날씨 확인 중'}</>}/>
     </div>{choosePlace&&<BottomSheet title="날씨 지역" onClose={()=>setChoosePlace(false)}>
       <Select aria-label="날씨 지역" value={savedSource||'device'} onValueChange={v=>{setSource(v as Source);setChoosePlace(false);}}><option value="device">현재 위치 · 자동</option>{Object.entries(destinations).map(([id,p])=><option key={id} value={id}>{p.name}</option>)}</Select>
     </BottomSheet>}</div>;

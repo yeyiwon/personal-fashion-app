@@ -188,7 +188,7 @@ function JourneyDetail({trip,date,setDate,patch,active}:{active:boolean;trip:Jou
  <div className="journey-weather-label"><span>{status==='조회 중'&&<Spinner/>} {forecastLabel}{weather&&trip.forecastAt?' · '+new Date(trip.forecastAt).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'})+' 조회':''}</span>{status==='조회 실패'&&<Button onClick={()=>retry(n=>n+1)}>다시 조회</Button>}</div>
  <TripWeatherSlider trip={trip} date={date} select={setDate}/>
  {climateRange&&<div className="journey-conditions">과거 기후 참고 · {climateRange.referenceYears.join('–')}년 · {climateRange.typicalLow}–{climateRange.typicalHigh}° · {climateRange.source}</div>}
- <CompactWeather reading={reading} rain={weather?.rain}/>
+ <CompactWeather reading={reading&&weather?{...reading,high:weather.high,low:weather.low}:reading} rain={weather?.rain}/>
  {items.length>0&&<motion.div className="journey-stage" key={date} initial={reduced?false:{opacity:.75}} animate={{opacity:1}}><LookThumbnail items={items} portrait/></motion.div>}
  <div className="journey-outfit-actions"><span>{shortDate(date)} 추천</span>
  {garments.length>0&&<IconButton aria-label="다른 여행 코디" onClick={shuffle}><PiArrowsClockwise/></IconButton>}
