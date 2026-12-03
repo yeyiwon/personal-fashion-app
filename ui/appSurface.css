@@ -308,3 +308,21 @@
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
   #root.bello-app-shell :is(.adaptive-dock,.agent-composer.agent-composer,.elastic-bar),.garment-tools{background:#fafaf8;backdrop-filter:none;-webkit-backdrop-filter:none}
 }
+
+/* An interaction illuminates its own part of the persistent shell. */
+.app-atmosphere>i,.app-atmosphere::after{
+  position:absolute;inset:auto;left:var(--light-x,65%);top:var(--light-y,64%);
+  width:min(86vw,560px);height:min(48dvh,340px);transform:translate(-50%,-50%);
+  margin:0;opacity:0;pointer-events:none;
+  background:radial-gradient(ellipse,color-mix(in srgb,var(--touch-tone,var(--context-tone)) 32%,#e0e5ef),transparent 70%);
+}
+#root:has(.route-layer:not([hidden]) .wardrobe-pocket[data-open=true]) .app-atmosphere::after,
+#root:has(.route-layer:not([hidden]) .garment-tools) .app-atmosphere::after{opacity:.35}
+#root:has(.route-layer:not([hidden]) :is(.page-palette,.color-tiles)) .app-atmosphere::after{
+  background:radial-gradient(ellipse,color-mix(in srgb,var(--palette-tone) 22%,transparent),transparent 70%);
+}
+#root .pocket-surface{
+  background:linear-gradient(123deg,#fffffff5,#f3f2f4ed 55%,#eff5f7f0);
+  border-radius:calc(23px + 5px * var(--pocket-shape));box-shadow:var(--hybrid-rim);
+}
+@media(prefers-contrast:more),(prefers-reduced-transparency:reduce){.app-atmosphere>i,.app-atmosphere::after{display:none}#root .pocket-surface{background:#fcfcfa}}
