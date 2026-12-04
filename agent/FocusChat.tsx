@@ -23,17 +23,25 @@ export function FocusChat({open,close,subtitle,composer,suggestions,children,typ
   const [host,setHost]=useState<HTMLElement|null>(null);
   const [exiting,setExiting]=useState(false);
   const [surface,setSurface]=useState<HTMLDivElement|null>(null);
-  const swiped=useRef(false);
-  useSwipeDismiss(surface,open,()=>{swiped.current=true;close();},'chat');
+  const lastOffset=useRef(0);
+  useSwipeDismiss(surface,open,()=>{lastOffset.current=Number.parseFloat(surface?.style.getPropertyValue('--dismiss-offset')??'0')||0;close();},'chat');
   const wasOpen=useRef(false),greeted=useRef(false);
   useLayoutEffect(()=>{
-    if(open){wasOpen.current=true;setExiting(false);return;}
+    if(open){surface?.querySelector('.focus-glass')?.getAnimations().filter(a=>a instanceof Animation&&a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>'clipPath' in k)).forEach(a=>a.cancel());wasOpen.current=true;setExiting(false);return;}
     if(!wasOpen.current)return;
     wasOpen.current=false;
     if(document.activeElement instanceof HTMLElement && surface?.contains(document.activeElement))document.activeElement.blur();
-    if(swiped.current){swiped.current=false;return;}
+
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     setExiting(true);
+    const pane=surface?.querySelector<HTMLElement>('.focus-glass');
+    const target=anchor.current?.getBoundingClientRect();
+    if(pane&&target?.width&&surface){
+      const rect=surface.getBoundingClientRect(),offset=lastOffset.current;
+      const inset=[Math.max(0,target.top-rect.top),Math.max(0,rect.right-target.right),Math.max(0,rect.bottom-target.bottom),Math.max(0,target.left-rect.left)];
+      pane.animate([{clipPath:'inset('+offset+'px 0 0 0 round 0px)',opacity:.96},{clipPath:'inset('+inset.map(n=>n+'px').join(' ')+' round 24px)',opacity:.12}],{duration:360,easing:'cubic-bezier(.2,.77,.25,1)',fill:'both'});
+    }
+    lastOffset.current=0;
     const timeout=window.setTimeout(()=>setExiting(false),380);
     return ()=>clearTimeout(timeout);
   },[open,surface]);
@@ -48,7 +56,7 @@ export function FocusChat({open,close,subtitle,composer,suggestions,children,typ
       const top=v?.offsetTop??0;
       if (!r.width || host?.hidden) { delete layer!.dataset.placed; return; }
       slot!.style.height=h+'px';
-      if(slot!.closest('#record-composer-slot,#travel-composer-slot'))host!.style.setProperty('--record-field-height',h+'px');
+      if(slot!.closest('#direct-composer-slot,#travel-composer-slot'))host!.style.setProperty('--record-field-height',h+'px');
       layer!.style.setProperty('--focus-top',top+'px');
       layer!.style.setProperty('--view-height',(v?.height??innerHeight)+'px');
       layer!.style.setProperty('--idle-y',Math.max(0,r.top-top)+'px');
@@ -103,7 +111,7 @@ export function FocusChat({open,close,subtitle,composer,suggestions,children,typ
   },[open,host]);
   return <><div className="composer-anchor" ref={anchor}/>{host&&createPortal(
     <div className="focus-layer" ref={setSurface} data-open={open} data-exiting={exiting||undefined} role={open?'dialog':undefined} aria-modal={open||undefined} aria-label={open?'bello 대화':undefined}>
-      <div className="focus-glass" aria-hidden="true"/>
+      <div className="focus-glass" aria-hidden="true" onClick={()=>{if(open)onClose.current();}}/>
       {(open||exiting)&&<section inert={!open} data-exiting={exiting||undefined} className="focus-thread bello-dialogue"><header>
         <IconButton onClick={close} aria-label="대화 닫고 돌아가기"><Icon name="back"/></IconButton>
         {subtitle&&<small>{subtitle}</small>}

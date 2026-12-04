@@ -128,7 +128,7 @@ function DragSheet({title,children,onClose,onBack,registration,dismissible=true,
   useSwipeDismiss(panel,dismissible,dismiss);
   function toggleHeight(){if(full){setRequested(null);setManual(false);}else setManual(true);}
   return <HDialog open onClose={dismiss} className="ui-dialog intake-dialog">
-    <DialogBackdrop className="ui-backdrop"/><div className="ui-dialog-layout" data-sheet="true" style={{width:viewport.width,left:viewport.left,right:"auto",height:viewport.height,top:viewport.top,bottom:'auto'}}>
+    <DialogBackdrop className="ui-backdrop"/><div className="ui-dialog-layout" data-sheet="true" onClick={e=>{if(e.target===e.currentTarget)dismiss();}} style={{width:viewport.width,left:viewport.left,right:"auto",height:viewport.height,top:viewport.top,bottom:'auto'}}>
     <MotionPanel ref={panelRef} className="sheet ui-dialog-panel intake-panel" data-expanded={full || undefined} data-adaptive={adaptive||undefined}
       drag="y" dragListener={false} dragControls={controls} dragConstraints={{top:0,bottom:0}} dragElastic={{top:.04,bottom:.55}} dragMomentum={false}
       onDragStart={()=>{dragged.current=true;}}

@@ -22,7 +22,7 @@ export function useSheetMorph(reduced:boolean|null,close:()=>void,measured:boole
     node.dataset.closing='true';
     const entry=animation.current;
     if(entry?.playState==='running'){entry.reverse();entry.onfinish=()=>finish.current();return;}
-    const exit=node.animate([resting,folded],{duration:livingMaterial.sheetTravel,easing:'cubic-bezier(.36,.02,.65,1)',fill:'forwards'});
+    const exit=node.animate([{...resting,translate:getComputedStyle(node).translate},folded],{duration:livingMaterial.sheetTravel,easing:'cubic-bezier(.36,.02,.65,1)',fill:'forwards'});
     animation.current=exit;exit.onfinish=()=>finish.current();
   },[node,reduced]);
   return {node,ref,dismiss};
