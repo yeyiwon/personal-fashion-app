@@ -43,7 +43,6 @@
   text-align:center;color:var(--welcome-ink);font-size:17px;caret-color:var(--brand-ink);
 }
 .welcome-field input::placeholder {color:#586c6d}
-#root .welcome-field input:focus {outline:2px solid var(--brand-ink);outline-offset:1px}
 .welcome-space[data-step=name] .welcome-figure {top:40%;transform:translate(-50%,-50%) scale(.68)}
 .welcome-space[data-step=name] .welcome-copy {top:calc(40% + var(--pearl-size) * .28 + 14px)}
 .welcome-space[data-step=name] .welcome-field {grid-template-rows:1fr;opacity:1}

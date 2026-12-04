@@ -18,7 +18,7 @@ export function LinkInput({value,change,hideLabel=false}:{hideLabel?:boolean;val
   return <div className="link-field"><label hidden={hideLabel} htmlFor={id}>상품 링크</label><div className="capture-link-field">
     <PiLink aria-hidden="true"/><input id={id} ref={ref} type="text" aria-label="상품 링크" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={2048} placeholder="https://" value={value} aria-describedby={feedback?id+'-hint':undefined}
     onPaste={e=>{e.preventDefault();pasteText(e.clipboardData.getData('text'));}} onBlur={()=>setTouched(true)} onChange={e=>{setNotice('');change(e.target.value);}}/>
-    {value&&<button type="button" aria-label="링크 지우기" onClick={()=>{change('');setNotice('');ref.current?.focus();}}><PiX/></button>}
-    <button type="button" aria-label="클립보드에서 붙여넣기" onClick={()=>void paste()}><PiClipboardText/></button></div>
+    {value?<button type="button" aria-label="링크 지우기" onClick={()=>{change('');setNotice('');ref.current?.focus();}}><PiX/></button>
+      :<button type="button" aria-label="클립보드에서 붙여넣기" onClick={()=>void paste()}><PiClipboardText/></button>}</div>
     {feedback&&<small id={id+'-hint'} role="status">{feedback}</small>}</div>;
 }

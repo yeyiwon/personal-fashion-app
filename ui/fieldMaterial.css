@@ -8,6 +8,9 @@
   --field-line: #8e8c9a80;
   --field-rim: inset 0 1px 1px #fff, inset 0 -1px 2px #86809813;
   --field-focus: #555173;
+  --field-line-active: #a49cb4b8;
+  --field-glow: 0 0 0 3px #dcd1df66, 0 6px 16px -10px #5b4f6e59;
+  --field-fill-active: rgba(253, 253, 252, .92);
   --empty-fill: linear-gradient(152deg, #ffffffed 0%, #faf9fbcb 43%, #e7e6eeae 76%, #f7f9faeb);
   --empty-rim: inset 0 1px 1px #fff, inset 1px 0 1px #ffffffc9, inset 0 -1px 1px #82778954,
     0 2px 3px -2px #37304148, 0 8px 16px -10px #44384d68;
@@ -77,11 +80,11 @@
 :is(#root.bello-app-shell, .ui-dialog) :is(input, select, textarea)[aria-invalid=true],
 :is(#root.bello-app-shell, .ui-dialog) :is(.body-field > span, .capture-link-field):has([aria-invalid=true]) { border-color: #9d4353 }
 
-:is(#root.bello-app-shell, .ui-dialog) :is(input, select, textarea, button.ui-select, .date-trigger):focus-visible:not(:where(.agent-composer *, .elastic-search input, .garment-search input, .styling-search input, .body-field input, .capture-link-field input)) {
+:root[data-key-navigation] :is(#root.bello-app-shell, .ui-dialog) :is(input, select, textarea, button.ui-select, .date-trigger):focus-visible:not(:where(.agent-composer *, .elastic-search input, .garment-search input, .styling-search input, .body-field input, .capture-link-field input, .place-search input)) {
   outline: 2px solid var(--field-focus);
   outline-offset: 2px;
 }
-:is(#root.bello-app-shell, .ui-dialog) :is(.elastic-search, .capture-link-field, .body-field > span, .styling-search, .garment-search form):has(input:focus-visible) {
+:root[data-key-navigation] :is(#root.bello-app-shell, .ui-dialog) :is(.elastic-search, .capture-link-field, .body-field > span, .styling-search, .garment-search form, .agent-composer):has(:is(input, textarea):focus-visible) {
   outline: 2px solid var(--field-focus);
   outline-offset: 2px;
 }
@@ -126,4 +129,26 @@
 }
 @media (forced-colors: active) {
   :is(#root.bello-app-shell, .ui-dialog) select:not([multiple], [size]) { appearance: auto; background-image: none }
+}
+
+/* Optical Input · touch and pointer focus.
+   Browsers match :focus-visible on text fields for every tap, which showed a dark ring on each touch.
+   Pointer and touch focus get a quiet optical response; the 2px ring above remains for keyboard navigation. */
+:root:not([data-key-navigation]) :is(#root, .ui-dialog) :is(input:not([type=checkbox], [type=radio], [type=range]), textarea, select, button.ui-select, .date-trigger):focus { outline: none }
+:root:not([data-key-navigation]) :is(#root, .ui-dialog) :is(.elastic-search, .capture-link-field, .body-field > span, .body-value, .styling-search, .garment-search form, .place-search, .agent-composer, .welcome-field, .tray-query, .menu-search-field, .lk-query, .brief-input):focus-within { outline: none }
+:is(#root.bello-app-shell, .ui-dialog) :is(
+  input:not([type]), input[type=text], input[type=search], input[type=url], input[type=email],
+  input[type=tel], input[type=password], input[type=number], input[type=date], textarea, select
+):not(:where(.agent-composer *, .garment-search input, .elastic-search input, .styling-search input,
+  .body-field input, .capture-link-field input, .welcome-field input, .elastic-bar input, .place-search input)):focus,
+:is(#root.bello-app-shell, .ui-dialog) :is(.body-field > span, .capture-link-field, .place-search, .elastic-search, .garment-search form):focus-within,
+#root .welcome-field input:focus {
+  border-color: var(--field-line-active);
+  background-color: var(--field-fill-active);
+  box-shadow: var(--field-rim), var(--field-glow);
+  transition: border-color .18s ease, box-shadow .24s ease, background-color .18s ease;
+}
+#root.bello-app-shell .agent-composer:focus-within { box-shadow: var(--shell-rim), var(--field-glow), var(--shell-lift) }
+@media (prefers-reduced-motion: reduce) {
+  :is(#root.bello-app-shell, .ui-dialog) :is(.body-field > span, .capture-link-field, .place-search, .elastic-search, .garment-search form, input, textarea, select) { transition: none }
 }

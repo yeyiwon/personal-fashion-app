@@ -143,7 +143,6 @@
 #root.bello-app-shell .agent-composer .brief-input .send-disc svg {width:12px;height:12px;filter:none}
 #root.bello-app-shell .agent-composer textarea {color:var(--pearl-charcoal);caret-color:var(--pearl-icon);border:0;box-shadow:none}
 #root.bello-app-shell .agent-composer textarea::placeholder {color:var(--pearl-muted);opacity:1}
-#root.bello-app-shell .agent-composer:focus-within {outline:none;box-shadow:var(--shell-rim),0 0 0 2px var(--brand-silver),var(--shell-lift)}
 #root.bello-app-shell .agent-composer textarea:focus {outline:none}
 #root.bello-app-shell .composer-preview {color:var(--pearl-charcoal)}
 #root.bello-app-shell .composer-preview button {color:inherit}
@@ -384,7 +383,8 @@
 .focus-welcome {text-align:center;color:var(--brand-ink)}
 .focus-welcome .bello-symbol {width:66px;height:auto}
 .focus-welcome p {margin:14px 0 0;font:var(--type-body)}
-#root .focus-thread article>button {min-height:44px;padding-inline:14px;border:1px solid #77728138;background:#fafaf89e;border-radius:12px;box-shadow:none;color:var(--brand-ink);font:var(--type-button)}
+#root .focus-thread article>button[data-ui=button] {min-height:44px;padding-inline:14px;border:1px solid #aaa4ad40;background:linear-gradient(150deg,#fffffff2,#f0eef2cc);border-radius:22px;box-shadow:inset 0 1px 0 #ffffffbf;color:var(--brand-ink);font:var(--type-button)}
+#root .focus-thread article>button[data-ui=button]:active {transform:scale(.975)}
 
 /* Floating controls use a rounded native sampling region. A fixed-aspect SVG displacement
    map cuts the rim when applied to long controls or nested search fields. */

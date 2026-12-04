@@ -31,10 +31,6 @@
   border-radius: 12px;
   background: var(--ui-paper, #fff);
 }
-#root .body-profile .body-value:focus-within {
-  border-color: var(--field-focus);
-  box-shadow: 0 0 0 2px color-mix(in srgb,var(--field-focus) 25%,transparent);
-}
 #root .body-profile .body-value input {
   appearance: textfield;
   width: 100%;

@@ -102,7 +102,6 @@
 .soft-icon{display:inline-block;flex:none;filter:drop-shadow(0 .65px .55px #30292327)}
 #root .agent-composer textarea{display:block;box-sizing:border-box;width:100%;min-width:0;max-height:96px;padding:0;margin:0;color:#fff;caret-color:white;background:transparent;border:0;border-radius:0;outline:none;resize:none;font:400 16px/23px var(--ui-font);overflow-y:auto}
 .agent-composer textarea::placeholder{color:#c7c4c2}
-#root .agent-composer:has(textarea:focus-visible){outline:2px solid #807970;outline-offset:3px}
 .reference-preview{display:block;max-width:100%;height:96px;object-fit:contain;margin:0 auto 12px}
 @media(prefers-reduced-motion:no-preference){
   [data-glyph=shuffle]{transition:transform .3s ease-out}button:active>[data-glyph=shuffle]{transform:rotate(65deg)}
