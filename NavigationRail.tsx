@@ -1,22 +1,38 @@
 import {MorphingSelection} from './ui/MorphingSegmentedControl';
-import { useEffect, useRef, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { Icon } from './presentation';
 import { BelloSymbol } from './ui/BelloSymbol';
 import {lensSpring,useSystemReducedMotion} from './ui/livingMaterial';
 import { useHomeDesign } from './design/runtime';
+import {fashionColor} from './fashionColors';
+import type {Garment} from './domain';
 import { navItems } from './routes';
 
 const icons = {shirt:'closet',home:'ai',calendar:'calendar'} as const;
 
-export default function NavigationRail({ active, follow, homeColors, hidden=false, hrefFor }: {
+export default function NavigationRail({ active, follow, homeColors, homePieces=[], openColor, hidden=false, hrefFor }: {
   active: string;
   hrefFor?: (page:string)=>string;
   hidden?:boolean;
   homeColors?:string[];
+  homePieces?:Pick<Garment,'id'|'color'|'name'>[];
+  openColor?:(id:string)=>void;
   follow: (e: MouseEvent<HTMLAnchorElement>, to: string) => void;
 }) {
-  const paletteLink = useRef<HTMLAnchorElement>(null);
+  const paletteLink = useRef<HTMLButtonElement>(null);
+  const fan=useRef<HTMLDivElement>(null);
+  const [open,setOpen]=useState(false);
+  const colors=homePieces.filter((piece,i,all)=>piece.color && all.findIndex(p=>p.color===piece.color)===i);
+  const available=homeColors!==undefined || (homePieces.length>1 && colors.length>0);
+  useEffect(()=>{if(!available || hidden)setOpen(false);},[available,hidden]);
+  useEffect(()=>{
+    if(!open)return;
+    const outside=(event:PointerEvent)=>{if(!fan.current?.contains(event.target as Node))setOpen(false);};
+    const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){setOpen(false);paletteLink.current?.focus();}};
+    document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',escape);
+    return ()=>{document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',escape);};
+  },[open]);
   const wasHidden = useRef(hidden);
   useEffect(() => {
     const returningFromSheet = wasHidden.current && !hidden;
@@ -26,11 +42,10 @@ export default function NavigationRail({ active, follow, homeColors, hidden=fals
       queueMicrotask(() => paletteLink.current?.focus({preventScroll: true}));
     }
   }, [hidden]);
-  const outfitColors=[...new Set(homeColors?.filter(Boolean))];
   const design = useHomeDesign();
   const reduced = useSystemReducedMotion();
   const spring=reduced?{duration:0}:lensSpring;
-  return <LayoutGroup><div className="bottom-navigation" hidden={hidden} data-color-tool={homeColors!==undefined||undefined}>
+  return <LayoutGroup><div className="bottom-navigation" hidden={hidden} data-color-tool={available||undefined}>
     <nav className="dock studio-dock adaptive-dock" aria-label="주요 메뉴" data-rail={design.railForm ?? 'oval'}>
       <MorphingSelection value={active} dock/>
       {navItems.map(([page, label, icon]) => {
@@ -52,13 +67,26 @@ export default function NavigationRail({ active, follow, homeColors, hidden=fals
         </motion.a>;
       })}
     </nav>
-    <motion.div className="dock-palette-slot" inert={homeColors===undefined} initial={false}
-      animate={{width:homeColors===undefined?0:54,marginLeft:homeColors===undefined?0:8,opacity:homeColors===undefined?0:1}} transition={spring}>
-      <motion.a ref={paletteLink} className="dock-color-tool" href={hrefFor?.('palette')??'#/palette'} aria-label="컬러 스타일링 열기" onClick={e=>follow(e,'palette')} whileTap={reduced?undefined:{scale:.95}} transition={spring}>
-      <svg aria-hidden="true" width="48" height="48" viewBox="0 0 64 64" fill="none">
-        <g transform="rotate(-24 32 32)">{['#bbb8b3','#969491','#777775'].map((neutral,i)=>
-          <rect key={i} x={13+i*11} y={9+i*3} width="17" height="43" rx="7" fill={outfitColors[i]??neutral}/>)}</g>
-      </svg>
-    </motion.a></motion.div>
+    <motion.div ref={fan} className="dock-palette-slot home-fan" inert={!available} initial={false}
+      animate={{width:available?54:0,marginLeft:available?8:0,opacity:available?1:0}} transition={spring}>
+      {homeColors ? <a className="dock-color-tool" href={hrefFor?.('palette')??'#/palette'} aria-label="컬러 스타일링 열기" onClick={e=>follow(e,'palette')}>
+        <svg width="48" height="48" viewBox="0 0 64 64" aria-hidden="true">{homeColors.slice(0,3).map((hex,i)=><rect key={i} x={13+i*11} y={9+i*3} width="17" height="43" rx="7" fill={hex} transform="rotate(-24 32 32)"/>)}</svg>
+      </a> : <motion.button ref={paletteLink} className="dock-color-tool" aria-label="코디 색상 펼치기" aria-expanded={open}
+        onClick={()=>setOpen(value=>!value)} whileTap={reduced?undefined:{scale:.95}} transition={spring}>
+        <svg aria-hidden="true" width="46" height="46" viewBox="0 0 64 64">
+          {colors.slice(0,3).map((piece,i)=><rect key={piece.id} x={15+i*10} y={11+i*2} width="16" height="39" rx="5"
+            transform={`rotate(${-23+i*4} 32 32)`} fill={piece.color} stroke="currentColor" strokeOpacity=".14"/>)}
+        </svg>
+      </motion.button>}
+      <AnimatePresence>{open && available && !hidden &&
+        <motion.div className="home-color-fan" role="group" aria-label="현재 코디의 색상" initial={{opacity:0,scale:reduced?1:.9}}
+          animate={{opacity:1,scale:1}} exit={{opacity:0,scale:reduced?1:.94}} transition={spring}>
+          {colors.map((piece,i)=><motion.button key={piece.color} type="button" aria-label={piece.name+' 색상으로 컬러 스타일링'}
+            initial={{x:reduced?0:(colors.length-i-1)*18}} animate={{x:0}} transition={spring}
+            onClick={()=>{setOpen(false);openColor?.(piece.id);}}>
+            <i aria-hidden="true" style={{backgroundColor:piece.color}}/><span>{fashionColor(piece.color).name}</span>
+          </motion.button>)}
+        </motion.div>}</AnimatePresence>
+    </motion.div>
     </div></LayoutGroup>;
 }

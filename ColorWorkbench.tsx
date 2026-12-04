@@ -31,7 +31,9 @@ export default function ColorWorkbench({
   worn: string[];
   apply: (ids: string[]) => void;
 }) {
-  const { garments } = useStudio(),
+  const { garments: owned, stylingGarments } = useStudio();
+  const garments=useMemo(()=>[...owned,...stylingGarments.filter(g=>g.ownership && g.ownership!=='owned' && worn.includes(g.id))],[owned,stylingGarments,worn]);
+  const
     [pins] = useScopedState<string[]>('look.pinned', []),
     [source,setSource]=useScopedState('look.color.source',''),
     [anchor] = useScopedState('agent.anchor', '');

@@ -114,8 +114,8 @@ export function composeLayout(
       h = ah * height;
     if (items.length === 1) {
       u = v = 0.5;
-      w = 0.72 * width;
-      h = 0.79 * height;
+      w = (composition === 'home' ? 0.59 : 0.72) * width;
+      h = (composition === 'home' ? 0.56 : 0.79) * height;
     } else if (dense) {
       u = ((i % columns) + 0.5) / columns;
       v = (Math.floor(i / columns) + 0.5) / rows;

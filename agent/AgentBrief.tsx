@@ -281,10 +281,9 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
   const same = !!proposal && worn.length === proposal.ids.length && worn.every(id=>proposal.ids.includes(id));
   const remembered = !!proposal && favorites.some(ids=>ids.length===proposal.ids.length && ids.every(id=>proposal.ids.includes(id)));
   const usable = garments.filter(g=>g.condition!=='수선 필요');
-  const complete = usable.some(g=>g.category==='원피스') || ['상의','하의'].every(c=>usable.some(g=>g.category===c));
 
   const displayed=usable.filter(g=>worn.includes(g.id));
-  const completeLook=displayed.some(g=>g.category==='원피스')||['상의','하의'].every(category=>displayed.some(g=>g.category===category));
+  const completeLook=displayed.length>1 && (displayed.some(g=>g.category==='원피스')||['상의','하의'].every(category=>displayed.some(g=>g.category===category)));
   const runColorRequest=useRef(recommend);
   runColorRequest.current=recommend;
   useEffect(()=>{
@@ -300,7 +299,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
   return <section className="agent-brief" aria-label="오늘의 스타일링" data-chat-open={expanded||undefined} ref={panel} data-hud>
 
     <div className="brief-footer" ref={footer} data-expanded={expanded}>
-    {!compact && complete && !palette && <>
+    {!compact && completeLook && !palette && <>
       <div className="look-actions">
         <IconButton aria-label="다른 코디" onClick={shuffle}><Icon name="shuffle" size={24}/></IconButton>
         <IconButton aria-label={saved?'코디 저장 해제':'코디 저장'} aria-pressed={saved} onClick={save} disabled={!canSave}><Icon name={saved?'saved-mark':'save'} size={24}/></IconButton>

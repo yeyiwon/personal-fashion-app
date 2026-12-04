@@ -135,3 +135,16 @@
 390×844 비교 이미지의 위쪽은 수정 전, 아래쪽은 수정 후다. 영상은 첫 실행용 격리 데이터로 실제 브라우저를 조작해 녹화했다.
 
 [온보딩·채팅 비교](step035/regression/chat.jpg) · [옷장·등록 비교](step035/regression/wardrobe.jpg) · [탭·등록·채팅 영상](step035/regression/interaction.mp4) · [연속 입력·스크롤 영상](step035/regression/reading.mp4)
+
+### STEP 04 · Spatial Home & Daily Styling
+
+빈 옷장은 날씨와 Composer 사이에 공식 심볼과 첫 옷 등록 행동을 배치한다. 한 벌은 독립된 피사체로 표시한다. 두 벌 이상이고 상·하의 또는 원피스를 갖춘 현재 조합에서 교체·저장 조작을 제공한다. Compact Weather는 실제 Open-Meteo 관측과 최고·최저 예보를 사용한다. 위치 권한이나 관측이 없으면 기존 미제공 상태를 표시한다.
+
+데일리 조합은 기존 기기 내 arrange 엔진이 보유 의류, 사용자가 설정한 목적, 활성화된 취향·핏과 확인된 날씨를 사용한다. 고정된 선택 의류를 유지하며 전체 교체 후보는 내 옷으로 제한한다. 개별 옷에서 AI 수정을 열면 실제 ID와 현재 조합이 기존 대화로 전달된다. Color Fan은 선택한 의류의 등록색만 펼치고, 누른 색과 의류 ID를 기존 컬러 스타일링에 전달한다.
+
+- 홈·추천·배치 변경 파일은 SpaceHome.tsx, agent/AgentBrief.tsx, outfitLayout.ts, spaceHome.css, ui/appSurface.css다. 색상 연결은 NavigationRail.tsx, main.tsx, ColorWorkbench.tsx에 있다.
+- 격리된 개인 모드에서 새 사용자 시작, 빈 옷장, 사진 1벌 및 3벌 등록을 확인했다. 모바일 Chromium 375·390·430px와 데스크톱 1280→860px에서 15개 상태 조합 모두 가로 넘침 0px, 날씨·의류·Composer·Dock 간 세로 겹침 0건이었다. 날씨는 서울 좌표로 실시간 조회했다.
+- 390px에서 티셔츠 고정 후 전체 교체로 하의 ID만 변경됨, 저장, 팔레트 열기·닫기 및 개별 색 선택, 선택한 티셔츠가 채팅에 첨부됨, 옷장 왕복을 확인했다. Reduced Motion에서 Color Fan 연속 네 번 조작 후 닫힘을 확인했다. npm test, lint, build:alpha 통과. 실제 iPhone의 키보드와 원격 LLM 응답은 미검증이다.
+- 검수 사진은 개인 소장 데이터와 분리했다. 티셔츠는 ArtMechanic의 [Wikipedia-T-shirt, CC BY-SA 3.0 및 투명 파생 이미지](../smart-capture-images/README.md)다. 바지는 The Metropolitan Museum of Art의 공개 도메인 사진 [CI38.23.34](https://www.metmuseum.org/art/collection/search/103227)와 [1976.60.4](https://www.metmuseum.org/art/collection/search/103221)다. 검수용으로 배경에 알파 마스크를 적용한 후 기존 사진 처리·등록 함수를 사용했다. 티셔츠가 포함된 파생 검수 자료에도 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)을 적용한다.
+
+390×844 전후 비교는 왼쪽이 이전 버전이다. [빈 옷장](step04/compare-empty.jpg) · [한 벌](step04/compare-one.jpg) · [코디](step04/compare-look.jpg) · [데스크톱](step04/desktop.png) · [실제 조작 영상](step04/home.mp4)

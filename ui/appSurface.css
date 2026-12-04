@@ -266,7 +266,6 @@
 }
 @media(min-width:760px) {
   #root.bello-app-shell .space[data-agent-home] {max-width:var(--shell-width);--home-gutter:var(--shell-gutter)}
-  #root.bello-app-shell .space[data-agent-home] .home-climate.product-weather {max-width:335px}
   #root.bello-app-shell .space[data-agent-home] .brief-footer {width:min(560px,100% - 2 * var(--home-gutter));margin-inline:auto}
   #root.bello-app-shell .space[data-agent-home]:not(.far) .home-look-bounds {inset-inline:clamp(25px,12%,145px)}
 }

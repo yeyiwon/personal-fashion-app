@@ -87,7 +87,7 @@ function route() {
 }
 const profilePages=new Set(['account','preferences','memory','data','privacy','model']);
 function App() {
-  const { mode, editLookId, selectedIds, garments,stylingGarments,outfits } = useStudio();
+  const { mode, editLookId, selectedIds, stylingGarments,outfits } = useStudio();
   const [,setBaseColor]=useScopedState('look.color','');
   const [,setBaseSource]=useScopedState('look.color.source','');
   const [portrait]=useScopedState('profile.portrait','');
@@ -164,12 +164,12 @@ function App() {
         : page === 'menu-study' ? '전체 메뉴 시안' : titles[page] ?? '페이지를 찾을 수 없어요') + ' · BELLO';
     if (inFrame) window.dispatchEvent(new Event('bello-route'));
   }, [page]);
-  function go(next: string) {
+  function go(next: string, colorSource?:string) {
     next = canonicalRoute(next, testWardrobe);
     if(page==='palette' && next==='home' && history.state?.from==='home'){history.back();return;}
     if(page==='home' && next==='palette'){
-      const pieces=selectedIds.flatMap(id=>garments.find(g=>g.id===id)??[]);
-      const base=pieces.find(g=>g.category==='상의'||g.category==='원피스')??pieces[0];
+      const pieces=selectedIds.flatMap(id=>stylingGarments.find(g=>g.id===id)??[]);
+      const base=pieces.find(g=>g.id===colorSource)??pieces.find(g=>g.category==='상의'||g.category==='원피스')??pieces[0];
       if(base){setBaseColor(base.color);setBaseSource(base.id);}
     }
     if(page==='closet'||profilePages.has(next)||['garment','fitting'].includes(next))positions.current.set(page,{y:window.scrollY,inner:main.current?.scrollTop??0,focus:document.activeElement});
@@ -331,7 +331,7 @@ function App() {
     </>);
   }
   return <>{[...retained,...screens].map(screen=><div className="route-layer" hidden={screen!==page} key={screen==='candidates'?'closet':chatRoute(screen)}>{frame(screen,screen===page)}</div>)}
-    {!profilePages.has(page) && !['garment','fitting'].includes(page) && <NavigationRail hidden={page==='palette'} active={tab} follow={follow} homeColors={page==='home'||page==='palette' ? selectedIds.flatMap(id=>garments.find(g=>g.id===id)?.color??[]) : undefined}/>}
+    {!profilePages.has(page) && !['garment','fitting'].includes(page) && <NavigationRail hidden={page==='palette'} active={tab} follow={follow} openColor={id=>go('palette',id)} homePieces={page==='home'||page==='palette' ? selectedIds.flatMap(id=>stylingGarments.find(g=>g.id===id)??[]) : []}/>}
   </>;
 }
 import './ui/productJournal.css';

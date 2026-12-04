@@ -1,5 +1,5 @@
 import {BelloMotion} from './ui/BelloMotion';
-import {ProfilePortrait} from './ui/BelloSymbol';
+import {BelloSymbol, ProfilePortrait} from './ui/BelloSymbol';
 import { Button, IconButton, SegmentedControl } from "./ui/controls";
 import { frameLook } from './design/bridge';
 import { design, inFrame } from './design/runtime';
@@ -20,7 +20,7 @@ import HomeCommandsView from './HomeCommandsView';
 import SearchField from './ui/SearchField';
 import { matchesGarment } from './fashionColors';
 import { firstConditions, arrange, suggestions, shuffleLook,localDate } from './lookEngine';
-import { takeHomeSelection } from './agent/homeSelection';
+import { requestGarmentChat, takeHomeSelection } from './agent/homeSelection';
 import {homeClimate} from './homeWeatherData';
 import HomeWeather, { type Reading } from './HomeWeather';
 import { agentPreview, trialWorkspace } from './agent/preview';
@@ -79,6 +79,8 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
   const [preferences]=useScopedState<{style?:string;color?:string}>('look.preferences',{});
   const [fitProfile]=useScopedState<{fit?:string}>('body.fitProfile',{});
   const [inChat,setInChat]=useState(window.history.state?.belloFocus==='home');
+  const [conditions]=useScopedState('look.conditions',firstConditions);
+  const [,setAnchor]=useScopedState('agent.anchor','');
   const automatic=useRef<string|null>(null);
   const dayKey=lookKey+'.'+wardrobeMode+'.daily';
   const date=localDate();
@@ -295,13 +297,14 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
     const shouldRecommend=productHome && !incoming && (!ids?.length || (!!previousDay.date&&previousDay.date!==date) || previousDay.automatic===true);
     if(shouldRecommend){
       const climate=weather?homeClimate(weather):undefined;
-      ids=arrange(items,{...firstConditions,weather:climate??firstConditions.weather},{...(personalize?preferences:{}),fit:personalize?fitProfile.fit:undefined,locked:pins,useWeather:!!climate}).map(g=>g.id);
+      const eligible=items.filter(g=>!g.ownership || g.ownership==='owned' || pins.includes(g.id));
+      ids=eligible.length===1 ? [eligible[0].id] : arrange(eligible,{...conditions,weather:climate??conditions.weather},{...(personalize?preferences:{}),fit:personalize?fitProfile.fit:undefined,locked:pins,useWeather:!!climate}).map(g=>g.id);
       automatic.current=[...ids].sort().join('|');
     }else if(incoming)automatic.current=null;
     engine.current?.setItems(items, nodes.current, ids??[]);
     // 옷 목록이 바뀔 때만 다시 구성한다. 저장된 코디는 첫 구성에만 쓴다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active,items,weather,date,personalize,preferences,fitProfile,wardrobeMode]);
+  }, [active,items,weather,date,conditions,personalize,preferences,fitProfile,wardrobeMode]);
 
   useEffect(() => {
     if (!inFrame) return;
@@ -488,7 +491,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
           shuffle={()=>{
             automatic.current=null;
             const current=worn.flatMap(id=>byId(id)??[]);
-            const next=shuffleLook(current,items,pins).map(g=>g.id);
+            const next=shuffleLook(current,garments,pins).map(g=>g.id);
             if(next.join('|')===worn.join('|'))notify('지금 옷장에서 교체할 수 있는 다른 옷이 없어요.');
             else {engine.current?.setItems(items,nodes.current,next);haptic('selection');}
           }}
@@ -503,6 +506,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
           key={g.id}
           className="g"
           data-gid={g.id}
+          data-inspected={target?.id===g.id || undefined}
           data-garment-category={g.category}
           inert={inChat || paletteOpen || undefined}
           ref={(el) => {
@@ -579,6 +583,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
           </section>
           {productHome && <div className="piece-actions"><Button aria-pressed={pins.includes(target.id)}
               onClick={()=>{const id=target.id;setPins(old=>old.includes(id)?old.filter(pin=>pin!==id):[...old,id]);}}>{pins.includes(target.id)?'고정 해제':'이 옷 고정'}</Button>
+            <Button onClick={()=>{const id=target.id;setAnchor(id);requestGarmentChat(wardrobeMode,id);setTarget(null);}}>AI 수정</Button>
             <Button onClick={()=>{engine.current?.setCategory(slotOfCategory[byId(target.id)!.category]);engine.current?.toCloset();setTarget(null);}}>옷장 열기</Button></div>}
           <Button variant="custom"
             className="remove-piece"
@@ -723,10 +728,11 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
       </Button>
 
       {!items.length && (
-        <section className="home-empty" data-hud>
+        <section className="home-empty" data-hud inert={inChat||paletteOpen||undefined}>
           <div>
+            {productHome && <BelloSymbol/>}
             <Button onClick={() => go('register')}>
-              <Icon name="camera" size={18} /> 첫 옷 등록
+              <Icon name="plus" size={16} /> 첫 옷 등록
             </Button>
           </div>
         </section>
