@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { BrandWordmark } from './ui/BrandWordmark';
+import { BelloMotion } from './ui/BelloMotion';
 import { BelloSymbol } from './ui/BelloSymbol';
 import { Icon, message } from './presentation';
 import { useScopedState, useStudio, type PageProps } from './studio';
@@ -42,7 +43,7 @@ export default function Onboarding({ go }: Pick<PageProps, 'go'>) {
     }}>
       <div className="welcome-stage">
         <div className="welcome-figure" aria-hidden="true">
-          <div className="welcome-pearl"><BelloSymbol/></div>
+          <div className="welcome-pearl">{naming ? <BelloSymbol/> : <BelloMotion/>}</div>
         </div>
         <div className="welcome-copy">
           <h1><span hidden={naming}>만나서 반가워요.</span><label hidden={!naming} htmlFor="welcome-nickname">어떻게 불러드릴까요?</label></h1>

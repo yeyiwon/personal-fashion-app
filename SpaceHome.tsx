@@ -1,3 +1,4 @@
+import {BelloMotion} from './ui/BelloMotion';
 import {ProfilePortrait} from './ui/BelloSymbol';
 import { Button, IconButton, SegmentedControl } from "./ui/controls";
 import { frameLook } from './design/bridge';
@@ -476,7 +477,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
       <canvas ref={canvas} aria-hidden="true" />
       {(!productHome || !hasItems) && <h1 className="sr-only">오늘의 코디</h1>}
       <span className="home-wordmark bello-mark" aria-hidden={inChat||undefined} data-hud>
-        <BrandWordmark/>{agentPreview==='sample' && <small className="sample-label">체험</small>}
+        <BrandWordmark/>{productHome && active && saved && !inChat && <BelloMotion gesture/>}{agentPreview==='sample' && <small className="sample-label">체험</small>}
       </span>
       {productHome && <Button variant="custom" className="home-profile profile-link" inert={inChat||undefined} data-hud aria-label="내 프로필" onClick={()=>go('account')}><ProfilePortrait photo={portrait}/></Button>}
       <HomeWeather inert={inChat} date={today} inline={productHome} onReading={setWeather}/>

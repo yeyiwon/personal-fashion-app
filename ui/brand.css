@@ -94,3 +94,11 @@ body, #root {font-family:var(--type-family)}
 #root .adaptive-dock .bello-symbol { flex:none; width:29px; height:24px }
 #root .adaptive-dock [aria-current=page] .bello-symbol { filter:brightness(0) invert(1) }
 #root .dialogue-answer > .bello-symbol { width:25px; height:18px; align-self:start }
+
+.product-wordmark { display:block; flex:none; width:65px; height:28px }
+.bello-motion { display:block; pointer-events:none }
+.bello-motion > svg { display:block; width:100%; height:auto }
+.home-wordmark .bello-motion { width:32px; margin-inline-start:4px }
+@media (prefers-reduced-motion:reduce) {
+  .home-wordmark .bello-motion { display:none }
+}

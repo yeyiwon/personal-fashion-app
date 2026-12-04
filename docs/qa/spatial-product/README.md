@@ -107,3 +107,16 @@
 승인 설정은 spacing 1, mouthheight 9, lift 5, spread 52, duration 0.8이며 전체 2.4초다. 원본 ZIP을 확보하면 일곱 획 분해·재조합, 렌즈 내부 반사, 손과 입의 타이밍을 승인 프레임과 대조하고 워드마크, 코디 완성 모션 및 디자인 아카이브를 갱신한다. 이 커밋의 시작 화면은 정적이다. 기능 브랜치 병합과 운영 승격은 진행하지 않았다.
 
 [기존 디자인 PR](https://github.com/yeyiwon/personal-fashion-app/pull/4) · [Notion 제품 요구사항](https://app.notion.com/p/42baaf785efc81d78c27c85047c844e2)
+
+### 승인 원본 적용 후속 · 워드마크와 시그니처
+
+사용자가 저장한 [v28 원본](brand/BELLO-brand-v28.zip)의 ZIP 무결성을 확인했다. 일곱 획의 좌표, 획 굵기, 회전, 열린 e 곡선, 렌즈 마스크를 가져왔다. [최종 브랜드 패키지](brand/BELLO-brand-step035.zip)에 제품 모션 소스, 최종 설정, 여덟 시점의 SVG·PNG, 스토리보드와 과거 승인 자료를 보존했다.
+
+제품은 spacing 1, mouthheight 9, lift 5, spread 52, duration 0.8을 사용한다. 처음 320ms 동안 워드마크를 유지하고 다음 800ms 동안 동일한 일곱 요소를 분해·재조합한다. 손이 안경에 닿고 안경이 5단위 올라갔다 돌아온 뒤 미소가 완성된다. 전체 타임라인은 2400ms다. 렌즈 내부의 반사광만 마스크를 통과한다. 일반 화면 이동에는 시그니처를 재생하지 않는다. 홈에서 코디 저장이 성공하면 마지막 안경 동작만 재생한다.
+
+| 검수 항목 | 결과 |
+| --- | --- |
+| 원본 대조 | frame(0)·frame(2400)의 SVG가 각각 승인 원본 wordmark.svg·symbol.svg와 일치한다. 분해 중간 프레임, 1780ms 렌즈 반사, 시작·종료 시 반사 소멸을 회귀 테스트에 추가했다. |
+| 실제 온보딩 | 390×844에서 시작→이름 입력 및 홈의 코디 저장을 녹화했다. [시그니처 영상](step035/signature.mp4) · [재생 중 네 프레임](step035/signature-frames.jpg) · [저장 성공 영상](step035/save-gesture.mp4) |
+| 접근성·폭 | 375·390·430·1240px에서 Reduced Motion은 정적 최종 심볼을 표시했다. 가로 넘침이 없었고, 높이를 544px로 줄여도 이름 입력 포커스가 유지됐으며 홈에 진입했다. iOS Safari 실물 키보드와 노치는 미검증이다. |
+| 변경 위치 | ui/brand/motion.js, ui/BelloMotion.tsx, ui/BrandWordmark.tsx, public/brand/wordmark.svg, Onboarding.tsx, SpaceHome.tsx, ui/brand.css, ui/welcome.css, scripts/brand-motion-check.mjs 및 package.json |
