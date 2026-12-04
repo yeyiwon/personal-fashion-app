@@ -115,7 +115,11 @@ export function RecordStack<T extends {id:string}>({rows,index,gallery,choose,op
     <div ref={container} className={gallery?'saved-gallery':'record-deck'}
       style={{touchAction:!gallery&&rows.length>1?'pan-x':'auto'}}
       onPointerDown={down} onPointerMove={move} onPointerUp={e=>finish(e)}
-      onPointerCancel={e=>finish(e,true)} onLostPointerCapture={e=>finish(e,true)}>
+      onPointerCancel={e=>finish(e,true)}
+      onLostPointerCapture={e=>{
+        // Touch first captures the hit child; its release bubbles when the deck takes over.
+        if(e.target===e.currentTarget)finish(e,true);
+      }}>
       {rows.map((row,i)=><Layer key={row.id} id={row.id} index={i} front={i===index} gallery={gallery} position={position} fold={fold}
         open={()=>{if(suppress.current){suppress.current=false;return;}open(i);}}>{render(row)}</Layer>)}
     </div>
