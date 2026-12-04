@@ -188,8 +188,12 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
         if(/내일|모레/.test(question)) setPlans(prev=>[...prev.filter(p=>p.outfitId!==record.id||p.date!==day),{outfitId:record.id,date:day}]);
         respond(question,Number(day.slice(5,7))+'월 '+Number(day.slice(8))+'일 코디를 '+(known?'이미 저장했어요.':'저장했어요.'));return;
       }
-      const edit=reviseOutfit(question,garments,currentIds,[...pins,anchorId]);
-      if(edit){if(edit.pins)setPins(edit.pins);respond(question,edit.message,{kind:'outfit',ids:edit.ids});return;}
+      const edit=reviseOutfit(question,garments,currentIds,pins,base?.id);
+      if(edit){
+        if(edit.pins)setPins(edit.pins);
+        if(edit.ids.some((id,i)=>id!==currentIds[i])||edit.ids.length!==currentIds.length)apply(edit.ids);
+        respond(question,edit.message,{kind:'outfit',ids:edit.ids,source:'옷장 추천 엔진'});return;
+      }
       if(!requestedColor && !/상품|코디|입[을고기지어는었혀]|차림|복장|걸칠|출근|미팅|회의|여행|데이트|소개팅|옷장|팔레트|배색|색|컬러|포멀|캐주얼|어울|스타일|밝[게은]|바꿔|다르게|날씨|기온|비가|눈이|가격|쇼핑|피팅|패킹|짐싸|^추천(?:해|해줘|해 줘|해 주세요)?[.!?]?$|원피스|코트|재킷|셔츠|바지|니트|입을까/i.test(question)){
         respond(question,'어떤 옷이나 상황을 생각하고 있어요? 함께 입을 옷이나 입고 갈 곳을 알려주세요.');return;
       }
@@ -258,7 +262,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
       if(resultColors.length>=2)facts.push(resultColors[0]+' 톤에 '+resultColors[1]+' 컬러를 더했어요.');
       if(live)facts.push(live.label+'의 현재 기온은 '+live.degrees+'°예요. '+lead);
       const context=JSON.stringify({anchor:base?.id,items:garments.filter(g=>currentIds.includes(g.id)||result.ids.includes(g.id)).slice(0,12)
-        .map(g=>({id:g.id,ownership:g.ownership??'owned',selected:currentIds.includes(g.id),pinned:pins.includes(g.id)||g.id===base?.id}))});
+        .map(g=>({id:g.id,ownership:g.ownership??'owned',selected:currentIds.includes(g.id),pinned:pins.includes(g.id)}))});
       const written=choice.model==='Mac 기기 언어 모델'?await streamDescription(question,facts,run.signal,setPartial,context):null;
       run.signal.throwIfAborted();
       respond(question,written??lead,{kind:'outfit',ids:result.ids,reason,streamed:!!written,source:written?'기기 언어 모델':'옷장 추천 엔진',weather:live?live.label+' · '+live.degrees+'° '+live.condition:undefined});

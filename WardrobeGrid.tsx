@@ -71,7 +71,7 @@ type ProductTileProps={
 };
 export function ProductTile({name,photo,detail,tone,category,selected,entering,choose}:ProductTileProps){
   return <Button variant="custom" type="button" className={'wc-piece'+(selected?' marked':'')}
-    style={{'--cloth':tone} as CSSProperties} data-category={category} data-entering={entering||undefined}
+    style={{'--cloth':tone} as CSSProperties} data-tool-target="" data-category={category} data-entering={entering||undefined}
     aria-label={name} aria-pressed={selected} onClick={event=>choose(event.currentTarget)}>
     <span className="wc-piece-photo">{photo}{selected&&<i><Icon name="check" size={13}/></i>}</span>
     {detail&&<span className="wc-piece-type">{tone&&<i style={{backgroundColor:tone}}/>}{detail}</span>}

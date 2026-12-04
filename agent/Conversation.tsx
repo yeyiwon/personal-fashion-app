@@ -23,11 +23,10 @@ function OutfitResult({row,items,update,apply,close,busy,navigate}:Actions & {ro
   const {stylingGarments:all,garments:owned,setActiveGarmentId,saveLook,outfits,notify}=useStudio();
   const garments=all.filter(g=>owned.includes(g)||items.some(item=>item.id===g.id));
   const [pins,setPins]=useScopedState<string[]>('look.pinned',[]);
-  const [anchor]=useScopedState('agent.anchor','');
   const [selection,select]=useState(''),[palette,showPalette]=useState(false),[saving,setSaving]=useState(false);
   const [tool,setTool]=useState<HTMLElement|null>(null),[swapping,setSwapping]=useState(false);
   const selected=items.find(g=>g.id===selection);
-  const ids=items.map(g=>g.id),locked=ids.filter(id=>pins.includes(id)||id===anchor);
+  const ids=items.map(g=>g.id),locked=ids.filter(id=>pins.includes(id));
   const complete=wardrobeTools.verify_outfit(ids,garments,locked);
   const saved=outfits.some(o=>o.garmentIds.length===ids.length && ids.every(id=>o.garmentIds.includes(id)));
   const actual=Array.from(new Set(items.map(g=>g.color))).slice(0,5);
@@ -57,7 +56,7 @@ function OutfitResult({row,items,update,apply,close,busy,navigate}:Actions & {ro
     {(row.colors || palette || /색|배색|팔레트|톤온톤|톤인톤/.test(row.question)) && <div className="dialogue-pigments"><span><PaintField colors={pigments} preset="chat"/></span><small>{row.colors?'추천 배색 · ':'코디 색상 · '}{pigments.map(hex=>fashionColor(hex).name).join(' · ')}</small></div>}
     {palette && <div className="dialogue-inline"><Select aria-label="추천 배색" value={row.method??''} onValueChange={m=>{if(methods.includes(m as Method))usePalette(m as Method);}}><option value="" disabled>배색 선택</option>{methods.map(m=><option key={m}>{m}</option>)}</Select></div>}
     {selected&&tool?.isConnected&&<GarmentTools anchor={tool} label={selected.name+' 추천 도구'} close={()=>setTool(null)}>
-      <button title="고정" aria-label="이 옷 고정" disabled={selected.id===anchor} aria-pressed={locked.includes(selected.id)} onClick={()=>setPins(prev=>prev.includes(selected.id)?prev.filter(id=>id!==selected.id):[...prev,selected.id])}><PiPushPin/></button>
+      <button title="고정" aria-label="이 옷 고정" aria-pressed={locked.includes(selected.id)} onClick={()=>setPins(prev=>prev.includes(selected.id)?prev.filter(id=>id!==selected.id):[...prev,selected.id])}><PiPushPin/></button>
       <button title="교체" aria-label="이 옷만 교체" disabled={locked.includes(selected.id)} onClick={()=>{setSwapping(true);setTool(null);}}><PiArrowsClockwise/></button>
       <button title="상품 정보" aria-label="상품 정보" onClick={()=>{setActiveGarmentId(selected.id);close();navigate('garment');}}><PiInfo/></button>
     </GarmentTools>}

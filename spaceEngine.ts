@@ -211,7 +211,7 @@ export class Space {
   }
 
   // ---- 구성 ----
-  setItems(items: SpaceItem[], els: Map<string, HTMLElement>, wornIds: string[]) {
+  setItems(items: SpaceItem[], els: Map<string, HTMLElement>, wornIds: string[], keepSelection = false) {
     const previous = this.byId;
     this.bodies = [];
     this.byId = new Map();
@@ -265,7 +265,10 @@ export class Space {
     // 저장된 코디를 자리 규칙에 맞춰 다시 입힌다(같은 자리에 둘이 오면 뒤의 것이 남는다).
     for (const id of wornIds) {
       const body = this.byId.get(id);
-      if (body) this.place(body);
+      if (body) {
+        if (keepSelection) body.worn = true;
+        else this.place(body);
+      }
     }
     for (const body of this.bodies) this.mark(body);
     if (this.reduced) for (const body of this.bodies) this.snap(body);

@@ -262,6 +262,7 @@ export function shuffleLook<T extends Item>(
   available: T[],
   locked: string[],
 ): T[] {
+  const occupied = new Set(current.map(g => g.id));
   const alternatives = current.map((g) =>
     locked.includes(g.id)
       ? []
@@ -269,7 +270,7 @@ export function shuffleLook<T extends Item>(
           (o) =>
             o.condition !== '수선 필요' &&
             o.category === g.category &&
-            o.id !== g.id,
+            !occupied.has(o.id),
         ),
   );
   const eligible = alternatives.flatMap((options, index) =>
@@ -278,8 +279,10 @@ export function shuffleLook<T extends Item>(
   if (!eligible.length) return current;
   const required = eligible[Math.floor(Math.random() * eligible.length)];
   return current.map((g, i) => {
-    const options = alternatives[i];
+    const options = alternatives[i].filter(o => !occupied.has(o.id));
     if (!options.length || (i !== required && Math.random() < 0.48)) return g;
-    return options[Math.floor(Math.random() * options.length)];
+    const replacement = options[Math.floor(Math.random() * options.length)];
+    occupied.add(replacement.id);
+    return replacement;
   });
 }

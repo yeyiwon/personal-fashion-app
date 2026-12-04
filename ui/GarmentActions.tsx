@@ -1,6 +1,7 @@
+import {useState} from 'react';
 import {updateGarment} from '../storage';
 import {message} from '../presentation';
-import {PiDotsThree,PiCoatHanger,PiSparkle,PiBagSimple,PiArrowSquareOut} from 'react-icons/pi';
+import {PiInfo,PiCoatHanger,PiChatCircle,PiBagSimple,PiArrowSquareOut,PiScales} from 'react-icons/pi';
 import {useScopedState,useStudio,type StudioGarment} from '../studio';
 import {requestGarmentChat,tryOnHome} from '../agent/homeSelection';
 import {productLinkDetails} from '../purchaseReview';
@@ -10,23 +11,37 @@ export function useGarmentStyling(go:(page:string)=>void){
   const {mode,selectedIds,setSelectedIds,setEditLookId}=useStudio();
   const [,setPins]=useScopedState<string[]>('look.pinned',[]);
   const [,setAnchor]=useScopedState('agent.anchor','');
-  return function style(item:StudioGarment,chat:boolean,look=selectedIds){
+  return function style(item:StudioGarment,chat:boolean,look=selectedIds,existingLocks?:string[]){
     const ids=Array.from(new Set([...look,item.id]));
     setSelectedIds(ids);setEditLookId(null);
-    if(chat){setAnchor(item.id);setPins(previous=>Array.from(new Set([...previous,item.id])));tryOnHome(mode,ids);requestGarmentChat(mode,item.id);}
+    if(chat){
+      setAnchor(item.id);
+      setPins(previous=>existingLocks??Array.from(new Set([...previous.filter(id=>ids.includes(id)),item.id])));
+      tryOnHome(mode,ids);requestGarmentChat(mode,item.id);
+    }
     go(chat?'home':'direct');
   };
 }
 export function GarmentActions({item,anchor,close,go}:{item:StudioGarment;anchor:HTMLElement;close:()=>void;go:(page:string)=>void}){
   const style=useGarmentStyling(go);
-  const {mode,setActiveGarmentId,refresh,notify}=useStudio();
+  const {mode,garments,setActiveGarmentId,refresh,notify}=useStudio();
+  const [confirm,setConfirm]=useState(''),[saving,setSaving]=useState(false),[comparison,setComparison]=useState('');
+  const candidate=item.ownership==='candidate';
   const url=item.product?.url||item.purchase?.url;
   const openProduct=url&&productLinkDetails(url)?url:undefined;
+  function details(){setActiveGarmentId(item.id);close();go('garment');}
+  async function move(){
+    setSaving(true);
+    try{await updateGarment(item.id,{...item,ownership:'owned'});await refresh();close();notify('내 옷장으로 옮겼어요.');}
+    catch(e){notify(message(e));}finally{setSaving(false);}
+  }
   return <GarmentTools anchor={anchor} close={close} label={item.name+' 도구'}>
-    <button onClick={()=>{close();style(item,true);}} aria-label="이 옷으로 AI 코디" title="AI 코디"><PiSparkle/></button>
-    <button onClick={()=>{close();style(item,false);}} aria-label="직접 코디" title="직접 코디"><PiCoatHanger/></button>
-    {openProduct&&<a href={openProduct} target="_blank" rel="noreferrer" aria-label="원본 상품 보기" title="원본 상품 보기"><PiArrowSquareOut/></a>}
-    {item.ownership==='candidate'&&mode==='personal'&&<button title="내 옷장으로 이동" aria-label="내 옷장으로 이동" onClick={async()=>{try{await updateGarment(item.id,{...item,ownership:'owned'});await refresh();close();notify('내 옷장으로 옮겼어요.');}catch(e){notify(message(e));}}}><PiBagSimple/></button>}
-    <button onClick={()=>{setActiveGarmentId(item.id);close();go('garment');}} aria-label="의류 상세" title="의류 상세"><PiDotsThree/></button>
+    {comparison===item.id?<><span className="tool-comparison" role="status">같은 분류의 보유 의류 {garments.filter(g=>g.category===item.category).length}벌<small>AI 구매 판단 미연결</small></span><button onClick={()=>setComparison('')}>돌아가기</button></>:confirm===item.id?<><button className="tool-confirm" disabled={saving} onClick={()=>void move()}>구매한 옷으로 이동</button><button disabled={saving} onClick={()=>setConfirm('')}>취소</button></>:
+    <><button onClick={()=>{close();style(item,true);}} aria-label={candidate?'구매 전 코디':'이 옷으로 AI 코디'}><PiChatCircle/><small>{candidate?'구매 전 코디':'AI 코디'}</small></button>
+      <button onClick={()=>{close();style(item,false);}} aria-label="직접 코디"><PiCoatHanger/><small>직접 코디</small></button>
+      {candidate&&<button aria-label="살말 판단" onClick={()=>setComparison(item.id)}><PiScales/><small>살말 판단</small></button>}
+      {openProduct&&candidate?<a href={openProduct} target="_blank" rel="noreferrer" aria-label="상품 보기"><PiArrowSquareOut/><small>상품 보기</small></a>:<button onClick={details} aria-label="상품 정보"><PiInfo/><small>상품 정보</small></button>}
+      {candidate&&mode==='personal'&&<button aria-label="내 옷장으로 이동" onClick={()=>setConfirm(item.id)}><PiBagSimple/><small>옷장 이동</small></button>}
+    </>}
   </GarmentTools>;
 }

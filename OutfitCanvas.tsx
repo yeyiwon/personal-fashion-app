@@ -1,5 +1,5 @@
 import {GarmentTools} from './ui/GarmentTools';
-import {PiPushPin,PiArrowsClockwise,PiMinus} from 'react-icons/pi';
+import {OutfitTools} from './ui/OutfitTools';
 import {motion,useReducedMotion,LayoutGroup} from 'motion/react';
 import {tryOnHome} from './agent/homeSelection';
 import {lookTitle} from './styleJournal';
@@ -22,7 +22,7 @@ import { useStudio, useScopedState, type PageProps } from './studio';
 import { GarmentPhoto, Icon, Sheet, message } from './presentation';
 import { WardrobeGrid } from './WardrobeGrid';
 
-interface Spot {
+export interface Spot {
   x: number;
   y: number;
   scale?: number;
@@ -30,7 +30,7 @@ interface Spot {
   layer?: number;
 }
 type Layout = Record<string, Spot>;
-type Layouts = Record<string, Layout>;
+export type Layouts = Record<string, Layout>;
 const clamp = (n: number, low: number, high: number) =>
   Math.min(high, Math.max(low, n));
 import {useGarmentStyling} from './ui/GarmentActions';
@@ -193,10 +193,10 @@ export default function OutfitCanvas({ go }: PageProps) {
     setIds(ids.map((id) => (id === focused.id ? next : id)));
     setLiveLayout({ key, positions });
     setActive(next);
-    setSheet(null);
+    setToolAnchor(null);
   }
   const [sheet, setSheet] = useState<
-    null | 'save' | 'delete' | 'reset' | 'swap'
+    null | 'save' | 'delete' | 'reset'
   >(null);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
@@ -304,18 +304,21 @@ export default function OutfitCanvas({ go }: PageProps) {
       },
     }));
   }
+  const dragged=useRef(false);
   function pointerDown(
     e: PointerEvent<HTMLButtonElement>,
     id: string,
     spot: Spot,
   ) {
+    dragged.current=false;
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { id, x: e.clientX, y: e.clientY, spot };
-    setActive(id);
   }
   function pointerMove(e: PointerEvent<HTMLButtonElement>) {
     const d = drag.current;
     if (!d || !board.current) return;
+    if(!dragged.current&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<4)return;
+    if(!dragged.current){dragged.current=true;setActive(d.id);setToolAnchor(null);}
     const { width, height } = board.current.getBoundingClientRect();
     move(d.id, {
       x: d.spot.x + ((e.clientX - d.x) * 100) / width,
@@ -448,7 +451,12 @@ export default function OutfitCanvas({ go }: PageProps) {
                     onPointerCancel={() => {
                       drag.current = null;
                     }}
-                    onClick={e=>{setActive(g.id);setToolAnchor(e.currentTarget);}} onFocus={e=>{setActive(g.id);setToolAnchor(e.currentTarget);}}
+                    data-tool-target=""
+                    onClick={e=>{
+                      if(e.detail&&dragged.current)return;
+                      const next=toolAnchor===e.currentTarget?null:e.currentTarget;
+                      setActive(next?g.id:'');setToolAnchor(next);
+                    }}
                     onKeyDown={(e) => {
                       const d: Record<string, [number, number]> = {
                         ArrowLeft: [-3, 0],
@@ -524,12 +532,12 @@ export default function OutfitCanvas({ go }: PageProps) {
               )}
             </div>
           )}
-          {focused&&toolAnchor?.isConnected&&!sheet&&<GarmentTools anchor={toolAnchor} close={()=>setToolAnchor(null)} label={focused.name+' 도구'}>
-            <button aria-label={locked.includes(focused.id)?'고정 풀기':'이 옷 고정'} aria-pressed={locked.includes(focused.id)} onClick={toggleLock}><PiPushPin/></button>
-            <button aria-label="같은 분류로 교체" disabled={locked.includes(focused.id)||!alternatives.length} onClick={()=>setSheet('swap')}><PiArrowsClockwise/></button>
-            <button aria-label="이 조합으로 BELLO에게 묻기" title="이 조합으로 묻기" onClick={()=>{setToolAnchor(null);style(focused,true,ids);}}><Icon name="ai"/></button>
-            <button aria-label="선택한 옷 빼기" disabled={locked.includes(focused.id)} onClick={()=>toggle(focused.id)}><PiMinus/></button>
-          </GarmentTools>}
+          {focused&&toolAnchor?.isConnected&&!sheet&&<OutfitTools item={focused} anchor={toolAnchor} pinned={locked.includes(focused.id)}
+            choices={alternatives} pin={toggleLock} replace={swap} remove={()=>{toggle(focused.id);setToolAnchor(null);}}
+            close={()=>{setToolAnchor(null);setActive('');}} ask={()=>{
+              if(editLookId)setLayouts(previous=>({...previous,draft:{...layout}}));
+              setToolAnchor(null);style(focused,true,ids,locked);
+            }}/>}
           {!!members.length && (
             <div className="wc-subactions">
               <Button onClick={() => arrangeAgain()}>자동 배치</Button>
@@ -593,18 +601,6 @@ export default function OutfitCanvas({ go }: PageProps) {
           )}
         </section>
       </div>
-      {sheet === 'swap' && (
-        <Sheet title="교체할 의류" onClose={() => setSheet(null)}>
-          <div className="swap-choices">
-            {alternatives.map((g) => (
-              <Button key={g.id} onClick={() => swap(g.id)}>
-                <GarmentPhoto item={g} />
-                <span>{g.name}</span>
-              </Button>
-            ))}
-          </div>
-        </Sheet>
-      )}
       {sheet === 'save' && (
         <Sheet
           title="코디 저장"

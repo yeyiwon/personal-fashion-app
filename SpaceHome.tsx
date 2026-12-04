@@ -1,3 +1,5 @@
+import type {Layouts} from './OutfitCanvas';
+import {OutfitTools} from './ui/OutfitTools';
 import {BelloMotion} from './ui/BelloMotion';
 import {BelloSymbol, ProfilePortrait} from './ui/BelloSymbol';
 import { Button, IconButton, SegmentedControl } from "./ui/controls";
@@ -86,6 +88,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
   const date=localDate();
   const [,setLookColor]=useScopedState('look.color','');
   const [,setColorSource]=useScopedState('look.color.source','');
+  const [,setLayouts]=useScopedState<Layouts>('look-layouts',{});
   const [pins,setPins]=useScopedState<string[]>('look.pinned',[]);
   const [personalize]=useScopedState('agent.personalize',true);
   const [learnEdits] = useScopedState('agent.learnEdits',false);
@@ -136,6 +139,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
   function openNearby(id: string) {
     const el = nodes.current.get(id);
     if ((!productHome && design.interaction !== 'nearby') || !el || !root.current) return false;
+    if(productHome){setTarget(old=>old?.id===id?null:{id,x:0,y:0});return true;}
     const box = el.getBoundingClientRect(),
       stage = root.current.getBoundingClientRect();
     setTarget({
@@ -192,7 +196,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
               detail: { mode: wardrobeMode, ids },
             }),
           );
-        if(productHome && !inFrame && ids.length){
+        if(productHome && !inFrame){
           if(automatic.current!==[...ids].sort().join('|'))automatic.current=null;
           write(dayKey,JSON.stringify({date:localDate(),automatic:automatic.current!==null}));
         }
@@ -294,14 +298,14 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
       }
       if(!productHome)ids??=outfits[0]?.garmentIds??arrange(items,firstConditions).map(g=>g.id);
     }
-    const shouldRecommend=productHome && !incoming && (!ids?.length || (!!previousDay.date&&previousDay.date!==date) || previousDay.automatic===true);
+    const shouldRecommend=productHome && !incoming && (ids===null || (!!previousDay.date&&previousDay.date!==date) || previousDay.automatic===true);
     if(shouldRecommend){
       const climate=weather?homeClimate(weather):undefined;
       const eligible=items.filter(g=>!g.ownership || g.ownership==='owned' || pins.includes(g.id));
       ids=eligible.length===1 ? [eligible[0].id] : arrange(eligible,{...conditions,weather:climate??conditions.weather},{...(personalize?preferences:{}),fit:personalize?fitProfile.fit:undefined,locked:pins,useWeather:!!climate}).map(g=>g.id);
       automatic.current=[...ids].sort().join('|');
     }else if(incoming)automatic.current=null;
-    engine.current?.setItems(items, nodes.current, ids??[]);
+    engine.current?.setItems(items, nodes.current, ids??[],productHome);
     // 옷 목록이 바뀔 때만 다시 구성한다. 저장된 코디는 첫 구성에만 쓴다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active,items,weather,date,conditions,personalize,preferences,fitProfile,wardrobeMode]);
@@ -335,6 +339,27 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
   const matchingLook=outfits.find(o=>o.garmentIds.length===worn.length&&worn.every(id=>o.garmentIds.includes(id)));
   const changed = look !== savedLook && canSave;
   const byId = (id: string | null) => items.find((g) => g.id === id);
+  function updateOutfit(next:string[]){
+    const added=next.filter(id=>!worn.includes(id));
+    const removed=worn.filter(id=>!next.includes(id));
+    if(added.length&&removed.length){
+      // Carry the user's draft position to a replacement in the same garment category.
+      setLayouts(previous=>{
+        if(!previous.draft)return previous;
+        const draft={...previous.draft},remaining=[...added];
+        for(const id of removed){
+          const index=remaining.findIndex(other=>byId(other)?.category===byId(id)?.category);
+          if(index<0)continue;
+          const [replacement]=remaining.splice(index,1);
+          if(draft[id]){draft[replacement]=draft[id];delete draft[id];}
+        }
+        return {...previous,draft};
+      });
+    }
+    automatic.current=null;
+    engine.current?.setItems(items,nodes.current,next,true);
+  }
+
   const holding = byId(held);
 
   // 유리 조작부에 지금 상태를 알린다.
@@ -438,7 +463,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
     }
   }, [mode]);
   useEffect(() => {
-    if (!target) return;
+    if (!target || productHome) return;
     const close = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setTarget(null);
     };
@@ -493,19 +518,19 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
             const current=worn.flatMap(id=>byId(id)??[]);
             const next=shuffleLook(current,garments,pins).map(g=>g.id);
             if(next.join('|')===worn.join('|'))notify('지금 옷장에서 교체할 수 있는 다른 옷이 없어요.');
-            else {engine.current?.setItems(items,nodes.current,next);haptic('selection');}
+            else {updateOutfit(next);haptic('selection');}
           }}
           weather={weather} worn={worn} compact={mode==='closet'}
           setDrawer={open=>open ? engine.current?.toCloset() : engine.current?.toNear()}
-          apply={ids=>{automatic.current=null;engine.current?.setItems(items,nodes.current,ids);engine.current?.toNear();setTarget(null);}}
+          apply={ids=>{updateOutfit(ids);engine.current?.toNear();setTarget(null);}}
           navigate={openCommand} resize={()=>engine.current?.resize()}/></Suspense>
       </>}
-      {paletteOpen && <BottomSheet adaptive title="컬러 스타일링" onClose={()=>go('home')}><Suspense fallback={null}><ColorWorkbench worn={worn} apply={ids=>{automatic.current=null;engine.current?.setItems(items,nodes.current,ids);engine.current?.toNear();go('home');}}/></Suspense></BottomSheet>}
+      {paletteOpen && <BottomSheet adaptive title="컬러 스타일링" onClose={()=>go('home')}><Suspense fallback={null}><ColorWorkbench worn={worn} apply={ids=>{updateOutfit(ids);engine.current?.toNear();go('home');}}/></Suspense></BottomSheet>}
       {items.map((g) => (
         <Button variant="custom"
           key={g.id}
           className="g"
-          data-gid={g.id}
+          data-gid={g.id} data-tool-target=""
           data-inspected={target?.id===g.id || undefined}
           data-garment-category={g.category}
           inert={inChat || paletteOpen || undefined}
@@ -545,7 +570,15 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
       <canvas className="space-glass" ref={glass} aria-hidden="true" />
 
       <HomeCommandsView actions={productHome ? !hasItems ? firstActions : mode==='closet' ? drawerActions : lookActions : undefined} open={menu} setOpen={next=>{setTarget(null);setMenu(next)}} choose={openCommand} box={menuBox} panel={panel}/>
-      {target && byId(target.id) && (
+      {productHome && active && !inChat && !paletteOpen && target && worn.includes(target.id) && byId(target.id) && nodes.current.has(target.id) &&
+        <OutfitTools item={byId(target.id)!} anchor={nodes.current.get(target.id)!} pinned={pins.includes(target.id)}
+          choices={garments.filter(g=>g.category===byId(target.id)!.category&&!worn.includes(g.id)&&g.condition!=='수선 필요')}
+          close={()=>setTarget(null)}
+          pin={()=>setPins(old=>old.includes(target.id)?old.filter(id=>id!==target.id):[...old,target.id])}
+          replace={next=>{updateOutfit(worn.map(id=>id===target.id?next:id));setTarget({id:next,x:0,y:0});haptic('selection');}}
+          remove={()=>{automatic.current=null;engine.current?.unwear(target.id);setTarget(null);}}
+          ask={()=>{setAnchor(target.id);requestGarmentChat(wardrobeMode,target.id);setTarget(null);}}/>}
+      {!productHome && target && byId(target.id) && (
         <div
           className="nearby-picker"
           data-hud
@@ -581,10 +614,6 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
                 </IconButton>
               ))}
           </section>
-          {productHome && <div className="piece-actions"><Button aria-pressed={pins.includes(target.id)}
-              onClick={()=>{const id=target.id;setPins(old=>old.includes(id)?old.filter(pin=>pin!==id):[...old,id]);}}>{pins.includes(target.id)?'고정 해제':'이 옷 고정'}</Button>
-            <Button onClick={()=>{const id=target.id;setAnchor(id);requestGarmentChat(wardrobeMode,id);setTarget(null);}}>AI 수정</Button>
-            <Button onClick={()=>{engine.current?.setCategory(slotOfCategory[byId(target.id)!.category]);engine.current?.toCloset();setTarget(null);}}>옷장 열기</Button></div>}
           <Button variant="custom"
             className="remove-piece"
             onClick={() => {

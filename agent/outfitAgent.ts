@@ -171,23 +171,34 @@ export function executeOutfit(
 }
 
 // Contextual edits keep untouched garment IDs. A response is emitted only after the inventory has been checked.
-export function reviseOutfit(question:string, inventory:Garment[], current:string[], pins:string[]) {
+export function reviseOutfit(question:string, inventory:Garment[], current:string[], pins:string[], attachedId?:string) {
   const lighter=/밝게|밝은|밝도록|더\s*밝/.test(question);
   const keep=/그대로|고정|유지/.test(question) && /나머지|다른|바꿔|바꾸/.test(question);
   const bag=/가방|백팩/.test(question) && /이\s*코디|어울리|추천해/.test(question);
   const shuffle=/다른\s*코디|다시\s*추천|다른\s*느낌/.test(question);
   const pinOnly=!keep&&/고정(?:해|해줘|해 줘|할게)|고정\s*해제/.test(question);
-  if(!current.length || (!lighter && !keep && !bag && !shuffle && !pinOnly))return null;
+  const replaceOne=/(?:교체|바꿔|바꾸)/.test(question)&&/(?:만|이 옷|선택한 옷)/.test(question);
+  if(!current.length || (!replaceOne && !lighter && !keep && !bag && !shuffle && !pinOnly))return null;
   const items=current.flatMap(id=>inventory.find(g=>g.id===id)??[]);
   const pool=wardrobeTools.search_wardrobe(inventory,[]);
   const locked=new Set(pins.filter(id=>current.includes(id)));
   const subjects=garmentTerms(question,items).filter(t=>!t.exclude);
+  const attached=items.find(g=>g.id===attachedId);
+  if(replaceOne&&!keep){
+    const named=items.filter(g=>subjects.some(term=>match(g,term)));
+    const target=named.length===1?named[0]:!subjects.length?attached:undefined;
+    if(!target)return {ids:current,message:'교체할 옷 한 벌을 선택해 주세요.'};
+    if(locked.has(target.id))return {ids:current,message:target.name+'의 고정을 먼저 풀어 주세요.'};
+    const next=pool.find(g=>g.category===target.category&&!current.includes(g.id));
+    if(!next)return {ids:current,message:'교체할 같은 분류의 의류가 없어요.'};
+    return {ids:current.map(id=>id===target.id?next.id:id),message:'교체했어요. '+target.name+' → '+next.name};
+  }
   if(keep || pinOnly) {
-    const targets=items.filter(g=>subjects.some(term=>match(g,term)));
+    const targets=subjects.length?items.filter(g=>subjects.some(term=>match(g,term))):attached?[attached]:[];
     if(!targets.length && (subjects.length>0 || !locked.size))return {ids:current,message:'그대로 둘 옷을 코디에서 눌러 고정해 주세요.'};
     if(pinOnly && !targets.length)return {ids:current,message:'고정할 옷을 코디에서 선택해 주세요.'};
     targets.forEach(g=>{if(/고정\s*해제/.test(question))locked.delete(g.id);else locked.add(g.id);});
-    if(pinOnly)return {ids:current,pins:[...locked],message:targets.map(g=>g.name).join(' · ')+(/해제/.test(question)?' 고정을 풀었어요.':'을 고정했어요.')};
+    if(pinOnly)return {ids:current,pins:[...locked],message:(/해제/.test(question)?'고정을 풀었어요. ':'고정했어요. ')+targets.map(g=>g.name).join(' · ')};
   }
   if(bag && items.some(g=>g.category==='가방'&&locked.has(g.id)))return {ids:current,message:'현재 가방이 고정되어 있어요.'};
   const mean=items.reduce((s,g)=>s+lab(g.color).light,0)/items.length;

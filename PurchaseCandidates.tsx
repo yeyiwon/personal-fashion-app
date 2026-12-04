@@ -1,3 +1,5 @@
+import {GarmentTools} from './ui/GarmentTools';
+import {PiInfo,PiCoatHanger,PiBagSimple} from 'react-icons/pi';
 import {GarmentForm} from './GarmentForm';
 import type {GarmentDraft} from './domain';
 import {DateRangePicker} from './ui/DateRangePicker';
@@ -47,7 +49,7 @@ export function useWishlistCollection(){
  }
  return {rows,setRows,bySource,items,legacyById,purchased};
 }
-export default function PurchaseCandidates({go,add,onChoose,marked,collection}:Pick<PageProps,'go'>&{add:()=>void;marked?:string[];onChoose:(item:StudioGarment,anchor:HTMLButtonElement)=>void;collection:ReturnType<typeof useWishlistCollection>}){
+export default function PurchaseCandidates({go,add,onChoose,onLegacy,marked,collection}:Pick<PageProps,'go'>&{add:()=>void;marked?:string[];onLegacy:()=>void;onChoose:(item:StudioGarment,anchor:HTMLButtonElement)=>void;collection:ReturnType<typeof useWishlistCollection>}){
  const {stylingGarments,garments,mode,refresh,notify,setActiveGarmentId}=useStudio();
  const {rows,setRows,items,legacyById,bySource,purchased}=collection;
  const [incoming,setIncoming]=useScopedState<CandidateInput|null>('purchase.candidateDraft',null);
@@ -57,6 +59,7 @@ export default function PurchaseCandidates({go,add,onChoose,marked,collection}:P
  const [working,setWorking]=useState(false),[error,setError]=useState('');
  const file=useRef<HTMLInputElement>(null),origin=useRef<HTMLButtonElement|null>(null);
  const [registration,setRegistration]=useState<{fields:Partial<GarmentDraft>;files:File[]}|null>(null);
+ const [legacy,setLegacy]=useState<{row:Candidate;anchor:HTMLButtonElement}|null>(null);
  const savedItem=useRef<StudioGarment|null>(null);
  async function registerCandidate(c:Candidate){
    if(working)return;
@@ -128,9 +131,14 @@ export default function PurchaseCandidates({go,add,onChoose,marked,collection}:P
  function inspect(c:Candidate){setActive(c.id);setSelected([]);setPanel('analyze');setError('');}
  return <section className="candidates-page" data-empty={!items.length||undefined}>
  {items.length ? <LivingWardrobe scope="wish" items={items} marked={marked} selecting={!!marked}
-   onPick={(g,el)=>{origin.current=el;if('legacy' in g){const row=legacyById.get(g.id);if(row)inspect(row);}else onChoose(g,el);}}
+   onPick={(g,el)=>{origin.current=el;if('legacy' in g){const row=legacyById.get(g.id);if(row){onLegacy();if(marked)inspect(row);else setLegacy(old=>old?.row.id===row.id?null:{row,anchor:el});}}else{setLegacy(null);onChoose(g,el);}}}
    extra={g=>{const row=legacyById.get(g.id);return row && !('legacy' in g)?<button className="identity-action" onClick={()=>inspect(row)}>후보 정보</button>:null;}}/>
  : <div className="wc-empty"><Icon name="save" size={40}/><Button variant="secondary" className="wc-outline" onClick={add}>위시리스트에 추가하기</Button></div>}
+ {legacy&&<GarmentTools anchor={legacy.anchor} label={legacy.row.name+' 도구'} close={()=>setLegacy(null)}>
+   <button onClick={()=>{inspect(legacy.row);setLegacy(null);}}><PiInfo/><small>후보 정보</small></button>
+   {mode==='personal'&&<><button onClick={()=>{inspect(legacy.row);void registerCandidate(legacy.row);setLegacy(null);}}><PiCoatHanger/><small>코디에 사용</small></button>
+   <button onClick={()=>{inspect(legacy.row);setPanel('convert');setLegacy(null);}}><PiBagSimple/><small>옷장 이동</small></button></>}
+ </GarmentTools>}
  {purchased.length>0&&<details className="wish-purchased"><summary>구매한 상품 {purchased.length}개</summary>{purchased.map(c=><Button key={c.id} onClick={()=>inspect(c)}>{c.name}</Button>)}</details>}
  {(draft||(item&&panel))&&<BottomSheet editing={!!draft||panel==='convert'} title={registration?'코디에 사용할 옷':draft?'위시리스트 편집':panel==='convert'?'구매한 옷으로 등록':item?.name??''} dismissible={!working} onClose={close}>
  {draft&&<form className="adaptive-form" onSubmit={save}>

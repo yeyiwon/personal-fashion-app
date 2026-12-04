@@ -41,3 +41,10 @@ assert.ok(padded.width > pose.width);
 console.log(
   'PASS 24 responsive compositions, stable ownership order, fixed anchor and alpha bounds.',
 );
+
+const {shuffleLook}=await import('../lookEngine.ts');
+const pants=['pinned','selected','alternative'].map(id=>({id,category:'하의'}));
+const changed=shuffleLook(pants.slice(0,2),pants,['pinned']);
+assert.deepEqual(changed.map(g=>g.id),['pinned','alternative']);
+assert.deepEqual(shuffleLook(changed,changed,['pinned']),changed);
+console.log('PASS same-category outfits keep their pinned garment and unique IDs.');

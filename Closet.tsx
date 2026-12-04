@@ -114,7 +114,7 @@ function Shelf({ page, go }: PageProps) {
     setArrival(id);
   },[register,deepLink,garments]);
   function pick(item:StudioGarment,anchor:HTMLButtonElement){
-    if(!picked){setTools({item,anchor});return;}
+    if(!picked){setTools(old=>old?.item.id===item.id?null:{item,anchor});return;}
     if(picked.includes(item.id)){setPicked(picked.filter(id=>id!==item.id));return;}
     if(picked.length<32)setPicked([...picked,item.id]);else notify('32벌까지 선택할 수 있어요.');
   }
@@ -150,7 +150,7 @@ function Shelf({ page, go }: PageProps) {
           </Button>
         ))}
       </div>}
-      {wish ? <PurchaseCandidates collection={wishlist} onChoose={pick} marked={picked??undefined} go={go} add={()=>setRegister(true)}/> : empty ? (
+      {wish ? <PurchaseCandidates collection={wishlist} onLegacy={()=>setTools(null)} onChoose={pick} marked={picked??undefined} go={go} add={()=>setRegister(true)}/> : empty ? (
         <div className="wc-empty">
           <Icon name="closet" size={44} />
           <Button variant="secondary" className="wc-outline" onClick={() => setRegister(true)}>

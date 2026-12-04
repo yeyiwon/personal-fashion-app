@@ -177,3 +177,17 @@ npm test, lint, build:alpha 통과. 주문 총액의 상품별 복사 방지, �
 [등록 표면](step06/photo.jpg) · [두 상품 OCR](step06/order.jpg) · [상품·옵션](step06/product.jpg) · [등록 목적](step06/destination.jpg) · [실제 사진 분리](step06/cutout.jpg) · [모바일 조작 영상](step06/capture.mp4)
 
 티셔츠 원본과 파생 이미지의 저작자는 각각 ArtMechanic(촬영 사진), Daniel Furon(Globe royal 상품 사진)이다. 위 사진을 포함한 캡처와 영상의 상품 이미지 부분은 CC BY-SA 3.0을 따른다. [원본 출처 및 라이선스](../smart-capture-images/README.md)
+
+### STEP 07 · 의류에 연결되는 조작 도구 (2026-12-04)
+
+기준 커밋 `9ada576`. 홈과 직접 코디는 같은 고정·교체·제거·AI 도구를 사용한다. 옷장과 위시리스트는 소유 상태에 맞는 메뉴를 제공한다. 위치는 선택한 의류, 주변 의류, 화면 경계와 하단 조작부를 기준으로 계산한다. 변경은 ui/GarmentTools, ui/OutfitTools, ui/GarmentActions, 옷장·구매 후보·홈·직접 코디 화면 및 기존 코디 상태와 채팅 편집 경로에 적용했다.
+
+격리된 Chromium 옷장에 실제 사진 4장을 등록했다. 보유 티셔츠와 바지 두 벌, 위시리스트 바지 한 벌을 사용했다. 티셔츠는 ArtMechanic의 Wikimedia 사진(CC BY-SA 3.0), 바지는 STEP 04·05에서 사용한 Met 공개 소장품 사진이다. [티셔츠 출처](../smart-capture-images/README.md)
+
+- 홈에서 티셔츠를 고정한 채 전체 코디를 변경했다. 바지만 교체한 뒤 채팅에서 선택 의류를 확인하고 “이 옷만 교체해 줘”로 실제 보유 바지를 다시 바꿨다. 원격 AI 요청은 연결하지 않은 환경에서 기존 로컬 엔진을 검증했다.
+- 옷장에서는 다른 의류를 눌러도 같은 도구 표면이 유지됐다. 재선택·빈 영역·Escape로 닫기, 키보드 진입과 포커스 복귀를 확인했다. 위시리스트 비교는 실제 같은 분류 보유량을 표시한다. 구매 판단 AI는 미연결이다. 구매 확정 후 후보 ID 유지와 새로고침, 기존 후보 메모 열기를 확인했다.
+- 직접 코디에서 방향키로 옮긴 뒤 같은 분류로 교체해 배치 좌표 보존을 확인했다. 코디에서 제거, 현재 조합과 선택한 의류의 채팅 첨부를 검증했다.
+- 375·390·430·1200px 및 높이 500px에서 도구의 화면 경계와 가로 넘침 0px를 확인했다. Reduced Motion에서 키보드 선택·닫기를 확인했다. 실기기 iOS 및 원격 LLM 응답은 미검증이다.
+- npm test, lint, build:alpha 통과. 기존 캘린더 테스트에서 HMR 포트 바인딩 경고가 있었으며 테스트 종료 코드는 0이었다.
+
+[홈](step07/home.jpg) · [옷장](step07/wardrobe.jpg) · [위시리스트](step07/wish.jpg) · [직접 코디](step07/direct.jpg) · [채팅 첨부](step07/chat.jpg) · [390px 조작 영상](step07/capture.mp4)
