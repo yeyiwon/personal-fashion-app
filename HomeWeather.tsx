@@ -26,6 +26,7 @@ export default function HomeWeather({
     null,
   );
   const [,storeReading]=useScopedState<Reading|null>('home.weather.observed',null);
+  const [,storePrior]=useScopedState<Reading|null>('home.weather.prior',null);
   const source = weatherSource(savedSource);
   const [reading, setReading] = useState<Reading | null>(null);
   const [status, setStatus] = useState<
@@ -50,7 +51,8 @@ export default function HomeWeather({
       try {
         const data = await loadHomeWeather(source, controller.signal);
         if (active && controller === current) {
-          setReading(data);storeReading(data);
+          setReading(data);
+          storeReading(previous=>{if(previous && previous.at<data.at)storePrior(previous);return data;});
           setStatus('ready');
         }
       } catch (error) {
@@ -73,7 +75,7 @@ export default function HomeWeather({
       clearInterval(timer);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [source, storeReading]);
+  }, [source, storeReading, storePrior]);
   useEffect(() => {
     onReading?.(reading);
   }, [reading, onReading]);

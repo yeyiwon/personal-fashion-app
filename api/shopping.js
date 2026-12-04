@@ -1,3 +1,4 @@
+const requests = [];
 const clean = (value) =>
   typeof value === 'string'
     ? value
@@ -27,6 +28,13 @@ export default async function shopping(req, res) {
       error:
         '제휴 상품 검색은 연동 전이에요. 쇼핑몰에서 직접 검색할 수 있어요.',
     });
+  const now=Date.now();
+  while(requests.length && now-requests[0]>=60000)requests.shift();
+  if(requests.length>=10){
+    res.setHeader('Retry-After',String(Math.max(1,Math.ceil((60000-now+requests[0])/1000))));
+    return reply(429,{error:'검색 요청이 많아요. 잠시 후 다시 확인해 주세요.'});
+  }
+  requests.push(now);
   try {
     const url = new URL(
       'https://biz.adpick.co.kr/api/' +

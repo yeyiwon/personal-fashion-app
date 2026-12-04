@@ -1,3 +1,4 @@
+import {ProactivePrompt} from './ProactivePrompt';
 import {createPortal} from 'react-dom';
 import {useComposerDraft} from './useComposerDraft';
 import {readReferencePhoto} from '../referenceStyling';
@@ -74,6 +75,9 @@ export default function AgentBrief({ directSlot,expanded,setExpanded:setChatOpen
   const [proposal, setProposal] = useScopedState<Proposal | null>('agent.homeProposal', null);
   const occasion = conditions.occasion;
 
+  const [,focusTrip]=useScopedState('look.journeyFocus','');
+  const [,focusTripDay]=useScopedState('look.journeyDay','');
+  const [,focusDay]=useScopedState('look.day',localDate());
   const [,setTripRequest]=useScopedState('look.tripRequest','');
   const [shoppingUrl,setShoppingUrl]=useState('');
   const [, setShopQuery] = useScopedState('agent.shopQuery','');
@@ -229,11 +233,11 @@ export default function AgentBrief({ directSlot,expanded,setExpanded:setChatOpen
       if(/지난|저번|어제|착장 기록/.test(question)&&/입었|뭐 입|착장|기록/.test(question)){
         const date=/어제/.test(question)?shiftDate(localDate(),-1):undefined;
         const row=[...history].filter(r=>r.date && (!date||r.date===date)).sort((a,b)=>b.date.localeCompare(a.date)).at(0);
-        respond(question,row?row.date+'에 남긴 착장이에요.':'해당하는 착장 기록이 없어요.',row?{kind:'wardrobe',ids:row.garmentIds}:{});return;
+        respond(question,row?row.date+'에 남긴 착장이에요.':'해당하는 착장 기록이 없어요.',row?{kind:'wardrobe',ids:row.garmentIds.filter(id=>owned.some(g=>g.id===id))}:{});return;
       }
       if(/옷장/.test(question)&&/찾아|검색|보여/.test(question)&&!/코디|추천/.test(question)){
         const term=question.replace(/내\s*옷장(?:에서|에|에는)?|보여\s*줘|찾아\s*줘|검색해\s*줘|있는|좀|[?.!]/g,' ').trim();
-        const found=term?garments.filter(g=>matchesGarment(g,term)):garments;
+        const found=term?owned.filter(g=>matchesGarment(g,term)):owned;
         respond(question,found.length?'옷장에서 '+found.length+'벌을 찾았어요.':'일치하는 옷이 없어요.',{kind:'wardrobe',ids:found.map(g=>g.id)});return;
       }
       if(/저장/.test(question) && !/저장한|저장된|하지\s*마|말아/.test(question)){
@@ -434,6 +438,13 @@ export default function AgentBrief({ directSlot,expanded,setExpanded:setChatOpen
       </div>
     </>}
     {completeLook&&!palette&&!compact&&!expanded&&weatherNote&&<div className="brief-heading"><OutfitMessage scope={mode} key={worn.join('|')} inventory={usable} pieces={worn.flatMap(id=>garments.find(g=>g.id===id)??[])} weather={weather} compact={compact} active/></div>}
+    {!compact&&!directSlot&&!expanded&&!palette&&!busy&&!query&&!attached&&!photoBlob&&<ProactivePrompt weather={weather} open={s=>{
+      if(s.action==='trip'){focusTrip(s.id);focusTripDay(s.date);navigate('travel');}
+      else if(s.action==='plan'){focusDay(s.date);navigate('wear');}
+      else if(s.action==='price'){void recommend('이 위시리스트 상품 구매 판단해 줘',undefined,occasion,undefined,{itemId:s.id});}
+      else if(s.action==='garment'){sendQuery('이 옷을 중심으로 코디해 줘',s.id);}
+      else sendQuery('지금 날씨에 맞춰 코디해 줘');
+    }}/>}
     {(!compact||directSlot)&&(directSlot?createPortal(chat,directSlot):chat)}
     {notice && <div className="brief-notice" role="status">{notice} {missing && <Button onClick={()=>{setShopQuery(missing);navigate('shop');}}>{missing} 상품 찾기</Button>}</div>}
     </div>

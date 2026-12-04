@@ -1,4 +1,5 @@
 import {deviceStylistAvailable} from './stylistActions';
+import {ProactiveSettings} from './agent/ProactiveSettings';
 import {SavedPriceRules} from './ShopConditions';
 import {styleSources,evidenceColors,recurringFormula} from './styleEvidence';
 import {localDate} from './lookEngine';
@@ -163,10 +164,10 @@ function Account({go}:Pick<PageProps,'go'>){
         <summary><PiPlugsConnected aria-hidden="true"/>연결 서비스 및 권한<PiCaretDown className="my-caret" aria-hidden="true"/></summary>
         <div><p role="status">기기 언어 모델 · {deviceModel===null?'확인 중':deviceModel?'사용 가능':'이 브라우저에서 사용 불가'}</p>
           <p>옷 사진의 배경은 이 기기에서 분리해요. 현재 위치 날씨를 선택하면 브라우저의 위치 권한을 사용해요.</p>
-          <p>Google 계정, Gmail, Calendar는 연결 전이에요.</p></div>
+          <p>Google 로그인 · 미연결<br/>Calendar 일정 읽기 · 미연결<br/>Gmail 구매 메일 읽기 · 미연결</p></div>
       </details>
       <details><summary><PiBellSimple aria-hidden="true"/>알림 관리<PiCaretDown className="my-caret" aria-hidden="true"/></summary>
-        <div><p>기기에 저장한 목표 가격을 관리할 수 있어요. 가격 변동·구매·일정 푸시 알림은 연결 전이에요.</p><SavedPriceRules/></div>
+        <div><ProactiveSettings/><SavedPriceRules/></div>
       </details>
       <button type="button" onClick={()=>go('data')}><PiDatabase aria-hidden="true"/>데이터 관리</button>
       <button type="button" onClick={()=>go('privacy')}><PiFingerprint aria-hidden="true"/>계정과 개인정보</button>
