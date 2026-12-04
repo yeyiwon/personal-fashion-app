@@ -2,7 +2,6 @@
 .stage {
   --ice: #f4f7fc;
   --mist: #c6d2e4;
-  --aqua: #91d5dd;
   --slate: #293244;
   --ink: #101520;
   --column: min(100vw, 480px);
@@ -325,8 +324,8 @@
 }
 .stage-dock .mix {
   padding: 0 22px;
-  background: var(--aqua);
-  color: var(--ink);
+  background: var(--brand-ink, #242628);
+  color: var(--brand-pearl, #fafaf8);
   font-weight: 700;
 }
 .stage button:focus-visible {
