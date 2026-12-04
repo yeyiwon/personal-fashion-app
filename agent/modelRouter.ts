@@ -94,6 +94,7 @@ export async function interpret(
   previous: Conditions,
   useDevice: boolean,
   signal: AbortSignal,
+  context?:string,
 ) {
   const classification = classify(question);
   let tools = readLocalIntent(question);
@@ -111,7 +112,7 @@ export async function interpret(
   let modelOccasion: Conditions['occasion'] | undefined;
   if (!useDevice && typeof location !== 'undefined' && ['127.0.0.1','localhost'].includes(location.hostname)) {
     try {
-      const response = await fetch('/api/styling-intent', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:question}),signal:AbortSignal.any([signal,AbortSignal.timeout(18000)])});
+      const response = await fetch('/api/styling-intent', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:question,context}),signal:AbortSignal.any([signal,AbortSignal.timeout(18000)])});
       if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
         const intent = await response.json();
         if (Array.isArray(intent.tools) && intent.tools.length <= 4 && intent.tools.every((t:unknown)=>['outfit','palette','shopping','weather'].includes(String(t)))) {
@@ -125,7 +126,7 @@ export async function interpret(
   }
   if (useDevice) {
     try {
-      tools = await deviceIntents(question, signal);
+      tools = await deviceIntents(question, signal,context);
       model = '기기 언어 모델';
     } catch {
       signal.throwIfAborted();

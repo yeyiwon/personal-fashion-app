@@ -32,13 +32,14 @@ import {useVoiceInput} from './useVoiceInput';
 import {homeClimate} from '../homeWeatherData';
 import {OutfitMessage} from './OutfitMessage';
 
+import {useOutfitHistory} from '../outfitHistory';
 import {takeGarmentChat} from './homeSelection';
 type Proposal = { question: string; ids: string[]; occasion: string; climate: string; anchor: string; calls: ToolCall[]; reason?: string; model?:string };
 type Props = {
   expanded:boolean;setExpanded:(open:boolean)=>void;palette:boolean; shuffle:()=>void; save:()=>void; saved:boolean; canSave:boolean;
   setDrawer: (open: boolean) => void;
   weather: Reading | null; worn: string[]; compact: boolean;
-  apply: (ids: string[]) => void; navigate: (page: string) => void; resize: () => void;
+  apply: (ids: string[],record?:boolean) => void; navigate: (page: string) => void; resize: () => void;
 };
 export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,shuffle,save,saved,canSave,setDrawer, weather, worn, compact, apply, navigate, resize }: Props) {
   const { mode, garments:owned,stylingGarments,selectedIds, outfits, saveLook } = useStudio();
@@ -47,16 +48,15 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
   const setExpanded=useFocusHistory('home',setChatOpen);
   const [exchanges,setExchanges]=useScopedState<Exchange[]>('agent.conversation',[]);
   const [pending,setPending]=useState(''),[partial,setPartial]=useState('');
-  const chatLook=useRef<string[]|null>(null);
-  const composition=worn.join('|');
-  useEffect(()=>{chatLook.current=null;},[composition]);
+  const journal=useOutfitHistory();
+  const returnToCanvas=useRef(false);
   const [omitted]=useScopedState<string[]>('agent.omittedMemories',[]);
   const [notes,setNotes]=useScopedState<string[]>('agent.notes',[]);
   const [,setPlans]=useScopedState<OutfitPlan[]>('look.plans',[]);
   const [explicitPrefs]=useScopedState<{color?:string;style?:string}>('look.preferences',{});
   const [body]=useScopedState<{fit?:string}>('body.fitProfile',{});
   const footer=useRef<HTMLDivElement>(null);
-  const respond=(question:string,answer:string,data:Partial<Exchange>={})=>{if(data.kind==='outfit' && data.ids?.length)chatLook.current=data.ids;setExchanges(prev=>[...prev.slice(-59),{id:crypto.randomUUID(),question,answer,...data}]);setNotice('');};
+  const respond=(question:string,answer:string,data:Partial<Exchange>={})=>{setExchanges(prev=>[...prev.slice(-59),{id:crypto.randomUUID(),question,answer,...data}]);setNotice('');};
 
   const [conditions,setConditions] = useScopedState<Conditions>('look.conditions', firstConditions);
   const [history] = useScopedState<WearEntry[]>('look.wear', []);
@@ -67,7 +67,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
   const [anchorId, setAnchor] = useScopedState('agent.anchor', '');
   const [proposal, setProposal] = useScopedState<Proposal | null>('agent.homeProposal', null);
   const occasion = conditions.occasion;
-  const setOccasion = (next: Conditions['occasion'])=>setConditions(prev=>({...prev,occasion:next}));
+
   const [,setTripRequest]=useScopedState('look.tripRequest','');
   const [,setCandidateDraft]=useScopedState<CandidateInput|null>('purchase.candidateDraft',null);
   const [, setShopQuery] = useScopedState('agent.shopQuery','');
@@ -93,7 +93,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
     function openRequested(){
       if(panel.current?.closest<HTMLElement>('.route-layer')?.hidden)return;
       const id=takeGarmentChat(mode);if(!id)return;
-      setAttachedId(id);chatLook.current=null;setExpanded(true);
+      setAttachedId(id.item);returnToCanvas.current=id.direct;setExpanded(true);
     }
     const frame=requestAnimationFrame(openRequested);
     return ()=>cancelAnimationFrame(frame);
@@ -133,7 +133,26 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
     return () => { observer.disconnect(); root.style.removeProperty('--brief-bottom'); root.style.removeProperty('--brief-foot'); };
   }, [compact,palette,expanded]);
   async function recommend(text: string, base = worn.includes(anchorId) ? anchor : undefined, selectedOccasion = occasion, requestedColor?:string) {
-    const currentIds=chatLook.current?.filter(id=>garments.some(g=>g.id===id))??worn;
+    const start=journal.capture(),currentIds=start.ids;
+    function commit(ids:string[],locks=pins,situation=conditions){
+      const latest=journal.capture();
+      if(JSON.stringify(latest)!==JSON.stringify(start)){
+        respond(question,'요청 중 코디가 바뀌었어요. 현재 조합으로 다시 요청해 주세요.');return false;
+      }
+      if(new Set(ids).size!==ids.length || ids.some(id=>!garments.some(g=>g.id===id)) || start.pins.some(id=>!ids.includes(id))){
+        respond(question,'현재 옷장과 고정 조건에서 이 조합을 적용할 수 없어요.');return false;
+      }
+      const compositionChanged=ids.length!==currentIds.length||ids.some(id=>!currentIds.includes(id));
+      const pinsChanged=locks.length!==pins.length||locks.some(id=>!pins.includes(id));
+      const situationChanged=situation.occasion!==conditions.occasion||situation.weather!==conditions.weather;
+      if(compositionChanged||pinsChanged||situationChanged){
+        journal.checkpoint('AI 코디 변경');
+        if(pinsChanged)setPins(locks);
+        if(situationChanged)setConditions(situation);
+        if(compositionChanged)apply(ids,false);
+      }
+      return true;
+    }
     const question = text.trim() || (base ? '이 옷으로 ' : '') + occasion + ' 코디를 추천해 줘';
     activeRequest.current?.abort();
     const run = new AbortController(); activeRequest.current = run;
@@ -188,10 +207,14 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
         if(/내일|모레/.test(question)) setPlans(prev=>[...prev.filter(p=>p.outfitId!==record.id||p.date!==day),{outfitId:record.id,date:day}]);
         respond(question,Number(day.slice(5,7))+'월 '+Number(day.slice(8))+'일 코디를 '+(known?'이미 저장했어요.':'저장했어요.'));return;
       }
+      if(/위시리스트/.test(question)&&!base&&!garments.some(g=>currentIds.includes(g.id)&&g.ownership==='candidate')){
+        respond(question,'함께 입어 볼 상품을 위시리스트에서 선택해 주세요.',{followup:'candidates'});return;
+      }
+      if(/비슷하게/.test(question)&&base&&!requestedColor)requestedColor=base.color;
+      if(/비슷하게/.test(question)&&!base&&!requestedColor){respond(question,'비교할 의류를 선택하거나 참고 사진을 첨부해 주세요.');return;}
       const edit=reviseOutfit(question,garments,currentIds,pins,base?.id);
       if(edit){
-        if(edit.pins)setPins(edit.pins);
-        if(edit.ids.some((id,i)=>id!==currentIds[i])||edit.ids.length!==currentIds.length)apply(edit.ids);
+        if(!commit(edit.ids,edit.pins))return;
         respond(question,edit.message,{kind:'outfit',ids:edit.ids,source:'옷장 추천 엔진'});return;
       }
       if(!requestedColor && !/상품|코디|입[을고기지어는었혀]|차림|복장|걸칠|출근|미팅|회의|여행|데이트|소개팅|옷장|팔레트|배색|색|컬러|포멀|캐주얼|어울|스타일|밝[게은]|바꿔|다르게|날씨|기온|비가|눈이|가격|쇼핑|피팅|패킹|짐싸|^추천(?:해|해줘|해 줘|해 주세요)?[.!?]?$|원피스|코트|재킷|셔츠|바지|니트|입을까/i.test(question)){
@@ -201,7 +224,10 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
       const live = !later && weather && Math.abs(Date.now() - weather.at) < 90 * 60000 ? weather : null;
       const climate=live?homeClimate(live):conditions.weather;
       const useDevice = await deviceStylistAvailable();
-      const choice = await interpret(question, {occasion:selectedOccasion, weather:climate}, useDevice, run.signal);
+      const outfitContext=JSON.stringify({attachment:base?.id,conditions:{occasion:selectedOccasion,weather:climate},items:currentIds.map(id=>{
+        const g=garments.find(item=>item.id===id);return [id,g?.ownership??'owned',pins.includes(id)];
+      })});
+      const choice = await interpret(question, {occasion:selectedOccasion, weather:climate}, useDevice, run.signal,outfitContext);
       run.signal.throwIfAborted();
       if (/짐\s*(싸|목록)|짐싸|패킹/.test(question)) {navigate('travel');return;}
       if (/가상\s*피팅|입혀\s*봐/.test(question)) {navigate('fitting');return;}
@@ -215,6 +241,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
           const colors=harmony(target,method);
           const ids=matchLook(garments,owned,colors,[...pins,base?.id??anchorId],.55).map(g=>g.id);
           const label=named?.name??fashionColor(target).name;
+          if(!commit(ids))return;
           respond(question,label+' 기준 '+method+' 배색에 가까운 내 옷을 골랐어요.',{kind:'outfit',ids,method,colors});return;
         }
       }
@@ -242,7 +269,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
       const result = executeOutfit(question, garments, choice.conditions, {fit:personalize?body.fit:undefined,style:(personalize&&explicitPrefs.style)||rememberedStyle||'',color:requestedColor||(personalize&&explicitPrefs.color)||rememberedColor||'', signals}, {
         anchorId:base?.id, lockedIds:pins.filter(id=>currentIds.includes(id)), useWeather:!!live || stated,
       });
-      setOccasion(choice.conditions.occasion);
+
       if (!result.ids.length) {
         respond(question,result.message);
         const absent = result.message.match(/옷장에서 ‘(.+?)’에 맞는 옷을 찾지 못했어요/);
@@ -265,6 +292,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
         .map(g=>({id:g.id,ownership:g.ownership??'owned',selected:currentIds.includes(g.id),pinned:pins.includes(g.id)}))});
       const written=choice.model==='Mac 기기 언어 모델'?await streamDescription(question,facts,run.signal,setPartial,context):null;
       run.signal.throwIfAborted();
+      if(!commit(result.ids,pins,choice.conditions))return;
       respond(question,written??lead,{kind:'outfit',ids:result.ids,reason,streamed:!!written,source:written?'기기 언어 모델':'옷장 추천 엔진',weather:live?live.label+' · '+live.degrees+'° '+live.condition:undefined});
       setProposal({question, model:choice.model, reason, ids:result.ids, occasion:choice.conditions.occasion, calls:result.calls,
         anchor:base?.name ?? garmentTerms(question, garments).filter(t=>!t.exclude).map(t=>t.value).join(', '),
@@ -272,7 +300,22 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
     } catch (err) { if (!run.signal.aborted) respond(question,message(err),{retry:true}); }
     finally { if (activeRequest.current===run) {setBusy(false);setPending('');activeRequest.current = null;} }
   }
-  function closeChat(){input.current?.blur();setExpanded(false);}
+  function closeChat(){
+    input.current?.blur();
+    if(returnToCanvas.current){
+      returnToCanvas.current=false;
+      if(window.history.state?.belloFocus==='home')window.addEventListener('popstate',()=>navigate('direct'),{once:true});
+      else navigate('direct');
+    }
+    setExpanded(false);
+  }
+  function applyExchange(ids:string[]){
+    const now=journal.capture();
+    if(now.pins.some(id=>!ids.includes(id))||ids.some(id=>!stylingGarments.some(g=>g.id===id))){
+      setNotice('현재 고정 조건 또는 옷장이 달라 이 조합을 적용할 수 없어요.');return false;
+    }
+    apply(ids);return true;
+  }
   function sendQuery(value:string) {
     if (activeRequest.current || readingPhoto) return;
     const item=attached ?? (photoBlob ? matchReference(photoColor,usable)[0] : undefined);
@@ -313,8 +356,8 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
     {!compact&&<FocusChat open={expanded} close={closeChat} suggestions={!exchanges.length&&!pending&&<ChatSuggestions prompts={anchor&&selectedIds.includes(anchor.id)?['이 옷으로 코디해 줘','이 옷에 어울리는 색은?']:owned.length?['오늘 뭐 입지?', '내 옷으로 새 코디', '구매 전 코디']:['첫 옷을 어떻게 등록해?', '구매 전 코디']} choose={prompt=>{setQuery(prompt);input.current?.focus({preventScroll:true});}}/>} composer={<Composer field={input} text={query} change={setQuery} expanded={expanded} open={()=>setExpanded(true)} busy={busy} reading={readingPhoto} listening={listening}
       submit={()=>sendQuery(query)} cancel={cancel} voice={speech?()=>{setExpanded(true);if(localVoice.current||listening)dictate();else setSheet('voice');}:undefined}
       attach={f=>void fromPhoto(f)} hasGarments={!!usable.length} pickGarment={()=>setSheet('anchor')} preview={photoPreview}
-      attachment={(attached?((attached.ownership==='candidate'?'위시리스트 · ':attached.ownership==='temporary'?'임시 · ':'')+attached.name):'')||(photoBlob?'사진 색상 참고':'')} remove={()=>{setAttachedId('');setPhotoBlob(null);}}/>}><Conversation navigate={navigate} rows={exchanges} pending={pending} partial={partial} busy={busy} close={closeChat} apply={apply} ask={q=>void recommend(q)}
-      update={(id,patch)=>{if(patch.ids)chatLook.current=patch.ids;setExchanges(prev=>prev.map(row=>row.id===id?{...row,...patch}:row));}}/></FocusChat>}
+      attachment={(attached?((attached.ownership==='candidate'?'위시리스트 · ':attached.ownership==='temporary'?'임시 · ':'')+attached.name):'')||(photoBlob?'사진 색상 참고':'')} remove={()=>{setAttachedId('');setPhotoBlob(null);}}/>}><Conversation navigate={navigate} rows={exchanges} pending={pending} partial={partial} busy={busy} close={closeChat} apply={applyExchange} ask={q=>void recommend(q)}
+      update={(id,patch)=>{if(patch.ids&&!applyExchange(patch.ids))return;setExchanges(prev=>prev.map(row=>row.id===id?{...row,...patch}:row));}}/></FocusChat>}
     {notice && <div className="brief-notice" role="status">{notice} {missing && <Button onClick={()=>{setShopQuery(missing);navigate('shop');}}>{missing} 상품 찾기</Button>}</div>}
     </div>
     {compact && <div className="drawer-caption"><Button onClick={()=>setDrawer(false)}>코디로 돌아가기</Button><Button onClick={()=>setSheet('anchor')}>기준 옷 선택</Button></div>}

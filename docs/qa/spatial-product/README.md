@@ -191,3 +191,17 @@ npm test, lint, build:alpha 통과. 주문 총액의 상품별 복사 방지, �
 - npm test, lint, build:alpha 통과. 기존 캘린더 테스트에서 HMR 포트 바인딩 경고가 있었으며 테스트 종료 코드는 0이었다.
 
 [홈](step07/home.jpg) · [옷장](step07/wardrobe.jpg) · [위시리스트](step07/wish.jpg) · [직접 코디](step07/direct.jpg) · [채팅 첨부](step07/chat.jpg) · [390px 조작 영상](step07/capture.mp4)
+
+### STEP 08 · 직접 코디와 AI 공동 편집 (2026-12-04)
+
+STEP 06 `9ada576`, STEP 07 `0318574` 위에 적용했다. 코디 편집에는 기존 스튜디오의 의류 ID, 소유 구분, 고정, 배치, 상황 키를 사용한다. AI와 수동 편집은 같은 초안을 갱신한다. 저장한 코디의 위치와 고정은 저장 시점에 복사한다. 실제 착장은 별도로 기록한다. 이력은 옷장별로 최대 40개이며 교체 미리보기와 드래그 중간 프레임은 이력을 만들지 않는다.
+
+- `OutfitCanvas.tsx`, `ui/StylingDock.tsx`, `ui/stylingDock.css`, `ui/OutfitTools.tsx`에서 의류 드래그, 카테고리·검색, 갤러리와 가로 스택, 교체 미리보기·취소·확정, 단일 저장 동작을 연결했다.
+- `outfitHistory.ts`, 홈, GarmentActions, AgentBrief, Conversation, outfitAgent 및 기존 기기 모델 라우터에서 고정 조건, 사용자 배치와 AI 변경의 복원을 연결했다. 기기 모델은 의도를 분류하며 실제 조합과 부분 교체는 등록된 ID를 검증하는 기존 엔진이 처리한다.
+- 격리된 Chromium 개인 모드에 실제 의류 사진 5장을 등록했다. 보유 티셔츠·바지 2벌, 위시리스트 재킷과 임시 바지를 사용했다. 상·하의 선택, 재킷 추가, 카테고리 전환, 드래그, 티셔츠 고정, 스택 취소·확정, 전체 변경, 채팅에서 재킷 고정과 바지만 교체, Undo/Redo, 저장 및 새로고침을 검증했다. IndexedDB의 코디 ID 목록과 원래의 소유 구분을 확인했다. 착장 기록은 생성되지 않았다.
+- 375×812, 390×844, 430×932, 1280×850에서 스택과 검색을 조작했다. 문서 가로 넘침은 0px였다. 모바일 세 너비에서 교체 확정 버튼과 전역 Dock 사이에 각각 83px, 99px, 142px가 남았다. Reduced Motion에서 키보드 후보 전환과 원근 효과 해제를 확인했다.
+- `npm test`, `npm run lint`, `npm run build:alpha` 통과. 기존 캘린더 테스트의 개발용 HMR 포트 경고가 있었고 테스트 종료 코드는 0이었다. 검수는 브라우저에서 실행했다. 실기기 iOS와 원격 LLM 응답은 미검증이다.
+
+사진은 STEP 04·05에 기재한 Wikimedia 및 Met 원본과 [Met 재킷 155096](https://www.metmuseum.org/art/collection/search/155096)을 사용했다. 티셔츠를 포함한 파생 검수 자료는 [ArtMechanic, CC BY-SA 3.0](../smart-capture-images/README.md)을 따른다.
+
+[조작 영상](step08/capture.mp4) · [빈 캔버스](step08/empty.jpg) · [옷장 선택](step08/wardrobe.jpg) · [교체 스택](step08/stack.jpg) · [채팅 첨부](step08/chat-attached.jpg) · [부분 교체 응답](step08/chat-result.jpg) · [저장 후 새로고침](step08/saved.jpg) · [데스크톱](step08/desktop.jpg)

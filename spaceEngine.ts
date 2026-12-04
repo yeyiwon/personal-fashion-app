@@ -441,10 +441,7 @@ export class Space {
   private emitWorn() {
     this.reflow();
     this.events.worn(
-      slotOrder.flatMap((slot) => {
-        const body = this.wornIn(slot);
-        return body ? [body.id] : [];
-      }),
+      slotOrder.flatMap(slot => this.bodies.filter(body => body.slot === slot && body.worn).map(body => body.id)),
     );
   }
   shuffle() {

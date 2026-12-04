@@ -1,4 +1,4 @@
-import type {Layouts} from './OutfitCanvas';
+import {useOutfitHistory,type Layouts} from './outfitHistory';
 import {OutfitTools} from './ui/OutfitTools';
 import {BelloMotion} from './ui/BelloMotion';
 import {BelloSymbol, ProfilePortrait} from './ui/BelloSymbol';
@@ -70,7 +70,6 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
     outfits,
     selectedIds,
     setSelectedIds,
-    setEditLookId,
     saveLook, removeLook,
     notify,
     mode: wardrobeMode,
@@ -83,12 +82,14 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
   const [inChat,setInChat]=useState(window.history.state?.belloFocus==='home');
   const [conditions]=useScopedState('look.conditions',firstConditions);
   const [,setAnchor]=useScopedState('agent.anchor','');
+  const [,setOutfitFocus]=useScopedState('look.focus','');
   const automatic=useRef<string|null>(null);
   const dayKey=lookKey+'.'+wardrobeMode+'.daily';
   const date=localDate();
   const [,setLookColor]=useScopedState('look.color','');
   const [,setColorSource]=useScopedState('look.color.source','');
   const [,setLayouts]=useScopedState<Layouts>('look-layouts',{});
+  const history=useOutfitHistory();
   const [pins,setPins]=useScopedState<string[]>('look.pinned',[]);
   const [personalize]=useScopedState('agent.personalize',true);
   const [learnEdits] = useScopedState('agent.learnEdits',false);
@@ -139,7 +140,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
   function openNearby(id: string) {
     const el = nodes.current.get(id);
     if ((!productHome && design.interaction !== 'nearby') || !el || !root.current) return false;
-    if(productHome){setTarget(old=>old?.id===id?null:{id,x:0,y:0});return true;}
+    if(productHome){setOutfitFocus(id);setTarget(old=>old?.id===id?null:{id,x:0,y:0});return true;}
     const box = el.getBoundingClientRect(),
       stage = root.current.getBoundingClientRect();
     setTarget({
@@ -328,8 +329,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
     if (!inFrame && hasItems && wornNow.current?.join('|') === look) {
       write(lookKey + '.' + wardrobeMode, JSON.stringify(worn));
       const sameSelection = selectedIds.length === worn.length && worn.every(id => selectedIds.includes(id));
-      if (productHome && !sameSelection) {
-        setEditLookId(null);
+      if (productHome && active && !sameSelection) {
         setSelectedIds(worn);
       }
     }
@@ -339,7 +339,8 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
   const matchingLook=outfits.find(o=>o.garmentIds.length===worn.length&&worn.every(id=>o.garmentIds.includes(id)));
   const changed = look !== savedLook && canSave;
   const byId = (id: string | null) => items.find((g) => g.id === id);
-  function updateOutfit(next:string[]){
+  function updateOutfit(next:string[],label='코디 변경',record=true){
+    if(record && (next.length!==worn.length||next.some(id=>!worn.includes(id))))history.checkpoint(label);
     const added=next.filter(id=>!worn.includes(id));
     const removed=worn.filter(id=>!next.includes(id));
     if(added.length&&removed.length){
@@ -357,6 +358,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
       });
     }
     automatic.current=null;
+    if(productHome)setSelectedIds(next);
     engine.current?.setItems(items,nodes.current,next,true);
   }
 
@@ -403,7 +405,6 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
       if(garment){setLookColor(garment.color);setColorSource(garment.id);}
     }
     if ((productHome && ['fitting','wear-add','direct'].includes(id)) || (id === 'direct' && !selectedIds.length && worn.length)) {
-      setEditLookId(null);
       setSelectedIds(worn);
     }
     setMenu(false);
@@ -522,10 +523,10 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
           }}
           weather={weather} worn={worn} compact={mode==='closet'}
           setDrawer={open=>open ? engine.current?.toCloset() : engine.current?.toNear()}
-          apply={ids=>{updateOutfit(ids);engine.current?.toNear();setTarget(null);}}
+          apply={(ids,record)=>{updateOutfit(ids,'스타일링 적용',record);engine.current?.toNear();setTarget(null);}}
           navigate={openCommand} resize={()=>engine.current?.resize()}/></Suspense>
       </>}
-      {paletteOpen && <BottomSheet adaptive title="컬러 스타일링" onClose={()=>go('home')}><Suspense fallback={null}><ColorWorkbench worn={worn} apply={ids=>{updateOutfit(ids);engine.current?.toNear();go('home');}}/></Suspense></BottomSheet>}
+      {paletteOpen && <BottomSheet adaptive title="컬러 스타일링" onClose={()=>go('home')}><Suspense fallback={null}><ColorWorkbench worn={worn} apply={ids=>{updateOutfit(ids,'스타일링 적용');engine.current?.toNear();go('home');}}/></Suspense></BottomSheet>}
       {items.map((g) => (
         <Button variant="custom"
           key={g.id}
@@ -574,9 +575,9 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
         <OutfitTools item={byId(target.id)!} anchor={nodes.current.get(target.id)!} pinned={pins.includes(target.id)}
           choices={garments.filter(g=>g.category===byId(target.id)!.category&&!worn.includes(g.id)&&g.condition!=='수선 필요')}
           close={()=>setTarget(null)}
-          pin={()=>setPins(old=>old.includes(target.id)?old.filter(id=>id!==target.id):[...old,target.id])}
-          replace={next=>{updateOutfit(worn.map(id=>id===target.id?next:id));setTarget({id:next,x:0,y:0});haptic('selection');}}
-          remove={()=>{automatic.current=null;engine.current?.unwear(target.id);setTarget(null);}}
+          pin={()=>{history.checkpoint('의류 고정');setPins(old=>old.includes(target.id)?old.filter(id=>id!==target.id):[...old,target.id]);}}
+          replace={next=>{updateOutfit(worn.map(id=>id===target.id?next:id));setOutfitFocus(next);setTarget({id:next,x:0,y:0});haptic('selection');}}
+          remove={()=>{history.checkpoint('의류 제거');automatic.current=null;engine.current?.unwear(target.id);setTarget(null);}}
           ask={()=>{setAnchor(target.id);requestGarmentChat(wardrobeMode,target.id);setTarget(null);}}/>}
       {!productHome && target && byId(target.id) && (
         <div

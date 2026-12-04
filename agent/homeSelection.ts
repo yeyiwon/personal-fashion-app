@@ -19,6 +19,6 @@ export function takeWardrobeColor(mode:string){
   return request;
 }
 
-const chatRequests=new Map<string,string>();
-export function requestGarmentChat(mode:string,id:string){chatRequests.set(mode,id);}
+const chatRequests=new Map<string,{item:string;direct:boolean}>();
+export function requestGarmentChat(mode:string,id:string,direct=false){chatRequests.set(mode,{item:id,direct});}
 export function takeGarmentChat(mode:string){const id=chatRequests.get(mode);chatRequests.delete(mode);return id;}

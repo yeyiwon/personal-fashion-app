@@ -173,25 +173,35 @@ export function executeOutfit(
 // Contextual edits keep untouched garment IDs. A response is emitted only after the inventory has been checked.
 export function reviseOutfit(question:string, inventory:Garment[], current:string[], pins:string[], attachedId?:string) {
   const lighter=/밝게|밝은|밝도록|더\s*밝/.test(question);
+  const feminine=/여성스(?:럽|러)|페미닌/.test(question);
   const keep=/그대로|고정|유지/.test(question) && /나머지|다른|바꿔|바꾸/.test(question);
   const bag=/가방|백팩/.test(question) && /이\s*코디|어울리|추천해/.test(question);
   const shuffle=/다른\s*코디|다시\s*추천|다른\s*느낌/.test(question);
   const pinOnly=!keep&&/고정(?:해|해줘|해 줘|할게)|고정\s*해제/.test(question);
   const replaceOne=/(?:교체|바꿔|바꾸)/.test(question)&&/(?:만|이 옷|선택한 옷)/.test(question);
-  if(!current.length || (!replaceOne && !lighter && !keep && !bag && !shuffle && !pinOnly))return null;
+  if(!current.length || (!feminine && !replaceOne && !lighter && !keep && !bag && !shuffle && !pinOnly))return null;
   const items=current.flatMap(id=>inventory.find(g=>g.id===id)??[]);
   const pool=wardrobeTools.search_wardrobe(inventory,[]);
   const locked=new Set(pins.filter(id=>current.includes(id)));
   const subjects=garmentTerms(question,items).filter(t=>!t.exclude);
   const attached=items.find(g=>g.id===attachedId);
-  if(replaceOne&&!keep){
-    const named=items.filter(g=>subjects.some(term=>match(g,term)));
-    const target=named.length===1?named[0]:!subjects.length?attached:undefined;
+  if(replaceOne){
+    const clauses=question.split(/(?:그대로\s*(?:두고|두면서|놓고)|고정하고|유지하고)\s*/);
+    if(keep && clauses.length===1)return {ids:current,message:'유지할 옷과 교체할 옷을 각각 알려 주세요.'};
+    if(clauses.length>1){
+      const preserve=garmentTerms(clauses[0],items).filter(t=>!t.exclude);
+      const targets=preserve.length?preserve.map(t=>items.filter(g=>match(g,t))):[attached?[attached]:[]];
+      if(targets.some(list=>list.length!==1))return {ids:current,message:'그대로 둘 옷 한 벌을 지정해 주세요.'};
+      targets.forEach(list=>locked.add(list[0].id));
+    }
+    const terms=garmentTerms(clauses.at(-1)!,items).filter(t=>!t.exclude);
+    const named=items.filter(g=>terms.some(term=>match(g,term)));
+    const target=named.length===1?named[0]:!terms.length?attached:undefined;
     if(!target)return {ids:current,message:'교체할 옷 한 벌을 선택해 주세요.'};
     if(locked.has(target.id))return {ids:current,message:target.name+'의 고정을 먼저 풀어 주세요.'};
     const next=pool.find(g=>g.category===target.category&&!current.includes(g.id));
     if(!next)return {ids:current,message:'교체할 같은 분류의 의류가 없어요.'};
-    return {ids:current.map(id=>id===target.id?next.id:id),message:'교체했어요. '+target.name+' → '+next.name};
+    return {ids:current.map(id=>id===target.id?next.id:id),pins:[...locked],message:'교체했어요. '+target.name+' → '+next.name};
   }
   if(keep || pinOnly) {
     const targets=subjects.length?items.filter(g=>subjects.some(term=>match(g,term))):attached?[attached]:[];
@@ -203,10 +213,13 @@ export function reviseOutfit(question:string, inventory:Garment[], current:strin
   if(bag && items.some(g=>g.category==='가방'&&locked.has(g.id)))return {ids:current,message:'현재 가방이 고정되어 있어요.'};
   const mean=items.reduce((s,g)=>s+lab(g.color).light,0)/items.length;
   const score=(g:Garment)=>bag ? -Math.abs(lab(g.color).light-mean) : lighter ? lab(g.color).light : 0;
+  const chosen=new Set(current);
   function alternative(g:Garment){
     if(locked.has(g.id) || (bag && g.category!=='가방'))return g;
-    const candidates=pool.filter(a=>a.category===g.category && a.id!==g.id && (!lighter || lab(a.color).light>lab(g.color).light+3));
-    return candidates.sort((a,b)=>score(b)-score(a))[0]??g;
+    const candidates=pool.filter(a=>a.category===g.category && !chosen.has(a.id) && (!feminine || /페미닌|여성스러|플레어|레이스|플리츠|러플/.test([a.style,a.name].join(' '))) && (!lighter || lab(a.color).light>lab(g.color).light+3));
+    const replacement=candidates.sort((a,b)=>score(b)-score(a))[0];
+    if(replacement)chosen.add(replacement.id);
+    return replacement??g;
   }
   const next=items.map(alternative);
   if(bag && !items.some(g=>g.category==='가방')){
@@ -215,6 +228,6 @@ export function reviseOutfit(question:string, inventory:Garment[], current:strin
   }
   const ids=next.map(g=>g.id);
   const changed=next.filter(g=>!current.includes(g.id));
-  if(!changed.length || !wardrobeTools.verify_outfit(ids,pool,[...locked]))return {ids:current,message:bag?'현재 옷장에서 교체할 수 있는 다른 가방을 찾지 못했어요.':'고정한 옷과 현재 옷장에서는 요청에 맞는 다른 조합이 없어요.'};
+  if(!changed.length || !wardrobeTools.verify_outfit(ids,pool,[...locked]))return {ids:current,message:feminine?'등록된 스타일과 상품명에서 요청에 맞는 교체 후보를 찾지 못했어요.':bag?'현재 옷장에서 교체할 수 있는 다른 가방을 찾지 못했어요.':'고정한 옷과 현재 옷장에서는 요청에 맞는 다른 조합이 없어요.'};
   return {ids,pins:keep?[...locked]:undefined,message:changed.map(g=>g.name).join(' · ')+(bag?'을 코디에 맞췄어요.':'으로 바꿨어요.')};
 }

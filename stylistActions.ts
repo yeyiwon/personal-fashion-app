@@ -42,6 +42,7 @@ export async function deviceStylistAvailable() {
 export async function deviceIntents(
   question: string,
   signal: AbortSignal,
+  context?:string,
 ): Promise<StyleTool[]> {
   const model = device();
   if (!model || !(await deviceStylistAvailable()))
@@ -64,7 +65,7 @@ export async function deviceIntents(
     };
     const prompt =
       '한국어 스타일링 요청에 필요한 도구만 골라 주세요. outfit은 보유한 옷의 코디, palette는 색 조합, shopping은 구매 전 비교, weather는 날씨와 일정입니다. 관련 없는 요청은 빈 배열로 반환하세요. 요청: ' +
-      question;
+      question + (context?'\n현재 코디: '+context:'');
     const value: unknown = JSON.parse(
       await session.prompt(prompt, { responseConstraint: schema, signal }),
     );

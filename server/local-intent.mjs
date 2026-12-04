@@ -35,13 +35,13 @@ export async function localIntent(req,res,local) {
   const summary=body.sentences!==undefined;
   if(summary && (!Array.isArray(body.sentences)||body.sentences.length<1||body.sentences.length>4||
       body.sentences.some(s=>typeof s!=='string'||!s.trim()||s.length>160)))return reply(res,400,{available:false});
-  if(body.context!==undefined&&(typeof body.context!=='string'||body.context.length>1800))return reply(res,400,{available:false});
+  if(body.context!==undefined&&(typeof body.context!=='string'||body.context.length>6000))return reply(res,400,{available:false});
   if(res.destroyed)return;
   active++;
   const child=spawn(binary,summary?['--summary']:[],{stdio:['pipe','pipe','ignore']});
   const stop=()=>child.kill();
   const timer=setTimeout(stop,20000);
-  res.on('close',stop);child.stdin.on('error',()=>{});child.stdin.end(summary?JSON.stringify({request:text,sentences:body.sentences,context:body.context}):text);
+  res.on('close',stop);child.stdin.on('error',()=>{});child.stdin.end(summary?JSON.stringify({request:text,sentences:body.sentences,context:body.context}):body.context?JSON.stringify({request:text,context:body.context}):text);
   if(summary){
     res.setHeader('Content-Type','application/x-ndjson; charset=utf-8');
     res.setHeader('Cache-Control','no-store');

@@ -1,3 +1,4 @@
+import {useOutfitHistory} from '../outfitHistory';
 import {BelloSymbol} from '../ui/BelloSymbol';
 import {GarmentTools} from '../ui/GarmentTools';
 import {productLinkDetails} from '../purchaseReview';
@@ -18,10 +19,11 @@ import {wardrobeTools} from './outfitAgent';
 
 export type Exchange = {id:string;question:string;answer:string;retry?:boolean;streamed?:boolean;source?:string;ids?:string[];reason?:string;weather?:string;method?:Method;colors?:string[];kind?:'outfit'|'wardrobe';followup?:'memory'|'register'|'candidates';products?:{title:string;url:string}[]};
 const followups={memory:'기억 관리',register:'옷 등록하기',candidates:'위시리스트에서 보기'} as const;
-type Actions={navigate:(page:string)=>void;update:(id:string,patch:Partial<Exchange>)=>void;apply:(ids:string[])=>void;close:()=>void;ask:(q:string)=>void;busy:boolean};
+type Actions={navigate:(page:string)=>void;update:(id:string,patch:Partial<Exchange>)=>void;apply:(ids:string[])=>boolean;close:()=>void;ask:(q:string)=>void;busy:boolean};
 function OutfitResult({row,items,update,apply,close,busy,navigate}:Actions & {row:Exchange;items:Garment[]}) {
   const {stylingGarments:all,garments:owned,setActiveGarmentId,saveLook,outfits,notify}=useStudio();
   const garments=all.filter(g=>owned.includes(g)||items.some(item=>item.id===g.id));
+  const journal=useOutfitHistory();
   const [pins,setPins]=useScopedState<string[]>('look.pinned',[]);
   const [selection,select]=useState(''),[palette,showPalette]=useState(false),[saving,setSaving]=useState(false);
   const [tool,setTool]=useState<HTMLElement|null>(null),[swapping,setSwapping]=useState(false);
@@ -56,14 +58,14 @@ function OutfitResult({row,items,update,apply,close,busy,navigate}:Actions & {ro
     {(row.colors || palette || /색|배색|팔레트|톤온톤|톤인톤/.test(row.question)) && <div className="dialogue-pigments"><span><PaintField colors={pigments} preset="chat"/></span><small>{row.colors?'추천 배색 · ':'코디 색상 · '}{pigments.map(hex=>fashionColor(hex).name).join(' · ')}</small></div>}
     {palette && <div className="dialogue-inline"><Select aria-label="추천 배색" value={row.method??''} onValueChange={m=>{if(methods.includes(m as Method))usePalette(m as Method);}}><option value="" disabled>배색 선택</option>{methods.map(m=><option key={m}>{m}</option>)}</Select></div>}
     {selected&&tool?.isConnected&&<GarmentTools anchor={tool} label={selected.name+' 추천 도구'} close={()=>setTool(null)}>
-      <button title="고정" aria-label="이 옷 고정" aria-pressed={locked.includes(selected.id)} onClick={()=>setPins(prev=>prev.includes(selected.id)?prev.filter(id=>id!==selected.id):[...prev,selected.id])}><PiPushPin/></button>
+      <button title="고정" aria-label="이 옷 고정" aria-pressed={locked.includes(selected.id)} onClick={()=>{if(!journal.capture().ids.includes(selected.id)){notify('현재 코디에 적용한 후 고정해 주세요.');return;}journal.checkpoint('고정 변경');setPins(prev=>prev.includes(selected.id)?prev.filter(id=>id!==selected.id):[...prev,selected.id]);}}><PiPushPin/></button>
       <button title="교체" aria-label="이 옷만 교체" disabled={locked.includes(selected.id)} onClick={()=>{setSwapping(true);setTool(null);}}><PiArrowsClockwise/></button>
       <button title="상품 정보" aria-label="상품 정보" onClick={()=>{setActiveGarmentId(selected.id);close();navigate('garment');}}><PiInfo/></button>
     </GarmentTools>}
     {selected&&swapping&&!locked.includes(selected.id)&&<div className="dialogue-inline"><b>{selected.name} 교체</b><div className="dialogue-candidates">{candidates.length?candidates.map(g=><Button key={g.id} aria-label={g.name+'로 교체'} onClick={()=>{revise(ids.map(id=>id===selected.id?g.id:id));select(g.id);setSwapping(false);}}><GarmentPhoto item={g} cutout/><span>{g.name}</span></Button>):<small>교체할 같은 종류의 옷이 없어요.</small>}</div>
     </div>}
 
-    <div className="dialogue-actions"><Button disabled={!complete||busy} onClick={()=>{apply(ids);close();}}>코디 적용<Icon name="check"/></Button>
+    <div className="dialogue-actions"><Button disabled={!complete||busy} onClick={()=>{if(apply(ids))close();}}>코디 적용<Icon name="check"/></Button>
       <IconButton aria-label={saved?'저장됨':'코디 저장'} aria-pressed={saved} disabled={saved||saving||!complete} onClick={()=>void save()}><Icon name={saved?'saved-mark':'save'}/></IconButton></div>
   </div>;
 }
