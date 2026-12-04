@@ -17,7 +17,7 @@ export function useSwipeDismiss(node:HTMLElement|null,enabled:boolean,close:()=>
       surface.style.removeProperty('--dismiss-progress');
     }
     function begin(target:EventTarget|null,x:number,y:number,t:number,identifier:number){
-      if(!(target instanceof Element)||target.closest('button,input,textarea,select,a,[contenteditable=true],[data-no-dismiss],.focus-input,.reference-photo'))return;
+      if(!(target instanceof Element)||target.closest('button,input,textarea,select,a,[contenteditable=true],[data-no-dismiss],.focus-input,.reference-image'))return;
       for(let el:Element|null=target;el&&surface.contains(el);el=el.parentElement){
         if(el.scrollTop>1&&/auto|scroll/.test(getComputedStyle(el).overflowY))return;
       }

@@ -180,9 +180,8 @@
 .my-panel .detail-actions,.my-form-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:12px}
 .my-form-actions button,.my-panel .detail-actions button{min-height:44px}
 .my-settings-list{padding-inline:16px}
-.my-settings-list>*+*{border-top:1px solid var(--my-divider)}
 #root .my-settings-list>button,.my-settings-list summary{width:100%;min-height:52px;text-align:left;color:inherit;font:500 15px/1.4 var(--ui-font);border-radius:0;background:none;box-shadow:none;padding:12px 0}
-#root .my-settings-list>button{border-inline:0;border-bottom:0}
+#root .my-settings-list>button{border:0}
 .my-settings-list details>div{display:grid;gap:12px;padding:0 0 16px}
 .my-switch-mode{align-self:flex-start}
 @media (max-width:370px){#root .my-twins>button{padding-inline:12px}}

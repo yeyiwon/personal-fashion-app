@@ -8,7 +8,7 @@ import FitProfile,{type FitProfileData} from './FitProfile';
 import {ProfilePortrait} from './ui/BelloSymbol';
 import './ui/identity.css';
 import {BottomSheet} from './ui/choices';
-import {PiBellSimple,PiCamera,PiCaretDown,PiCaretRight,PiDatabase,PiFingerprint,PiPlugsConnected} from 'react-icons/pi';
+import {PiBellSimple,PiCamera,PiCaretDown,PiDatabase,PiFingerprint,PiPlugsConnected} from 'react-icons/pi';
 import { Button, TextField } from "./ui/controls";
 import { ProfileHeader, SegmentedControl } from './ui/controls';
 import { testWardrobe, wardrobePrefix } from './studio';
@@ -150,7 +150,7 @@ function Account({go}:Pick<PageProps,'go'>){
         <p>{colorSummary}</p>
         {repeatedStyles.map(([style,count])=><p key={style}>{style} 스타일의 옷을 착장 {count}건에서 입었어요.</p>)}
         {chosen&&<p>코디를 바꿀 때 {chosen.name}을 {edits[chosen.id]}번 골랐어요.</p>}
-        <button type="button" className="my-inline-action" onClick={()=>go('preferences')}>내 취향 설정 <PiCaretRight aria-hidden="true"/></button>
+        <button type="button" className="my-inline-action" onClick={()=>go('preferences')}>내 취향 설정</button>
       </section>
       <section id="my-fit-panel" className="my-panel" hidden={area!=='fit'}>
         <h3>선호하는 핏</h3><SegmentedControl label="선호 핏" value={fit.fit??''} options={['슬림','레귤러','오버핏'].map(value=>({value,label:value}))} change={v=>setFit({...fit,fit:v})}/>
@@ -168,8 +168,8 @@ function Account({go}:Pick<PageProps,'go'>){
       <details><summary><PiBellSimple aria-hidden="true"/>알림 관리<PiCaretDown className="my-caret" aria-hidden="true"/></summary>
         <div><p>기기에 저장한 목표 가격을 관리할 수 있어요. 가격 변동·구매·일정 푸시 알림은 연결 전이에요.</p><SavedPriceRules/></div>
       </details>
-      <button type="button" onClick={()=>go('data')}><PiDatabase aria-hidden="true"/>데이터 관리<PiCaretRight className="my-caret" aria-hidden="true"/></button>
-      <button type="button" onClick={()=>go('privacy')}><PiFingerprint aria-hidden="true"/>계정과 개인정보<PiCaretRight className="my-caret" aria-hidden="true"/></button>
+      <button type="button" onClick={()=>go('data')}><PiDatabase aria-hidden="true"/>데이터 관리</button>
+      <button type="button" onClick={()=>go('privacy')}><PiFingerprint aria-hidden="true"/>계정과 개인정보</button>
     </section>
     {testWardrobe&&<button className="my-switch-mode" type="button" onClick={()=>setMode(mode==='sample'?'personal':'sample')}>테스트 옷장 전환</button>}
     {editing&&<BottomSheet editing title="프로필 편집" onClose={close}><form className="profile-form my-profile-form" onSubmit={e=>{e.preventDefault();if(loading)return;setName(draft.trim()===displayName?name:draft.trim());setPortrait(picture);close();notify('프로필을 저장했어요.');}}>

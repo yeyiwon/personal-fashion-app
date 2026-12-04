@@ -1,3 +1,4 @@
+import {ProductOptions} from './ui/ProductOptions';
 import {useState} from 'react';
 import type {Garment} from './domain';
 import {useScopedState,useStudio} from './studio';
@@ -133,13 +134,10 @@ function FitPanel({candidate,owned,expanded}:FitProps){
   const selectedSize=candidate.product?.selectedSize;
   return <details className="purchase-fit" open={expanded||undefined}><summary>내 옷과 핏·레이어링 비교</summary>
     <div className="pf-body">
-      {chart?<><label>비교할 후보 사이즈<select value={size} onChange={e=>setSize(e.target.value)}><option value="">사이즈 선택</option>
-        {selectedSize&&!chart.rows.some(r=>r.size===selectedSize)&&<option value={selectedSize}>{selectedSize} · 표에 없음</option>}
-        {chart.rows.map(r=><option key={r.size} value={r.size}>{r.size}</option>)}</select></label>
+      {chart?<><ProductOptions label="비교할 후보 사이즈" value={size} change={setSize} options={[...(selectedSize&&!chart.rows.some(r=>r.size===selectedSize)?[{value:selectedSize,label:selectedSize+' · 표에 없음'}]:[]),...chart.rows.map(r=>({value:r.size,label:r.size}))]}/>
         {size&&!chosen&&<small>판매처 표에 {size} 사이즈의 실측이 없어요.</small>}
         <FitTable chart={chart} reference={reference} selected={size}/></>:<><small>{manualRows.length?'직접 확인한 판매처 실측을 사용해요.':'이 후보의 사이즈별 상품 실측표가 아직 없어요.'}</small>
-        {!!manualRows.length&&<label>비교할 후보 사이즈<select value={userRow?.size??''} onChange={e=>setSize(e.target.value)}>
-          <option value="">새 사이즈 입력</option>{manualRows.map(r=><option key={r.size}>{r.size}</option>)}</select></label>}
+        {!!manualRows.length&&<ProductOptions label="비교할 후보 사이즈" value={userRow?.size??''} change={setSize} options={[{value:'',label:'새 사이즈 입력'},...manualRows.map(r=>({value:r.size,label:r.size}))]}/>}
         {userRow?.sourceUrl&&<a href={userRow.sourceUrl} target="_blank" rel="noreferrer">{userRow.size} 실측 출처 ↗</a>}
         <RecordMeasurement category={candidate.category} key={candidate.id+size+String(!!userRow)} previous={userRow} manualTable initialSize={size||undefined} initialSource={manualRows[0]?.sourceUrl??(candidate.product?.match==='confirmed'?candidate.product.url:undefined)}
           save={saveManual} remove={removeManual}/></>}

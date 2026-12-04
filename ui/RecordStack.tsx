@@ -5,7 +5,7 @@ import {IconButton} from './controls';
 import './recordStack.css';
 
 const clamp=(value:number,low:number,high:number)=>Math.min(high,Math.max(low,value));
-const spring={type:'spring' as const,stiffness:180,damping:24,mass:1,restDelta:.0015,restSpeed:.016};
+const spring={type:'spring' as const,stiffness:167,damping:23,mass:1,restDelta:.0015,restSpeed:.016};
 
 function Layer({id,index,front,gallery,position,fold,open,children}:{
   id:string;index:number;front:boolean;gallery:boolean;position:MotionValue<number>;fold:MotionValue<number>;
@@ -13,8 +13,9 @@ function Layer({id,index,front,gallery,position,fold,open,children}:{
 }){
   const reduced=useReducedMotion();
   const depth=useTransform(()=>clamp(index-position.get(),-1.1,3.5));
-  const y=useTransform(()=>{const d=depth.get();return fold.get()*(d<0?d*166:-d*17);});
-  const scale=useTransform(()=>1-fold.get()*(depth.get()<0?-.026*depth.get():.052*depth.get()));
+  const y=useTransform(()=>{const d=depth.get();return fold.get()*(d<0?d*166:-32*Math.min(d,1)-18*Math.max(0,d-1));});
+  const z=useTransform(()=>-65*fold.get()*Math.max(0,depth.get()));
+  const scale=useTransform(()=>1-fold.get()*(depth.get()<0?-.026*depth.get():.018*depth.get()));
   const rotateX=useTransform(()=>fold.get()*clamp(depth.get(),-1,2)*1.9);
   const opacity=useTransform(()=>{
     const d=depth.get();
@@ -32,7 +33,7 @@ function Layer({id,index,front,gallery,position,fold,open,children}:{
     <motion.button className={gallery?'record-card collection-look':'record-card record-layer'}
       type="button" aria-haspopup="dialog" aria-pressed={front} aria-hidden={!gallery&&!front}
       tabIndex={gallery||front?0:-1} onClick={open}
-      style={{y,scale,rotateX,opacity,boxShadow:shadow,pointerEvents:gallery||front?'auto':'none'}}>
+      style={{y,z,scale,rotateX,opacity,boxShadow:shadow,pointerEvents:gallery||front?'auto':'none'}}>
       {children}
     </motion.button>
   </motion.article>;

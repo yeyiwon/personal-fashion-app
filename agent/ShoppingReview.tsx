@@ -1,3 +1,4 @@
+import {ProductOptions} from '../ui/ProductOptions';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {analyzeShopping} from '../shoppingIntelligence';
 import {asShoppingGarment,shoppingImage,comparisonDistances,type ShoppingSubject,type ShoppingAttachment} from '../shoppingAttachment';
@@ -127,9 +128,9 @@ export function ShoppingReview({subject,question,change,openCanvas,weather}:Prop
     {attachment&&<>
       {!attachment.image&&!!attachment.merchantImages?.length&&<label className="shopping-photo-permission"><input type="checkbox" checked={!!attachment.merchantPhoto} onChange={e=>patch({merchantPhoto:e.target.checked})}/>판매처 사진을 표시·비교할 권한이 있어요</label>}
       {attachment.image&&licensedProduct(attachment.url)&&<small>사진 · {licensedProduct(attachment.url)!.author} · <a href={licensedProduct(attachment.url)!.source} target="_blank" rel="noreferrer">출처</a> · <a href={licensedProduct(attachment.url)!.terms} target="_blank" rel="noreferrer">{licensedProduct(attachment.url)!.license}</a></small>}
-      {!!attachment.options?.length&&<label>비교할 상품 옵션<Select aria-label="비교할 상품 옵션" value={attachment.optionId??''} onValueChange={optionId=>patch({optionId,color:undefined})}><option value="" disabled>옵션 선택</option>{attachment.options.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</Select></label>}
+      {!!attachment.options?.length&&<ProductOptions label="비교할 상품 옵션" value={attachment.optionId??''} change={optionId=>patch({optionId,color:undefined})} options={attachment.options.map(o=>({value:o.id,label:o.label}))}/>}
       {(!attachment.category||attachment.photoKey)&&<label>사진·상품 분류<Select aria-label="비교할 의류 종류" value={attachment.category??''} onValueChange={category=>patch({category:category as Category})}><option value="" disabled>종류 선택</option>{CATEGORIES.map(c=><option key={c}>{c}</option>)}</Select></label>}
-      {candidate&&!candidate.color&&<label>상품 색상<Select aria-label="확인한 상품 색상" value="" onValueChange={color=>patch({color})}><option value="" disabled>확인한 색 선택</option>{swatches.map(s=><option value={s.hex} key={s.name}>{s.name}</option>)}</Select></label>}
+      {candidate&&!candidate.color&&<ProductOptions label="확인한 상품 색상" value={attachment.color??''} change={color=>patch({color})} options={swatches.map(s=>({value:s.hex,label:s.name,color:s.hex}))}/>}
       {attachment.url&&<a href={attachment.url} target="_blank" rel="noreferrer">판매처에서 상품 확인</a>}
     </>}
     {result&&candidate&&<>
