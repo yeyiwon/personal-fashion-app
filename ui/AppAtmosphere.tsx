@@ -1,4 +1,5 @@
 import {useEffect,useRef,type CSSProperties} from 'react';
+import PearlField from './PearlField';
 import {useScopedState,useStudio} from '../studio';
 
 export function AppAtmosphere() {
@@ -7,6 +8,7 @@ export function AppAtmosphere() {
   const last=selectedIds.at(-1);
   const tone=stylingGarments.find(item=>item.id===last)?.color;
   const field=useRef<HTMLDivElement>(null);
+  const reflection=useRef<HTMLElement>(null);
   useEffect(()=>{
     const surface=field.current;
     if(!surface)return;
@@ -23,12 +25,12 @@ export function AppAtmosphere() {
       else surface.style.removeProperty('--touch-tone');
       response?.cancel();
       if(!matchMedia('(prefers-reduced-motion: reduce), (update: slow)').matches)
-        response=surface.firstElementChild?.animate([{opacity:0},{opacity:.35,offset:.28},{opacity:0}],{duration:680,easing:'ease-out'});
+        response=reflection.current?.animate([{opacity:0},{opacity:.35,offset:.28},{opacity:0}],{duration:680,easing:'ease-out'});
     }
     document.addEventListener('click',illuminate,true);
     document.addEventListener('focusin',illuminate);
     return ()=>{response?.cancel();document.removeEventListener('click',illuminate,true);document.removeEventListener('focusin',illuminate);};
   },[]);
   return <div ref={field} className="app-atmosphere" aria-hidden="true"
-    style={{'--context-tone':tone||'#94cbcb','--palette-tone':palette||tone||'#94cbcb'} as CSSProperties}><i/></div>;
+    style={{'--context-tone':tone||'#94cbcb','--palette-tone':palette||tone||'#94cbcb'} as CSSProperties}><PearlField/><i ref={reflection}/></div>;
 }

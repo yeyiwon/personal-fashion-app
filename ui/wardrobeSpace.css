@@ -92,7 +92,7 @@
 #root .wardrobe-map>button{
   position:relative;isolation:isolate;overflow:hidden;min-width:0;height:clamp(115px,30vw,164px);
   display:grid;align-items:center;text-align:left;padding:12px;border-radius:19px;
-  border:1px solid #ffffffb3;color:#383d40;background:rgb(252 252 252 / .60);
+  border:1px solid #ffffffb3;color:#383d40;background:linear-gradient(128deg,#ffffff78,#f9f9fa33 58%,#f4f7f950);
   box-shadow:var(--hybrid-rim),0 2px 6px -5px #52555e35;cursor:pointer;
   transition:box-shadow .24s,background-color .24s,scale .22s var(--soft-easing);
 }

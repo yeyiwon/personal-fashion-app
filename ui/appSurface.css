@@ -1,8 +1,9 @@
 /* One light field spans navigation, editing and the conversation. */
 :root {
-  --shell-ivory: #f8f8f4;
-  --hybrid-rim: inset 0 1px 1px #fff, inset 1px 0 2px #fff9, inset -1px -1px 1px #b6c7c56b;
-  --hybrid-shadow: 0 5px 16px -10px #34454655;
+  --shell-ivory: #f7f5f0;
+  --hybrid-rim: inset 0 1.4px 1px #fff, inset 1px 0 1.5px #fffc, inset -1px -1px 1px #b0afbb70, inset 0 -3px 5px #e9edf052;
+  --hybrid-shadow: 0 9px 18px -14px #38364475;
+  --hybrid-film: linear-gradient(115deg,#fffc 0%,#f6f5f680 39%,#e6e5eb5c 68%,#f4f8fa99 90%,#fff9);
   --shell-press: .9779;
   --shell-surface: rgb(248 250 247 / .52);
   --shell-floating: rgb(252 253 248 / .82);
@@ -242,7 +243,7 @@
 .signature-response>.minimal-spinner{margin:3px}
 
 #root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock {
-  background:var(--shell-floating);box-shadow:var(--shell-rim),var(--shell-lift);
+  background:var(--hybrid-film),var(--shell-floating);box-shadow:var(--hybrid-rim),var(--hybrid-shadow);
 }
 #root.bello-app-shell .masthead {backdrop-filter:none;-webkit-backdrop-filter:none}
 #root.bello-app-shell .masthead .mast-inner {
@@ -307,9 +308,10 @@
     radial-gradient(ellipse 35% 44% at 75% 67%,#ece7ee80,transparent),
     radial-gradient(ellipse 64% 65% at 5% 18%,#fff,transparent);
 }
-#root.bello-app-shell :is(.adaptive-dock,.agent-composer.agent-composer,.elastic-bar),.garment-tools{
-  background-color:rgb(255 255 255 / .67);
-  background-image:linear-gradient(118deg,#fff8 2%,#eeedef38 48%,#f4f7fa5c 89%,#fff8);
+#root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,
+#root.bello-app-shell :is(.agent-composer.agent-composer,.elastic-bar,.wc>.ui-segments),.garment-tools{
+  background-color:rgb(248 247 250 / .44);
+  background-image:var(--hybrid-film);
   box-shadow:var(--hybrid-rim),0 1px 2px #45425512,var(--hybrid-shadow);
   -webkit-backdrop-filter:var(--hybrid-back);backdrop-filter:var(--hybrid-back);
 }
@@ -339,3 +341,17 @@
   border-radius:calc(23px + 5px * var(--pocket-shape));box-shadow:var(--hybrid-rim);
 }
 @media(prefers-contrast:more),(prefers-reduced-transparency:reduce){.app-atmosphere>i,.app-atmosphere::after{display:none}#root .pocket-surface{background:#fcfcfa}}
+
+.app-atmosphere .pearl-field{position:absolute;inset:0;width:100%;height:100%;display:block}
+#root.bello-app-shell .elastic-bar{border-radius:999px}
+#root.bello-app-shell .product-weather .climate-group{
+  background:var(--hybrid-film),rgb(250 249 250 / .42);box-shadow:var(--hybrid-rim),var(--hybrid-shadow)
+}
+#root.bello-app-shell .wc>.ui-segments .organic-selection{
+  background:linear-gradient(130deg,#fff,#ffffffb5);box-shadow:var(--hybrid-rim),0 2px 8px -5px #4a465c66
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  .app-atmosphere .pearl-field{display:none}
+  #root.bello-app-shell :is(.product-weather .climate-group,.elastic-bar,.wc>.ui-segments,.agent-composer.agent-composer),
+  #root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,.garment-tools{background:#faf9f7;backdrop-filter:none;-webkit-backdrop-filter:none}
+}
