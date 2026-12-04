@@ -10,11 +10,12 @@ import {IMAGE_ACCEPT} from '../images';
 type Props={
   field:RefObject<HTMLTextAreaElement|null>;text:string;change:(v:string)=>void;expanded:boolean;open:()=>void;
   busy:boolean;reading:boolean;submit:()=>void;cancel:()=>void;voice?:(()=>void);listening:boolean;
-  placeholder?:string;attach?:(f:File)=>void;pickGarment:()=>void;hasGarments:boolean;preview?:string|null;attachment?:string;remove:()=>void;
+  photoField?:RefObject<HTMLInputElement|null>;placeholder?:string;attach?:(f:File)=>void;pickGarment:()=>void;hasGarments:boolean;preview?:string|null;attachment?:string;remove:()=>void;
 };
-export default function Composer({field,text,change,expanded,open,busy,reading,submit,cancel,voice,listening,placeholder,attach,pickGarment,hasGarments,preview,attachment,remove}:Props){
+export default function Composer({photoField,field,text,change,expanded,open,busy,reading,submit,cancel,voice,listening,placeholder,attach,pickGarment,hasGarments,preview,attachment,remove}:Props){
   const [tools,setTools]=useState(false);
-  const album=useRef<HTMLInputElement>(null),camera=useRef<HTMLInputElement>(null);
+  const internalAlbum=useRef<HTMLInputElement>(null),camera=useRef<HTMLInputElement>(null);
+  const album=photoField??internalAlbum;
   useLayoutEffect(()=>{
     const el=field.current;if(!el)return;
     const fit=()=>{el.style.height='0px';el.style.height=Math.min(el.scrollHeight,96)+'px';};

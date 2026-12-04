@@ -50,3 +50,27 @@ export function evidenceColors(rows:StyleEvidence[]) {
   }
   return [...bins.values()].sort((a,b) => b.count-a.count || a.name.localeCompare(b.name,'ko'));
 }
+
+/** Only distinct dated wears provide evidence of a repeated combination. */
+export function recurringFormula(worn:StyleEvidence[]) {
+  const patterns=new Map<string,{label:string;days:Set<string>;colors:string[];materials:string[]}>();
+  for(const row of worn){
+    if(!row.date||row.items.length<2)continue;
+    const colors=[...new Set(row.items.filter(g=>/^#[a-f\d]{6}$/i.test(g.color)).map(g=>fashionColor(g.color,g).name))].sort();
+    const track=(label:string,tones:string[],materials:string[]=[])=>{
+      const entry=patterns.get(label)??{label,days:new Set<string>(),colors:tones,materials};
+      entry.days.add(row.date!);
+      patterns.set(label,entry);
+    };
+    for(const [i,tone] of colors.entries()){
+      for(const other of colors.slice(i+1))track(tone+' · '+other+' 배색',[tone,other]);
+    }
+    const materials=[...new Set(row.items.map(g=>g.material?.trim()).filter((m):m is string=>!!m))].sort();
+    for(const [i,material] of materials.entries()){
+      for(const other of materials.slice(i+1))track(material+' · '+other+' 소재 조합',[],[material,other]);
+    }
+  }
+  const best=[...patterns.values()].filter(p=>p.days.size>=2)
+    .sort((a,b)=>b.days.size-a.days.size||b.colors.length-a.colors.length||a.label.localeCompare(b.label,'ko'))[0];
+  return best?{label:best.label,colors:best.colors,materials:best.materials,days:best.days.size}:undefined;
+}

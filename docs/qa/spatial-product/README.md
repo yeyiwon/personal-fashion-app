@@ -222,3 +222,18 @@ STEP 06 `9ada576`, STEP 07 `0318574` 위에 적용했다. 코디 편집에는 �
 390px 왼쪽이 수정 전, 오른쪽이 수정 후다. [옷장](step085/closet-comparison.jpg) · [홈](step085/home-comparison.jpg) · [채팅](step085/chat-comparison.jpg) · [MY](step085/my-comparison.jpg) · [데스크톱](step085/desktop.jpg)
 
 [검색·탭·시트 영상](step085/wardrobe-sheet.mp4) · [상하의 교체 영상](step085/replacement.mp4) · [지역 검색·채팅 영상](step085/chat-weather.mp4) · [닉네임·치수 영상](step085/profile.mp4)
+
+### STEP 09.5 · 채팅 심볼과 개인화 제안
+
+기준 브랜치는 design/spatial-product의 c7e364e이며 기능 브랜치의 확인 지점은 598d205이다. 기존 승인 SVG와 시작 모션은 그대로 사용했다. 채팅에서는 기존 플레이어의 안경 제스처 구간만 재생하고 같은 렌즈 마스크에서 반사광을 움직인다. 요청 대기, 입력, 완료를 구분하며 숨김·Reduced Motion에서는 모션을 정지한다.
+
+홈은 선택한 의류 ID, 최근 등록 시점, 확인된 날씨·코디 일정, 위시리스트 및 개인화 허용 상태로 제안을 고른다. 첫 요청 뒤에는 대화별 후속 조작만 남긴다. 여행은 선택한 날짜의 예보·코디·가져갈 옷을 사용한다. MY와 채팅은 같은 착장 근거에서 반복 배색·소재 조합을 읽는다. 서로 다른 2일 이상과 식별 가능한 의류 2벌 이상을 요구한다. 직접 말한 취향은 파악한 의류 속성만 요청에 포함한다. 신규 저장 키나 외부 API 계약 변경은 없다.
+
+- 채팅과 모션 파일은 ui/LivingSignature.tsx, ui/appSurface.css, agent/{FocusChat,Conversation,Composer,AgentBrief}.tsx, TripWorkspace.tsx다.
+- 질문 생성·메모리·착장 근거는 agent/contextualSuggestions.ts, agent/declaredTaste.ts, styleEvidence.ts와 Settings.tsx에서 연결한다.
+- npm test, npm run lint, npm run build:alpha 통과. scripts/personal-style-check.mjs에서 날짜 중복, 미래 기록 제외, 등록 시점·선택 ID·일정·사진별 라우팅, 허용된 기억 속성을 점검했다. 기존 캘린더 테스트의 개발용 WebSocket 포트 경고가 발생했고 검증문은 통과했다.
+- Chromium에서 375·390·430·1280px 문서 폭과 추천 질문의 44px 터치 영역을 확인했다. 390px에서 한 번 눌러 등록 의류로 코디 생성, 첫 질문 제거, 링크 입력, 사진 선택 후 요청 전송, 새로고침 후 대화 유지, Reduced Motion 애니메이션 0개를 확인했다.
+- 검수용 분리 저장소에 실물 사진을 등록하고 서로 다른 날짜의 착장 기록 2건을 넣었다. MY와 코디 답변에서 동일한 기록을 사용했다. 직접 입력한 클래식 선호는 실제 스타일링 요청에 포함됐고 개인화를 끄자 다음 요청에서 빠졌다. 원격 응답은 사용하지 않았다.
+- 연결 한계. 현재 디자인·기능 브랜치에서 구매 사이즈별 검증 실측표, 만족 의류의 실측 기준 및 착용 기법 추천 엔진 계약을 확인하지 못했다. 기장·핏·실루엣 비례와 계절·상황 공식, 고급 참조 이미지 인식은 미연결이다. iPhone 실기기와 원격 LLM 스트리밍은 미검증이다.
+
+[이전 채팅](step095/before.jpg) · [신규 사용자](step095/new-user.jpg) · [등록 후 질문](step095/questions.jpg) · [코디 응답](step095/conversation.jpg) · [MY](step095/formula.jpg) · [실제 조작 영상](step095/interaction.mp4)

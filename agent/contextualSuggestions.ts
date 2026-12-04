@@ -1,0 +1,42 @@
+import type {Garment} from '../domain';
+
+export interface Question {
+  text:string;
+  garmentId?:string;
+  action?:'photo'|'link';
+}
+
+interface Context {
+  owned:Garment[];
+  selected?:Garment;
+  hasPhoto:boolean;
+  hasPlan:boolean;
+  hasFormula:boolean;
+  hasMemory:boolean;
+  hasLook:boolean;
+  hasCandidate:boolean;
+  weather?:{at:number;sky:string}|null;
+  now:number;
+}
+
+export function contextualSuggestions(c:Context):Question[] {
+  if(c.hasPhoto)return [{text:'사진 색에 맞춰 코디해 줘'},{text:'이 사진으로 구매 전 코디'}];
+  const questions:Question[]=[];
+  if(c.selected)questions.push({text:c.selected.ownership==='candidate'?'이 위시리스트 옷으로 코디해 줘':'이 옷을 중심으로 코디해 줘',garmentId:c.selected.id});
+  if(c.hasPlan)questions.push({text:'오늘 예정한 코디 보여줘'});
+  if(!c.owned.length&&!c.selected)return [...questions,{text:'첫 옷을 어떻게 등록해?'},{text:'상품 링크로 구매 전 코디',action:'link' as const}].slice(0,3);
+  const recent=c.owned.filter(g=>g.condition!=='수선 필요'&&Date.parse(g.createdAt)<=c.now&&Date.parse(g.createdAt)>=c.now-7*86400000)
+    .sort((a,b)=>b.createdAt.localeCompare(a.createdAt))[0];
+  if(!c.selected&&recent)questions.push({text:'최근 등록한 '+recent.name.slice(0,22)+'로 코디해 줘',garmentId:recent.id});
+  if(c.hasFormula)questions.push({text:'자주 입은 조합으로 코디해 줘'});
+  else if(c.hasMemory)questions.push({text:'기억한 취향으로 코디해 줘'});
+  if(c.weather&&Math.abs(c.now-c.weather.at)<90*60000){
+    const hour=new Date(c.now).getHours();
+    questions.push({text:c.weather.sky==='rain'?'비 오는 날 뭐 입지?':hour>=17?'지금 날씨에 맞는 저녁 코디':'오늘 날씨에 맞춰 코디해 줘'});
+  }
+  if(c.hasLook)questions.push({text:'이 코디의 색 조합 보여줘'});
+  if(c.hasCandidate)questions.push({text:'위시리스트에서 함께 입을 옷 고르기'});
+  if(!questions.length)questions.push({text:'내 옷으로 코디해 줘'});
+  questions.push({text:'참고 사진 색으로 코디하기',action:'photo'});
+  return questions.slice(0,3);
+}

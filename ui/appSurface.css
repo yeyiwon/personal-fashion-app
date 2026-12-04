@@ -274,13 +274,13 @@
 #root .route-layer:not([hidden]):has(> .masthead){grid-template-columns:minmax(0,1fr)}
 #root :is(.route-layer,.page-frame,.mast-inner,.elastic-bar,.living-wardrobe,.focus-input){min-inline-size:0;box-sizing:border-box}
 #root .page-frame>*{min-inline-size:0;max-inline-size:100%;box-sizing:border-box}
-#root .chat-prompts{position:absolute;bottom:calc(100% + 9px);inset-inline:0;display:flex;gap:6px;overflow-x:auto;padding:4px;scrollbar-width:none;justify-content:safe center}
+#root .chat-prompts{position:absolute;bottom:calc(100% + 6px);inset-inline:0;display:flex;flex-direction:column;align-items:flex-end;padding-inline:5px}
 .garment-tools{
   border:1px solid #ffffffd4;background:rgb(245 248 245 / .84);
   backdrop-filter:blur(18px) saturate(.85);-webkit-backdrop-filter:blur(18px) saturate(.85);
   box-shadow:var(--hybrid-rim),var(--hybrid-shadow);
 }
-#root .chat-prompts button{flex:none;border-radius:17px;min-height:44px;padding:0 13px;color:var(--brand-ink);font:var(--type-button);background:rgb(250 250 248 / .54);border:1px solid #77728132;box-shadow:inset 0 1px #ffffff82;cursor:pointer}
+#root .chat-prompts button{max-width:100%;min-height:44px;padding:4px 8px;text-align:right;font:var(--type-button);color:var(--brand-ink);background:transparent;border:0;box-shadow:none;cursor:pointer;overflow-wrap:anywhere}
 #root .chat-idle-symbol{display:grid;place-items:center;height:48px}
 #root .chat-idle-symbol svg,#root .home-empty>.bello-pearl{width:50px;height:50px}
 .garment-tools-position{position:fixed;top:0;left:0;visibility:hidden;z-index:35}
@@ -376,7 +376,7 @@
 #root.bello-app-shell .agent-composer .brief-input :is(.composer-photo,.composer-send) {width:44px;min-width:44px;height:44px;background:transparent;border:none;color:var(--brand-ink)}
 #root .focus-thread .dialogue-scroll {display:flex;flex-direction:column}
 #root .focus-thread .dialogue-scroll>[role=log] {flex:none;margin:0}
-#root .focus-layer:has(.chat-prompts) .dialogue-scroll {padding-bottom:58px}
+#root .focus-layer:has(.chat-prompts) .dialogue-scroll {padding-bottom:148px}
 #root .focus-thread [role=log][data-empty] {flex:1;display:grid;place-items:center}
 .focus-welcome {text-align:center;color:var(--brand-ink)}
 .focus-welcome .bello-symbol {width:66px;height:auto}
@@ -415,4 +415,29 @@
 .device-weather,.inline-measures summary{display:flex;align-items:center;gap:8px;min-height:44px;font:var(--type-button);color:var(--brand-ink);border:0;background:transparent;cursor:pointer}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
   #root.bello-app-shell .agent-composer.agent-composer,#root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,.garment-tools-position .garment-tools{background:var(--brand-pearl);backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+
+.living-signature {display:inline-block;width:66px;flex:none;line-height:0;transform-origin:50% 65%}
+.living-signature[data-small] {width:22px;align-self:flex-start;margin-top:3px}
+.living-signature svg {display:block;width:100%;height:auto}
+#root .chat-prompts button:hover {color:#47434c}
+#root .chat-prompts button:focus-visible {outline:2px solid var(--brand-ink);outline-offset:-2px;border-radius:5px}
+@media (prefers-reduced-motion:no-preference) {
+  .living-signature[data-active=true][data-settled=true]:not([data-small]) svg {animation:signature-breath 6s ease-in-out infinite}
+  .living-signature[data-active=true][data-settled=true]:not([data-small]) rect {animation:signature-lens 10s linear infinite;transform-box:view-box}
+  .living-signature[data-active=true][data-moment=typing] {animation:signature-ack .38s ease-out}
+  .living-signature[data-active=true][data-moment=thinking] {animation:signature-breath 3s ease-in-out infinite}
+  .living-signature[data-active=true][data-moment=outfit] {animation:signature-ack .48s ease-out}
+}
+@keyframes signature-breath {50%{translate:0 -.7px;scale:1.009}}
+@keyframes signature-ack {35%{transform:translateY(-1px) scale(1.03)}}
+@keyframes signature-lens {
+  0%,85% {transform:translateX(-146px) skewX(-23deg);opacity:0}
+  90% {opacity:.42}
+  96%,100% {transform:translateX(0) skewX(-23deg);opacity:0}
+}
+@media (max-height:480px) {
+  #root .focus-layer:has(.chat-prompts) .dialogue-scroll {padding-bottom:0}
+  #root .chat-prompts {flex-flow:row wrap;justify-content:flex-end;bottom:100%}
+  .focus-thread:has([data-empty]) .focus-welcome {align-self:start}
 }

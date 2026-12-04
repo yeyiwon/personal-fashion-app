@@ -1,7 +1,7 @@
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {useSwipeDismiss} from '../ui/useSwipeDismiss';
-import {BelloSymbol} from '../ui/BelloSymbol';
+import {LivingSignature} from '../ui/LivingSignature';
 import {IconButton} from '../ui/controls';
 import {Icon} from '../presentation';
 
@@ -18,13 +18,13 @@ export function useFocusHistory(scope:string,setOpen:(value:boolean)=>void){
   };
 }
 
-export function FocusChat({open,close,subtitle,composer,suggestions,children}:{open:boolean;close:()=>void;subtitle?:string;composer:ReactNode;suggestions?:ReactNode;children:ReactNode}){
+export function FocusChat({open,close,subtitle,composer,suggestions,children,typing=false}:{typing?:boolean;open:boolean;close:()=>void;subtitle?:string;composer:ReactNode;suggestions?:ReactNode;children:ReactNode}){
   const anchor=useRef<HTMLDivElement>(null),surface=useRef<HTMLDivElement>(null),input=useRef<HTMLDivElement>(null),log=useRef<HTMLDivElement>(null);
   const [host,setHost]=useState<HTMLElement|null>(null);
   const [exiting,setExiting]=useState(false);
   const [thread,setThread]=useState<HTMLElement|null>(null);
   useSwipeDismiss(thread,open,close);
-  const wasOpen=useRef(false);
+  const wasOpen=useRef(false),greeted=useRef(false);
   useLayoutEffect(()=>{
     if(open){wasOpen.current=true;setExiting(false);return;}
     if(!wasOpen.current)return;
@@ -101,7 +101,7 @@ export function FocusChat({open,close,subtitle,composer,suggestions,children}:{o
         {subtitle&&<small>{subtitle}</small>}
       </header><div className="dialogue-scroll" ref={log} onScroll={e=>{const el=e.currentTarget;readingTop.current=el.scrollTop;followEnd.current=el.scrollHeight-el.scrollTop-el.clientHeight<48;}}>
         <div role="log" aria-live="polite" data-empty={suggestions?true:undefined}>
-          {suggestions&&<div className="focus-welcome"><BelloSymbol/><p>어떤 스타일을 원하세요?</p></div>}
+          {suggestions&&<div className="focus-welcome"><LivingSignature moment={typing?'typing':'greeting'} greeted={greeted}/><p>어떤 스타일을 원하세요?</p></div>}
           {children}
         </div>
       </div></section>}

@@ -8,3 +8,12 @@ export function declaredTastes(message:string) {
       /(?:좋아해|선호해|싫어해|안 좋아해|좋아하지 않아|선호하지 않아|즐겨 입어)(?:요)?[.!。！]?$/.test(s);
   }).map(s=>s.replace(/[.!。！]$/,''));
 }
+
+export function stylingMemories(notes:string[]) {
+  return notes.slice(-12).flatMap(note=>{
+    const terms:string[]=note.match(/오버핏|레귤러핏|슬림핏|크롭|와이드|미니멀|캐주얼|클래식|짧은 상의|긴 상의|레이어링/g)??[];
+    const color=swatches.find(s=>note.includes(s.name));
+    if(color)terms.push(color.name);
+    return terms.length?[{terms:[...new Set(terms)],avoid:/싫|않|피하|제외|추천하지|안\s*좋/.test(note)}]:[];
+  });
+}

@@ -4,7 +4,17 @@
 
 bello는 사용자의 실제 옷과 생활 맥락을 바탕으로 오늘 입을 옷, 여행에 가져갈 옷, 살 가치가 있는 옷을 함께 결정하는 개인 패션 비서다. 승인된 SVG 브랜드, Iridescent Monochrome, Optical Hybrid와 Spatial Interface를 유지한다. 아래 순서가 이전 로드맵의 단계 번호를 대체한다.
 
-**현재 검수 대상은 STEP 03.5다.** 제품 커밋 `e7e5e75`의 Preview에서 탭 전환, 빈 옷장·위시리스트, 등록 시트 안의 촬영·앨범 확장과 상품 링크 전환, 추천 질문 초안과 첫 응답을 확인했다. 로컬 Chromium에서는 375·390·430·1180px, 10턴 대화, 스크롤·초안 보존을 검수했다. 실제 iPhone의 한글 키보드·safe-area, 실기기 촬영, 원격 LLM 스트리밍은 미검증이다. 사용자 검수 후 STEP 04를 시작한다. [검수용 Preview](https://personal-fashion-6yg43s4gr-yeyiwons-projects.vercel.app/?agent-preview=first#/closet) · [전후 화면과 조작 영상](https://github.com/yeyiwon/personal-fashion-app/tree/e7e5e75/docs/qa/spatial-product/step035/regression)
+**STEP 09.5 검수 대상**은 채팅용 안경 심볼, 문맥별 입력 제안, 반복 착장에 근거한 배색·소재 조합과 추천 연결이다. [검수 화면과 기록](docs/qa/spatial-product/README.md)
+
+실측 기반 Fit DNA와 착용 기법은 09-A의 상품·옵션별 검증 수치 및 사용자 만족 기록이 필요하다. 이후 단계의 요구사항을 아래와 같이 보존한다.
+
+| 단계 | 다음 작업 |
+| --- | --- |
+| 11 | 구매 후보를 임시로 더해 실제 코디와 기존 유사 의류를 비교한다. 옷장에 부족한 구성을 분석하고 확인 가능한 가격과 조합만 제시한다. |
+| 11.5 | 참고 코디 이미지에서 실루엣과 레이어링을 읽고 보유 의류로 재구성한다. 출처를 확인한 동일·유사 상품을 구분한다. |
+| 13 | 착장 사진의 비례와 레이어링을 검토한다. 관리 라벨, 세탁·수선 상태를 추천 가능 여부에 연결한다. |
+
+**STEP 03.5 검수 이력.** 제품 커밋 `e7e5e75`의 Preview에서 탭 전환, 빈 옷장·위시리스트, 등록 시트 안의 촬영·앨범 확장과 상품 링크 전환, 추천 질문 초안과 첫 응답을 확인했다. 로컬 Chromium에서는 375·390·430·1180px, 10턴 대화, 스크롤·초안 보존을 검수했다. 실제 iPhone의 한글 키보드·safe-area, 실기기 촬영, 원격 LLM 스트리밍은 미검증이다. 사용자 검수 후 STEP 04를 시작한다. [검수용 Preview](https://personal-fashion-6yg43s4gr-yeyiwons-projects.vercel.app/?agent-preview=first#/closet) · [전후 화면과 조작 영상](https://github.com/yeyiwon/personal-fashion-app/tree/e7e5e75/docs/qa/spatial-product/step035/regression)
 
 ### 공유 코디 상태와 AI 계약
 

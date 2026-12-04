@@ -1,6 +1,6 @@
 import {deviceStylistAvailable} from './stylistActions';
 import {SavedPriceRules} from './ShopConditions';
-import {styleSources,evidenceColors} from './styleEvidence';
+import {styleSources,evidenceColors,recurringFormula} from './styleEvidence';
 import {localDate} from './lookEngine';
 import type {WearEntry} from './styleJournal';
 import FlowLinks from './agent/FlowLinks';
@@ -103,6 +103,8 @@ function Account({go}:Pick<PageProps,'go'>){
     : leaders.length>3 ? '착장마다 여러 색을 고르게 입었어요.'
     : '착장 기록 '+observations.length+'건 중 '+leaders[0].count+'건에 '+leaders.map(c=>c.name).join('·')+(leaders.length===1?' 색상이 등장했어요.':' 색상이 각각 등장했어요.');
   const [learnEdits]=useScopedState('agent.learnEdits',false);
+  const [personalize]=useScopedState('agent.personalize',true);
+  const formula=learnEdits&&personalize?recurringFormula(worn):undefined;
   const [edits]=useScopedState<Record<string,number>>('agent.manual',{});
   const chosen=learnEdits?garments.filter(g=>(edits[g.id]??0)>=2).sort((a,b)=>edits[b.id]-edits[a.id])[0]:undefined;
   const styleFrequency=new Map<string,number>();
@@ -158,6 +160,7 @@ function Account({go}:Pick<PageProps,'go'>){
       <section className="identity-taste" aria-label="취향 분석">
         <h2>취향 분석</h2>
         {preference.style&&<p>선호 스타일은 {preference.style}로 설정했어요.</p>}
+        {formula&&<p>{formula.days}일의 착장에서 {formula.label}을 함께 사용했어요.</p>}
         <p>{colorSummary}</p>
         {repeatedStyles.map(([style,count])=><p key={style}>{style} 스타일의 옷을 착장 {count}건에서 입었어요.</p>)}
         {chosen&&<p>코디를 바꿀 때 {chosen.name}을 {edits[chosen.id]}번 골랐어요.</p>}
