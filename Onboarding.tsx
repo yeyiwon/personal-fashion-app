@@ -42,8 +42,7 @@ export default function Onboarding({ go }: Pick<PageProps, 'go'>) {
     }}>
       <div className="welcome-stage">
         <div className="welcome-figure" aria-hidden="true">
-          <div className="welcome-shadow" />
-          <div className="welcome-pearl"><BelloSymbol sculpted /></div>
+          <div className="welcome-pearl"><BelloSymbol/></div>
         </div>
         <div className="welcome-copy">
           <h1><span hidden={naming}>만나서 반가워요.</span><label hidden={!naming} htmlFor="welcome-nickname">어떻게 불러드릴까요?</label></h1>

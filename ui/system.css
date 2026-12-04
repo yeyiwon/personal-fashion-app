@@ -1,7 +1,7 @@
 /* Product tokens also apply to overlay portals, outside the mobile app frame. */
 :root {
-  --ui-ink:var(--season-ink); --ui-muted:#53645e; --ui-canvas:var(--season-ivory); --ui-paper:var(--pearl-surface);
-  --ui-soft:var(--pearl); --ui-line:#35484824; --ui-disabled:#67746d; --ui-rail:var(--pearl-surface);
+  --ui-ink:var(--season-ink); --ui-muted:var(--pearl-muted); --ui-canvas:var(--season-ivory); --ui-paper:var(--pearl-surface);
+  --ui-soft:var(--pearl); --ui-line:rgb(36 38 40 / .14); --ui-disabled:#6b6970; --ui-rail:var(--pearl-surface);
   --ui-frost:var(--pearl-sheet); --ui-shadow:0 6px 20px #24212412;
   --ui-radius:14px; --ui-pill:99px; --ui-space:8px; --ui-gutter:clamp(16px,5vw,24px);
   --ui-font:'Pretendard Variable',system-ui,sans-serif; --ui-text:15px; --ui-caption:12px;

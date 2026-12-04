@@ -69,5 +69,5 @@ export function AppAtmosphere() {
     };
   },[]);
   return <div ref={field} className="app-atmosphere" aria-hidden="true"
-    style={{'--context-tone':tone||'#94cbcb','--palette-tone':palette||tone||'#94cbcb'} as CSSProperties}><PearlField/><i ref={reflection}/></div>;
+    style={{'--context-tone':tone||'var(--brand-opal)','--palette-tone':palette||tone||'var(--brand-opal)'} as CSSProperties}><PearlField/><i ref={reflection}/></div>;
 }

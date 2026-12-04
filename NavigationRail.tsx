@@ -2,6 +2,7 @@ import {MorphingSelection} from './ui/MorphingSegmentedControl';
 import { useEffect, useRef, type MouseEvent } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { Icon } from './presentation';
+import { BelloSymbol } from './ui/BelloSymbol';
 import {lensSpring,useSystemReducedMotion} from './ui/livingMaterial';
 import { useHomeDesign } from './design/runtime';
 import { navItems } from './routes';
@@ -40,7 +41,7 @@ export default function NavigationRail({ active, follow, homeColors, hidden=fals
           initial={false} style={reduced?{flexGrow:selected?1.52:1}:undefined} animate={reduced?undefined:{flexGrow:selected?1.52:1}}
           transition={spring} whileTap={reduced ? undefined : {scale:.974}}>
 
-          <Icon name={glyph} size={24}/>
+          {page==='home'?<BelloSymbol/>:<Icon name={glyph} size={24}/>}
           {reduced ? (selected && <span className="dock-label"><span>{label}</span></span>) : <AnimatePresence initial={false}>
             {selected && <motion.span className="dock-label" initial={{width:0,opacity:0}}
               animate={{width:'auto',opacity:1}} exit={{width:0,opacity:0}}

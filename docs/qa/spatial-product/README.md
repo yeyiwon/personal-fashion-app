@@ -85,3 +85,25 @@
 [홈 · 채팅 및 탭 이동 영상](step03-home.mp4) · [옷장 · Pocket 반전 및 의류 상세 영상](step03-closet.mp4)
 
 두 영상은 로컬 제품 빌드를 격리된 Chromium에서 기존 샘플 옷장으로 조작해 녹화했다. 375·390·430·1240px에서 문서 가로 넘침이 없었다. npm test 9건, lint, build:alpha가 통과했다. 실제 iPhone 키보드와 센서, 저사양 기기 프레임률은 미검수다. 이번 변경의 배포 대상은 Preview이며 커밋 및 배포 검수 기록은 [기존 PR #4](https://github.com/yeyiwon/personal-fashion-app/pull/4)에 남긴다.
+
+## STEP 03.5 · 정적 브랜드와 공통 대화 경험
+
+작업 기준은 디자인 브랜치 `cc5729f`다. 시작 시 GitHub와 기존 Preview는 이 커밋, 운영은 `a002bf8`, 기능 브랜치는 `598d205`였다. 최종 시그니처 모션 및 운영 승인은 남아 있다.
+
+| 변경 | 구현 및 검수 |
+| --- | --- |
+| 브랜드 | v28 배포물과 함께 제공된 두 정적 SVG의 벡터 데이터가 일치했다. 공개 원본은 [playful.svg](../../../public/brand/playful.svg)다. 좌표·획·기울기를 유지하고 동일한 소스로 Favicon과 설치 아이콘을 렌더링했다. 시작·이름 입력, Dock, 기본 프로필, 첫 대화 응답에 사용한다. 사용자 사진은 기존 방식으로 표시한다. 헤더는 소문자 텍스트이며 공식 벡터 워드마크와 대조할 필요가 있다. 관련 파일은 ui/BelloSymbol.tsx, ui/BrandWordmark.tsx, NavigationRail.tsx, Onboarding.tsx, agent/Conversation.tsx 및 index.html이다. |
+| 재질 | ui/brand.css의 Pearl·Opal·Silver·Iris·Ink를 기준으로 배경, 등록, 채팅, 기록, MY와 여행의 조작 상태를 조정했다. Soft Opal 전송 상태에서 브라우저가 계산한 색은 rgba(167,151,177,.22), 입력 후 활성 색은 rgb(36,38,40)이다. 원은 28px, 터치 영역은 44px다. AppAtmosphere와 spaceGlass의 기존 셰이더는 반사와 굴절을 시각적으로 근사한다. 일반 컨트롤은 CSS 표면과 배경 블러를 쓴다. |
+| 대화 | agent/AgentBrief.tsx와 TripWorkspace.tsx에서 추천 질문을 기존 전송 경로에 연결했다. agent/FocusChat.tsx와 ui/appSurface.css는 동일한 입력 DOM을 유지하며 하단에서 대화를 시작한다. 새 응답을 추가했을 때 이전 글을 읽던 스크롤 위치는 0px에 머물렀다. 검수 중 11개 대화 턴이 표시됐다. |
+| 레이아웃과 기존 모션 | Chromium에서 높이 844px, 너비 375·390·430·1240px로 진입 화면 여덟 곳의 문서 폭을 확인했다. 네 너비 모두 입력창 상단은 열기 전후 735px였다. 옷장을 다녀온 뒤 초안이 유지됐다. 기존 Dock과 Optical Pocket의 실제 조작, 등록 시트 및 의류 도구를 아래 영상에 담았다. |
+| 검사 | Node 22.23.2에서 npm test 9건, npm run lint, npm run build:alpha 통과. 실제 iOS 키보드·safe-area와 원격 LLM 스트리밍, 개인 계정의 실제 옷장은 미검증이다. |
+
+390×844 Chromium의 실제 제품 빌드다. 왼쪽은 변경 전, 오른쪽은 변경 후다. 시작 화면은 첫 실행, 나머지는 기존 샘플 모드의 데이터다.
+
+[시작](step035/onboarding.jpg) · [홈](step035/home.jpg) · [내 옷장](step035/closet.jpg) · [상품 등록](step035/register.jpg) · [직접 코디](step035/direct.jpg) · [채팅](step035/chat.jpg) · [MY](step035/account.jpg) · [기록](step035/wear.jpg) · [여행](step035/travel.jpg)
+
+[Dock·Pocket·Floating Tools·등록·채팅 실제 조작](step035/interaction.mp4) · [추천 질문 전송 및 이전 메시지 읽기](step035/reading.mp4)
+
+승인 설정은 spacing 1, mouthheight 9, lift 5, spread 52, duration 0.8이며 전체 2.4초다. 원본 ZIP을 확보하면 일곱 획 분해·재조합, 렌즈 내부 반사, 손과 입의 타이밍을 승인 프레임과 대조하고 워드마크, 코디 완성 모션 및 디자인 아카이브를 갱신한다. 이 커밋의 시작 화면은 정적이다. 기능 브랜치 병합과 운영 승격은 진행하지 않았다.
+
+[기존 디자인 PR](https://github.com/yeyiwon/personal-fashion-app/pull/4) · [Notion 제품 요구사항](https://app.notion.com/p/42baaf785efc81d78c27c85047c844e2)

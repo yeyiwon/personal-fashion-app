@@ -23,7 +23,7 @@ export default function Calendar({value:active,change:setSelected,countForDay,co
   const selectedColor = countForDay(active) ? colorForDay(active) : undefined;
   const selectedFill = active === today ? '#252527' : selectedColor
     ? `color-mix(in srgb, ${selectedColor} 43%, transparent)`
-    : 'rgba(137,204,207,.58)';
+    : 'var(--brand-opal)';
   const offset=dateAtNoon(active).getDay();
   const visibleDates=Array.from({length:weekly?7:count},(_,i)=>weekly?shiftDate(active,i-offset):month+'-'+String(i+1).padStart(2,'0'));
   const leading=weekly?0:first.getDay();

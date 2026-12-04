@@ -1,3 +1,4 @@
+import {BelloSymbol} from '../ui/BelloSymbol';
 import {GarmentTools} from '../ui/GarmentTools';
 import {productLinkDetails} from '../purchaseReview';
 import {useRef,useState} from 'react';
@@ -7,7 +8,6 @@ import type {Garment} from '../domain';
 import {useScopedState,useStudio} from '../studio';
 import {Button,IconButton} from '../ui/controls';
 import {Select} from '../ui/choices';
-import {BelloSymbol} from '../ui/BelloSymbol';
 import {SignatureResponse} from '../ui/SignatureResponse';
 import LookThumbnail from '../LookThumbnail';
 import {PaintField} from '../ui/PaintField';
@@ -74,9 +74,8 @@ export function Conversation({rows,pending,partial,close,update,apply,ask,busy,n
   const historyOnEntry=useRef(new Set(rows.map(row=>row.id)));
   return <>
     {rows.at(-1)?.source==='옷장 추천 엔진'&&<small className="focus-status">AI에 연결되지 않아 내 옷장 정보로 추천했어요.</small>}
-    {!rows.length && !pending && <div className="chat-idle-symbol" aria-hidden="true"><BelloSymbol/></div>}
     {rows.map(row=>{const items=(row.ids??[]).flatMap(id=>garments.find(g=>g.id===id)??[]);return <motion.article key={row.id} data-turn initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}}>
-      <p className="dialogue-user">{row.question}</p><div className="dialogue-answer"><div><SignatureResponse identity={row.id} text={row.answer} historical={historyOnEntry.current.has(row.id)} streamed={row.streamed} phase={row.id===last?'complete':'idle'}/></div></div>
+      <p className="dialogue-user">{row.question}</p><div className="dialogue-answer">{row.id===rows[0]?.id&&<BelloSymbol/>}<div><SignatureResponse identity={row.id} text={row.answer} historical={historyOnEntry.current.has(row.id)} streamed={row.streamed} phase={row.id===last?'complete':'idle'}/></div></div>
       {row.products?.filter(p=>productLinkDetails(p.url)).map(p=><a className="dialogue-product" key={p.url} href={p.url} target="_blank" rel="noreferrer">{p.title}</a>)}
       {row.followup&&Object.hasOwn(followups,row.followup)&&<Button onClick={()=>{close();navigate(row.followup!);}}>{followups[row.followup]}</Button>}
       {row.retry && <Button disabled={busy} onClick={()=>ask(row.question)}>다시 요청</Button>}

@@ -54,7 +54,7 @@
 #root .agent-composer .ask-tools button{min-width:44px;min-height:44px;width:44px;height:44px;padding:0;background:none;color:#fff;border:0;border-radius:50%}
 #root .agent-composer .ask-tools button:first-child{margin-right:auto}
 #root .agent-composer .ask-tools button[type=submit]{background:radial-gradient(circle at center,#f8f5f2 0 48%,transparent 50%);color:#282624}
-#root .agent-composer .ask-tools button[type=submit]:enabled{background:radial-gradient(circle at center,var(--season-mist) 31%,var(--season-aqua) 47%,transparent 50%);color:var(--season-ink)}
+#root .agent-composer .ask-tools button[type=submit]:enabled{background:radial-gradient(circle at center,var(--season-mist) 31%,var(--brand-opal) 47%,transparent 50%);color:var(--season-ink)}
 #root .agent-composer .ask-tools button[type=submit]:disabled{opacity:.72}
 #root .conversation-context{padding:0 6px 7px;border-bottom:1px solid #ffffff26}.conversation-context header{display:flex;align-items:center;justify-content:space-between;font-size:13px}
 #root .conversation-context button{color:#f3efec}

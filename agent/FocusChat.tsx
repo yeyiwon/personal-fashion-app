@@ -1,6 +1,5 @@
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
-import {BrandWordmark} from '../ui/BrandWordmark';
 import {IconButton} from '../ui/controls';
 import {Icon} from '../presentation';
 
@@ -17,7 +16,7 @@ export function useFocusHistory(scope:string,setOpen:(value:boolean)=>void){
   };
 }
 
-export function FocusChat({open,close,subtitle,composer,suggestions,children,turn}:{open:boolean;close:()=>void;subtitle?:string;composer:ReactNode;suggestions?:ReactNode;children:ReactNode;turn:string}){
+export function FocusChat({open,close,subtitle,composer,suggestions,children}:{open:boolean;close:()=>void;subtitle?:string;composer:ReactNode;suggestions?:ReactNode;children:ReactNode}){
   const anchor=useRef<HTMLDivElement>(null),surface=useRef<HTMLDivElement>(null),input=useRef<HTMLDivElement>(null),log=useRef<HTMLDivElement>(null);
   const [host,setHost]=useState<HTMLElement|null>(null);
   const [exiting,setExiting]=useState(false);
@@ -45,7 +44,7 @@ export function FocusChat({open,close,subtitle,composer,suggestions,children,tur
       slot!.style.height=h+'px';
       layer!.style.setProperty('--focus-top',top+'px');
       layer!.style.setProperty('--view-height',(v?.height??innerHeight)+'px');
-      layer!.style.setProperty('--idle-y',(r.top-top)+'px');
+      layer!.style.setProperty('--idle-y',Math.max(0,r.top-top)+'px');
       layer!.style.setProperty('--field-left',r.left+'px');
       layer!.style.setProperty('--field-width',r.width+'px');
       const visibleLeft=v?.offsetLeft??0,visibleWidth=v?.width??document.documentElement.clientWidth;
@@ -89,13 +88,13 @@ export function FocusChat({open,close,subtitle,composer,suggestions,children,tur
     const content=el.firstElementChild;if(!content)return;
     const observer=new ResizeObserver(()=>{if(followEnd.current)el.scrollTop=el.scrollHeight;});
     observer.observe(content);return ()=>observer.disconnect();
-  },[open,turn,host]);
+  },[open,host]);
   return <><div className="composer-anchor" ref={anchor}/>{host&&createPortal(
     <div className="focus-layer" ref={surface} data-open={open} data-exiting={exiting||undefined} role={open?'dialog':undefined} aria-modal={open||undefined} aria-label={open?'BELLO 대화':undefined}>
       <div className="focus-glass" aria-hidden="true"/>
       {(open||exiting)&&<section inert={!open} data-exiting={exiting||undefined} className="focus-thread bello-dialogue"><header>
         <IconButton onClick={close} aria-label="대화 닫고 돌아가기"><Icon name="back"/></IconButton>
-        <div><h2><BrandWordmark/></h2>{subtitle&&<small>{subtitle}</small>}</div>
+        {subtitle&&<small>{subtitle}</small>}
       </header><div className="dialogue-scroll" ref={log} onScroll={e=>{const el=e.currentTarget;followEnd.current=el.scrollHeight-el.scrollTop-el.clientHeight<48;}}>
         <div role="log" aria-live="polite">{children}</div>
       </div></section>}

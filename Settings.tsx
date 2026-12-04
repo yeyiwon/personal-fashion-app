@@ -6,7 +6,7 @@ import type {WearEntry} from './styleJournal';
 import FlowLinks from './agent/FlowLinks';
 import type {FitProfileData} from './FitProfile';
 import {FitSilhouette} from './ui/FitSilhouette';
-import {BelloSymbol, ProfilePortrait} from './ui/BelloSymbol';
+import {ProfilePortrait} from './ui/BelloSymbol';
 import './ui/identity.css';
 import {BottomSheet} from './ui/choices';
 import {PiCamera } from 'react-icons/pi';
@@ -141,7 +141,7 @@ function Account({go}:Pick<PageProps,'go'>){
     <div className="identity-tools">
       <div className="identity-choices">
         {sections.map(([id,title])=><button type="button" key={id} aria-expanded={area===id} aria-controls="identity-detail" className="identity-choice" data-active={area===id||undefined} onClick={()=>{setDetail(id);setArea(area===id?'':id);}}>
-          <span className="identity-tool-art" aria-hidden="true">{id==='핏'?<FitSilhouette fit={fit.fit}/>:<BelloSymbol/>}</span>
+          <span className="identity-tool-art" aria-hidden="true">{id==='핏'?<FitSilhouette fit={fit.fit}/>:<Icon name="message" size={24}/>}</span>
           <span><strong>{title}</strong><small>{id==='핏'?fit.fit??'선호 핏 고르기':recentNotes.length?recentNotes.join('\n'):'기억 살펴보기'}</small></span>
         </button>)}
       </div>

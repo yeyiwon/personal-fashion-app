@@ -6,19 +6,19 @@ import {
 import { getImage } from './storage';
 import type { Garment } from './domain';
 
-import { PiReceipt, PiArrowsClockwise, PiMicrophone, PiStop, PiArrowUp, PiCalendarDots, PiTrash, PiArrowRight, PiArrowUpRight, PiBookmarkSimple, PiBookmarkSimpleFill, PiCamera, PiCaretDown, PiCaretLeft, PiCaretRight, PiChatCircleDots, PiCheck, PiCloudSun, PiCoatHanger, PiDotsThree, PiHouse, PiImage, PiMagnifyingGlass, PiPalette, PiPencilSimple, PiPerson, PiPlus, PiPushPin, PiScan, PiShoppingBag, PiSlidersHorizontal, PiSparkle, PiSquaresFour, PiStack, PiTShirt, PiUser, PiX } from 'react-icons/pi';
+import { PiReceipt, PiArrowsClockwise, PiMicrophone, PiStop, PiArrowUp, PiCalendarDots, PiTrash, PiArrowRight, PiArrowUpRight, PiBookmarkSimple, PiBookmarkSimpleFill, PiCamera, PiCaretDown, PiCaretLeft, PiCaretRight, PiChatCircleDots, PiCheck, PiCloudSun, PiCoatHanger, PiDotsThree, PiHouse, PiImage, PiMagnifyingGlass, PiPalette, PiPencilSimple, PiPerson, PiPlus, PiPushPin, PiScan, PiShoppingBag, PiSlidersHorizontal, PiSquaresFour, PiStack, PiTShirt, PiUser, PiX } from 'react-icons/pi';
 import type { IconType } from 'react-icons';
 const glyphs: Record<string, IconType> = {
   'message': PiChatCircleDots,
   'shirt': PiTShirt,
   'saved-mark': PiBookmarkSimpleFill,
   'calendar': PiCalendarDots,
-  'receipt': PiReceipt, 'ai': PiSparkle, 'mic': PiMicrophone, 'send': PiArrowUp, 'stop': PiStop, 'delete': PiTrash,
+  'receipt': PiReceipt, 'ai': PiChatCircleDots, 'mic': PiMicrophone, 'send': PiArrowUp, 'stop': PiStop, 'delete': PiTrash,
   'weather': PiCloudSun,
   'shuffle': PiArrowsClockwise,
   'pin': PiPushPin,
   'home': PiHouse,
-  'studio': PiSparkle,
+  'studio': PiStack,
   'model': PiPerson,
   'shop': PiShoppingBag,
   'grid': PiSquaresFour,

@@ -20,14 +20,14 @@
 #root .journal-month .lk-month>button{background:transparent;box-shadow:none;border:0}
 #root .journal-month .lk-dates{margin:0;padding:0;position:relative}
 #root .journal-month .lk-wday{font-size:11px;padding:2px 0 6px;color:var(--journal-muted)}
-#root .journal-month{--calendar-atmosphere:35%;background:radial-gradient(ellipse at 0% 0%,color-mix(in srgb,var(--season-aqua) var(--calendar-atmosphere),transparent),transparent 68%),var(--season-ivory)}
+#root .journal-month{--calendar-atmosphere:35%;background:radial-gradient(ellipse at 0% 0%,color-mix(in srgb,var(--brand-opal) var(--calendar-atmosphere),transparent),transparent 68%),var(--season-ivory)}
 #root .journal-month .lk-dates .calendar-lens{background:none;border:0;box-shadow:none;backdrop-filter:none;transition:none;z-index:0}
 #root .journal-month .calendar-lens::before,#root .journal-month .calendar-lens::after{content:none}
 .journal-month .calendar-lens>i,.journal-month .journal-date-tint{position:absolute;inset:3px;border-radius:14px;pointer-events:none}
 .calendar-lens>i{transition:background-color var(--soft-time) var(--soft-easing)}
 @media(prefers-reduced-motion:reduce){.calendar-lens>i{transition:none}}
 #root .journal-month .day-number{position:relative}
-#root .journal-month [data-day][aria-pressed=true]{color:#183e41;font-weight:650;background:transparent}
+#root .journal-month [data-day][aria-pressed=true]{color:var(--brand-ink);font-weight:650;background:transparent}
 #root .journal-month button[data-day].is-today{font-weight:780;color:var(--season-deep)}
 
 #root .journal-day{margin:14px 0;padding:13px 14px 16px}

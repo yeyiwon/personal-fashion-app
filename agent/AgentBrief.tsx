@@ -269,6 +269,14 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
     finally { if (activeRequest.current===run) {setBusy(false);setPending('');activeRequest.current = null;} }
   }
   function closeChat(){input.current?.blur();setExpanded(false);}
+  function sendQuery(value:string) {
+    if (activeRequest.current || readingPhoto) return;
+    const item=attached ?? (photoBlob ? matchReference(photoColor,usable)[0] : undefined);
+    const question=value.trim() || (attached ? '이 옷을 기준으로 코디해 줘' : '사진 색에 어울리는 코디를 골라줘');
+    void recommend(question,item,occasion,photoBlob ? photoColor : undefined);
+    setPhotoBlob(null);
+    setAttachedId('');
+  }
   function cancel(){activeRequest.current?.abort();activeRequest.current=null;if(pending)respond(pending,'응답을 중단했어요.',{retry:true});setPartial('');setPending('');setBusy(false);setNotice('요청을 취소했어요.');}
   const same = !!proposal && worn.length === proposal.ids.length && worn.every(id=>proposal.ids.includes(id));
   const remembered = !!proposal && favorites.some(ids=>ids.length===proposal.ids.length && ids.every(id=>proposal.ids.includes(id)));
@@ -299,13 +307,8 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
       </div>
     </>}
     {completeLook&&!palette&&<div className="brief-heading"><OutfitMessage scope={mode} key={worn.join('|')} inventory={usable} pieces={worn.flatMap(id=>garments.find(g=>g.id===id)??[])} weather={weather} compact={compact} active/></div>}
-    {!compact&&<FocusChat open={expanded} close={closeChat} turn={pending||exchanges.at(-1)?.question||''} suggestions={!exchanges.length&&!pending&&<ChatSuggestions prompts={anchor&&selectedIds.includes(anchor.id)?['이 옷으로 코디해 줘','이 옷에 어울리는 색은?']:owned.length?['오늘 뭐 입지?', '내 옷으로 새 코디', '구매 전 코디']:['첫 옷을 어떻게 등록해?', '구매 전 코디']} choose={prompt=>{setQuery(prompt);input.current?.focus();}}/>} composer={<Composer field={input} text={query} change={setQuery} expanded={expanded} open={()=>setExpanded(true)} busy={busy} reading={readingPhoto} listening={listening}
-      submit={()=>{
-        const item=attached??(photoBlob?matchReference(photoColor,usable)[0]:undefined);
-        const question=query.trim()||(attached?'이 옷을 기준으로 코디해 줘':'사진 색에 어울리는 코디를 골라줘');
-        void recommend(question,item,occasion,photoBlob?photoColor:undefined);
-        setPhotoBlob(null);setAttachedId('');
-      }} cancel={cancel} voice={speech?()=>{setExpanded(true);if(localVoice.current||listening)dictate();else setSheet('voice');}:undefined}
+    {!compact&&<FocusChat open={expanded} close={closeChat} suggestions={!exchanges.length&&!pending&&<ChatSuggestions prompts={anchor&&selectedIds.includes(anchor.id)?['이 옷으로 코디해 줘','이 옷에 어울리는 색은?']:owned.length?['오늘 뭐 입지?', '내 옷으로 새 코디', '구매 전 코디']:['첫 옷을 어떻게 등록해?', '구매 전 코디']} choose={sendQuery}/>} composer={<Composer field={input} text={query} change={setQuery} expanded={expanded} open={()=>setExpanded(true)} busy={busy} reading={readingPhoto} listening={listening}
+      submit={()=>sendQuery(query)} cancel={cancel} voice={speech?()=>{setExpanded(true);if(localVoice.current||listening)dictate();else setSheet('voice');}:undefined}
       attach={f=>void fromPhoto(f)} hasGarments={!!usable.length} pickGarment={()=>setSheet('anchor')} preview={photoPreview}
       attachment={(attached?((attached.ownership==='candidate'?'위시리스트 · ':attached.ownership==='temporary'?'임시 · ':'')+attached.name):'')||(photoBlob?'사진 색상 참고':'')} remove={()=>{setAttachedId('');setPhotoBlob(null);}}/>}><Conversation navigate={navigate} rows={exchanges} pending={pending} partial={partial} busy={busy} close={closeChat} apply={apply} ask={q=>void recommend(q)}
       update={(id,patch)=>{if(patch.ids)chatLook.current=patch.ids;setExchanges(prev=>prev.map(row=>row.id===id?{...row,...patch}:row));}}/></FocusChat>}

@@ -48,8 +48,8 @@ export default function ColorWorkbench({
     [note, setNote] = useState(''),
     [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  const [seasonColor]=useState(()=>getComputedStyle(document.documentElement).getPropertyValue('--season-aqua').trim());
-  const seasonSwatch={name:'아쿠아 스플래시 · 시즌 컬러',hex:seasonColor};
+  const [seasonColor]=useState(()=>getComputedStyle(document.documentElement).getPropertyValue('--brand-opal').trim());
+  const seasonSwatch={name:'소프트 오팔 · 시즌 컬러',hex:seasonColor};
   const availableSwatches=seasonColor?[seasonSwatch,...swatches]:swatches;
   const [panel,setPanel]=useState<'closed'|'base'|'all'|'wardrobe'>('closed');
   const trigger=useRef<HTMLButtonElement>(null);
@@ -91,7 +91,7 @@ export default function ColorWorkbench({
   const suggested=prioritized.filter((g,i)=>prioritized.findIndex(other=>other.name===g.name)===i).slice(0,6);
   const role = ['메인', '서브', '포인트'];
   const sourceItem=garments.find(g=>g.id===source && g.color.toLowerCase()===color.toLowerCase());
-  const nameOf=(tone:string)=>!sourceItem && tone.toLowerCase()===seasonColor.toLowerCase()?'아쿠아 스플래시':fashionColor(tone,tone===color?sourceItem:undefined).name;
+  const nameOf=(tone:string)=>!sourceItem && tone.toLowerCase()===seasonColor.toLowerCase()?'소프트 오팔':fashionColor(tone,tone===color?sourceItem:undefined).name;
   const actual = garments.filter(
     (g) => distance(perceptual(g.color), perceptual(tones[index])) < 0.073 && fashionColor(g.color,g).group===fashionColor(tones[index],index===0?sourceItem:undefined).group,
   );

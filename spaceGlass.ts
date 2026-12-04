@@ -76,10 +76,10 @@ void main() {
   // 두꺼운 유리 가장자리처럼 바닥을 안쪽으로 당겨 읽는다.
   vec3 col = texture(u_floor, (p - n * rim * rim * 11.) / size).rgb;
 
-  vec3 mist = vec3(.776, .824, .894);
-  vec3 aqua = vec3(.569, .835, .867);
+  vec3 silver = vec3(.749, .773, .816);
+  vec3 opal = vec3(.882, .875, .902);
   float tone = clamp(dye + u_set, 0., 1.);
-  vec3 tint = mix(mist, aqua, tone);
+  vec3 tint = mix(silver, opal, tone);
   col = mix(col, tint, inside * (.2 + .12 * rim + .3 * tone));
 
   vec2 light = normalize(vec2(-.55, -.83));

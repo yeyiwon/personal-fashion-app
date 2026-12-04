@@ -1,4 +1,4 @@
-import {BelloSymbol,ProfilePortrait} from './ui/BelloSymbol';
+import {ProfilePortrait} from './ui/BelloSymbol';
 import { Button, IconButton, SegmentedControl } from "./ui/controls";
 import { frameLook } from './design/bridge';
 import { design, inFrame } from './design/runtime';
@@ -723,7 +723,6 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
 
       {!items.length && (
         <section className="home-empty" data-hud>
-          <BelloSymbol/>
           <div>
             <Button onClick={() => go('register')}>
               <Icon name="camera" size={18} /> 첫 옷 등록{' '}

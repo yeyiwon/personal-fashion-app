@@ -1,25 +1,30 @@
 /* One subsetted variable face supplies Hangul, Latin and tabular numerals. */
 :root {
-  --pearl: #eff0f1;
+  --brand-pearl: #FAFAF8;
+  --brand-opal: #E1DFE6;
+  --brand-silver: #BFC5D0;
+  --brand-iris: #DCD1DF;
+  --brand-ink: #242628;
+  --soft-opal: rgb(167 151 177 / .22);
+  --pearl: var(--brand-pearl);
   --pearl-surface: rgba(255,255,255,.56);
   --pearl-sheet: rgba(250,249,247,.94);
-  --pearl-charcoal: #343a3d;
-  --pearl-icon: #354848;
+  --pearl-charcoal: var(--brand-ink);
+  --pearl-icon: var(--brand-ink);
   --pearl-muted: #60666b;
-  --matte-aqua: #9bcfd0;
+
   --soft-easing: cubic-bezier(.2,.75,.25,1);
   --soft-time: 360ms;
   --section-space: clamp(16px,2.85dvh,24px);
-  --season-ivory: #f5f3f0;
-  --season-ink: #252527;
-  --season-aqua: #89cccf;
-  --season-mist: #ddf3f1;
-  --season-pearl: #adc2c5;
-  --season-deep: #285659;
+  --season-ivory: var(--brand-pearl);
+  --season-ink: var(--brand-ink);
+  --season-mist: var(--brand-opal);
+  --season-pearl: var(--brand-silver);
+  --season-deep: var(--brand-ink);
   --season-strength: 69%;
   --season-reflection: 8%;
-  --season-glint: color-mix(in srgb, var(--season-aqua) var(--season-strength), transparent);
-  --season-glaze: color-mix(in srgb, var(--season-aqua) var(--season-reflection), transparent);
+  --season-glint: color-mix(in srgb, var(--brand-opal) var(--season-strength), transparent);
+  --season-glaze: color-mix(in srgb, var(--brand-opal) var(--season-reflection), transparent);
   --type-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
   --ui-font: var(--type-family);
   --type-regular: 440; --type-medium: 550; --type-semibold: 640;
@@ -84,4 +89,8 @@ body, #root {font-family:var(--type-family)}
 
 #root .brand-word[data-product-mark],.brand-word[data-product-mark]{font:720 25px/1 var(--type-family);letter-spacing:-.043em;margin:0;color:var(--season-ink)}
 .soft-icon{filter:drop-shadow(0 .65px .45px #27303422)}
-:where(button,a):active>.soft-icon{filter:drop-shadow(0 1px 1px #89cccf80)}
+:where(button,a):active>.soft-icon{filter:drop-shadow(0 1px 1px var(--soft-opal))}
+
+#root .adaptive-dock .bello-symbol { flex:none; width:29px; height:24px }
+#root .adaptive-dock [aria-current=page] .bello-symbol { filter:brightness(0) invert(1) }
+#root .dialogue-answer > .bello-symbol { width:25px; height:18px; align-self:start }

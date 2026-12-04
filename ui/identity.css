@@ -3,7 +3,7 @@
   width:100%;max-width:var(--shell-width);margin-inline:auto;padding:0 var(--shell-gutter) max(40px,env(safe-area-inset-bottom));box-sizing:border-box;
 }
 #root.bello-app-shell .personal-profile {
-  --atlas-ink:#263b38;--atlas-muted:#536660;
+  --atlas-ink:var(--brand-ink);--atlas-muted:var(--pearl-muted);
   display:grid;grid-template-columns:minmax(0,1fr);gap:22px;width:100%;max-width:none;
   min-width:0;margin:0;padding:12px 0 24px;color:var(--atlas-ink);
 }
@@ -19,7 +19,7 @@
 .identity-intro .ui-portrait img {border-radius:50%;box-shadow:var(--shell-lift)}
 /* Use the same silhouette on the profile, edit form and entry buttons. */
 .profile-pearl {display:grid;place-items:center;width:100%;height:100%}
-#root .profile-pearl .bello-pearl {width:100%;height:100%;max-width:none;overflow:visible}
+#root .profile-pearl .bello-symbol {width:100%;height:100%;max-width:none;overflow:visible}
 #root .profile-link :is(.profile-photo,.profile-pearl) {width:30px;height:30px}
 .profile-photo {border-radius:50%;object-fit:cover}
 #root.bello-app-shell .profile-link:has(.profile-pearl) {background:transparent;box-shadow:none}
@@ -61,14 +61,14 @@
 .atlas-pager {display:flex;align-items:center;flex:none;padding:0 1px;border-radius:26px;background:#fdfef7b8;box-shadow:inset 0 0 0 1px #576c5e26}
 .atlas-pager button {display:grid;place-items:center;width:44px;height:44px;background:none;border:0;padding:0;border-radius:50%;color:#334943}
 .atlas-pager span {font:590 12px/1 var(--ui-font);font-variant-numeric:tabular-nums;white-space:nowrap}
-.atlas-pager i {font-style:normal;font-weight:400;color:#789089}
+.atlas-pager i {font-style:normal;font-weight:400;color:var(--brand-silver)}
 .atlas-pieces,.identity-detail {display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows var(--soft-time) var(--soft-easing),opacity .22s}
 .atlas-pieces[data-open],.identity-detail[data-open] {grid-template-rows:1fr;opacity:1}
 .atlas-pieces>div,.identity-detail>div {min-height:0;overflow:hidden}
 .atlas-pieces>div {display:flex;flex-wrap:wrap;column-gap:15px;padding-inline:18px}
 .atlas-pieces button {text-align:left;color:#365b50;font:var(--type-caption)}
 .atlas-empty {min-height:170px;padding:24px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px}
-.atlas-empty svg {color:#5c8177}
+.atlas-empty svg {color:var(--pearl-muted)}
 .atlas-empty h3 {margin:0;font:var(--type-section);letter-spacing:var(--track-title)}
 .atlas-tones {min-width:0;padding:18px 0 0}
 .atlas-tones header {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}
@@ -93,7 +93,7 @@
   border:0;border-radius:16px;color:var(--atlas-ink);background:var(--shell-surface);box-shadow:inset 0 1px 0 #fff9;transition:background .25s,scale .2s}
 .identity-choice[data-active] {background:#f8fbf4;box-shadow:var(--shell-rim),var(--shell-lift)}
 .identity-choice:active,.atlas-pager button:active {scale:.97}
-.identity-tool-art {display:grid;place-items:center;flex:0 0 36px;height:44px;color:#719b90}
+.identity-tool-art {display:grid;place-items:center;flex:0 0 36px;height:44px;color:var(--brand-silver)}
 .identity-tool-art .fit-pattern {width:39px;height:43px}
 .identity-tool-art .bello-pearl {width:34px;height:34px}
 .identity-choice>span:last-child {min-width:0}
