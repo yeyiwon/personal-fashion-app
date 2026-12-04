@@ -8,14 +8,20 @@ export function DateRangePicker({start,end,change,label,single=false}:Props){
   const [open,setOpen]=useState(false),[month,setMonth]=useState('');
   const [first,setFirst]=useState(''),[last,setLast]=useState('');
   const trigger=useRef<HTMLButtonElement>(null),grid=useRef<HTMLDivElement>(null),body=useRef<HTMLDivElement>(null);
-  // Once the calendar has expanded, bring its actions above the dock. The scroll container's
-  // scroll-padding already reserves the dock, so 'nearest' stops right above it.
+  // Once the calendar has expanded, lift its actions above the floating dock. Measure the dock
+  // instead of relying on scroll-padding, which differs between scroll containers and browsers.
   useEffect(()=>{
     const el=body.current;if(!open||!el)return;
     const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const reveal=()=>el.scrollIntoView({block:'nearest',behavior:still?'auto':'smooth'});
+    const scroller=()=>{for(let n=el.parentElement;n;n=n.parentElement){const o=getComputedStyle(n).overflowY;if((o==='auto'||o==='scroll')&&n.scrollHeight>n.clientHeight)return n;}return document.scrollingElement as HTMLElement|null;};
+    const reveal=()=>{
+      const dock=document.querySelector('.adaptive-dock')?.getBoundingClientRect();
+      const limit=(dock&&dock.top>0&&dock.top<innerHeight?dock.top:innerHeight)-12;
+      const over=el.getBoundingClientRect().bottom-limit;
+      if(over>1)scroller()?.scrollBy({top:over,behavior:still?'auto':'smooth'});
+    };
     const done=(e:TransitionEvent)=>{if(e.target===el)reveal();};
-    el.addEventListener('transitionend',done);const fallback=setTimeout(reveal,still?0:460);
+    el.addEventListener('transitionend',done);const fallback=setTimeout(reveal,still?0:520);
     return()=>{el.removeEventListener('transitionend',done);clearTimeout(fallback);};
   },[open]);
   const id=useId(),today=localDate(),anchor=dateAtNoon((month||today.slice(0,7))+'-01');
