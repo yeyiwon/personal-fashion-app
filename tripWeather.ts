@@ -1,7 +1,7 @@
 import {destinations,type ForecastCity} from './forecast';
 import {describe,type Reading} from './homeWeatherData';
 
-export type ForecastPlace={name:string;label:string;country?:string;admin1?:string;lat:number;lon:number;zone:string};
+export type ForecastPlace={name:string;label:string;country?:string;admin1?:string;lat:number;lon:number;zone:string;source?:'geonames'};
 type GeoResult={name:string;country?:string;admin1?:string;country_code?:string;feature_code?:string;latitude:number;longitude:number;timezone:string};
 const aliases:Record<string,string[]>={'제주':['Jeju','Seogwipo'],'제주도':['Jeju','Seogwipo'],'서귀포':['Seogwipo'],'동경':['Tokyo'],'뉴욕시':['New York'],'뉴욕':['New York'],'대만':['Taipei']};
 async function geocode(name:string,signal:AbortSignal):Promise<ForecastPlace[]>{
@@ -12,7 +12,7 @@ async function geocode(name:string,signal:AbortSignal):Promise<ForecastPlace[]>{
  const data=await response.json();
  return (Array.isArray(data.results)?data.results:[]).filter((p:GeoResult)=>Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)&&p.name&&p.timezone&&!p.feature_code?.startsWith('AIR'))
    .filter((p:GeoResult)=>!['제주','제주도','서귀포'].includes(name)||p.country_code==='KR')
-   .map((p:GeoResult)=>({name:p.name==='Seogwipo'&&p.country_code==='KR'?'서귀포시':p.name,country:p.country,admin1:p.admin1,lat:p.latitude,lon:p.longitude,zone:p.timezone,
+   .map((p:GeoResult)=>({name:p.name==='Seogwipo'&&p.country_code==='KR'?'서귀포시':p.name,country:p.country,admin1:p.admin1,lat:p.latitude,lon:p.longitude,zone:p.timezone,source:'geonames' as const,
      label:[...new Set([p.name,p.admin1,p.country].filter(Boolean))].join(' · ')}));
 }
 type PlaceCache = Map<string,{expires:number;rows:ForecastPlace[]}>;
@@ -39,8 +39,10 @@ function searchCity(name:string,signal:AbortSignal):Promise<ForecastPlace[]> {
   let current=pending.get(key);
   if(!current || current.controller.signal.aborted){
     const controller=new AbortController();
-    const promise=geocode(name,AbortSignal.any([controller.signal,AbortSignal.timeout(8000)]))
+    const timeout=setTimeout(()=>controller.abort(),8000);
+    const promise=geocode(name,controller.signal)
       .then(rows=>remember(cityResults,key,rows)).finally(()=>{
+        clearTimeout(timeout);
         if(pending.get(key)?.controller===controller)pending.delete(key);
       });
     current={controller,promise,readers:0};
@@ -91,9 +93,9 @@ export async function findForecastPlaces(query:string,signal:AbortSignal):Promis
   if(!local.length && !places.size && known.length && !terms.map(normalize).includes(name)){
     for(const p of await searchCity(name,signal))places.set(p.lat+','+p.lon,p);
   }else if(!local.length && !lists.length)throw Error('지역 검색에 연결할 수 없어요.');
-  const rows=[...local];
-  for(const p of places.values()){
-    if(!rows.some(row=>Math.abs(row.lat-p.lat)<.12 && Math.abs(row.lon-p.lon)<.12))rows.push(p);
+  const rows=[...places.values()];
+  for(const p of local){
+    if(!rows.some(row=>row.zone===p.zone&&Math.abs(row.lat-p.lat)<.12&&Math.abs(row.lon-p.lon)<.12))rows.push(p);
   }
   rows.splice(16);
   return complete?remember(queryResults,name,rows):rows;

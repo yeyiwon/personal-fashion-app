@@ -1,5 +1,5 @@
 import {useMemo,useRef} from 'react';
-import {shiftDate,tripLength} from '../lookEngine';
+import {dateAtNoon,shiftDate,tripLength} from '../lookEngine';
 import type {Journey} from '../journeys';
 import {WeatherArt} from './WeatherArt';
 import {MorphingSelection} from './MorphingSegmentedControl';
@@ -8,6 +8,14 @@ export function TripWeatherSlider({trip,date,select}:{trip:Journey;date:string;s
   const dates=useMemo(()=>Array.from({length:tripLength(trip.start,trip.end)},(_,i)=>shiftDate(trip.start,i)),[trip.start,trip.end]);
   const drag=useRef<{x:number;left:number;id:number}|null>(null),moved=useRef(false);
   return <div className="journey-days" role="group" aria-label="여행 날짜"
+    onKeyDown={e=>{
+      const step=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
+      if(!step)return;
+      e.preventDefault();
+      const next=dates[dates.indexOf(date)+step];
+      if(!next)return;
+      select(next);e.currentTarget.querySelector<HTMLButtonElement>('[data-segment="'+next+'"]')?.focus({preventScroll:true});
+    }}
     onPointerDown={e=>{
       moved.current=false;
       if(e.pointerType==='mouse'&&e.button===0)drag.current={x:e.clientX,left:e.currentTarget.scrollLeft,id:e.pointerId};
@@ -22,9 +30,13 @@ export function TripWeatherSlider({trip,date,select}:{trip:Journey;date:string;s
     onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}}
     onClickCapture={e=>{if(moved.current&&e.detail!==0){e.preventDefault();e.stopPropagation();moved.current=false;}}}>
     <MorphingSelection value={date} scrollable/>
-    {dates.map(d=>{const f=trip.forecast?.[d],r=f?.day;return <button type="button" key={d} data-segment={d} aria-pressed={date===d} aria-label={d+(r?' '+r.condition:'')} onClick={()=>select(d)}>
-      <b>{d===trip.start||d.endsWith('-01')?Number(d.slice(5,7))+'월 ':''}{Number(d.slice(-2))}일</b>
-      {r&&<WeatherArt reading={r}/>}<small>{f?f.high+'° / '+f.low+'°':trip.climateRange?.[d]?'예상 기후':'예보 미제공'}</small>{f?.rain!=null&&<small>강수 {f.rain}%</small>}</button>;
+    {dates.map(d=>{
+      const f=trip.forecast?.[d],r=f?.day??f?.night,climate=trip.climateRange?.[d];
+      const label=dateAtNoon(d).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric',weekday:'short'});
+      return <button type="button" key={d} data-segment={d} aria-pressed={date===d} aria-label={label+(f?' · 예보 '+f.high+'도 / '+f.low+'도':climate?' · 과거 기후':' · 예보 없음')} onClick={()=>select(d)}>
+        <b>{label}</b><span className="journey-sky">{r?<WeatherArt reading={r}/>:<span aria-hidden="true">—</span>}</span>
+        <small>{f?f.high+'° / '+f.low+'°':climate?'과거 기후':'미제공'}</small>
+      </button>;
     })}
   </div>;
 }

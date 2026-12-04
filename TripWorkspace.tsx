@@ -3,7 +3,6 @@ import {BelloSymbol} from './ui/BelloSymbol';
 import {tripSuggestions} from './agent/contextualSuggestions';
 import {ChatSuggestions} from './agent/ChatSuggestions';
 import {Spinner} from './ui/Spinner';
-import CompactWeather from './ui/CompactWeather';
 import {GarmentTools} from './ui/GarmentTools';
 import {fashionColor} from './fashionColors';
 import {declaredTastes,stylingMemories} from './agent/declaredTaste';
@@ -38,7 +37,6 @@ import {DateRangePicker} from './ui/DateRangePicker';
 import './ui/travel.css';
 
 const cities=Object.entries(destinations) as [ForecastCity,typeof destinations.seoul][];
-const findCity=(name:string)=>cities.find(([key,c])=>name.trim().toLowerCase()===key||name.trim()===c.name||name.endsWith(' · '+c.name))?.[0];
 function forecastKey(t:Journey){return t.place?[t.place.lat,t.place.lon,t.place.zone].join('/'):t.city;}
 function tripClimate(f:TripForecastDay,period:'day'|'night'):Climate{
  const r=f[period];
@@ -88,16 +86,17 @@ export default function TripWorkspace({active=true,go}:{active?:boolean;go:(page
  const current=rows.find(t=>t.id===focus)??rows[0];
  useEffect(()=>{if(request)setRequest('');},[request,setRequest]);
  function save(name:string,start:string,end:string,place?:ForecastPlace){
-   const city=findCity(name),editing=form==='edit'?current:undefined;
+   const editing=form==='edit'?current:undefined;
+   if(!place&&(!editing||name!==editing.destination))return;
    const base=(variation:number,locked:string[]=[])=>arrange(garments,{occasion:'여행',weather:'선선함'},{...prefs.options,variation,locked,useWeather:false}).map(g=>g.id);
    const anchors=reusable(idsToItems(base(0),garments),prefs.avoidRepeats);
    const defaults=Array.from({length:Math.min(3,tripLength(start,end))},(_,i)=>({day:base(i,anchors)}));
    const previousPlace=editing?.place??(editing?.city?destinations[editing.city]:undefined);
    const samePlace=place?previousPlace?.lat===place.lat&&previousPlace.lon===place.lon&&previousPlace.zone===place.zone:editing?.destination===name;
-   const next:Journey=editing?{...editing,destination:name,start,end,city:place?undefined:city,place:place??(samePlace?editing.place:undefined),defaults:editing.defaults.length?editing.defaults:defaults,
+   const next:Journey=editing?{...editing,destination:name,start,end,city:place?undefined:editing.city,place:place??editing.place,defaults:editing.defaults.length?editing.defaults:defaults,
      climateRange:samePlace?editing.climateRange:undefined,forecast:samePlace?editing.forecast:undefined,forecastLooks:samePlace?editing.forecastLooks:undefined,
      forecastAt:samePlace&&editing.start===start&&editing.end===end?editing.forecastAt:undefined}:
-     {id:crypto.randomUUID(),destination:name,city:place?undefined:city,place,start,end,defaults,looks:{},packed:[],extra:[],excluded:[],messages:[]};
+     {id:crypto.randomUUID(),destination:name,place,start,end,defaults,looks:{},packed:[],extra:[],excluded:[],messages:[]};
    update(old=>editing?old.map(t=>t.id===editing.id?next:t):[next,...old]);setFocus(next.id);setDay(start);setForm(null);notify('여행을 저장했어요.');
  }
  function patch(fn:(trip:Journey)=>Journey){if(current)update(old=>old.map(t=>t.id===current.id?fn(t):t));}
@@ -116,7 +115,10 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
  const journal=useOutfitHistory(),[,setDraftPins]=useScopedState<string[]>('look.pinned',[]),[,setLayouts]=useScopedState<Layouts>('look-layouts',{});
  const prefs=useTravelPreferences(garments);
  const [tool,setTool]=useState<{id:string;el:HTMLElement}|null>(null),[swap,setSwap]=useState('');
- const [period,setPeriod]=useState<'day'|'night'>('day');
+ const [preferredPeriod,setPeriod]=useState<'day'|'night'>('day');
+ const weather=trip.forecast?.[date];
+ const hasNight=Boolean(weather?.night||trip.looks[date]?.night||trip.forecastLooks?.[date]?.night);
+ const period=hasNight?(weather?.night&&!weather.day&&!trip.looks[date]?.day?'night':preferredPeriod):'day';
  const dayLocked=!!trip.lockedDays?.includes(date),pins=pinsAt(trip,date,period);
  const [,setNotes]=useScopedState<string[]>('agent.notes',[]);
  const [picker,setPicker]=useState(false);
@@ -146,7 +148,7 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
  const inRange=trip.end>=today&&trip.start<=shiftDate(today,15);
  useEffect(()=>()=>run.current?.abort(),[]);
  useEffect(()=>{
-   if(!city||!inRange)return;
+   if(!city||!inRange){setStatus('');return;}
    if(!attempt&&trip.forecastAt&&Date.now()-trip.forecastAt<3600000)return;
    const controller=new AbortController();setStatus('조회 중');
    void travelWeather(city,controller.signal).then(data=>{
@@ -164,7 +166,7 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
    }).catch(()=>{if(!controller.signal.aborted)setStatus('조회 실패');});
    return ()=>controller.abort();
  },[placeKey,trip.start,trip.end,inRange,attempt]);
- const weather=trip.forecast?.[date],reading=weather?.[period];
+ const reading=weather?.[period];
  const ids=outfitAt(trip,date,period),items=idsToItems(ids,garments),bag=idsToItems(packingIds(trip),garments);
  const saved=items.length>0&&outfits.some(o=>o.garmentIds.length===items.length&&items.every(g=>o.garmentIds.includes(g.id)));
  function chooseOutfit(climate?:Climate,locked:string[]=[],variation=0,at=date,when=period){
@@ -253,20 +255,31 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
    }catch{if(!controller.signal.aborted)notify('요청을 처리하지 못했어요. 다시 보내 주세요.');}
    finally{if(run.current===controller){run.current=null;setPending('');setPartial('');}}
  }
- const forecastLabel=!city?'날씨 지역 미지정':!inRange&&!weather?'예보 제공 기간 밖':status||(!weather?'이 날짜의 예보 없음':'Open-Meteo 예보');
+ const climateRange=!weather?trip.climateRange?.[date]:undefined;
+ const withinHorizon=date>=today&&date<=shiftDate(today,15);
+ const unavailable=!city?'날씨를 조회할 지역이 지정되지 않았어요.':!withinHorizon?'예보 제공 기간 밖이에요.':status==='조회 중'?'예보를 조회하고 있어요.':status==='조회 실패'?'예보를 불러오지 못했어요.':'이 날짜에 제공된 예보가 없어요.';
+ const dayMetrics=[
+   {label:'체감',value:reading?.feels,unit:'°'},
+   {label:'바람',value:reading?.windKph==null?undefined:Math.round(reading.windKph/3.6*10)/10,unit:' m/s'},
+   {label:'강수확률',value:weather?.rain,unit:'%'},
+ ].filter(m=>m.value!=null);
  const weatherApplied=!!reading&&!!trip.forecastLooks?.[date]?.[period]&&!trip.looks[date]?.[period];
  const summary=items.slice(0,2).map(g=>g.name).join(' · ');
- const reason=items.length===1?'지금은 '+items[0]!.name+' 한 점만 있어요. 함께 입을 옷을 더 골라 주세요.':items.length?(weatherApplied?reading.condition+' · '+reading.degrees+'° 예보에 맞춰 '+summary+' 조합을 골랐어요.':
+ const reason=items.length===1?'지금은 '+items[0]!.name+' 한 점만 있어요. 함께 입을 옷을 더 골라 주세요.':items.length?(weatherApplied?'예보에 맞춰 '+summary+' 조합을 골랐어요.':
    trip.looks[date]?.[period]?summary+' 중심으로 저장한 조합이에요.':summary+' 중심으로 골랐어요. 날씨는 아직 반영하지 않았어요.'):
    garments.length?'다른 여행 코디를 눌러 내 옷에서 조합을 골라 보세요.':'옷을 등록하면 이 여행에 입을 코디를 고를 수 있어요.';
- const climateRange=!weather?trip.climateRange?.[date]:undefined;
  return <section className="journey-detail">
- <div className="journey-weather-label"><span>{status==='조회 중'&&<Spinner/>} {forecastLabel}{weather&&trip.forecastAt?' · '+new Date(trip.forecastAt).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'})+' 조회':''}</span>{status==='조회 실패'&&<Button onClick={()=>retry(n=>n+1)}>다시 조회</Button>}</div>
  <TripWeatherSlider trip={trip} date={date} select={d=>{setTool(null);setSwap('');setDate(d);}}/>
- {climateRange&&<div className="journey-conditions">예상 기후 · {climateRange.referenceYears.join('–')}년 · {climateRange.typicalLow}–{climateRange.typicalHigh}° · {climateRange.source}</div>}
- {weather?.night&&<div className="journey-period" role="group" aria-label="여행 시간대">{(['day','night'] as const).map(p=><Button key={p} aria-pressed={period===p} onClick={()=>{setPeriod(p);setTool(null);}}>{p==='day'?'낮':'밤'}</Button>)}</div>}
- <CompactWeather reading={reading&&weather?{...reading,high:weather.high,low:weather.low}:reading} rain={weather?.rain}/>
- {items.length>0&&<motion.div className="journey-stage" key={date} initial={reduced?false:{opacity:.75}} animate={{opacity:1}}><LookThumbnail items={items} portrait selected={tool?.id} select={(id,el)=>setTool(tool?.id===id?null:{id,el})}/></motion.div>}
+ <div className="journey-day-detail" aria-label="선택한 날짜의 날씨" data-date={date}>
+   <header><h3>{shortDate(date)} <span>{weather?'예보':climateRange?'과거 기후':'날씨'}</span></h3>
+   {hasNight&&<div className="journey-period" role="group" aria-label="여행 시간대">{(['day','night'] as const).map(p=><Button key={p} disabled={!!weather?.night&&!weather.day&&!trip.looks[date]?.day&&p==='day'} aria-pressed={period===p} onClick={()=>{setPeriod(p);setTool(null);setSwap('');}}>{p==='day'?'낮':'밤'}</Button>)}</div>}</header>
+   {weather?<>{reading&&<p className="journey-reading"><b>{reading.degrees}°</b> {reading.condition}</p>}
+     {dayMetrics.length>0&&<dl>{dayMetrics.map(m=><div key={m.label}><dt>{m.label}</dt><dd>{m.value}{m.unit}</dd></div>)}</dl>}</>:
+     climateRange?<p>{climateRange.referenceYears.join('–')}년 기준 · 통상 최저 {climateRange.typicalLow}° · 최고 {climateRange.typicalHigh}°</p>:
+     <p role="status">{withinHorizon&&status==='조회 중'&&<Spinner/>}{unavailable}</p>}
+   {withinHorizon&&status==='조회 실패'&&<Button onClick={()=>retry(n=>n+1)}>{weather?'저장된 예보 · 다시 조회':'다시 조회'}</Button>}
+ </div>
+ {items.length>0&&<motion.div className="journey-stage" data-date={date} data-period={period} key={date+period} initial={reduced?false:{opacity:.75}} animate={{opacity:1}}><LookThumbnail items={items} portrait selected={tool?.id} select={(id,el)=>setTool(tool?.id===id?null:{id,el})}/></motion.div>}
  <div className="journey-outfit-actions"><span>{tripLength(trip.start,date)}일차 코디</span><Button aria-pressed={editing} onClick={()=>setEditing(v=>!v)}>{editing?'편집 마치기':'여행 코디 편집'}</Button>
  {(items.length>0||selectedIds.length>0)&&<DropdownMenu label="날짜별 코디 편집" trigger={<PiDotsThree/>} items={[
    ...(items.length?[{label:'직접 코디에서 열기',action:()=>{journal.checkpoint('여행 코디 불러오기');setEditLookId(null);setSelectedIds(items.map(g=>g.id));setDraftPins(pins);setLayouts(old=>({...old,draft:{}}));go('direct');}}]:[]),
@@ -281,7 +294,11 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
  <button onClick={()=>{setAttached(items.find(g=>g.id===tool.id)??null);setTool(null);setChatOpen(true);}}>AI 수정</button></GarmentTools>}
  {swap&&<BottomSheet title="여행 의류 교체" onClose={()=>setSwap('')}><WardrobeGrid compact items={alternatives(swap)} onPick={g=>{patch(t=>changeDayLook(t,date,outfitAt(t,date,period).map(id=>id===swap?g.id:id),period));setSwap('');}}/></BottomSheet>}
  <SignatureResponse text={reason} identity={'trip-reason:'+trip.id+date} phase="complete"/>
- {active&&(editing||chatOpen)&&composerSlot&&createPortal(<FocusChat typing={!!draft} open={chatOpen&&active} close={()=>{field.current?.blur();setChatOpen(false);}} subtitle={trip.destination+' · '+shortDate(date)} suggestions={!trip.messages.length&&!pending&&<ChatSuggestions prompts={tripSuggestions({hasAttachment:!!attached,hasOutfit:!!items.length,hasGarments:!!garments.length,hasForecast:!!weather?.day,hasBag:!!bag.length,locked:dayLocked})} choose={prompt=>{void send(prompt);}}/>} composer={<Composer field={field} text={draft} change={setDraft} placeholder="bello와 여행 준비하기" expanded={chatOpen} open={()=>setChatOpen(true)} busy={!!pending} reading={photoBusy} submit={()=>void send()} cancel={()=>{run.current?.abort();setDraft(pending);}} preview={preview} attach={attachPhoto} voice={voice.supported?()=>{if(voice.listening||voice.localVoice.current)voice.dictate();else setVoiceConsent(true);}:undefined} listening={voice.listening} pickGarment={()=>setPicker(true)} hasGarments={!!garments.length} attachment={photo?(attached?'사진 색과 가까운 옷 · '+attached.name:'참고 사진'):attached?.name} remove={()=>{setAttached(null);setPhoto(null);}}/>}>{trip.messages.at(-1)?.source==='옷장 규칙'&&<small className="focus-status">AI에 연결되지 않아 내 옷장 정보로 답했어요.</small>}{trip.messages.map(m=><article key={m.id}><UserMessage text={m.question}/><div className="dialogue-answer"><BelloSymbol/><SignatureResponse identity={m.id} text={m.answer} historical={history.current.has(m.id)} streamed={m.source==='기기 언어 모델'} phase="complete"/></div>{m.proposal&&<Button disabled={m.proposal.applied||!includesDay(trip,m.date)||!!trip.lockedDays?.includes(m.date)||(!!m.proposal.ids&&pinsAt(trip,m.date,m.period).some(id=>!m.proposal?.ids?.includes(id)))} onClick={()=>{patch(t=>{
+ {(weather||climateRange)&&<details className="journey-sources"><summary>날씨 출처</summary>
+   {weather&&<p><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> · 기온 반올림{trip.forecastAt?' · '+new Date(trip.forecastAt).toLocaleString('ko-KR',{timeZone:zone,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' 현지 시각 조회':''}</p>}
+   {climateRange&&<p>{climateRange.source} · {climateRange.referenceYears.join('–')}년</p>}
+ </details>}
+ {active&&(editing||chatOpen)&&composerSlot&&createPortal(<FocusChat typing={!!draft} open={chatOpen&&active} close={()=>{field.current?.blur();setChatOpen(false);}} subtitle={trip.destination+' · '+shortDate(date)} suggestions={!trip.messages.length&&!pending&&<ChatSuggestions prompts={tripSuggestions({destination:trip.destination,dateLabel:shortDate(date),period,sky:reading?.sky,hasAttachment:!!attached,hasOutfit:!!items.length,hasGarments:!!garments.length,hasBag:!!bag.length,locked:dayLocked})} choose={prompt=>{void send(prompt);}}/>} composer={<Composer field={field} text={draft} change={setDraft} placeholder="bello와 여행 준비하기" expanded={chatOpen} open={()=>setChatOpen(true)} busy={!!pending} reading={photoBusy} submit={()=>void send()} cancel={()=>{run.current?.abort();setDraft(pending);}} preview={preview} attach={attachPhoto} voice={voice.supported?()=>{if(voice.listening||voice.localVoice.current)voice.dictate();else setVoiceConsent(true);}:undefined} listening={voice.listening} pickGarment={()=>setPicker(true)} hasGarments={!!garments.length} attachment={photo?(attached?'사진 색과 가까운 옷 · '+attached.name:'참고 사진'):attached?.name} remove={()=>{setAttached(null);setPhoto(null);}}/>}>{trip.messages.at(-1)?.source==='옷장 규칙'&&<small className="focus-status">AI에 연결되지 않아 내 옷장 정보로 답했어요.</small>}{trip.messages.map(m=><article key={m.id}><UserMessage text={m.question}/><div className="dialogue-answer"><BelloSymbol/><SignatureResponse identity={m.id} text={m.answer} historical={history.current.has(m.id)} streamed={m.source==='기기 언어 모델'} phase="complete"/></div>{m.proposal&&<Button disabled={m.proposal.applied||!includesDay(trip,m.date)||!!trip.lockedDays?.includes(m.date)||(!!m.proposal.ids&&pinsAt(trip,m.date,m.period).some(id=>!m.proposal?.ids?.includes(id)))} onClick={()=>{patch(t=>{
    const offer=t.messages.find(turn=>turn.id===m.id)?.proposal;if(!offer||offer.applied||!includesDay(t,m.date))return t;
    const protectedIds=new Set([...(t.lockedDays??[]).flatMap(d=>[...outfitAt(t,d,'day'),...outfitAt(t,d,'night')]),...Object.values(t.pins??{}).flat(),...Object.values(t.nightPins??{}).flat()]);
    if(offer.remove?.some(id=>protectedIds.has(id))||offer.ids?.some(id=>!garments.some(g=>g.id===id&&g.condition!=='수선 필요'))){notify('옷장이나 고정 상태가 바뀌었어요. 다시 요청해 주세요.');return t;}

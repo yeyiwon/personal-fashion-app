@@ -60,14 +60,20 @@
   align-items:flex-end;
   overflow:auto;
   max-block-size:45%;
+  gap:6px;
   padding:0 0 2px;
 }
 #root .focus-thread .chat-prompts button {
   flex:none;
   width:fit-content;
   min-height:44px;
-  padding:8px 3px 8px 12px;
-  color:#55525d;
+  padding:8px 14px;
+  border:1px solid #aaa4ad40;
+  border-radius:22px;
+  background:linear-gradient(150deg,#fffffff2,#f0eef2cc);
+  box-shadow:inset 0 1px 0 #ffffffbf;
+  color:#38353e;
+  transition:transform .18s ease-out,background-color .18s ease-out;
   font:var(--type-button);
   line-height:1.45;
   text-align:end;
@@ -75,9 +81,12 @@
 }
 #root .focus-thread .chat-prompts button:is(:hover,:focus-visible) {
   color:var(--brand-ink);
-  text-decoration:underline;
-  text-underline-offset:4px;
+  background-color:#e7e5e9;
+  text-decoration:none;
 }
+#root .focus-thread .chat-prompts button:focus-visible {outline:2px solid var(--field-focus);outline-offset:-3px}
+#root .focus-thread .chat-prompts button:active {transform:scale(.975)}
+@media(prefers-reduced-motion:reduce){#root .focus-thread .chat-prompts button {transition:none;transform:none}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(update:slow) {
   #root .route-layer > .focus-layer .focus-glass {
     background:var(--brand-pearl);

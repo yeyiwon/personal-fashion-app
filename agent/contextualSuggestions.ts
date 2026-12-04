@@ -43,15 +43,30 @@ export function contextualSuggestions(c:Context):Question[] {
   return questions.slice(0,3);
 }
 
-export function tripSuggestions(context:{hasAttachment:boolean;hasOutfit:boolean;hasGarments:boolean;hasForecast:boolean;hasBag:boolean;locked:boolean}){
+interface TripContext {
+  destination:string;
+  dateLabel:string;
+  period:'day'|'night';
+  sky?:string;
+  hasAttachment:boolean;
+  hasOutfit:boolean;
+  hasGarments:boolean;
+  hasBag:boolean;
+  locked:boolean;
+}
+
+export function tripSuggestions(c:TripContext){
+  const where=c.destination.split(' · ')[0];
+  const when=c.period==='day'?'낮':'저녁';
   const prompts:string[]=[];
-  if(!context.locked){
-    if(context.hasAttachment)prompts.push('이 옷으로 여행 코디해 줘');
-    else if(context.hasOutfit)prompts.push('이날 코디 바꿔 줘');
-    else if(context.hasGarments)prompts.push('이날 입을 코디 골라줘');
+  if(!c.locked&&c.hasGarments){
+    const moment=c.dateLabel+' '+when;
+    if(c.hasAttachment)prompts.push(moment+'에 이 옷으로 코디해 줘');
+    else if(c.sky==='rain'||c.sky==='storm')prompts.push(moment+' 비 오는 날 코디해 줘');
+    else if(c.sky==='snow')prompts.push(moment+' 따뜻하게 코디해 줘');
+    else prompts.push(moment+(c.hasOutfit?' 코디 바꿔 줘':'에 입을 코디 골라줘'));
   }
-  if(context.hasForecast)prompts.push('여행지 낮 예보 알려줘');
-  if(context.hasBag)prompts.push('가져갈 옷 보여줘');
-  if(!prompts.length)prompts.push('이 날짜의 예보 확인해 줘');
-  return prompts.slice(0,3);
+  if(c.sky||!prompts.length)prompts.push(c.dateLabel+' '+where+' '+when+' 예보 알려줘');
+  if(c.hasBag)prompts.push(where+'에 가져갈 옷 보여줘');
+  return prompts;
 }

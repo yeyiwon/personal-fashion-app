@@ -14,6 +14,7 @@ type Props={
 };
 export default function Composer({photoField,field,text,change,expanded,open,busy,reading,submit,cancel,voice,listening,placeholder,attach,pickLink,pickGarment,hasGarments,preview,attachment,remove}:Props){
   const [tools,setTools]=useState(false);
+  const composing=useRef(false);
   const internalAlbum=useRef<HTMLInputElement>(null),camera=useRef<HTMLInputElement>(null);
   const album=photoField??internalAlbum;
   useLayoutEffect(()=>{
@@ -29,10 +30,14 @@ export default function Composer({photoField,field,text,change,expanded,open,bus
   const canSend=!!(text.trim()||attachment);
   return <div className="agent-composer" data-open={expanded}>
     {attachment&&<div className="composer-preview">{preview&&<img src={preview} alt="첨부 사진 미리보기"/>}<span>{attachment}</span><IconButton aria-label="첨부 제거" onClick={remove}><Icon name="close"/></IconButton></div>}
-    <form className="brief-input" aria-busy={busy||reading} onSubmit={e=>{e.preventDefault();if(!busy&&!reading&&canSend)submit();}}>
+    <form className="brief-input" aria-busy={busy||reading} onSubmit={e=>{e.preventDefault();if(!composing.current&&!busy&&!reading&&canSend)submit();}}>
       {(attach||hasGarments)&&<IconButton className="composer-photo" aria-label="첨부 도구" aria-haspopup="dialog" disabled={busy||reading} onClick={()=>setTools(true)}>{reading?<Spinner label="사진 처리 중"/>:<Icon name="plus"/>}</IconButton>}
-      <label className="ask-line"><textarea rows={1} ref={field} onKeyDown={e=>{
-        if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&e.nativeEvent.keyCode!==229){e.preventDefault();e.currentTarget.form?.requestSubmit();}
+      <label className="ask-line"><textarea rows={1} ref={field}
+        onCompositionStart={()=>{composing.current=true;}}
+        onCompositionEnd={()=>{composing.current=false;}}
+        onBlur={()=>{composing.current=false;}}
+        onKeyDown={e=>{
+        if(e.key==='Enter'&&!e.shiftKey&&!composing.current&&!e.nativeEvent.isComposing&&e.nativeEvent.keyCode!==229){e.preventDefault();e.currentTarget.form?.requestSubmit();}
       }} aria-label="bello에게 코디 요청" maxLength={2300} autoComplete="off" enterKeyHint="send" onFocus={open} placeholder={placeholder??"bello에게 물어보세요."} value={text} onChange={e=>change(e.target.value)}/></label>
       <div className="ask-tools">{voice&&<IconButton aria-label={listening?'음성 입력 중지':'음성으로 요청'} aria-pressed={listening} onClick={voice}><Icon name="mic"/></IconButton>}
         <IconButton className="composer-send" key={busy?'stop':'send'} type={busy?'button':'submit'} onClick={busy?cancel:undefined} disabled={!busy&&(reading||!canSend)} aria-label={busy?'응답 생성 취소':'메시지 전송'}><span className="send-disc"><Icon name={busy?'stop':'send'} size={12}/></span></IconButton></div>
