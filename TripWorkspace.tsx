@@ -11,7 +11,7 @@ import {FocusChat,useFocusHistory} from './agent/FocusChat';
 import {createPortal} from 'react-dom';
 import {useLayoutEffect,useEffect,useRef,useState,type FormEvent} from 'react';
 import {motion,useReducedMotion} from 'motion/react';
-import {PiPlus,PiDotsThree,PiArrowsClockwise,PiBookmarkSimple,PiCheck} from 'react-icons/pi';
+import {PiPlus,PiDotsThree,PiArrowsClockwise,PiBookmarkSimple,PiCheck,PiLockSimple,PiLockSimpleOpen} from 'react-icons/pi';
 import {useStudio,useScopedState,type StudioGarment} from './studio';
 import {arrange,idsToItems,localDate,shiftDate,tripLength,type Climate} from './lookEngine';
 import {destinations,type ForecastCity} from './forecast';
@@ -285,7 +285,7 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
    ...(items.length?[{label:'직접 코디에서 열기',action:()=>{journal.checkpoint('여행 코디 불러오기');setEditLookId(null);setSelectedIds(items.map(g=>g.id));setDraftPins(pins);setLayouts(old=>({...old,draft:{}}));go('direct');}}]:[]),
    ...(!dayLocked&&selectedIds.length&&selectedIds.every(id=>garments.some(g=>g.id===id)&&!trip.excluded.includes(id))&&pins.every(id=>selectedIds.includes(id))?[{label:'현재 편집 코디를 이 날짜에 적용',action:()=>patch(t=>changeDayLook(t,date,selectedIds,period))}]:[])
  ]}/>}
- {items.length>0&&<Button aria-pressed={dayLocked} onClick={()=>patch(t=>toggleDayLock(t,date))}>{dayLocked?'날짜 고정 해제':'날짜 고정'}</Button>}
+ {items.length>0&&<IconButton aria-label={dayLocked?'날짜 고정 해제':'날짜 고정'} title={dayLocked?'날짜 고정 해제':'날짜 고정'} aria-pressed={dayLocked} data-locked={dayLocked||undefined} onClick={()=>patch(t=>toggleDayLock(t,date))}>{dayLocked?<PiLockSimple/>:<PiLockSimpleOpen/>}</IconButton>}
  {garments.length>0&&<IconButton aria-label="다른 여행 코디" disabled={dayLocked} onClick={shuffle}><PiArrowsClockwise/></IconButton>}
  {items.length>0&&<IconButton aria-label={saved?'저장됨':'여행 코디 저장'} disabled={saving||saved} onClick={async()=>{setSaving(true);try{await saveLook(trip.destination+' · '+shortDate(date),items.map(g=>g.id));}catch{notify('코디 저장에 실패했어요.');}finally{setSaving(false);}}}>{saved?<PiCheck/>:<PiBookmarkSimple/>}</IconButton>}</div>
  {tool&&items.some(g=>g.id===tool.id)&&<GarmentTools label="여행 의류 도구" anchor={tool.el} close={()=>setTool(null)}>

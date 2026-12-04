@@ -229,7 +229,9 @@
 .journey-sources summary {width:fit-content;cursor:pointer;padding:12px 0}
 .journey-sources p {margin:0 0 4px}
 .journey-sources a {color:inherit;text-decoration:underline;text-underline-offset:2px}
-#root .journey-outfit-actions {flex-wrap:wrap}
+#root .journey-outfit-actions {flex-wrap:nowrap;gap:0}
+#root .journey-outfit-actions>[data-ui=button]:not([data-icon-button]) {padding-inline:12px}
+#root .journey-outfit-actions [data-locked] {color:var(--brand-ink);background:var(--empty-fill);box-shadow:var(--empty-rim)}
 
 .place-credit {display:block;padding:4px 16px 8px;color:var(--pearl-muted);font:var(--type-caption)}
 .place-credit a {color:inherit}
