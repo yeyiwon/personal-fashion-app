@@ -1,4 +1,4 @@
-import PurchaseCandidates from './PurchaseCandidates';
+import PurchaseCandidates,{useWishlistCollection} from './PurchaseCandidates';
 import { Button, Disclosure, SegmentedControl } from "./ui/controls";
 
 import WardrobeAnalysis from './WardrobeAnalysis';
@@ -96,6 +96,7 @@ import {GarmentActions} from './ui/GarmentActions';
 import type {StudioGarment} from './studio';
 function Shelf({ page, go }: PageProps) {
   const { garments, mode, setMode,setSelectedIds,setEditLookId,notify } = useStudio();
+  const wishlist=useWishlistCollection();
   const [picked,setPicked]=useScopedState<string[]|null>('closet.composeSelection',null);
   const [tools,setTools]=useState<{item:StudioGarment;anchor:HTMLButtonElement}|null>(null);
   useEffect(()=>setTools(null),[page,mode]);
@@ -123,10 +124,9 @@ function Shelf({ page, go }: PageProps) {
     <div className="wc">
       <div className="wc-title">
         <div>
-          <h1>내 옷장</h1>
+          <h1>{wish?'위시리스트':'내 옷장'}</h1>
           <p>
-            {mode === 'sample' ? '샘플 컬렉션' : '나의 컬렉션'} <span>/</span>{' '}
-            {empty ? 0 : garments.length}벌
+            {mode==='sample'?'샘플 · ':''}{wish?wishlist.items.length:empty?0:garments.length}벌
           </p>
         </div>
         <WardrobeTools choose={key=>{
@@ -150,7 +150,7 @@ function Shelf({ page, go }: PageProps) {
           </Button>
         ))}
       </div>}
-      {wish ? <PurchaseCandidates onChoose={pick} marked={picked??undefined} go={go} add={()=>setRegister(true)}/> : empty ? (
+      {wish ? <PurchaseCandidates collection={wishlist} onChoose={pick} marked={picked??undefined} go={go} add={()=>setRegister(true)}/> : empty ? (
         <div className="wc-empty">
           <Icon name="closet" size={44} />
           <Button variant="secondary" className="wc-outline" onClick={() => setRegister(true)}>
@@ -158,7 +158,7 @@ function Shelf({ page, go }: PageProps) {
           </Button>
         </div>
       ) : (
-        <LivingWardrobe key={mode} selecting={picked!==null} arrival={arrival} marked={picked??undefined}
+        <LivingWardrobe items={garments} key={mode} selecting={picked!==null} arrival={arrival} marked={picked??undefined}
           onPick={pick}
         />
       )}

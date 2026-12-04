@@ -95,20 +95,6 @@
 .wear-metrics>.analysis-rail {margin-top:12px}
 
 #root .wardrobe-map{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-#root .wardrobe-map>button{
-  position:relative;isolation:isolate;overflow:hidden;min-width:0;height:clamp(115px,30vw,164px);
-  display:grid;align-items:center;text-align:left;padding:12px;border-radius:19px;
-  border:1px solid #ffffffb3;color:#383d40;background:linear-gradient(128deg,#ffffff78,#f9f9fa33 58%,#f4f7f950);
-  box-shadow:var(--hybrid-rim),0 2px 6px -5px #52555e35;cursor:pointer;
-  transition:box-shadow .24s,background-color .24s,scale .22s var(--soft-easing);
-}
-#root .wardrobe-map>button:active{scale:.975;background-color:#f5f7fa;box-shadow:inset 0 1px 3px #7b8e9e36}
-#root .wardrobe-map>button>span{z-index:1;font-size:14px;font-weight:600}
-#root .wardrobe-map>button>span small{font-size:12px;font-weight:450;color:#5a6066}
-#root .wardrobe-map>button>div{position:absolute;inset:11% 4% 10% 39%;display:grid;place-items:center}
-#root .wardrobe-map img{max-height:100%;width:100%;height:100%;object-fit:contain;min-height:0;filter:none}
-#root .wardrobe-map button>i{position:absolute;left:12px;bottom:12px;display:flex;gap:2px}
-#root .wardrobe-map em{width:7px;height:7px;border-radius:50%;box-shadow:0 0 0 1px #45455520}
 #root .density-row .category-back{padding:8px;border:0;background:none;color:var(--pearl-charcoal);cursor:pointer}
 @media(min-width:960px){#root .wardrobe-map{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
@@ -121,4 +107,39 @@
 .candidates-page[data-empty]>.wc-grid:empty {display:none}
 @media(min-width:730px) {
   #root .page-frame:is(.page-closet,.page-candidates):has(.wc-empty) {min-height:calc(100dvh - 72px);box-sizing:border-box}
+}
+
+/* The silhouettes, rather than the tile boundaries, describe each collection. */
+#root .living-wardrobe .wardrobe-map {gap:clamp(18px,3vw,36px) clamp(12px,3vw,32px);padding-block:6px 18px}
+#root .living-wardrobe .wardrobe-map>button {
+  position:relative;isolation:isolate;min-width:0;display:flex;flex-direction:column;align-items:stretch;padding:0;
+  cursor:pointer;transition:scale .22s var(--soft-easing);
+  border:0;background:none;box-shadow:none;text-align:center;color:var(--brand-ink);
+}
+#root .living-wardrobe .wardrobe-map>button:active {scale:.975}
+#root .wardrobe-map>button>.collection-stack {
+  position:relative;inset:auto;height:clamp(112px,31vw,178px);display:block;
+}
+.collection-stack>div {position:absolute;inset:8% 18% 5%;display:grid;place-items:center}
+.collection-stack[data-pair=true] .stack-back {inset:17% 7% 10% 38%;rotate:5deg}
+.collection-stack[data-pair=true] .stack-front {inset:5% 30% 3% 7%;rotate:-3deg}
+.collection-photo {display:grid;place-items:center;width:100%;height:100%;min-height:0;min-width:0}
+#root .wardrobe-map .collection-photo img {min-height:0;max-height:100%;height:100%;width:100%;object-fit:contain;filter:drop-shadow(0 3px 3px #34303a16)}
+#root .wardrobe-map>button>.collection-caption {display:grid;gap:2px;padding-top:9px;font:var(--type-button)}
+#root .collection-caption small,.living-wardrobe .density-row small {color:var(--pearl-muted);font:var(--type-caption)}
+#root .living-wardrobe .density-row {justify-content:flex-start;min-height:44px;gap:8px;margin:12px 0 4px;font:var(--type-button)}
+#root .living-wardrobe .density-row>.ui-segments {margin-left:auto;background:transparent;box-shadow:none;border:none;padding:0}
+#root .living-wardrobe .density-row .organic-selection {background:#fafaf8b0;box-shadow:inset 0 0 0 1px #24262818}
+#root .living-wardrobe .elastic-search {
+  border-radius:24px;background:var(--hybrid-film),rgb(250 250 248 / .62);box-shadow:var(--hybrid-rim);
+}
+#root.bello-app-shell .living-wardrobe .elastic-bar {background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#root .living-wardrobe .elastic-actions button:last-child {background:var(--brand-ink);color:var(--brand-pearl)}
+#root .living-wardrobe .elastic-bar>button,.living-wardrobe .elastic-actions button:first-child {color:var(--brand-ink)}
+#root .density-grid .wc-piece-photo .collection-photo {position:absolute;inset:0}
+#root .living-wardrobe .category-back {min-height:44px;display:inline-flex;align-items:center;gap:3px;padding:0}
+.wish-purchased {margin-top:18px;font:var(--type-caption)}
+.wish-purchased summary {cursor:pointer;padding:12px 0}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  #root .living-wardrobe .elastic-search {background:var(--brand-pearl)}
 }

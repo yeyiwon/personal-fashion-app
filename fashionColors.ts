@@ -87,14 +87,15 @@ export function namedOutfitColor(question:string) {
     question.includes(swatch.name) && (!best || swatch.name.length>best.name.length)?swatch:best,undefined);
 }
 
-export function matchesGarment(g: Garment, query: string) {
-  const tone = fashionColor(g.color,g);
+type SearchableGarment = Pick<Garment,'name'|'color'|'material'|'brand'|'season'|'style'|'purchase'> & {category:string};
+export function matchesGarment(g: SearchableGarment, query: string) {
+  const tone = g.color ? fashionColor(g.color,g) : undefined;
   const text = [
     g.name,
     g.category,
     g.category==='기타'?'소품 액세서리':'',
-    tone.name,
-    tone.group,
+    tone?.name,
+    tone?.group,
     g.material,
     g.brand,
     g.season,

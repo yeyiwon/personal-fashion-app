@@ -148,3 +148,14 @@
 - 검수 사진은 개인 소장 데이터와 분리했다. 티셔츠는 ArtMechanic의 [Wikipedia-T-shirt, CC BY-SA 3.0 및 투명 파생 이미지](../smart-capture-images/README.md)다. 바지는 The Metropolitan Museum of Art의 공개 도메인 사진 [CI38.23.34](https://www.metmuseum.org/art/collection/search/103227)와 [1976.60.4](https://www.metmuseum.org/art/collection/search/103221)다. 검수용으로 배경에 알파 마스크를 적용한 후 기존 사진 처리·등록 함수를 사용했다. 티셔츠가 포함된 파생 검수 자료에도 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)을 적용한다.
 
 390×844 전후 비교는 왼쪽이 이전 버전이다. [빈 옷장](step04/compare-empty.jpg) · [한 벌](step04/compare-one.jpg) · [코디](step04/compare-look.jpg) · [데스크톱](step04/desktop.png) · [실제 조작 영상](step04/home.mp4)
+
+### STEP 05 · 내 옷장과 위시리스트 (2026-12-04)
+
+기준 커밋은 `b7b90dd`다. Closet.tsx와 PurchaseCandidates.tsx가 같은 LivingWardrobe 탐색을 사용한다. ui/LivingWardrobe.tsx와 ui/wardrobeSpace.css에서 실제 이미지 최대 두 장을 겹치고 동일한 의류 ID로 카테고리 확대·복귀를 연결했다. fashionColors.ts는 분류색이 없는 과거 구매 후보도 검색한다. 기존 purchase.candidates의 메모와 편집 경로를 유지하며 연결된 상품은 기존 의류 ID를 사용한다. 상품 키와 연결되지 않은 과거 카탈로그 즐겨찾기는 자동으로 옮기지 않았다.
+
+- 격리된 개인 모드에서 빈 옷장, 빈 위시리스트, 1벌, 보유 3벌과 위시리스트 1벌을 확인했다. STEP 04의 Wikipedia 티셔츠 및 Met 바지 사진과 [Met 103224](https://www.metmuseum.org/art/collection/search/103224) 사진을 사용했다. 사용자의 개인 옷장과 독립된 검수 데이터이며 브랜드·소재 검색에 입력한 검수 문자열은 실제 상품 속성이 아니다. 티셔츠가 포함된 파생 검수 자료의 저작자와 라이선스는 위 STEP 04와 같다.
+- 카테고리 확대 중 같은 의류의 좌표가 30프레임에서 21개 위치를 지났다. 컬렉션 복귀, 보기 전환 후 검색어 유지, 이름·브랜드·색·소재·카테고리 검색, 색상과 카테고리 교차 필터, 미적용 변경 취소, 초기화, 결과 없음, 탭 전환과 수량 분리를 확인했다.
+- 기존 등록 시트에서 촬영·앨범 선택을 열었다. 직접 등록으로 가방을 위시리스트에 저장하고 내 옷장이 계속 비어 있음을 확인했다. 과거 미분류 구매 후보의 메모와 편집 동작 진입점을 확인했다.
+- Chromium 375·390·430·1200px에서 가로 넘침 0px. Reduced Motion에서 확대·복귀 확인. npm test, lint, build:alpha 통과. 테스트의 Vite HMR 포트 바인딩은 로컬 제한 경고가 발생했다. 실기기 iOS Safari와 카메라 촬영은 미검증이다.
+
+390×844 비교는 왼쪽이 이전 버전이다. [빈 옷장](step05/empty.jpg) · [한 벌](step05/one.jpg) · [여러 벌](step05/collection.jpg) · [갤러리·필터](step05/search-gallery.jpg) · [데스크톱](step05/desktop.jpg) · [조작 영상](step05/wardrobe.mp4)

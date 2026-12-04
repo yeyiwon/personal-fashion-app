@@ -12,18 +12,44 @@ import {smallPhoto} from './photoTools';
 import {productLinkDetails} from './purchaseReview';
 import {localDate,arrange} from './lookEngine';
 import {SignatureResponse} from './ui/SignatureResponse';
-import {Icon,message,GarmentPhoto} from './presentation';
+import {GarmentPhoto,Icon,message} from './presentation';
 import LookThumbnail from './LookThumbnail';
-import {WardrobeGrid,ProductTile} from './WardrobeGrid';
+import LivingWardrobe,{type DraftPiece} from './ui/LivingWardrobe';
+import {WardrobeGrid} from './WardrobeGrid';
 import {fashionColor,swatches} from './fashionColors';
 
 export interface CandidateInput {url?:string;image?:string;photoKey?:string;color?:string;note?:string}
 interface Candidate {id:string;name:string;category:Category|'';color:string;price:string;url:string;note:string;image:string;photoKey:string;ownedId?:string}
 const blank=():Candidate=>({id:crypto.randomUUID(),name:'',category:'',color:'',price:'',url:'',note:'',image:'',photoKey:''});
 
-export default function PurchaseCandidates({go,add,onChoose,marked}:Pick<PageProps,'go'>&{add:()=>void;marked?:string[];onChoose?:(item:StudioGarment,anchor:HTMLButtonElement)=>void}){
- const {stylingGarments,garments,mode,refresh,notify,setActiveGarmentId}=useStudio();
+const sourceKey=(c:Candidate)=>'candidate:'+c.id;
+export function useWishlistCollection(){
+ const {stylingGarments}=useStudio();
  const [rows,setRows]=useScopedState<Candidate[]>('purchase.candidates',[]);
+ const bySource=new Map(stylingGarments.filter(g=>g.purchase?.sourceKey).map(g=>[g.purchase!.sourceKey!,g]));
+ const items:(StudioGarment|DraftPiece)[]=stylingGarments.filter(g=>g.ownership==='candidate');
+ const legacyById=new Map<string,Candidate>();
+ const purchased:Candidate[]=[];
+ for(const row of rows){
+   const linked=bySource.get(sourceKey(row));
+   if(row.ownedId || (linked && (linked.ownership??'owned')==='owned')){
+     purchased.push(row);
+     continue;
+   }
+   if(linked){
+     if(linked.ownership==='temporary')items.push(linked);
+     legacyById.set(linked.id,row);
+     continue;
+   }
+   const key=sourceKey(row);
+   items.push({legacy:true,id:key,name:row.name,category:row.category,color:row.color,image:row.image});
+   legacyById.set(key,row);
+ }
+ return {rows,setRows,bySource,items,legacyById,purchased};
+}
+export default function PurchaseCandidates({go,add,onChoose,marked,collection}:Pick<PageProps,'go'>&{add:()=>void;marked?:string[];onChoose:(item:StudioGarment,anchor:HTMLButtonElement)=>void;collection:ReturnType<typeof useWishlistCollection>}){
+ const {stylingGarments,garments,mode,refresh,notify,setActiveGarmentId}=useStudio();
+ const {rows,setRows,items,legacyById,bySource,purchased}=collection;
  const [incoming,setIncoming]=useScopedState<CandidateInput|null>('purchase.candidateDraft',null);
  const [draft,setDraft]=useState<Candidate|null>(()=>incoming?{...blank(),...incoming}:null);
  const [active,setActive]=useState(''),[panel,setPanel]=useState<'analyze'|'convert'|''>('');
@@ -32,10 +58,6 @@ export default function PurchaseCandidates({go,add,onChoose,marked}:Pick<PagePro
  const file=useRef<HTMLInputElement>(null),origin=useRef<HTMLButtonElement|null>(null);
  const [registration,setRegistration]=useState<{fields:Partial<GarmentDraft>;files:File[]}|null>(null);
  const savedItem=useRef<StudioGarment|null>(null);
- const bySource=new Map(stylingGarments.filter(g=>g.purchase?.sourceKey).map(g=>[g.purchase!.sourceKey!,g]));
- const sourceKey=(c:Candidate)=>'candidate:'+c.id;
- const legacyKeys=new Set(rows.map(sourceKey));
- const regular=stylingGarments.filter(g=>g.ownership==='candidate'&&!legacyKeys.has(g.purchase?.sourceKey??''));
  async function registerCandidate(c:Candidate){
    if(working)return;
    setWorking(true);setError('');
@@ -103,20 +125,13 @@ export default function PurchaseCandidates({go,add,onChoose,marked}:Pick<PagePro
  function suggest(){if(!candidatePiece)return;const mix=arrange([...garments,candidatePiece],{occasion:'일상',weather:'선선함'},{locked:[candidatePiece.id],useWeather:false});
    const rest=mix.filter(g=>g.id!==candidatePiece.id);setSelected(rest.map(g=>g.id));if(!rest.length)notify('함께 조합할 보유 의류가 없어요.');}
 
- const empty=rows.length===0 && regular.length===0;
- return <section className="candidates-page" data-empty={empty||undefined}>{!empty&&<div className="wish-toolbar"><span>위시리스트 {rows.filter(c=>!c.ownedId&&bySource.get(sourceKey(c))?.ownership!=='owned').length+regular.length}벌</span><Button onClick={add}><Icon name="plus" size={16}/> 위시리스트 추가</Button></div>}
- <div className="wc-grid">{regular.map(g=><ProductTile key={g.id} name={g.name} selected={marked?.includes(g.id)} detail={g.category} photo={<GarmentPhoto item={g}/>} choose={el=>{if(onChoose)onChoose(g,el);else {setActiveGarmentId(g.id);go('garment');}}}/>)}</div>
- {empty&&<div className="wc-empty"><Icon name="save" size={40}/><Button variant="secondary" className="wc-outline" onClick={add}>위시리스트에 추가하기</Button></div>}
- <div className="wc-grid">{rows.map(c=>{
-   const linked=bySource.get(sourceKey(c));
-   function inspect(){setActive(c.id);setSelected([]);setPanel('analyze');setError('');}
-   return <div key={c.id}><ProductTile name={linked?.name??c.name} tone={linked?.color||c.color||undefined} selected={linked?marked?.includes(linked.id):undefined}
-     photo={linked?<GarmentPhoto item={linked} cutout/>:c.image?<img src={c.image} alt="" loading="lazy"/>:<Icon name="closet"/>}
-     detail={c.ownedId||linked?.ownership==='owned'?'옷장에 추가됨':c.price?Number(c.price).toLocaleString('ko-KR')+'원':c.category}
-     choose={el=>{origin.current=el;if(linked&&onChoose)onChoose(linked,el);else inspect();}}/>
-     {linked&&<button className="identity-action" type="button" onClick={inspect}>후보 정보</button>}</div>;
- })}</div>
-
+ function inspect(c:Candidate){setActive(c.id);setSelected([]);setPanel('analyze');setError('');}
+ return <section className="candidates-page" data-empty={!items.length||undefined}>
+ {items.length ? <LivingWardrobe scope="wish" items={items} marked={marked} selecting={!!marked}
+   onPick={(g,el)=>{origin.current=el;if('legacy' in g){const row=legacyById.get(g.id);if(row)inspect(row);}else onChoose(g,el);}}
+   extra={g=>{const row=legacyById.get(g.id);return row && !('legacy' in g)?<button className="identity-action" onClick={()=>inspect(row)}>후보 정보</button>:null;}}/>
+ : <div className="wc-empty"><Icon name="save" size={40}/><Button variant="secondary" className="wc-outline" onClick={add}>위시리스트에 추가하기</Button></div>}
+ {purchased.length>0&&<details className="wish-purchased"><summary>구매한 상품 {purchased.length}개</summary>{purchased.map(c=><Button key={c.id} onClick={()=>inspect(c)}>{c.name}</Button>)}</details>}
  {(draft||(item&&panel))&&<BottomSheet editing={!!draft||panel==='convert'} title={registration?'코디에 사용할 옷':draft?'위시리스트 편집':panel==='convert'?'구매한 옷으로 등록':item?.name??''} dismissible={!working} onClose={close}>
  {draft&&<form className="adaptive-form" onSubmit={save}>
  {!editingLinked&&<><button type="button" className="candidate-photo" disabled={working} onClick={()=>file.current?.click()}>{draft.image?<img src={draft.image} alt="후보 상품"/>:<><Icon name="photo"/> 상품 사진 추가</>}</button>
