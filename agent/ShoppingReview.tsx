@@ -1,3 +1,4 @@
+import {currentQuote,type Quotes} from './proactive';
 import {ProductOptions} from '../ui/ProductOptions';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {analyzeShopping} from '../shoppingIntelligence';
@@ -28,7 +29,12 @@ export function ShoppingReview({subject,question,change,openCanvas,weather}:Prop
   const {mode,garments,stylingGarments,outfits,selectedIds,setSelectedIds,setEditLookId,refresh,notify}=useStudio();
   const attachment='attachment' in subject?subject.attachment:undefined;
   const existing='itemId' in subject?stylingGarments.find(g=>g.id===subject.itemId):undefined;
-  const candidate=useMemo(()=>existing??(attachment?asShoppingGarment(attachment):undefined),[existing,attachment]);
+  const [quotes]=useScopedState<Quotes>('agent.quotes',{});
+  const quote=existing?currentQuote(existing,quotes[existing.id],Date.now()):undefined;
+  const candidate=useMemo(()=>{
+    if(existing?.product&&quote)return {...existing,product:{...existing.product,listedPrice:quote.amount}};
+    return existing??(attachment?asShoppingGarment(attachment):undefined);
+  },[existing,attachment,quote]);
   const [prefs]=useScopedState<{style?:string;color?:string}>('look.preferences',{});
   const [body]=useScopedState<{fit?:string}>('body.fitProfile',{});
   const [notes]=useScopedState<string[]>('agent.notes',[]),[omitted]=useScopedState<string[]>('agent.omittedMemories',[]);

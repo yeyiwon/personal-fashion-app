@@ -35,4 +35,12 @@ for(const patch of [{label:'Large'},{currency:'KRW'},{sku:'other'},{price:null}]
 assert.equal(verifiedQuote(original,{...page,options:[option,option]},undefined,now),undefined);
 assert.equal(verifiedQuote(original,{...page,url:url+'-other'},undefined,now),undefined);
 assert.equal(fashionSuggestions({...s,garments:[original],quotes:{wish:quote}})[0].action,'price');
+assert.equal(verifiedQuote({...original,product:{...original.product,url:'invalid'}},page,undefined,now),undefined);
+assert.equal(verifiedQuote({...original,product:{...original.product,listedPrice:null}},page,undefined,now).previous,undefined);
+const later=now+2*86400000;
+const unchanged=verifiedQuote(original,page,quote,later);
+assert.equal(unchanged.changedAt,now);
+assert.deepEqual(fashionSuggestions({...s,now:later,garments:[original],quotes:{wish:unchanged}}),[]);
+const anotherSize={...original,product:{...original.product,variant:'Large'}};
+assert.deepEqual(fashionSuggestions({...s,garments:[anotherSize],quotes:{wish:quote}}),[]);
 console.log('PASS proactive evidence, scope, opt-in, frequency, quiet hours, deduplication and exact-option price comparison');

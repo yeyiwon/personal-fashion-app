@@ -8,7 +8,7 @@ export type Delivery = {limit:number; start:string; end:string};
 export const defaultDelivery:Delivery = {limit:0, start:'22:00', end:'08:00'};
 export type Impression = {key:string; at:number; day:string};
 export type Suggestion = {key:string; text:string; action:'plan'|'trip'|'weather'|'garment'|'price'; id:string; date:string};
-export type Quote = {url:string; option:string; currency:string; amount:number; previous?:number; at:number};
+export type Quote = {url:string; option:string; currency:string; amount:number; previous?:number; at:number; changedAt?:number; variant?:string; sku?:string};
 export type Quotes = Record<string,Quote>;
 
 export function mayDeliver(settings:Delivery, date:Date, day:string, seen:Impression[], key:string) {
@@ -19,19 +19,39 @@ export function mayDeliver(settings:Delivery, date:Date, day:string, seen:Impres
   return start===end || !(start<end ? start<=clock && clock<end : clock>=start || clock<end);
 }
 
+function productIdentity(url:string|undefined) {
+  if(!url) return '';
+  try {
+    const canonical=new URL(url);
+    if(canonical.protocol!=='https:') return '';
+    canonical.searchParams.delete('variant');
+    canonical.hash='';
+    return canonical.href;
+  } catch { return ''; }
+}
+
+export function currentQuote(g:Garment, quote:Quote|undefined, now:number) {
+  const p=g.product;
+  if(g.ownership!=='candidate'||p?.match!=='confirmed'||!quote||!p.url) return;
+  if(!productIdentity(p.url)||productIdentity(p.url)!==productIdentity(quote.url)) return;
+  if(!(p.variant||p.sku)||p.variant!==quote.variant||p.sku!==quote.sku||p.currency!==quote.currency) return;
+  if(now<quote.at||now-quote.at>86400000||!Number.isFinite(quote.amount)||quote.amount<0) return;
+  return quote;
+}
+
 export function verifiedQuote(g:Garment, page:ShoppingAttachment, prior:Quote|undefined, now:number):Quote|undefined {
   const p=g.product;
   if(g.ownership!=='candidate'||p?.match!=='confirmed'||!p.url||!page.url||!p.currency)return;
-  const clean=(s:string)=>{const u=new URL(s);u.searchParams.delete('variant');u.hash='';return u.href;};
-  if(clean(p.url)!==clean(page.url))return;
+  if(!productIdentity(p.url)||productIdentity(p.url)!==productIdentity(page.url))return;
   const rows=page.options?.filter(o=>p.sku?o.sku===p.sku && (!p.variant||o.label===p.variant):!!p.variant&&o.label===p.variant);
   if(rows?.length!==1)return;
   const o=rows[0];
   if(o.currency!==p.currency||o.price===null||!Number.isFinite(o.price)||o.price<0)return;
-  const same=prior?.url===page.url&&prior.option===o.id&&prior.currency===o.currency;
+  const same=prior && productIdentity(prior.url)===productIdentity(page.url) && prior.option===o.id && prior.currency===o.currency;
   const base=same?prior.amount:p.listedPrice;
-  return {url:page.url,option:o.id,currency:o.currency,amount:o.price,at:now,
-    previous:base!==o.price?base:same?prior.previous:undefined};
+  const changed=typeof base==='number' && Number.isFinite(base) && base>=0 && base!==o.price;
+  return {url:page.url,option:o.id,variant:p.variant,sku:p.sku,currency:o.currency,amount:o.price,at:now,
+    previous:changed?base:same?prior.previous:undefined,changedAt:changed?now:same?prior.changedAt:undefined};
 }
 
 interface Signals {
@@ -60,9 +80,9 @@ export function fashionSuggestions(s:Signals):Suggestion[] {
     if(change||wet)rows.push({key:'weather/'+w.label+'/'+s.today+'/'+(change?'shift':w.sky),text:change?w.label+' 기온이 '+prev!.degrees+'°에서 '+w.degrees+'°로 바뀌었어요. 코디를 조정할까요?':w.label+'의 현재 날씨는 '+w.condition+'예요. 내 옷으로 코디할까요?',action:'weather',id:'',date:s.today});
   }
   for(const g of s.garments){
-    const q=s.quotes[g.id];
-    if(g.ownership!=='candidate'||!q||q.previous===undefined||q.previous===q.amount||s.now<q.at||s.now-q.at>86400000)continue;
-    rows.push({key:['price',g.id,q.option,q.currency,q.previous,q.amount].join('/'),text:g.name+' 가격이 '+q.previous.toLocaleString()+' → '+q.amount.toLocaleString()+' '+q.currency+'로 바뀌었어요.',action:'price',id:g.id,date:s.today});
+    const q=currentQuote(g,s.quotes[g.id],s.now);
+    if(!q||!q.changedAt||s.now-q.changedAt>86400000||typeof q.previous!=='number'||!Number.isFinite(q.previous)||q.previous===q.amount)continue;
+    rows.push({key:['price',g.id,q.option,q.currency,q.previous,q.amount,q.changedAt].join('/'),text:g.name+' 가격이 '+q.previous.toLocaleString()+' → '+q.amount.toLocaleString()+' '+q.currency+'로 바뀌었어요.',action:'price',id:g.id,date:s.today});
   }
   const worn=new Set(s.wear.flatMap(row=>row.garmentIds));
   const base=owned.find(g=>!worn.has(g.id)&&((g.category==='상의'&&owned.some(v=>v.category==='하의'))||(g.category==='하의'&&owned.some(v=>v.category==='상의'))));
