@@ -36,12 +36,18 @@
 }
 #root .journey-form .date-trigger {min-height:50px}
 #root .journey-form-actions {padding-top:4px}
-.registration-choices,.photo-sources {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:2px}
-.registration-choices button {display:flex;align-items:center;gap:10px;padding:14px;min-height:52px;border:0;border-radius:16px;background:var(--shell-surface);box-shadow:var(--shell-rim);color:#263c3f;font:var(--type-button);cursor:pointer}
-.registration-choices [data-method=photo] {grid-column:1/-1;min-height:72px;background:rgb(112 166 161 / .15);gap:14px;font-weight:600}
-.registration-choices [data-method=photo] svg {flex:none;width:32px;height:32px;color:#345b5e}
-.registration-choices [data-method=manual] {grid-column:1/-1;min-height:44px;background:transparent;box-shadow:none;justify-content:center}
-.photo-sources .intake-auto {grid-column:1/-1}
+.registration-choices {display:grid;gap:3px}
+.registration-choices [data-method] {
+  display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:48px;
+  border:0;border-radius:14px;background:transparent;color:var(--brand-ink);font:var(--type-button);cursor:pointer
+}
+.registration-choices [data-method=photo] {background:color-mix(in srgb,var(--brand-pearl) 74%,transparent);box-shadow:inset 0 0 0 1px #ffffffa6}
+.registration-choices [data-method] svg {width:21px;height:21px;flex:none}
+.registration-choices [data-method=manual] {justify-content:center;color:var(--pearl-muted);font:var(--type-caption)}
+.photo-sources:not([hidden]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;padding:6px 12px}
+.photo-sources details {grid-column:1/-1;font:var(--type-caption);color:var(--pearl-muted)}
+.photo-sources summary {padding:8px 2px;cursor:pointer}
+.intake-dialog .photo-sources button:not([role=switch]) {min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--brand-pearl);color:var(--brand-ink);box-shadow:none}
 .registration-choices button,.color-tiles button {transition:transform .22s var(--soft-easing),flex-grow .4s var(--soft-easing),flex-basis .4s var(--soft-easing)}
 .registration-choices button:active,.color-tiles button:active {transform:scale(var(--shell-press))}
 #root .wardrobe-story {max-width:900px;margin-inline:auto;display:block;color:#293f41}
@@ -105,3 +111,14 @@
 #root .wardrobe-map em{width:7px;height:7px;border-radius:50%;box-shadow:0 0 0 1px #45455520}
 #root .density-row .category-back{padding:8px;border:0;background:none;color:var(--pearl-charcoal);cursor:pointer}
 @media(min-width:960px){#root .wardrobe-map{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* The header and dock reserve their own space. Center the action in what remains. */
+#root .page-frame:is(.page-closet,.page-candidates):has(.wc-empty) {display:flex;flex-direction:column;min-height:0}
+#root .wc:has(.wc-empty),.candidates-page[data-empty] {flex:1;display:flex;flex-direction:column}
+#root .wc>.ui-segments {flex:none}
+#root .wc-empty {flex:1;align-content:center;justify-items:center;gap:12px;padding:18px 0}
+#root .wc-empty button {min-height:44px;font:var(--type-button);color:var(--brand-ink);border:1px solid #bfc5d075;background:#fafaf88c;box-shadow:none;text-decoration:none}
+.candidates-page[data-empty]>.wc-grid:empty {display:none}
+@media(min-width:730px) {
+  #root .page-frame:is(.page-closet,.page-candidates):has(.wc-empty) {min-height:calc(100dvh - 72px);box-sizing:border-box}
+}

@@ -75,7 +75,7 @@ export function Conversation({rows,pending,partial,close,update,apply,ask,busy,n
   return <>
     {rows.at(-1)?.source==='옷장 추천 엔진'&&<small className="focus-status">AI에 연결되지 않아 내 옷장 정보로 추천했어요.</small>}
     {rows.map(row=>{const items=(row.ids??[]).flatMap(id=>garments.find(g=>g.id===id)??[]);return <motion.article key={row.id} data-turn initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}}>
-      <p className="dialogue-user">{row.question}</p><div className="dialogue-answer">{row.id===rows[0]?.id&&<BelloSymbol/>}<div><SignatureResponse identity={row.id} text={row.answer} historical={historyOnEntry.current.has(row.id)} streamed={row.streamed} phase={row.id===last?'complete':'idle'}/></div></div>
+      <p className="dialogue-user">{row.question}</p><div className="dialogue-answer"><BelloSymbol/><div><SignatureResponse identity={row.id} text={row.answer} historical={historyOnEntry.current.has(row.id)} streamed={row.streamed} phase={row.id===last?'complete':'idle'}/></div></div>
       {row.products?.filter(p=>productLinkDetails(p.url)).map(p=><a className="dialogue-product" key={p.url} href={p.url} target="_blank" rel="noreferrer">{p.title}</a>)}
       {row.followup&&Object.hasOwn(followups,row.followup)&&<Button onClick={()=>{close();navigate(row.followup!);}}>{followups[row.followup]}</Button>}
       {row.retry && <Button disabled={busy} onClick={()=>ask(row.question)}>다시 요청</Button>}
@@ -83,5 +83,5 @@ export function Conversation({rows,pending,partial,close,update,apply,ask,busy,n
       {row.kind==='outfit'&&items.length>0 && <OutfitResult row={row} items={items} {...{close,update,apply,ask,busy,navigate}}/>}
       {row.kind==='wardrobe'&&items.length>0 && <div className="dialogue-found">{items.map(g=><figure key={g.id}><GarmentPhoto item={g}/><figcaption>{g.name}</figcaption></figure>)}</div>}
     </motion.article>;})}
-    {pending && <article data-turn><p className="dialogue-user">{pending}</p><div className="dialogue-answer" aria-busy={busy}><SignatureResponse identity={'pending:'+rows.length+pending} phase={partial?'streaming':busy?'thinking':'idle'} text={partial||'옷장을 확인하고 있어요…'}/></div></article>}</>;
+    {pending && <article data-turn><p className="dialogue-user">{pending}</p><div className="dialogue-answer" aria-busy={busy}><BelloSymbol/><SignatureResponse identity={'pending:'+rows.length+pending} phase={partial?'streaming':busy?'thinking':'idle'} text={partial||'옷장을 확인하고 있어요…'}/></div></article>}</>;
 }

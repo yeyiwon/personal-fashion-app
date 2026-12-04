@@ -103,9 +103,10 @@ export default function PurchaseCandidates({go,add,onChoose,marked}:Pick<PagePro
  function suggest(){if(!candidatePiece)return;const mix=arrange([...garments,candidatePiece],{occasion:'일상',weather:'선선함'},{locked:[candidatePiece.id],useWeather:false});
    const rest=mix.filter(g=>g.id!==candidatePiece.id);setSelected(rest.map(g=>g.id));if(!rest.length)notify('함께 조합할 보유 의류가 없어요.');}
 
- return <section className="candidates-page"><div className="wish-toolbar"><span>위시리스트 {rows.filter(c=>!c.ownedId&&bySource.get(sourceKey(c))?.ownership!=='owned').length+regular.length}벌</span><Button onClick={add}><Icon name="plus" size={16}/> 위시리스트 추가</Button></div>
+ const empty=rows.length===0 && regular.length===0;
+ return <section className="candidates-page" data-empty={empty||undefined}>{!empty&&<div className="wish-toolbar"><span>위시리스트 {rows.filter(c=>!c.ownedId&&bySource.get(sourceKey(c))?.ownership!=='owned').length+regular.length}벌</span><Button onClick={add}><Icon name="plus" size={16}/> 위시리스트 추가</Button></div>}
  <div className="wc-grid">{regular.map(g=><ProductTile key={g.id} name={g.name} selected={marked?.includes(g.id)} detail={g.category} photo={<GarmentPhoto item={g}/>} choose={el=>{if(onChoose)onChoose(g,el);else {setActiveGarmentId(g.id);go('garment');}}}/>)}</div>
- {!rows.length&&!stylingGarments.some(g=>g.ownership==='candidate')&&<p className="adaptive-empty">고민 중인 옷의 사진이나 상품 링크를 저장하세요.</p>}
+ {empty&&<div className="wc-empty"><Icon name="save" size={40}/><Button variant="secondary" className="wc-outline" onClick={add}>위시리스트에 추가하기</Button></div>}
  <div className="wc-grid">{rows.map(c=>{
    const linked=bySource.get(sourceKey(c));
    function inspect(){setActive(c.id);setSelected([]);setPanel('analyze');setError('');}
@@ -115,7 +116,7 @@ export default function PurchaseCandidates({go,add,onChoose,marked}:Pick<PagePro
      choose={el=>{origin.current=el;if(linked&&onChoose)onChoose(linked,el);else inspect();}}/>
      {linked&&<button className="identity-action" type="button" onClick={inspect}>후보 정보</button>}</div>;
  })}</div>
- <button className="identity-action" onClick={()=>go('wishlist')}>기존 관심 상품</button>
+
  {(draft||(item&&panel))&&<BottomSheet editing={!!draft||panel==='convert'} title={registration?'코디에 사용할 옷':draft?'위시리스트 편집':panel==='convert'?'구매한 옷으로 등록':item?.name??''} dismissible={!working} onClose={close}>
  {draft&&<form className="adaptive-form" onSubmit={save}>
  {!editingLinked&&<><button type="button" className="candidate-photo" disabled={working} onClick={()=>file.current?.click()}>{draft.image?<img src={draft.image} alt="후보 상품"/>:<><Icon name="photo"/> 상품 사진 추가</>}</button>

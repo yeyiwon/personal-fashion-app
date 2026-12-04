@@ -27,13 +27,14 @@
   --season-glaze: color-mix(in srgb, var(--brand-opal) var(--season-reflection), transparent);
   --type-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
   --ui-font: var(--type-family);
-  --type-regular: 440; --type-medium: 550; --type-semibold: 640;
-  --type-page: var(--type-semibold) clamp(21px, 5.6vw, 26px)/1.25 var(--type-family);
-  --type-section: var(--type-semibold) 17px/1.35 var(--type-family);
-  --type-body: var(--type-regular) 15px/1.5 var(--type-family);
+  --type-regular: 400; --type-medium: 500; --type-semibold: 600;
+  --type-onboarding: var(--type-medium) 20px/1.5 var(--type-family);
+  --type-page: var(--type-semibold) clamp(18px, 4.8vw, 20px)/1.25 var(--type-family);
+  --type-section: var(--type-semibold) 16px/1.45 var(--type-family);
+  --type-body: var(--type-regular) 14px/1.6 var(--type-family);
   --type-caption: var(--type-regular) 12px/1.4 var(--type-family);
   --type-button: var(--type-medium) 14px/1.2 var(--type-family);
-  --type-dialogue: var(--type-regular) 14px/1.55 var(--type-family);
+  --type-dialogue: var(--type-regular) 15px/1.6 var(--type-family);
   --type-date: var(--type-medium) 12px/1.3 var(--type-family);
   --type-temperature: var(--type-semibold) 25px/1.05 var(--type-family);
   --type-number: var(--type-semibold) 22px/1.15 var(--type-family);
@@ -45,6 +46,8 @@ body, #root {font-family:var(--type-family)}
 #root :is(.pigment-hero,.wc-title,.wc-topbar,.journal-title,.ui-record-heading) h1 {
   font:var(--type-page);letter-spacing:var(--track-title)
 }
+#root .page-frame h1 {font:var(--type-page);letter-spacing:var(--track-title)}
+#root .page-frame :is(h2,h3),.ui-dialog h2 {font:var(--type-section);letter-spacing:var(--track-title)}
 #root :is(.bello-dialogue,.journal-day)>header h2 {font:var(--type-section);letter-spacing:var(--track-title)}
 #root .space[data-agent-home] .brief-heading>p{color:#665f5a;line-height:1.5;text-wrap:pretty}
 #root :is(.brief-heading,.journal-title,.ui-record-heading)>p, #root .look-tone-names {font:var(--type-caption)}

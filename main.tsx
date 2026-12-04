@@ -296,7 +296,7 @@ function App() {
       </div></PageHeader>:<PageHeader className="masthead">
         <div className="mast-inner">
           <div className="head-identity">
-            {!['saved','travel'].includes(page) && !items.some(([path]) => page === path) && (
+            {!['saved','travel','candidates','closet-empty'].includes(page) && !items.some(([path]) => page === path) && (
               <Button variant="custom" className="head-back" aria-label="뒤로 가기" onClick={back}>
                 <Icon name="back" size={19} />
               </Button>
@@ -330,7 +330,7 @@ function App() {
       </>}
     </>);
   }
-  return <>{[...retained,...screens].map(screen=><div className="route-layer" hidden={screen!==page} key={chatRoute(screen)}>{frame(screen,screen===page)}</div>)}
+  return <>{[...retained,...screens].map(screen=><div className="route-layer" hidden={screen!==page} key={screen==='candidates'?'closet':chatRoute(screen)}>{frame(screen,screen===page)}</div>)}
     {!profilePages.has(page) && !['garment','fitting'].includes(page) && <NavigationRail hidden={page==='palette'} active={tab} follow={follow} homeColors={page==='home'||page==='palette' ? selectedIds.flatMap(id=>garments.find(g=>g.id===id)?.color??[]) : undefined}/>}
   </>;
 }

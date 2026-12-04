@@ -120,3 +120,18 @@
 | 실제 온보딩 | 390×844에서 시작→이름 입력 및 홈의 코디 저장을 녹화했다. [시그니처 영상](step035/signature.mp4) · [재생 중 네 프레임](step035/signature-frames.jpg) · [저장 성공 영상](step035/save-gesture.mp4) |
 | 접근성·폭 | 375·390·430·1240px에서 Reduced Motion은 정적 최종 심볼을 표시했다. 가로 넘침이 없었고, 높이를 544px로 줄여도 이름 입력 포커스가 유지됐으며 홈에 진입했다. iOS Safari 실물 키보드와 노치는 미검증이다. |
 | 변경 위치 | ui/brand/motion.js, ui/BelloMotion.tsx, ui/BrandWordmark.tsx, public/brand/wordmark.svg, Onboarding.tsx, SpaceHome.tsx, ui/brand.css, ui/welcome.css, scripts/brand-motion-check.mjs 및 package.json |
+
+### STEP 03.5 회귀 수정 · 탭, 등록, 채팅, 타이포그래피
+
+기준 커밋은 `fa2d854`다. 홈 Dock의 컬러 도구가 차지하는 폭을 애니메이션하고, 내 옷과 위시리스트가 한 옷장 컴포넌트를 공유하도록 수정했다. 위시리스트의 상위 탭 뒤로가기와 중복 빈 영역을 정리했다. 사진을 선택하면 기존 등록 시트 안에서 카메라와 앨범이 펼쳐진다. 사진 자동 분석 옵션은 접어 두었다. 관련 경로는 main.tsx, NavigationRail.tsx, Closet.tsx, PurchaseCandidates.tsx, RegistrationSheet.tsx다.
+
+홈과 여행의 추천 질문은 입력창을 채운다. 사용자가 직접 전송하면 첫 메시지가 상단에 표시된다. 실제 응답 렌더러와 기존 Composer를 재사용했다. 공통 글자 크기와 굵기, 첫 화면과 이름 입력의 간격, 추천 질문과 응답 행동의 표면을 정리했다. 주요 경로는 agent/FocusChat.tsx, agent/Conversation.tsx, agent/AgentBrief.tsx, TripWorkspace.tsx, Onboarding.tsx, ui/brand.css, ui/appSurface.css, ui/wardrobeSpace.css다.
+
+- Chromium 375·390·430·1180 × 844에서 가로 넘침 0px, 등록 시트 하단 844px. 사진 선택에서 상품 링크로 이동해도 동일한 대화상자 DOM을 유지했다. 앨범 파일 선택 이벤트와 카메라 진입을 확인했다.
+- 390px 샘플 옷장 21벌에서 Dock 렌즈의 같은 DOM이 15개 중간 위치를 거쳤다. 동작 줄이기에서 기록 탭과 렌즈 왼쪽 좌표 차이는 0px였다.
+- 첫 메시지 상단 여백은 18px였다. 10턴 입력 후 과거 메시지를 읽던 위치는 0px였고, 최신 메시지를 따라갈 때 하단 차이는 0.5px였다. 추천을 선택한 직후 전송된 메시지는 0개였고, 옷장을 다녀온 뒤에도 동일한 Composer와 초안을 확인했다.
+- npm test, lint, build:alpha 통과. 캘린더 검사 중 개발용 HMR 포트의 로컬 바인딩 경고가 있었다. 물리 iPhone의 한글 키보드·safe-area, 실제 카메라 촬영과 원격 LLM 스트리밍은 미검증이다.
+
+390×844 비교 이미지의 위쪽은 수정 전, 아래쪽은 수정 후다. 영상은 첫 실행용 격리 데이터로 실제 브라우저를 조작해 녹화했다.
+
+[온보딩·채팅 비교](step035/regression/chat.jpg) · [옷장·등록 비교](step035/regression/wardrobe.jpg) · [탭·등록·채팅 영상](step035/regression/interaction.mp4) · [연속 입력·스크롤 영상](step035/regression/reading.mp4)

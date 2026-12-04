@@ -726,8 +726,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
         <section className="home-empty" data-hud>
           <div>
             <Button onClick={() => go('register')}>
-              <Icon name="camera" size={18} /> 첫 옷 등록{' '}
-              <Icon name="arrow" size={17} />
+              <Icon name="camera" size={18} /> 첫 옷 등록
             </Button>
           </div>
         </section>

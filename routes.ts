@@ -140,7 +140,7 @@ export const atelierPages = [
   'product-unavailable',
 ];
 export const navItems = [
-  ['closet', '내 옷', 'shirt'], ['home', 'BELLO', 'home'],
+  ['closet', '내 옷', 'shirt'], ['home', 'bello', 'home'],
   ['wear', '기록', 'calendar'],
 ];
 

@@ -1,7 +1,7 @@
 /* The dock and its contextual tool share one safe-area reservation. */
 :root{--surface-rgb:255 255 255;--page-ground:var(--season-ivory);--surface-field:var(--pearl-surface);--front:var(--season-ink);--secondary:#55655e;--edge:#39353020;--optical-panel:rgb(var(--surface-rgb)/var(--material-alpha,.16))}
 .route-layer:not([hidden]){display:contents}.route-layer[hidden]{display:none!important}
-.bottom-navigation{position:fixed;left:50%;bottom:var(--rail-gap);transform:translateX(-50%);width:min(440px,calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));display:flex;align-items:stretch;gap:8px;z-index:30;pointer-events:none}
+.bottom-navigation{position:fixed;left:50%;bottom:var(--rail-gap);transform:translateX(-50%);width:min(440px,calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));display:flex;align-items:stretch;gap:0;z-index:30;pointer-events:none}
 #root .bottom-navigation .studio-dock.dock.adaptive-dock{position:relative;inset:auto;transform:none;flex:1;width:auto;pointer-events:auto}
 #root .dock-color-tool{display:grid;place-items:center;align-self:stretch;width:54px;flex:none;background:transparent;border:0;box-shadow:none;pointer-events:auto}
 #root .bottom-navigation{transition:opacity .34s,translate .625s cubic-bezier(.22,.8,.25,1),visibility 0s}
@@ -194,3 +194,5 @@
 @media(prefers-reduced-motion:no-preference){
   .weather-art[data-moving] :is(.weather-halo,.moon-glint){animation:weather-light 4.8s ease-in-out infinite alternate}
 }
+
+.dock-palette-slot{flex:none;overflow:clip;align-self:center}

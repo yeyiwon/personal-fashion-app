@@ -1,5 +1,6 @@
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
+import {BelloSymbol} from '../ui/BelloSymbol';
 import {IconButton} from '../ui/controls';
 import {Icon} from '../presentation';
 
@@ -32,7 +33,7 @@ export function FocusChat({open,close,subtitle,composer,suggestions,children}:{o
     return ()=>clearTimeout(timeout);
   },[open]);
   const onClose=useRef(close);onClose.current=close;
-  const followEnd=useRef(true);
+  const followEnd=useRef(true),readingTop=useRef(0);
   useLayoutEffect(()=>setHost(anchor.current?.closest<HTMLElement>('.route-layer')??null),[]);
   useLayoutEffect(()=>{
     const slot=anchor.current,layer=surface.current,bar=input.current;
@@ -84,7 +85,7 @@ export function FocusChat({open,close,subtitle,composer,suggestions,children}:{o
   },[host,open]);
   useLayoutEffect(()=>{
     const el=log.current;if(!open||!el)return;
-    followEnd.current=true;el.scrollTop=el.scrollHeight;
+    el.scrollTop=followEnd.current?el.scrollHeight:readingTop.current;
     const content=el.firstElementChild;if(!content)return;
     const observer=new ResizeObserver(()=>{if(followEnd.current)el.scrollTop=el.scrollHeight;});
     observer.observe(content);return ()=>observer.disconnect();
@@ -95,8 +96,11 @@ export function FocusChat({open,close,subtitle,composer,suggestions,children}:{o
       {(open||exiting)&&<section inert={!open} data-exiting={exiting||undefined} className="focus-thread bello-dialogue"><header>
         <IconButton onClick={close} aria-label="대화 닫고 돌아가기"><Icon name="back"/></IconButton>
         {subtitle&&<small>{subtitle}</small>}
-      </header><div className="dialogue-scroll" ref={log} onScroll={e=>{const el=e.currentTarget;followEnd.current=el.scrollHeight-el.scrollTop-el.clientHeight<48;}}>
-        <div role="log" aria-live="polite">{children}</div>
+      </header><div className="dialogue-scroll" ref={log} onScroll={e=>{const el=e.currentTarget;readingTop.current=el.scrollTop;followEnd.current=el.scrollHeight-el.scrollTop-el.clientHeight<48;}}>
+        <div role="log" aria-live="polite" data-empty={suggestions?true:undefined}>
+          {suggestions&&<div className="focus-welcome"><BelloSymbol/><p>어떤 스타일을 원하세요?</p></div>}
+          {children}
+        </div>
       </div></section>}
       <div className="focus-input" ref={input}>{open&&suggestions}{composer}</div>
     </div>,host)}</>;

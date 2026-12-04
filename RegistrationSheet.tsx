@@ -2,7 +2,7 @@ import ProductCapture from './ProductCapture';
 import type {Garment,GarmentDraft} from './domain';
 const unidentifiedPhoto:Partial<GarmentDraft>={product:{match:'unidentified',method:'photo'}};
 import {destinations} from './productEvidence';
-import {useRef,useState} from 'react';
+import {Fragment,useId,useRef,useState} from 'react';
 import {PiCamera,PiImages,PiPencilSimple,PiLink,PiReceipt} from 'react-icons/pi';
 import {motion,useReducedMotion} from 'motion/react';
 import {BottomSheet} from './ui/choices';
@@ -64,16 +64,24 @@ export default function RegistrationSheet({onClose,go,camera=false,initialMethod
     setStage('');
     setMethod(method==='camera'||method==='album'?'photo':'');
   }
-  const title=methods.find(m=>m.key===method)?.name??(destination==='candidate'?'위시리스트 추가':'새로운 옷');
-  return <BottomSheet registration editing dismissible={!saving} onBack={method?back:undefined} title={stage||title} onClose={finish}>
-    {!method&&<div className="registration-choices" role="group" aria-label="등록 방법">
+  const photoId=useId();
+  const selecting=!method || method==='photo';
+  const title=selecting?(destination==='candidate'?'위시리스트 추가':'새로운 옷'):methods.find(m=>m.key===method)?.name;
+  return <BottomSheet registration editing dismissible={!saving} onBack={selecting?undefined:back} title={stage||title||'새로운 옷'} onClose={finish}>
+    {selecting&&<div className="registration-choices" role="group" aria-label="등록 방법">
       {methods.filter(m=>['photo','link','receipt','manual'].includes(m.key)&&(destination!=='candidate'||m.key!=='receipt')).map(({key,name,icon:Glyph})=>
-        <button key={key} type="button" data-method={key} onClick={()=>choose(key)}><Glyph aria-hidden="true"/><span>{name}</span></button>)}
-    </div>}
-    {method==='photo'&&<div className="photo-sources">
-      <Button onClick={()=>choose('camera')}><PiCamera/>사진 촬영</Button><Button onClick={()=>choose('album')}><PiImages/>앨범에서 선택</Button>
-      {files.length>0&&<Button onClick={()=>{setStage('');setMethod('album');}}>선택한 사진 계속</Button>}
-      <div className="intake-auto"><span>사진 분석</span><Switch checked={auto} change={setAuto} label="AI 자동 분석"/></div>
+        <Fragment key={key}>
+          <button type="button" data-method={key} aria-expanded={key==='photo'?method==='photo':undefined}
+            aria-controls={key==='photo'?photoId:undefined} onClick={()=>choose(key==='photo' && method==='photo'?'':key)}>
+            <Glyph aria-hidden="true"/><span>{name}</span>
+          </button>
+          {key==='photo'&&<div id={photoId} hidden={method!=='photo'} className="photo-sources">
+            <Button onClick={()=>choose('camera')}><PiCamera/>사진 촬영</Button>
+            <Button onClick={()=>choose('album')}><PiImages/>앨범에서 선택</Button>
+            {files.length>0&&<Button onClick={()=>{setStage('');setMethod('album');}}>선택한 사진 계속</Button>}
+            <details><summary>사진 옵션</summary><div className="intake-auto"><span>사진 자동 분석</span><Switch checked={auto} change={setAuto} label="AI 자동 분석"/></div></details>
+          </div>}
+        </Fragment>)}
     </div>}
     <input hidden type="file" accept={IMAGE_ACCEPT} multiple ref={album} aria-label="앨범 사진 파일" onChange={e=>{review(Array.from(e.target.files??[]));e.target.value='';}}/>
     <motion.div layout="position" transition={reduced?{duration:0}:interactionSpring} className="intake-review">

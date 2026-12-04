@@ -182,7 +182,7 @@
 #root .composer-anchor {min-width:0;height:48px;pointer-events:none}
 .focus-layer {position:fixed;inset:var(--focus-top,0px) 0 auto;height:var(--view-height,100dvh);z-index:31;pointer-events:none;color:var(--pearl-charcoal)}
 .focus-layer[data-open=true] {pointer-events:auto}
-.focus-glass {position:absolute;inset:0;visibility:hidden;opacity:0;background:rgb(250 250 248 / .88);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);transition:opacity .38s var(--soft-easing),visibility 0s .38s}
+.focus-glass {position:absolute;inset:0;visibility:hidden;opacity:0;background:linear-gradient(145deg,#ffffff65,transparent 42%,#e1dfe644),rgb(249 248 249 / .90);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);transition:opacity .38s var(--soft-easing),visibility 0s .38s}
 .focus-layer[data-open=true] .focus-glass {visibility:visible;opacity:1;transition-delay:0s}
 .focus-input {position:absolute;left:var(--field-left);width:var(--field-width);top:var(--idle-y);transform:translateY(0);pointer-events:auto}
 .focus-layer[data-open=true] .focus-input {left:var(--open-field-left,var(--field-left));width:var(--open-field-width,var(--field-width));top:min(var(--idle-y),calc(var(--view-height) - var(--field-height) - max(8px,env(safe-area-inset-bottom))))}
@@ -204,6 +204,7 @@
 .route-layer:has(>.focus-layer) > :is(.space,.page-frame,.masthead){transition:scale .38s var(--soft-easing)}
 .route-layer:has(>.focus-layer[data-open=true]) > :is(.space,.page-frame,.masthead){scale:1}
 #root .route-layer:has(>.focus-layer[data-open=true])>.page-frame {overflow:hidden}
+#root .route-layer:has(>.focus-layer[data-open=true]) .home-empty {visibility:hidden}
 #root .focus-thread[data-exiting] {animation:focus-leave .38s var(--soft-easing) forwards;pointer-events:none}
 @keyframes focus-leave {to{opacity:0}}
 @keyframes focus-appear {from{opacity:0}to{opacity:1}}
@@ -238,7 +239,7 @@
 .product-weather .climate-unavailable{display:flex;align-items:center;gap:7px;min-height:32px}
 #root .product-weather .climate-reading{justify-content:flex-start}
 #root .product-weather .climate-reading small{margin-top:3px}
-#root .focus-thread .signature-copy{font-size:15px;line-height:1.72}
+#root .focus-thread .signature-copy{font:var(--type-dialogue)}
 #root .focus-thread .dialogue-composition{gap:14px}
 #root .space[data-agent-home] .brief-footer .brief-heading{margin-bottom:clamp(6px,1.5dvh,14px)}
 .signature-response>.minimal-spinner{margin:3px}
@@ -275,12 +276,12 @@
 #root :is(.route-layer,.page-frame,.mast-inner,.elastic-bar,.living-wardrobe,.focus-input){min-inline-size:0;box-sizing:border-box}
 #root .page-frame>*{min-inline-size:0;max-inline-size:100%;box-sizing:border-box}
 #root .chat-prompts{position:absolute;bottom:calc(100% + 9px);inset-inline:0;display:flex;gap:6px;overflow-x:auto;padding:4px;scrollbar-width:none;justify-content:safe center}
-#root .chat-prompts button,.garment-tools{
+.garment-tools{
   border:1px solid #ffffffd4;background:rgb(245 248 245 / .84);
   backdrop-filter:blur(18px) saturate(.85);-webkit-backdrop-filter:blur(18px) saturate(.85);
   box-shadow:var(--hybrid-rim),var(--hybrid-shadow);
 }
-#root .chat-prompts button{flex:none;border-radius:17px;min-height:42px;padding:0 12px;color:var(--brand-ink);font:var(--type-caption);cursor:pointer}
+#root .chat-prompts button{flex:none;border-radius:17px;min-height:44px;padding:0 13px;color:var(--brand-ink);font:var(--type-button);background:rgb(250 250 248 / .54);border:1px solid #77728132;box-shadow:inset 0 1px #ffffff82;cursor:pointer}
 #root .chat-idle-symbol{display:grid;place-items:center;height:48px}
 #root .chat-idle-symbol svg,#root .home-empty>.bello-pearl{width:50px;height:50px}
 .garment-tools-position{position:fixed;top:0;left:0;visibility:hidden;z-index:35}
@@ -295,7 +296,7 @@
   .intake-dialog .intake-panel.sheet{width:100%;border-radius:26px 26px 0 0}
   .intake-content{padding-inline:max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-right))}
 }
-#root .route-layer:has(>.focus-layer[data-open=true])>:is(.space,.page-frame,.masthead){filter:blur(24px)}
+#root .route-layer:has(>.focus-layer[data-open=true])>:is(.space,.page-frame,.masthead){opacity:.32}
 #root .density-row .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;clip-path:inset(50%);white-space:nowrap;overflow:hidden}
 #root .density-row .ui-segments{width:auto;flex:0 0 auto}
 #root .density-row .ui-segments button{min-width:44px}
@@ -372,6 +373,10 @@
 #root.bello-app-shell .agent-composer .brief-input .composer-send:enabled .send-disc {background:var(--brand-ink);color:var(--brand-pearl)}
 #root.bello-app-shell .agent-composer .brief-input :is(.composer-photo,.composer-send) {width:44px;min-width:44px;height:44px;background:transparent;border:none;color:var(--brand-ink)}
 #root .focus-thread .dialogue-scroll {display:flex;flex-direction:column}
-#root .focus-thread .dialogue-scroll>[role=log] {flex:none;margin-block-start:auto}
+#root .focus-thread .dialogue-scroll>[role=log] {flex:none;margin:0}
 #root .focus-layer:has(.chat-prompts) .dialogue-scroll {padding-bottom:58px}
-#root .focus-thread .chat-idle-symbol svg {width:32px;height:32px}
+#root .focus-thread [role=log][data-empty] {flex:1;display:grid;place-items:center}
+.focus-welcome {text-align:center;color:var(--brand-ink)}
+.focus-welcome .bello-symbol {width:66px;height:auto}
+.focus-welcome p {margin:14px 0 0;font:var(--type-body)}
+#root .focus-thread article>button {min-height:44px;padding-inline:14px;border:1px solid #77728138;background:#fafaf89e;border-radius:12px;box-shadow:none;color:var(--brand-ink);font:var(--type-button)}

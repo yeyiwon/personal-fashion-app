@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { BrandWordmark } from './ui/BrandWordmark';
 import { BelloMotion } from './ui/BelloMotion';
 import { BelloSymbol } from './ui/BelloSymbol';
-import { Icon, message } from './presentation';
+import { message } from './presentation';
 import { useScopedState, useStudio, type PageProps } from './studio';
 import './ui/welcome.css';
 
@@ -56,7 +56,7 @@ export default function Onboarding({ go }: Pick<PageProps, 'go'>) {
         </div>
       </div>
       <footer className="welcome-footer"><button type="submit" className="welcome-continue">
-        {naming ? '홈으로' : '시작하기'}<Icon name="arrow" size={17} />
+        {naming ? '홈으로' : '시작하기'}
       </button></footer>
     </form>
   </main>;

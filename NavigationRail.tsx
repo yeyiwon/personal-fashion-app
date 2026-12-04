@@ -52,11 +52,13 @@ export default function NavigationRail({ active, follow, homeColors, hidden=fals
         </motion.a>;
       })}
     </nav>
-    {homeColors!==undefined && <motion.a ref={paletteLink} className="dock-color-tool" href={hrefFor?.('palette')??'#/palette'} aria-label="컬러 스타일링 열기" onClick={e=>follow(e,'palette')} whileTap={reduced?undefined:{scale:.95}} transition={spring}>
+    <motion.div className="dock-palette-slot" inert={homeColors===undefined} initial={false}
+      animate={{width:homeColors===undefined?0:54,marginLeft:homeColors===undefined?0:8,opacity:homeColors===undefined?0:1}} transition={spring}>
+      <motion.a ref={paletteLink} className="dock-color-tool" href={hrefFor?.('palette')??'#/palette'} aria-label="컬러 스타일링 열기" onClick={e=>follow(e,'palette')} whileTap={reduced?undefined:{scale:.95}} transition={spring}>
       <svg aria-hidden="true" width="48" height="48" viewBox="0 0 64 64" fill="none">
         <g transform="rotate(-24 32 32)">{['#bbb8b3','#969491','#777775'].map((neutral,i)=>
           <rect key={i} x={13+i*11} y={9+i*3} width="17" height="43" rx="7" fill={outfitColors[i]??neutral}/>)}</g>
       </svg>
-    </motion.a>}
+    </motion.a></motion.div>
     </div></LayoutGroup>;
 }

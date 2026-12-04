@@ -32,7 +32,7 @@
   width:min(100%,320px);text-align:center;transition:top 580ms var(--soft-easing);
 }
 #root .welcome-copy h1 {
-  font:610 clamp(23px,3.3vw,32px)/1.35 var(--ui-font);letter-spacing:-.055em;color:var(--welcome-ink);margin:0;
+  font:var(--type-onboarding);letter-spacing:-.03em;color:var(--welcome-ink);margin:0;
 }
 .welcome-field {display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .46s var(--soft-easing),opacity .32s}
 .welcome-field>div {min-height:0;overflow:hidden;padding-inline:4px}
@@ -44,18 +44,18 @@
 }
 .welcome-field input::placeholder {color:#586c6d}
 #root .welcome-field input:focus {outline:2px solid var(--brand-ink);outline-offset:1px}
-.welcome-space[data-step=name] .welcome-figure {top:35%;transform:translate(-50%,-50%) scale(.68)}
-.welcome-space[data-step=name] .welcome-copy {top:calc(35% + var(--pearl-size) * .38)}
+.welcome-space[data-step=name] .welcome-figure {top:40%;transform:translate(-50%,-50%) scale(.68)}
+.welcome-space[data-step=name] .welcome-copy {top:calc(40% + var(--pearl-size) * .28 + 14px)}
 .welcome-space[data-step=name] .welcome-field {grid-template-rows:1fr;opacity:1}
 .welcome-footer {display:flex;justify-content:flex-end}
 #root .welcome-continue,#root .welcome-skip {
   display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
-  font:540 15px/1.25 var(--ui-font);min-height:46px;padding:0 14px;border:0;
+  font:var(--type-button);min-height:46px;padding:0 14px;border:0;
   transition:transform .26s var(--soft-easing),box-shadow .26s;
 }
 #root .welcome-continue {
-  min-width:132px;min-height:52px;gap:20px;padding:0 23px;border-radius:30px;
-  color:#fff;background:#323d40;box-shadow:inset 0 1px #ffffff26,var(--shell-lift);
+  min-width:108px;min-height:46px;gap:8px;padding:0 23px;border-radius:30px;
+  color:var(--brand-pearl);background:var(--brand-ink);box-shadow:none;
 }
 #root .welcome-skip {background:transparent;color:#435d5d;margin-inline-end:-12px}
 #root .welcome-continue:active,#root .welcome-skip:active {transform:scale(var(--shell-press));transition-duration:70ms}

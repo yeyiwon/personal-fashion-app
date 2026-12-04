@@ -153,8 +153,6 @@ function Shelf({ page, go }: PageProps) {
       {wish ? <PurchaseCandidates onChoose={pick} marked={picked??undefined} go={go} add={()=>setRegister(true)}/> : empty ? (
         <div className="wc-empty">
           <Icon name="closet" size={44} />
-          <h2>아직 등록한 옷이 없어요</h2>
-
           <Button variant="secondary" className="wc-outline" onClick={() => setRegister(true)}>
             첫 옷 등록하기
           </Button>
