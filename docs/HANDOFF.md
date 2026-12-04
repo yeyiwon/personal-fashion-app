@@ -2,7 +2,7 @@
 
 새 세션은 이 파일부터 읽는다. 작업이 끝날 때마다 **현재 상태** 표를 갱신하고 **작업 기록** 맨 위에 항목을 추가한다.
 
-## 현재 상태 · 2026-12-05 01:10 KST
+## 현재 상태 · 2026-12-05 01:45 KST
 
 | 항목 | 값 |
 | --- | --- |
@@ -10,8 +10,8 @@
 | 운영 | [personal-fashion-app.vercel.app](https://personal-fashion-app.vercel.app) · Vercel 프로젝트 `personal-fashion-app` (team `yeyiwons-projects`) · Vercel Authentication 켜짐(all) |
 | 운영 배포 | `dpl_3dGa7imj4BNWvrfiy9hVs37KBzK8` → `main` `6507bf1` (READY) |
 | 롤백 지점 | `dpl_HiCSj4vdy7MWW8kURwAD8ojapXn3` → `7fd5cce` · 그 이전 `dpl_2R1vWDPqzmvf5N9nLbzrTfvwbsit` → `50e0c87` |
-| main | `6507bf1` (로컬 = GitHub = 운영). 이 문서 커밋은 작업 브랜치에만 있다 |
-| 작업 브랜치 | `polish/alpha-horizontal-looks` · worktree `~/Developer/bello-spatial-product` |
+| main | `6507bf1` (로컬 = GitHub = 운영) |
+| 작업 브랜치 | `polish/optical-coherence` (Alpha Polish 1단계, 운영 미반영) · worktree `~/Developer/bello-spatial-product`. 직전 `polish/alpha-horizontal-looks` `3128b00` |
 | 기타 브랜치 | `sprint01/product-first` `598d205` (main 계보에 포함, 메인 체크아웃 `~/Developer/bello-smart-capture-s01`), `design/spatial-product`·`release/core-14a-rc1` `50e0c87`, `design/claude-rebuild` `a088362` (별도 계보, 병합하지 않음) |
 | 미커밋 | `docs/qa/spatial-product/step06/destination.jpg`: 커밋 직후 다시 찍은 동일 화면(글자 안티앨리어싱 차이뿐). 사용자 결정 전까지 포함·삭제하지 않음 |
 | Issue / PR | Issue #2 (사진 상품 식별 성능) open · 열린 PR 없음 |
@@ -25,10 +25,20 @@
 
 ## 다음 작업
 
-1. 사용자가 다음 범위를 지정한다. 후보: **Signature Splash Experience** ([roadmap.md](product/roadmap.md)), 실기기 iPhone 검수, 12-A 계정·AI 연결 설계.
-2. 이 문서 커밋을 `main`에 반영할지 결정한다. 문서만 바뀌어도 `main` push는 운영 재배포를 일으킨다. 다음 기능 작업과 함께 반영해도 된다.
+1. `polish/optical-coherence` Preview 사용자 검수 → 승인 시 `main` fast-forward로 운영 반영.
+2. Alpha Polish **2단계**: 시트·채팅 드래그 추종과 스크롤 충돌, Dock 연속 탭, 저장 코디 캐러셀 관성, 수정 전후 Performance Trace. (지시서 `Optical Coherence & Mobile Interaction Refinement` 6·8·9절)
+3. 이후 후보: Signature Splash Experience ([roadmap.md](product/roadmap.md)), 실기기 iPhone 검수, 12-A.
 
 ## 작업 기록
+
+### 2026-12-05 · Alpha Polish 1단계 (`polish/optical-coherence`)
+
+- 목적: 사용자 검수 지시서 3건(Alpha UI Polish, UX Regression & Travel, Optical Coherence)의 시각 정리 범위. 제스처·성능은 2단계로 분리(사용자 결정).
+- 사용자 결정: 배경은 시안 A·B·C 비교 후 **A Key Light** 채택. 주요 저장 버튼(치수 저장·여행 저장)은 Ink 유지, 빈 상태·보조 버튼만 Optical.
+- 변경: 입력 포커스를 `ui/fieldMaterial.css` 하나로 통합(터치·포인터는 은은한 광학 반응, 키보드 Tab만 2px 링). 화면별 링 규칙 6곳 제거. MY 카드 외곽선·열림 상태를 광학 경계로. 상품 링크 우측 아이콘 하나만(빈 값=붙여넣기, 값=지우기). 채팅 `제안 적용` 칩 표면. 여행 달력 펼침 시 기간 적용이 Dock 위로 오도록 실측 스크롤. 여행 코디 툴바 한 줄(날짜 고정을 아이콘 토글로). `ui/PearlField.tsx` Key Light.
+- 이미 해결돼 있어 손대지 않은 항목: 신체 치수-저장 버튼 간격(약 15px), MY 확장 모션(연속, 약 300ms), 홈 첫 옷 등록 Optical 버튼, 여행 IME 검색, 날씨 출처 표기 위치, 추천 질문 칩.
+- 테스트: npm test 12개 스위트·lint·typecheck·build:alpha 통과. 375/390/430/1240 가로 넘침 없음. 로컬(클라우드 Chromium, Open-Meteo 응답 고정값)과 Preview(실제 날씨)에서 확인. 실기기 iPhone 미검증.
+- 작업 환경 메모: Cowork VM은 브라우저 다운로드가 막혀 있어 클라우드 작업 공간에서 공개 저장소를 클론해 개발·Playwright 검수 후 변경 파일만 Mac worktree로 옮겨 커밋했다. 클라우드는 Open-Meteo가 막혀 있어 Playwright route로 응답을 고정했다.
 
 ### 2026-12-05 · 문서 통합과 인수인계 (docs)
 
