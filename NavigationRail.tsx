@@ -1,8 +1,8 @@
 import {MorphingSelection} from './ui/MorphingSegmentedControl';
 import { useEffect, useRef, type MouseEvent } from 'react';
-import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { Icon } from './presentation';
-import {lensSpring} from './ui/livingMaterial';
+import {lensSpring,useSystemReducedMotion} from './ui/livingMaterial';
 import { useHomeDesign } from './design/runtime';
 import { navItems } from './routes';
 
@@ -27,27 +27,27 @@ export default function NavigationRail({ active, follow, homeColors, hidden=fals
   }, [hidden]);
   const outfitColors=[...new Set(homeColors?.filter(Boolean))];
   const design = useHomeDesign();
-  const reduced = useReducedMotion();
+  const reduced = useSystemReducedMotion();
   const spring=reduced?{duration:0}:lensSpring;
   return <LayoutGroup><div className="bottom-navigation" hidden={hidden} data-color-tool={homeColors!==undefined||undefined}>
     <nav className="dock studio-dock adaptive-dock" aria-label="주요 메뉴" data-rail={design.railForm ?? 'oval'}>
-      <MorphingSelection value={active}/>
+      <MorphingSelection value={active} dock/>
       {navItems.map(([page, label, icon]) => {
         const selected = page === active;
         const glyph = icons[icon as keyof typeof icons];
         return <motion.a key={page} href={hrefFor?.(page)??('#/' + page)} data-tab={page} data-segment={page}
           aria-label={label} aria-current={selected ? 'page' : undefined} onClick={e=>follow(e,page)}
-          initial={false} animate={{ flexGrow: selected ? 1.52 : 1 }}
+          initial={false} style={reduced?{flexGrow:selected?1.52:1}:undefined} animate={reduced?undefined:{flexGrow:selected?1.52:1}}
           transition={spring} whileTap={reduced ? undefined : {scale:.974}}>
 
           <Icon name={glyph} size={24}/>
-          <AnimatePresence initial={false}>
+          {reduced ? (selected && <span className="dock-label"><span>{label}</span></span>) : <AnimatePresence initial={false}>
             {selected && <motion.span className="dock-label" initial={{width:0,opacity:0}}
               animate={{width:'auto',opacity:1}} exit={{width:0,opacity:0}}
               transition={{duration:reduced ? 0 : .18}}>
               <span>{label}</span>
             </motion.span>}
-          </AnimatePresence>
+          </AnimatePresence>}
         </motion.a>;
       })}
     </nav>

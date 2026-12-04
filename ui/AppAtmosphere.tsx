@@ -1,4 +1,5 @@
 import {useEffect,useRef,type CSSProperties} from 'react';
+import {lightParallax} from './livingMaterial';
 import PearlField from './PearlField';
 import {useScopedState,useStudio} from '../studio';
 
@@ -13,8 +14,37 @@ export function AppAtmosphere() {
     const surface=field.current;
     if(!surface)return;
     let response:Animation|undefined;
+    const still=matchMedia('(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (update: slow)');
+    let frame=0,dx=0,dy=0;
+    function paint(){
+      frame=0;
+      surface!.style.setProperty('--light-drift-x',dx+'px');
+      surface!.style.setProperty('--light-drift-y',dy+'px');
+    }
+    function drift(event:PointerEvent){
+      if(still.matches||document.hidden||!event.isPrimary)return;
+      // A finger sets the light on contact. Scrolling never drags the scene.
+      if(event.pointerType==='touch'&&event.type==='pointermove')return;
+      dx=(event.clientX/innerWidth-.5)*16*lightParallax;
+      dy=(event.clientY/innerHeight-.5)*16*lightParallax;
+      if(!frame)frame=requestAnimationFrame(paint);
+    }
+    function settle(){
+      cancelAnimationFrame(frame);
+      dx=0;dy=0;paint();
+      response?.cancel();
+    }
+    function leave(event:PointerEvent){if(event.relatedTarget===null)settle();}
+    function release(event:PointerEvent){if(event.pointerType==='touch')settle();}
+    document.addEventListener('pointerdown',drift,{passive:true});
+    document.addEventListener('pointermove',drift,{passive:true});
+    document.addEventListener('pointerout',leave);
+    document.addEventListener('pointerup',release);
+    document.addEventListener('pointercancel',settle);
+    document.addEventListener('visibilitychange',settle);
+    still.addEventListener('change',settle);
     function illuminate(event:Event){
-      const target=event.target instanceof Element?event.target.closest<HTMLElement>('button,textarea,[role=option]'):null;
+      const target=event.target instanceof Element?event.target.closest<HTMLElement>('button,a[href],textarea,[role=option]'):null;
       if(!target||!surface||target.closest('[hidden],[inert]'))return;
       const box=target.getBoundingClientRect();
       if(!box.width||!box.height)return;
@@ -24,12 +54,19 @@ export function AppAtmosphere() {
       if(/^#[0-9a-f]{6}$/i.test(color))surface.style.setProperty('--touch-tone',color);
       else surface.style.removeProperty('--touch-tone');
       response?.cancel();
-      if(!matchMedia('(prefers-reduced-motion: reduce), (update: slow)').matches)
+      if(!still.matches)
         response=reflection.current?.animate([{opacity:0},{opacity:.35,offset:.28},{opacity:0}],{duration:680,easing:'ease-out'});
     }
     document.addEventListener('click',illuminate,true);
     document.addEventListener('focusin',illuminate);
-    return ()=>{response?.cancel();document.removeEventListener('click',illuminate,true);document.removeEventListener('focusin',illuminate);};
+    return ()=>{
+      cancelAnimationFrame(frame);response?.cancel();
+      document.removeEventListener('click',illuminate,true);document.removeEventListener('focusin',illuminate);
+      document.removeEventListener('pointerdown',drift);document.removeEventListener('pointermove',drift);
+      document.removeEventListener('pointerout',leave);document.removeEventListener('pointerup',release);
+      document.removeEventListener('pointercancel',settle);document.removeEventListener('visibilitychange',settle);
+      still.removeEventListener('change',settle);
+    };
   },[]);
   return <div ref={field} className="app-atmosphere" aria-hidden="true"
     style={{'--context-tone':tone||'#94cbcb','--palette-tone':palette||tone||'#94cbcb'} as CSSProperties}><PearlField/><i ref={reflection}/></div>;

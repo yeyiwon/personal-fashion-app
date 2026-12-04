@@ -11,7 +11,7 @@ function pictureBounds(el:Element):Bounds{
 export function garmentTransition(next:string){
   const current=activePage();
   if(!current||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const outgoing=current.querySelector<HTMLElement>('.garment-hero');
+  const outgoing=current.querySelector<HTMLImageElement>('.garment-hero img[data-shared-garment]');
   const enter=next==='garment'&&!outgoing;
   if(!enter&&!(outgoing&&(next==='closet'||next==='direct'||next==='account')))return;
   const origins=new Map<string,Bounds>();
@@ -20,7 +20,7 @@ export function garmentTransition(next:string){
     if(id&&el.clientWidth)origins.set(id,pictureBounds(el));
   }
   return ()=>{
-    const target=enter?activePage()?.querySelector<HTMLElement>('.garment-hero'):
+    const target=enter?activePage()?.querySelector<HTMLImageElement>('.garment-hero img[data-shared-garment]'):
       activePage()?.querySelector<HTMLElement>('img[data-shared-garment="'+CSS.escape(outgoing!.dataset.sharedGarment??'')+'"]');
     if(!target)return;
     const from=origins.get(target.dataset.sharedGarment??''),to=pictureBounds(target);

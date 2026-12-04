@@ -1,5 +1,6 @@
 /* One light field spans navigation, editing and the conversation. */
 :root {
+  --spatial-depth:.61;
   --shell-ivory: #f7f5f0;
   --hybrid-rim: inset 0 1.4px 1px #fff, inset 1px 0 1.5px #fffc, inset -1px -1px 1px #b0afbb70, inset 0 -3px 5px #e9edf052;
   --hybrid-shadow: 0 9px 18px -14px #38364475;
@@ -183,8 +184,8 @@
 .focus-layer[data-open=true] {pointer-events:auto}
 .focus-glass {position:absolute;inset:0;visibility:hidden;opacity:0;background:rgba(248,249,246,.88);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);transition:opacity .38s var(--soft-easing),visibility 0s .38s}
 .focus-layer[data-open=true] .focus-glass {visibility:visible;opacity:1;transition-delay:0s}
-.focus-input {position:absolute;left:var(--field-left);width:var(--field-width);top:0;transform:translateY(var(--idle-y));pointer-events:auto}
-.focus-layer[data-open=true] .focus-input {left:var(--open-field-left,var(--field-left));width:var(--open-field-width,var(--field-width));transform:translateY(calc(var(--view-height) - var(--field-height) - max(8px,env(safe-area-inset-bottom))))}
+.focus-input {position:absolute;left:var(--field-left);width:var(--field-width);top:var(--idle-y);transform:translateY(0);pointer-events:auto}
+.focus-layer[data-open=true] .focus-input {left:var(--open-field-left,var(--field-left));width:var(--open-field-width,var(--field-width));transform:translateY(calc(var(--view-height) - var(--field-height) - max(8px,env(safe-area-inset-bottom)) - var(--idle-y)))}
 .focus-layer:not([data-placed]) .focus-input {visibility:hidden}
 .focus-layer:is([data-open=true],[data-exiting]) .focus-input {transition:transform .38s var(--soft-easing)}
 #root[data-keyboard] .focus-input {transition:none}
@@ -273,7 +274,6 @@
 #root .route-layer:not([hidden]):has(> .masthead){grid-template-columns:minmax(0,1fr)}
 #root :is(.route-layer,.page-frame,.mast-inner,.elastic-bar,.living-wardrobe,.focus-input){min-inline-size:0;box-sizing:border-box}
 #root .page-frame>*{min-inline-size:0;max-inline-size:100%;box-sizing:border-box}
-#root .focus-layer:not([data-open=true]):not([data-exiting]) .focus-input{top:var(--idle-y);transform:none}
 #root .chat-prompts{position:absolute;bottom:calc(100% + 9px);inset-inline:0;display:flex;gap:6px;overflow-x:auto;padding:4px;scrollbar-width:none;justify-content:safe center}
 #root .chat-prompts button,.garment-tools{
   border:1px solid #ffffffd4;background:rgb(245 248 245 / .84);
@@ -338,7 +338,8 @@
 }
 #root .pocket-surface{
   background:linear-gradient(123deg,#fffffff5,#f3f2f4ed 55%,#eff5f7f0);
-  border-radius:calc(23px + 5px * var(--pocket-shape));box-shadow:var(--hybrid-rim);
+  border-radius:calc(23px + 5px * var(--pocket-shape));
+  box-shadow:var(--hybrid-rim),0 calc(2px + 7px * var(--pocket-shape)) calc(5px + 14px * var(--pocket-shape)) calc(-3px - 6px * var(--pocket-shape)) #37344040;
 }
 @media(prefers-contrast:more),(prefers-reduced-transparency:reduce){.app-atmosphere>i,.app-atmosphere::after{display:none}#root .pocket-surface{background:#fcfcfa}}
 
@@ -355,3 +356,15 @@
   #root.bello-app-shell :is(.product-weather .climate-group,.elastic-bar,.wc>.ui-segments,.agent-composer.agent-composer),
   #root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,.garment-tools{background:#faf9f7;backdrop-filter:none;-webkit-backdrop-filter:none}
 }
+
+/* The shell stays flat for input and hit testing. Only the light map follows the pointer. */
+@media (prefers-reduced-motion:no-preference) and (prefers-reduced-transparency:no-preference){
+  .app-atmosphere .pearl-field{scale:1.04;translate:var(--light-drift-x,0px) var(--light-drift-y,0px);transition:translate .25s ease-out}
+}
+#root .space[data-agent-home] [data-garment-category][aria-pressed=true] img,
+#root .wardrobe-map img{filter:drop-shadow(0 calc(2px + 3px * var(--spatial-depth)) 3px #3938461e)}
+#root.bello-app-shell .bottom-navigation .adaptive-dock,
+#root.bello-app-shell .agent-composer.agent-composer,.garment-tools{
+  --hybrid-shadow:0 2px 3px -2px #34364332,0 calc(8px + 5px * var(--spatial-depth)) 20px -13px #38384666
+}
+#root .focus-layer[data-open=true] .focus-glass{box-shadow:inset 0 1px #fff9}

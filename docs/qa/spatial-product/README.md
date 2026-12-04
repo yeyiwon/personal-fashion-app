@@ -71,3 +71,17 @@
 [375px](production-wardrobe-375.jpg) · [390px](production-wardrobe-390.jpg) · [430px](production-wardrobe-430.jpg) · [1240px](production-wardrobe-1240.jpg) · [실제 조작 영상](production-motion.mp4)
 
 인수 시에는 운영 도메인의 Vercel alias에서 deploymentId를 확인하고 해당 배포의 githubCommitSha를 대조한다. 인증된 브라우저에서 개인 모드와 샘플 모드를 각각 검수한다. 이후 운영 결과와 Preview 주소는 연결된 Notion 요구사항의 배포 기록에서 확인할 수 있다.
+
+## STEP 03 · 홈과 옷장의 공간감 및 모션
+
+디자인 브랜치의 a002bf8에서 이어갔다. 기존 Optical Hybrid의 광택 38, 굴절 60, 공통 탄성 40을 유지했다. 깊이 61은 의류 외곽과 조작부 아래의 그림자에, 시차 46은 배경의 반사광에, 탄성 59는 Dock 선택 렌즈에 적용했다.
+
+| 실제 조작 | 제품 빌드에서 확인한 결과 | 관련 파일 |
+| --- | --- | --- |
+| 홈에서 포인터 이동 → 채팅 열고 닫기 | 반사광은 가로 3.02px, 세로 1.55px 움직였다. 대기 중 입력창의 이동은 0px였다. 채팅 전환의 첫 프레임과 복귀 후 입력창의 상단 좌표가 모두 722px였다. | ui/AppAtmosphere.tsx, ui/appSurface.css |
+| Dock 연속 선택 → 동작 줄이기 전환 | 동일한 렌즈가 이동하고 최종 선택 탭과의 위치 차이는 네 너비에서 0~1px였다. 동작 줄이기를 켜면 선택이 즉시 반영됐다. | NavigationRail.tsx, ui/MorphingSegmentedControl.tsx, ui/livingMaterial.ts |
+| 옷장 도구 열기 → 닫는 도중 다시 열기 → 의류 선택과 상세 이동 | 하나의 표면이 46×46px에서 218×228px로 확장됐다. 터치 5회 후에도 열린 상태와 너비가 일치했다. 의류 상세 전환에는 상품 이미지 자체가 이어진다. | ui/WardrobeTools.tsx, ui/adaptive.css, ui/appSurface.css, ui/garmentTransition.ts |
+
+[홈 · 채팅 및 탭 이동 영상](step03-home.mp4) · [옷장 · Pocket 반전 및 의류 상세 영상](step03-closet.mp4)
+
+두 영상은 로컬 제품 빌드를 격리된 Chromium에서 기존 샘플 옷장으로 조작해 녹화했다. 375·390·430·1240px에서 문서 가로 넘침이 없었다. npm test 9건, lint, build:alpha가 통과했다. 실제 iPhone 키보드와 센서, 저사양 기기 프레임률은 미검수다. 이번 변경의 배포 대상은 Preview이며 커밋 및 배포 검수 기록은 [기존 PR #4](https://github.com/yeyiwon/personal-fashion-app/pull/4)에 남긴다.

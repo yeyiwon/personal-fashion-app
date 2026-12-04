@@ -1,13 +1,13 @@
-import {lensSpring} from './livingMaterial';
+import {dockLensSpring,lensSpring,useSystemReducedMotion} from './livingMaterial';
 import {Tab,TabList} from '@headlessui/react';
 import {useLayoutEffect,useRef,type ReactNode} from 'react';
-import {animate,motion,useReducedMotion,useMotionValue} from 'motion/react';
+import {animate,motion,useMotionValue} from 'motion/react';
 
 export type Segment = {value:string;label:ReactNode};
 // A single interpolant retargets the moving lens from its current geometry.
-export function MorphingSelection({value,scrollable=false}:{value:string;scrollable?:boolean}){
+export function MorphingSelection({value,scrollable=false,dock=false}:{value:string;scrollable?:boolean;dock?:boolean}){
   const marker=useRef<HTMLElement>(null),last=useRef<string|null>(null);
-  const reduced=useReducedMotion(),x=useMotionValue(0),y=useMotionValue(0),width=useMotionValue(0),height=useMotionValue(0);
+  const reduced=useSystemReducedMotion(),x=useMotionValue(0),y=useMotionValue(0),width=useMotionValue(0),height=useMotionValue(0);
   useLayoutEffect(()=>{
     const el=marker.current,host=el?.parentElement;
     const target=Array.from(host?.children??[]).find(c=>c.getAttribute('data-segment')===value) as HTMLElement|undefined;
@@ -19,17 +19,19 @@ export function MorphingSelection({value,scrollable=false}:{value:string;scrolla
     let to=rect(),progress=moving?0:1;
     const draw=(t:number)=>{
       progress=t;const w=from.w+(to.w-from.w)*t;
-      const extension=w*.025*Math.sin(Math.PI*t),direction=Math.sign(to.x-from.x);
-      x.set(from.x+(to.x-from.x)*t-(direction<0?extension:0));y.set(from.y+(to.y-from.y)*t);
-      width.set(w+extension);height.set(from.h+(to.h-from.h)*t);
+      const pulse=Math.sin(Math.PI*Math.min(1,Math.max(0,t)));
+      const extension=w*(dock ? .047 : .025)*pulse,direction=Math.sign(to.x-from.x);
+      const compression=dock ? 2.4*pulse : 0;
+      x.set(from.x+(to.x-from.x)*t-(direction<0?extension:0));y.set(from.y+(to.y-from.y)*t+compression/2);
+      width.set(w+extension);height.set(from.h+(to.h-from.h)*t-compression);
     };
     draw(progress);
-    const transition=moving?animate(0,1,{...lensSpring,onUpdate:draw}):null;
+    const transition=moving?animate(0,1,{...(dock?dockLensSpring:lensSpring),onUpdate:draw}):null;
     const observer=new ResizeObserver(()=>{to=rect();draw(progress);});observer.observe(target);observer.observe(host);
     if(scrollable){const left=to.x-4,right=to.x+to.w+4;if(left<host.scrollLeft||right>host.scrollLeft+host.clientWidth)
       host.scrollTo({left:left<host.scrollLeft?left:right-host.clientWidth,behavior:reduced?'instant':'smooth'});}
     return ()=>{observer.disconnect();transition?.stop();};
-  },[value,scrollable,reduced,x,y,width,height]);
+  },[value,scrollable,dock,reduced,x,y,width,height]);
   return <motion.i ref={marker} aria-hidden="true" className="organic-selection" style={{x,y,width,height}}/>;
 }
 

@@ -1,7 +1,6 @@
 import {useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent} from 'react';
-import {useReducedMotion} from 'motion/react';
 import {Icon} from '../presentation';
-import {softTiming} from './livingMaterial';
+import {softTiming,useSystemReducedMotion} from './livingMaterial';
 
 const actions = [
   ['register', '새로운 옷 등록', 'plus'],
@@ -31,7 +30,7 @@ export default function WardrobeTools({choose}: {choose:(key:string)=>void}) {
   const trigger = useRef<HTMLButtonElement>(null);
   const group = useRef<HTMLDivElement>(null);
   const menuId = useId();
-  const reduced = useReducedMotion();
+  const reduced = useSystemReducedMotion();
   const motion = useRef<{animation:Animation; opening:boolean} | null>(null);
   const previousOpen = useRef(open);
 
