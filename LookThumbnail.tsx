@@ -3,7 +3,7 @@ import { composeLayout, fullShape } from './outfitLayout';
 import { GarmentPhoto } from './presentation';
 import type { StudioGarment } from './studio';
 
-export default function LookThumbnail({ items, portrait=false, shared=false, select, selected }: { items: StudioGarment[];portrait?:boolean;shared?:boolean;select?:(id:string,el:HTMLElement)=>void;selected?:string }) {
+export default function LookThumbnail({ items, layout, portrait=false, shared=false, select, selected }: { items: StudioGarment[];layout?:import("./outfitHistory").Layout;portrait?:boolean;shared?:boolean;select?:(id:string,el:HTMLElement)=>void;selected?:string }) {
   const host=useRef<HTMLDivElement>(null);
   const [size,measure]=useState({width:220,height:portrait?295:150});
   const [aspects,setAspects]=useState<Record<string,number>>({});
@@ -29,17 +29,18 @@ export default function LookThumbnail({ items, portrait=false, shared=false, sel
     >
       {items.map((g) => {
         const p = positions[g.id];
+        const spot=layout?.[g.id];
         const Element=select ? "button":"span";
         return (
           <Element data-piece-id={g.id} type={select?"button":undefined} aria-label={select?g.name+" 선택":undefined} aria-pressed={select?g.id===selected:undefined} onClick={select?e=>select(g.id,e.currentTarget):undefined}
             key={g.id}
             style={{
-              left: (p.x / width) * 100 + '%',
-              top: (p.y / height) * 100 + '%',
-              width: (p.width / width) * 100 + '%',
-              height: (p.height / height) * 100 + '%',
-              zIndex: p.layer,
-              transform: 'translate(-50%,-50%) rotate(' + p.angle + 'deg)',
+              left: (spot?.x ?? p.x / width * 100) + '%',
+              top: (spot?.y ?? p.y / height * 100) + '%',
+              width: (spot?.scale??1) * p.width / width * 100 + '%',
+              height: (spot?.scale??1) * p.height / height * 100 + '%',
+              zIndex: spot?.layer??p.layer,
+              transform: 'translate(-50%,-50%) rotate(' + (spot?.angle??p.angle) + 'deg)',
             }}
           >
             <GarmentPhoto item={g} cutout shared={shared} />

@@ -1,0 +1,15 @@
+.record-stack{margin:26px auto 8px;width:min(100%,580px)}
+.record-deck{position:relative;margin:0 5%;height:clamp(215px,34vh,320px);isolation:isolate}
+#root .record-layer{display:flex;flex-direction:column;align-items:stretch;position:absolute;inset:0;width:100%;padding:12px 14px 10px;overflow:hidden;border:1px solid rgba(255,255,255,.88);border-radius:22px;background:linear-gradient(125deg,#fafaf8 0%,#f2f1f3 64%,#e6e5e9 100%);box-shadow:0 8px 18px -13px #24262866;transform-origin:50% 18%;color:var(--brand-ink);user-select:none}
+#root .record-layer .look-thumbnail{height:0;flex:1;width:100%;background:none}
+.record-layer img{pointer-events:none}.record-layer strong{line-height:1.5;font-size:14px;font-weight:500}
+.record-stack nav{display:flex;align-items:center;justify-content:center;gap:12px;margin:10px 0}
+#root .record-stack nav button{min-width:44px;min-height:44px}
+#root .journal-month{width:100%;background:transparent;box-shadow:none;border:none;padding-inline:0}
+#root .journal-month .calendar-lens>i,#root .journal-month .journal-date-tint{width:min(36px,88%);height:36px;inset:50% auto auto 50%;transform:translate(-50%,-50%);border-radius:50%}
+.day-wear-mark{position:absolute;left:50%;bottom:0;width:6px;height:3px;border-radius:4px;transform:translateX(-50%)}
+#root :is(.page-wear,.page-saved,.page-travel) .ui-record-heading>div:first-child:has(h1){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#root .journal-month button[data-day].is-today .day-number{color:#fafaf8}
+#root .journey-period{display:flex;gap:4px}.journey-period button[aria-pressed=true]{background:var(--brand-ink);color:var(--brand-pearl)}
+.wear-sequence{display:flex;gap:4px;overflow-x:auto}.wear-sequence button[aria-pressed=true]{background:var(--brand-ink);color:var(--brand-pearl)}
+#root .saved-gallery .collection-look[aria-pressed=true]{outline:1px solid var(--brand-silver);outline-offset:2px}

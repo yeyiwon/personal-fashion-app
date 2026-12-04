@@ -7,7 +7,7 @@ import {PiCaretDown,PiCaretLeft,PiCaretRight} from 'react-icons/pi';
 export default function Calendar({value:active,change:setSelected,countForDay,colorForDay,dayTitle,planned,tripsForDay,trips=[]}:{
   value:string;change:(day:string)=>void;countForDay:(day:string)=>number;colorForDay:(day:string)=>string|undefined;dayTitle:(day:string)=>string;planned?:(day:string)=>boolean;tripsForDay?:(day:string)=>string[];trips?:readonly {id:string;destination:string;start:string;end:string}[];
 }) {
-  const [month, setMonth] = useState(active.slice(0, 7));
+  const month=active.slice(0,7);
   const first = dateAtNoon(month + '-01');
   const count = new Date(
     first.getFullYear(),
@@ -21,7 +21,7 @@ export default function Calendar({value:active,change:setSelected,countForDay,co
   const stretch=useRef<Animation|null>(null);
   const today = localDate();
   const selectedColor = countForDay(active) ? colorForDay(active) : undefined;
-  const selectedFill = active === today ? '#252527' : selectedColor
+  const selectedFill = active === today ? '#242628' : selectedColor
     ? `color-mix(in srgb, ${selectedColor} 43%, transparent)`
     : 'var(--brand-opal)';
   const offset=dateAtNoon(active).getDay();
@@ -74,7 +74,6 @@ export default function Calendar({value:active,change:setSelected,countForDay,co
   });
   function move(delta: number) {
     const d = weekly?dateAtNoon(shiftDate(active,7*delta)):new Date(first.getFullYear(), first.getMonth() + delta, 1, 12);
-    setMonth(localDate(d).slice(0, 7));
     setSelected(localDate(d));
 
   }
@@ -113,12 +112,13 @@ export default function Calendar({value:active,change:setSelected,countForDay,co
               aria-current={isToday?'date':undefined} aria-pressed={isSelected}
               className={isToday ? 'is-today' : undefined}
               onClick={() => {
-                setSelected(date);setMonth(date.slice(0,7));
+                setSelected(date);
 
               }}
             >
               {!isSelected && (isToday || color) && <span className="journal-date-tint" aria-hidden="true"
-                style={{backgroundColor:isToday?'#252527':`color-mix(in srgb, ${color} 30%, transparent)`}}/>}
+                style={{backgroundColor:isToday?'#242628':`color-mix(in srgb, ${color} 30%, transparent)`}}/>}
+              {records>0&&<i aria-hidden="true" className="day-wear-mark" style={{backgroundColor:color??"var(--brand-silver)"}}/>}
               <span className="day-number">{Number(date.slice(-2))}</span>
             </button>
           );

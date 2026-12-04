@@ -4,8 +4,8 @@ import type {ForecastCity} from './forecast';
 import type {TripForecastDay,Period,ForecastPlace,ClimateRange} from './tripWeather';
 import {tripLength} from './lookEngine';
 type DayLooks=Partial<Record<Period,string[]>>;
-export type TripTurn={id:string;question:string;answer:string;date:string;period:Period;source:string;proposal?:{ids?:string[];remove?:string[];applied?:boolean}};
-export type Journey={id:string;destination:string;start:string;end:string;city?:ForecastCity;place?:ForecastPlace;climateRange?:Record<string,ClimateRange>;defaults:DayLooks[];looks:Record<string,DayLooks>;packed:string[];extra:string[];excluded:string[];messages:TripTurn[];forecastAt?:number;forecastLooks?:Record<string,DayLooks>;forecast?:Record<string,TripForecastDay>;legacyNote?:string};
+export type TripTurn={id:string;question:string;answer:string;date:string;period:Period;source:string;proposal?:{base?:string[];ids?:string[];remove?:string[];applied?:boolean}};
+export type Journey={id:string;destination:string;start:string;end:string;city?:ForecastCity;place?:ForecastPlace;climateRange?:Record<string,ClimateRange>;lockedDays?:string[];pins?:Record<string,string[]>;nightPins?:Record<string,string[]>;defaults:DayLooks[];looks:Record<string,DayLooks>;packed:string[];extra:string[];excluded:string[];messages:TripTurn[];forecastAt?:number;forecastLooks?:Record<string,DayLooks>;forecast?:Record<string,TripForecastDay>;legacyNote?:string};
 type OldPlan={destination:string;start:string;end:string;city?:ForecastCity;days:{date:string;ids:string[]}[];note?:string};
 type Archive={plan:OldPlan;packed:string[]};
 export const includesDay=(trip:Pick<Journey,'start'|'end'>,day:string)=>trip.start<=day&&trip.end>=day;
@@ -23,23 +23,41 @@ export function useJourneys(){
 }
 export function outfitAt(trip:Journey,date:string,period:Period){
  const i=tripLength(trip.start,date)-1;
- const ids=trip.looks[date]?.[period]??trip.forecastLooks?.[date]?.[period]??trip.defaults[i%trip.defaults.length]?.[period]??(period==='night'?trip.looks[date]?.day:undefined)??[];
+ const ids=trip.looks[date]?.[period]??trip.forecastLooks?.[date]?.[period]??trip.defaults[i%trip.defaults.length]?.[period]??(period==='night'?(trip.looks[date]?.day??trip.forecastLooks?.[date]?.day??trip.defaults[i%trip.defaults.length]?.day):undefined)??[];
  return ids.filter(id=>!trip.excluded.includes(id));
 }
 export function packingIds(trip:Journey){
  const ids=new Set<string>(trip.extra);
- const count=tripLength(trip.start,trip.end), used=new Map<number,number>();
- // Count effective day looks without enumerating every date of a long trip.
- for(const date of new Set([...Object.keys(trip.looks),...Object.keys(trip.forecastLooks??{})])){
-   const override=trip.looks[date]?.day??trip.forecastLooks?.[date]?.day;
-   if(!override||!includesDay(trip,date))continue;
-   override.forEach(id=>ids.add(id));
-   const slot=(tripLength(trip.start,date)-1)%trip.defaults.length;
-   used.set(slot,(used.get(slot)??0)+1);
+ const count=tripLength(trip.start,trip.end);
+ const explicit=new Set([...Object.keys(trip.looks),...Object.keys(trip.forecastLooks??{})]);
+ for(const period of ['day','night'] as const){
+   const used=new Map<number,number>();
+   for(const date of explicit){
+     if(!includesDay(trip,date))continue;
+     outfitAt(trip,date,period).forEach(id=>ids.add(id));
+     const slot=(tripLength(trip.start,date)-1)%trip.defaults.length;
+     used.set(slot,(used.get(slot)??0)+1);
+   }
+   trip.defaults.forEach((row,i)=>{
+     if(Math.ceil((count-i)/trip.defaults.length)>(used.get(i)??0))(row[period]??row.day)?.forEach(id=>ids.add(id));
+   });
  }
- trip.defaults.forEach((row,i)=>{
-   if(Math.ceil((count-i)/trip.defaults.length)>(used.get(i)??0))row.day?.forEach(id=>ids.add(id));
- });
  return [...ids].filter(id=>!trip.excluded.includes(id));
 }
 export const boundedDate=(day:string,trip:Journey)=>includesDay(trip,day)?day:trip.start;
+
+export function pinsAt(trip:Journey,date:string,period:Period='day'){
+ const locks=period==='day'?trip.pins:trip.nightPins;
+ return (locks?.[date]??[]).filter(id=>outfitAt(trip,date,period).includes(id));
+}
+export function changeDayLook(trip:Journey,date:string,ids:string[],period:Period='day'):Journey{
+ if(!includesDay(trip,date)||trip.lockedDays?.includes(date)||pinsAt(trip,date,period).some(id=>!ids.includes(id))||ids.some(id=>trip.excluded.includes(id)))return trip;
+ return {...trip,looks:{...trip.looks,[date]:{...trip.looks[date],[period]:[...new Set(ids)]}}};
+}
+export function toggleDayLock(trip:Journey,date:string):Journey{
+ const locked=trip.lockedDays??[];
+ if(locked.includes(date))return {...trip,lockedDays:locked.filter(d=>d!==date)};
+ const day=outfitAt(trip,date,'day');
+ if(!day.length)return trip;
+ return {...trip,lockedDays:[...locked,date],looks:{...trip.looks,[date]:{day,night:outfitAt(trip,date,'night')}}};
+}

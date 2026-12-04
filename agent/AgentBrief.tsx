@@ -48,6 +48,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
   const garments=useMemo(()=>[...owned,...stylingGarments.filter(g=>g.ownership&&g.ownership!=='owned'&&selectedIds.includes(g.id))],[owned,stylingGarments,selectedIds]);
   const [pins,setPins]=useScopedState<string[]>('look.pinned',[]);
   const setExpanded=useFocusHistory('home',setChatOpen);
+  const recordContext=useRef<import("./homeSelection").RecordContext|undefined>(undefined);
   const [exchanges,setExchanges]=useScopedState<Exchange[]>('agent.conversation',[]);
   const [pending,setPending]=useState(''),[partial,setPartial]=useState('');
   const journal=useOutfitHistory();
@@ -99,8 +100,9 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
   useEffect(()=>{
     function openRequested(){
       if(panel.current?.closest<HTMLElement>('.route-layer')?.hidden)return;
-      const id=takeGarmentChat(mode);if(!id)return;
+      const id=takeGarmentChat(mode);if(!id)return;const {prompt,...record}=id.record??{};recordContext.current=id.record?record:undefined;
       setAttachedId(id.item);returnToCanvas.current=id.direct;setExpanded(true);
+      if(prompt&&!activeRequest.current)void runColorRequest.current(prompt,garments.find(g=>g.id===id.item));
     }
     const frame=requestAnimationFrame(openRequested);
     return ()=>cancelAnimationFrame(frame);
@@ -165,6 +167,12 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
     const run = new AbortController(); activeRequest.current = run;
     setQuery('');setPartial('');setBusy(true); setPending(question);setExpanded(true);setNotice('');setMissing('');
     try {
+      const record=recordContext.current;
+      if(record?.source==='wear'&&/입었던|입은 코디|착장.*보여/.test(question)){
+        const entry=history.find(e=>e.id===record.wearId);
+        const pieces=entry?.garmentIds.flatMap(id=>owned.find(g=>g.id===id)??[])??[];
+        respond(question,entry?entry.date+'에 남긴 착장이에요.'+(pieces.length?' '+pieces.map(g=>g.name).join(' · '):' 현재 옷장에 남은 의류가 없어요.'):'선택한 날짜까지 남긴 착장 기록이 없어요.',pieces.length?{kind:'outfit',ids:pieces.map(g=>g.id),source:'착장 기록'}:{});return;
+      }
       if(/첫 옷.*등록/.test(question)){respond(question,'사진이나 상품 링크로 첫 옷을 추가할 수 있어요.',{followup:'register'});return;}
       if(question==='구매 전 코디'){respond(question,'고민 중인 상품 링크나 사진을 보내 주세요. 이미 저장한 옷은 위시리스트에서 골라 주세요.',{followup:'candidates'});return;}
       if(question==='위시리스트에서 함께 입을 옷 고르기'){
@@ -245,7 +253,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
         stated:stylingMemories(activeNotes),
         observed:formula?.label,
       }:undefined;
-      const outfitContext=JSON.stringify({preferences:preferenceContext,attachment:base?.id,conditions:{occasion:selectedOccasion,weather:climate},items:currentIds.map(id=>{
+      const outfitContext=JSON.stringify({record:recordContext.current,preferences:preferenceContext,attachment:base?.id,conditions:{occasion:selectedOccasion,weather:climate},items:currentIds.map(id=>{
         const g=garments.find(item=>item.id===id);return [id,g?.ownership??'owned',pins.includes(id)];
       })});
       const choice = await interpret(question, {occasion:selectedOccasion, weather:climate}, useDevice, run.signal,outfitContext);
@@ -322,7 +330,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
       if(formula&&question.includes('자주 입은 조합'))facts.push('서로 다른 '+formula.days+'일의 착장에 기록된 '+formula.label+'을 참고했어요.');
       if(resultColors.length>=2)facts.push(resultColors[0]+' 톤에 '+resultColors[1]+' 컬러를 더했어요.');
       if(live)facts.push(live.label+'의 현재 기온은 '+live.degrees+'°예요. '+lead);
-      const context=JSON.stringify({preferences:preferenceContext,anchor:base?.id,items:garments.filter(g=>currentIds.includes(g.id)||result.ids.includes(g.id)).slice(0,12)
+      const context=JSON.stringify({record:recordContext.current,preferences:preferenceContext,anchor:base?.id,items:garments.filter(g=>currentIds.includes(g.id)||result.ids.includes(g.id)).slice(0,12)
         .map(g=>({id:g.id,ownership:g.ownership??'owned',selected:currentIds.includes(g.id),pinned:pins.includes(g.id)}))});
       const written=choice.model==='Mac 기기 언어 모델'?await streamDescription(question,facts,run.signal,setPartial,context):null;
       run.signal.throwIfAborted();
@@ -337,9 +345,10 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
   function closeChat(){
     input.current?.blur();
     if(returnToCanvas.current){
-      returnToCanvas.current=false;
-      if(window.history.state?.belloFocus==='home')window.addEventListener('popstate',()=>navigate('direct'),{once:true});
-      else navigate('direct');
+      const destination=recordContext.current?.source??(recordContext.current?.wearId?'wear':recordContext.current?.savedId?'saved':'direct');
+      recordContext.current=undefined;returnToCanvas.current=false;
+      if(window.history.state?.belloFocus==='home')window.addEventListener('popstate',()=>navigate(destination),{once:true});
+      else navigate(destination);
     }
     setExpanded(false);
   }
@@ -364,7 +373,7 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
   const usable = garments.filter(g=>g.condition!=='수선 필요');
 
   const questions:Question[]=expanded&&!exchanges.length&&!pending?contextualSuggestions({
-    owned,selected:attached??(selectedIds.includes(anchorId)?anchor:undefined),hasPhoto:!!photoBlob,
+    record:recordContext.current,owned,selected:attached??(selectedIds.includes(anchorId)?anchor:undefined),hasPhoto:!!photoBlob,
     hasPlan:!!todayPlan,hasFormula:!!formula,hasMemory:!!activeNotes.length,
     hasLook:worn.length>1,hasCandidate:stylingGarments.some(g=>g.ownership==='candidate'),weather,now:Date.now(),
   }):[];

@@ -51,13 +51,13 @@
 }
 #root.bello-app-shell .agent-composer .brief-input button svg {width:22px;height:22px;color:inherit}
 #travel-composer-slot:empty {display:none}
-#root #travel-composer-slot:not(:empty) {
+#root :is(#record-composer-slot,#travel-composer-slot):not(:empty) {
   width:min(440px,calc(100% - 32px));margin:0 auto;
   padding:6px 0 calc(max(56px,var(--ui-nav-height)) + var(--rail-gap) + 8px);
 }
 #root #travel-composer-slot .agent-composer {position:relative;inset:auto;width:100%;margin:0}
 @media(max-width:729px){
-  #root .route-layer:has(>#travel-composer-slot:not(:empty)):not([hidden]) {grid-template-rows:auto minmax(0,1fr) auto}
+  #root .route-layer:has(>:is(#record-composer-slot,#travel-composer-slot):not(:empty):not([hidden])):not([hidden]) {grid-template-rows:auto minmax(0,1fr) auto}
   #root main.page-travel:has(.journey-detail) {padding-bottom:0;scroll-padding-bottom:6px}
 }
 #root.bello-app-shell .journey-detail .journey-stage .look-thumbnail {max-width:none;width:100%;margin-inline:auto;height:clamp(190px,min(76vw,calc(100dvh - 635px)),440px);transition:height var(--soft-time) var(--soft-easing)}

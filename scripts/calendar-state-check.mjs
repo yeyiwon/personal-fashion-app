@@ -18,7 +18,7 @@ const vite = await createServer({
   }],
   configFile: false,
   esbuild: {jsx: 'automatic'},
-  server: {middlewareMode: true, hmr: false},
+  server: {middlewareMode: true, hmr: false, ws: false},
   appType: 'custom',
 });
 try {
@@ -84,7 +84,7 @@ try {
     assert.equal(selected.includes('class="journal-date-tint"'),false,'no second lens on selected day');
     assert.equal(view.match(/class="calendar-lens"/g)?.length,1);
     const fill = view.match(/class="calendar-lens"[^>]*><i style="([^"]+)/)[1];
-    assert.ok(fill.includes(date===today?'#252527':color || 'var(--brand-opal)'),fill);
+    assert.ok(fill.includes(date===today?'#242628':color || 'var(--brand-opal)'),fill);
     assert.equal(selected.includes('착장 대표색'),!!color);
     assert.equal(view.includes('class="trip-ribbon"'),hasTrip);
     if(date===today)assert.match(selected,/aria-current="date"/);

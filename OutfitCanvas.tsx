@@ -1,3 +1,4 @@
+import {RecordStack} from './ui/RecordStack';
 import {GarmentTools} from './ui/GarmentTools';
 import {OutfitTools} from './ui/OutfitTools';
 import {motion,useReducedMotion,LayoutGroup} from 'motion/react';
@@ -28,46 +29,56 @@ const clamp = (n: number, low: number, high: number) =>
 import {useGarmentStyling} from './ui/GarmentActions';
 export function SavedOutfits({go}:PageProps){
   const {outfits,stylingGarments:garments,mode,setSelectedIds,setEditLookId,removeLook,saveLook,notify}=useStudio();
-  const [selected,setSelected]=useState(''),[reverse,setReverse]=useState(false),[removing,setRemoving]=useState(false);
+  const [selected,setSelected]=useScopedState('look.stackSelection','');
+  const [detail,setDetail]=useState(false),[gallery,setGallery]=useScopedState('look.stackGallery',false);
+  const [reverse,setReverse]=useState(false),[removing,setRemoving]=useState(false);
   const [renaming,setRenaming]=useState(false),[newName,setNewName]=useState('');
   const [day,setDay]=useScopedState('look.day',localDate()),[,setDraft]=useScopedState('look.wearDraftId','');
   const style=useGarmentStyling(go);
   const [,setPins]=useScopedState<string[]>('look.pinned',[]);
   const [savedLocks]=useScopedState<Record<string,string[]>>('canvas-locks',{});
-  const [,setLayouts]=useScopedState<Layouts>('look-layouts',{});
+  const [layouts,setLayouts]=useScopedState<Layouts>('look-layouts',{});
   const [tool,setTool]=useState<{id:string;el:HTMLElement}|null>(null);
   const sorted=[...outfits].sort((a,b)=>(reverse?1:-1)*a.createdAt.localeCompare(b.createdAt));
   const reduced=useReducedMotion();
-  const currentIndex=sorted.findIndex(o=>o.id===selected),current=sorted[currentIndex];
+  const currentIndex=Math.max(0,sorted.findIndex(o=>o.id===selected)),current=sorted[currentIndex];
   const itemsOf=(look:typeof outfits[number])=>look.garmentIds.flatMap(id=>garments.find(g=>g.id===id)??[]);
   const visibleItems=current?itemsOf(current):[];
   const activeItem=visibleItems.find(g=>g.id===tool?.id);
-  const allOwned=visibleItems.every(g=>!g.ownership||g.ownership==='owned');
+  const allOwned=visibleItems.length===current?.garmentIds.length&&visibleItems.every(g=>!g.ownership||g.ownership==='owned');
   const spring=reduced?{duration:0}:{type:'spring' as const,stiffness:365,damping:38};
+  function restoreDraft(){
+    if(!current)return;
+    setEditLookId(null);setSelectedIds(visibleItems.map(g=>g.id));
+    setLayouts(old=>({...old,draft:{...old[current.id]}}));setPins(savedLocks[current.id]??[]);
+    setDetail(false);
+  }
   function move(step:number){
     const next=sorted[currentIndex+step];
     if(next){setSelected(next.id);setRemoving(false);setRenaming(false);}
   }
   return <LayoutGroup><section className="collection">
     <div className="saved-toolbar"><span>저장한 코디 {outfits.length}개</span><div>
+      {sorted.length>1&&<Button aria-pressed={gallery} onClick={()=>setGallery(!gallery)}>{gallery?'스택 보기':'전체 펼치기'}</Button>}
       <Button onClick={()=>setReverse(!reverse)} aria-label="저장한 코디 정렬"><PiSortAscending/>{reverse?'오래된순':'최근 저장순'}</Button>
       <DropdownMenu label="컬렉션 관리" trigger={<PiDotsThree/>} items={[{label:'새 코디',action:()=>go('home')},...(outfits.length?[{label:'룩북 이미지 만들기',action:()=>go('lookbook')}]:[])]}/></div></div>
-    <div className="saved-gallery">{sorted.map(o=>{
+    {!gallery&&current?<RecordStack rows={sorted} index={currentIndex} choose={i=>setSelected(sorted[i].id)} open={()=>{setDetail(true);setRemoving(false);setRenaming(false);}}
+      render={o=><><LookThumbnail items={itemsOf(o)} layout={layouts[o.id]}/><strong>{lookTitle(o)}</strong></>}/>:<div className="saved-gallery">{sorted.map(o=>{
       const items=itemsOf(o);
       return <article key={o.id}>
-        <Button variant="custom" className="collection-look" aria-haspopup="dialog" onClick={()=>{setSelected(o.id);setRemoving(false);setRenaming(false);}}>
-          <motion.div layoutId={reduced?undefined:'saved-image-'+o.id} transition={spring}><LookThumbnail items={items} portrait/></motion.div>
+        <Button variant="custom" className="collection-look" aria-pressed={o.id===current?.id} aria-haspopup="dialog" onClick={()=>{setDetail(true);setSelected(o.id);setRemoving(false);setRenaming(false);}}>
+          <motion.div layoutId={reduced?undefined:'saved-image-'+o.id} transition={spring}><LookThumbnail items={items} layout={layouts[o.id]} portrait/></motion.div>
           <strong>{lookTitle(o)}</strong><span className="mini-colors" aria-hidden="true">{[...new Set(items.map(g=>g.color))].slice(0,5).map(hex=><i key={hex} style={{background:hex}}/>)}</span></Button>
       </article>;
-    })}</div>
-    {current&&<BottomSheet title={lookTitle(current)} onClose={()=>setSelected('')}>
+    })}</div>}
+    {detail&&current&&<BottomSheet title={lookTitle(current)} onClose={()=>{setDetail(false);setTool(null);}}>
       <div className="collection-detail" onKeyDown={e=>{
         if(e.key==='ArrowLeft')move(-1);else if(e.key==='ArrowRight')move(1);
       }}>
         <motion.div key={current.id} className="collection-stage" layoutId={reduced?undefined:'saved-image-'+current.id} transition={spring}
           drag={sorted.length>1?'x':false} dragConstraints={{left:0,right:0}} dragMomentum={false} dragElastic={.14}
           onDragEnd={(_,info)=>{if(Math.abs(info.offset.x)>45&&Math.abs(info.offset.x)>Math.abs(info.offset.y))move(info.offset.x<0?1:-1);}}>
-          <LookThumbnail items={visibleItems} portrait select={(id,el)=>setTool({id,el})} selected={tool?.id}/>
+          <LookThumbnail items={visibleItems} layout={layouts[current.id]} portrait select={(id,el)=>setTool({id,el})} selected={tool?.id}/>
         </motion.div>
         {tool?.el.isConnected&&activeItem&&<GarmentTools anchor={tool.el} close={()=>setTool(null)} label={activeItem.name+' 도구'}>
           <button aria-label="이 옷으로 AI 코디" onClick={()=>{setSelected('');style(activeItem,true,current.garmentIds);}}><Icon name="ai"/></button>
@@ -81,14 +92,15 @@ export function SavedOutfits({go}:PageProps){
         <div className="look-detail-tones" aria-label="코디 색상">{[...new Set(visibleItems.map(g=>g.color))].slice(0,6).map(hex=><i key={hex} style={{background:hex}}/>)}</div>
         {!allOwned&&<small>위시리스트 또는 임시 의류가 있는 코디예요. 보유한 뒤 홈과 착장 기록에 적용할 수 있어요.</small>}
         <div className="collection-actions">
-          <Button variant="primary" disabled={!visibleItems.length||!allOwned} onClick={()=>{tryOnHome(mode,visibleItems.map(g=>g.id));go('home');}}>코디 적용<Icon name="check"/></Button>
-          <Button disabled={!visibleItems.length||!allOwned} onClick={()=>{setDraft(current.id);if(!day||day>localDate())setDay(localDate());go('wear');}}>착장 기록</Button>
+          <Button variant="primary" disabled={!visibleItems.length||!allOwned} onClick={()=>{restoreDraft();tryOnHome(mode,visibleItems.map(g=>g.id));go('home');}}>코디 적용<Icon name="check"/></Button>
+          <Button disabled={!visibleItems.length||!allOwned} onClick={()=>{setDetail(false);setDraft(current.id);if(!day||day>localDate())setDay(localDate());go('wear');}}>착장 기록</Button>
           <DropdownMenu label="코디 관리" trigger={<PiDotsThree/>} items={[
             {label:'이름 변경',action:()=>{setNewName(current.name);setRenaming(true);setRemoving(false);}},
-            {label:'코디 수정',action:()=>{setSelectedIds(visibleItems.map(g=>g.id));setEditLookId(current.id);setLayouts(old=>({...old,draft:{...old[current.id]}}));setPins(savedLocks[current.id]??[]);go('edit-look');}},
+            {label:'직접 코디 편집',action:()=>{restoreDraft();go('direct');}},
+            ...(visibleItems[0]?[{label:'AI로 수정',action:()=>{restoreDraft();style(visibleItems[0],true,current.garmentIds,savedLocks[current.id]??[],{savedId:current.id});}}]:[]),
             {label:'저장 해제',action:()=>setRemoving(true)}]}/>
           {renaming&&<form className="look-rename" onSubmit={async e=>{e.preventDefault();if(!newName.trim())return;try{await saveLook(newName.trim(),current.garmentIds,current.id);setRenaming(false);}catch(err){notify(message(err));}}}><TextField autoFocus aria-label="새 코디 이름" maxLength={60} value={newName} onChange={e=>setNewName(e.target.value)}/><Button type="submit" disabled={!newName.trim()}>이름 저장</Button><Button type="button" onClick={()=>setRenaming(false)}>취소</Button></form>}
-          {removing&&<div><span>이 코디의 저장을 해제할까요?</span><Button onClick={()=>setRemoving(false)}>취소</Button><Button onClick={async()=>{try{await removeLook(current.id);setSelected('');notify('저장을 해제했어요.');}catch(err){notify(message(err));}}}>해제 확인</Button></div>}
+          {removing&&<div><span>이 코디의 저장을 해제할까요?</span><Button onClick={()=>setRemoving(false)}>취소</Button><Button onClick={async()=>{try{await removeLook(current.id);setDetail(false);setSelected('');notify('저장을 해제했어요.');}catch(err){notify(message(err));}}}>해제 확인</Button></div>}
         </div>
       </div>
     </BottomSheet>}

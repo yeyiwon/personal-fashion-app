@@ -14,14 +14,14 @@ export function useGarmentStyling(go:(page:string)=>void){
   const {mode,selectedIds,setSelectedIds}=useStudio();
   const [,setPins]=useScopedState<string[]>('look.pinned',[]);
   const [,setAnchor]=useScopedState('agent.anchor','');
-  return function style(item:StudioGarment,chat:boolean,look=selectedIds,existingLocks?:string[]){
+  return function style(item:StudioGarment,chat:boolean,look=selectedIds,existingLocks?:string[],record?:import("../agent/homeSelection").RecordContext){
     const ids=Array.from(new Set([...look,item.id]));
     if(!selectedIds.includes(item.id)||ids.some(id=>!selectedIds.includes(id))||(chat&&!existingLocks&&!journal.capture().pins.includes(item.id)))journal.checkpoint('스타일링 의류 선택');
     setSelectedIds(ids);setFocus(item.id);
     if(chat){
       setAnchor(item.id);
       setPins(previous=>existingLocks??Array.from(new Set([...previous.filter(id=>ids.includes(id)),item.id])));
-      tryOnHome(mode,ids);requestGarmentChat(mode,item.id,existingLocks!==undefined);
+      tryOnHome(mode,ids);requestGarmentChat(mode,item.id,existingLocks!==undefined,record);
     }
     go(chat?'home':'direct');
   };

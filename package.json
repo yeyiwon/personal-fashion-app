@@ -15,7 +15,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "test:flow": "node service-check.mjs",
     "lint": "oxlint .",
-    "test": "node scripts/brand-motion-check.mjs && node scripts/navigation-check.mjs && node scripts/layout-check.mjs && node scripts/calendar-state-check.mjs && node scripts/product-catalog-check.mjs && node scripts/collaborative-styling-check.mjs && node scripts/personal-style-check.mjs",
+    "test": "node scripts/brand-motion-check.mjs && node scripts/navigation-check.mjs && node scripts/layout-check.mjs && node scripts/calendar-state-check.mjs && node scripts/product-catalog-check.mjs && node scripts/collaborative-styling-check.mjs && node scripts/personal-style-check.mjs && node scripts/travel-records-check.mjs",
     "build:alpha": "node scripts/prepare-matting.mjs && npm run typecheck && vite build --base=/ && node -e \"require('node:fs').copyFileSync('dist/index.html','dist/404.html')\"",
     "preview:local": "vite preview --host 127.0.0.1 --port 5199 --strictPort",
     "postinstall": "node scripts/prepare-ocr.mjs"

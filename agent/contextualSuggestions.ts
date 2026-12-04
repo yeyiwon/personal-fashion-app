@@ -7,6 +7,7 @@ export interface Question {
 }
 
 interface Context {
+  record?:{date?:string;savedId?:string;wearId?:string};
   owned:Garment[];
   selected?:Garment;
   hasPhoto:boolean;
@@ -22,6 +23,7 @@ interface Context {
 export function contextualSuggestions(c:Context):Question[] {
   if(c.hasPhoto)return [{text:'사진 색에 맞춰 코디해 줘'},{text:'이 사진으로 구매 전 코디'}];
   const questions:Question[]=[];
+  if(c.record&&c.hasLook)questions.push({text:"이 코디의 색 조합 보여줘"});
   if(c.selected)questions.push({text:c.selected.ownership==='candidate'?'이 위시리스트 옷으로 코디해 줘':'이 옷을 중심으로 코디해 줘',garmentId:c.selected.id});
   if(c.hasPlan)questions.push({text:'오늘 예정한 코디 보여줘'});
   if(!c.owned.length&&!c.selected)return [...questions,{text:'첫 옷을 어떻게 등록해?'},{text:'상품 링크로 구매 전 코디',action:'link' as const}].slice(0,3);
@@ -34,9 +36,22 @@ export function contextualSuggestions(c:Context):Question[] {
     const hour=new Date(c.now).getHours();
     questions.push({text:c.weather.sky==='rain'?'비 오는 날 뭐 입지?':hour>=17?'지금 날씨에 맞는 저녁 코디':'오늘 날씨에 맞춰 코디해 줘'});
   }
-  if(c.hasLook)questions.push({text:'이 코디의 색 조합 보여줘'});
+  if(c.hasLook&&!c.record)questions.push({text:'이 코디의 색 조합 보여줘'});
   if(c.hasCandidate)questions.push({text:'위시리스트에서 함께 입을 옷 고르기'});
   if(!questions.length)questions.push({text:'내 옷으로 코디해 줘'});
   questions.push({text:'참고 사진 색으로 코디하기',action:'photo'});
   return questions.slice(0,3);
+}
+
+export function tripSuggestions(context:{hasAttachment:boolean;hasOutfit:boolean;hasGarments:boolean;hasForecast:boolean;hasBag:boolean;locked:boolean}){
+  const prompts:string[]=[];
+  if(!context.locked){
+    if(context.hasAttachment)prompts.push('이 옷으로 여행 코디해 줘');
+    else if(context.hasOutfit)prompts.push('이날 코디 바꿔 줘');
+    else if(context.hasGarments)prompts.push('이날 입을 코디 골라줘');
+  }
+  if(context.hasForecast)prompts.push('여행지 낮 예보 알려줘');
+  if(context.hasBag)prompts.push('가져갈 옷 보여줘');
+  if(!prompts.length)prompts.push('이 날짜의 예보 확인해 줘');
+  return prompts.slice(0,3);
 }

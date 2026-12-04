@@ -16,6 +16,7 @@ import {
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import './style.css';
+import {RecordComposer} from './agent/RecordComposer';
 import NavigationRail from './NavigationRail';
 import { agentPreview } from './agent/preview';
 import FlowLinks from './agent/FlowLinks';
@@ -330,7 +331,7 @@ function App() {
             {id=>id==='saved'?<Closet page={id} go={go}/>:<Looks key={mode} page={id} go={go} active={visible&&page===id}/>}
           </Tabs> : content}
       </main>
-      {recordPages.includes(page)&&<div id="travel-composer-slot" hidden={page!=='travel'}/>}
+      {recordPages.includes(page)&&<><div id="record-composer-slot" hidden={page==='travel'}><RecordComposer page={page} active={visible&&page!=='travel'} go={go}/></div><div id="travel-composer-slot" hidden={page!=='travel'}/></>}
       </>}
     </>);
   }

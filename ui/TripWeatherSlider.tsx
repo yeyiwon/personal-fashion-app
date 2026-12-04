@@ -24,7 +24,7 @@ export function TripWeatherSlider({trip,date,select}:{trip:Journey;date:string;s
     <MorphingSelection value={date} scrollable/>
     {dates.map(d=>{const f=trip.forecast?.[d],r=f?.day;return <button type="button" key={d} data-segment={d} aria-pressed={date===d} aria-label={d+(r?' '+r.condition:'')} onClick={()=>select(d)}>
       <b>{d===trip.start||d.endsWith('-01')?Number(d.slice(5,7))+'월 ':''}{Number(d.slice(-2))}일</b>
-      {r&&<WeatherArt reading={r}/>}<small>{f?f.high+'° / '+f.low+'°':'예보 미제공'}</small></button>;
+      {r&&<WeatherArt reading={r}/>}<small>{f?f.high+'° / '+f.low+'°':trip.climateRange?.[d]?'예상 기후':'예보 미제공'}</small>{f?.rain!=null&&<small>강수 {f.rain}%</small>}</button>;
     })}
   </div>;
 }

@@ -18,9 +18,13 @@ export default function Composer({photoField,field,text,change,expanded,open,bus
   const album=photoField??internalAlbum;
   useLayoutEffect(()=>{
     const el=field.current;if(!el)return;
-    const fit=()=>{el.style.height='0px';el.style.height=Math.min(el.scrollHeight,96)+'px';};
-    fit();window.addEventListener('resize',fit);
-    return ()=>window.removeEventListener('resize',fit);
+    const fit=()=>{if(!el.clientWidth)return;el.style.height='auto';el.style.height=Math.min(el.scrollHeight,96)+'px';};
+    let width=-1;
+    const observer=new ResizeObserver(([entry])=>{
+      if(entry.contentRect.width!==width){width=entry.contentRect.width;fit();}
+    });
+    observer.observe(el);fit();
+    return ()=>observer.disconnect();
   },[text,field,expanded]);
   const canSend=!!(text.trim()||attachment);
   return <div className="agent-composer" data-open={expanded}>

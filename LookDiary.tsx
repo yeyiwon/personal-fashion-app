@@ -1,3 +1,4 @@
+import {useGarmentStyling} from './ui/GarmentActions';
 import {WardrobeGrid} from './WardrobeGrid';
 import {BottomSheet} from './ui/choices';
 import {lookTitle} from './styleJournal';
@@ -134,7 +135,8 @@ function Wear({ go, editing, finish }: Pick<PageProps, 'go'> & {editing?:WearEve
 }
 
 function Calendar({ go }: Pick<PageProps, 'go'>) {
-  const { garments, outfits, notify, setSelectedIds } = useStudio();
+  const style=useGarmentStyling(go);
+  const { garments, outfits, notify, setSelectedIds, setEditLookId } = useStudio();
   const [entries, setEntries] = useScopedState<WearEvent[]>('look.wear', []);
   const [selected, setSelected] = useScopedState('look.day', localDate());
   const {rows:journeys}=useJourneys();
@@ -145,9 +147,12 @@ function Calendar({ go }: Pick<PageProps, 'go'>) {
   const [draftId]=useScopedState('look.wearDraftId','');
   const [pending]=useScopedState<WearDraft|null>('look.pendingWear',null);
   const [editor,setEditor]=useState<WearEvent|'new'|null>(()=>draftId?'new':pending?.date===active?(pending.editingId?entries.find(e=>e.id===pending.editingId)??null:'new'):null);
+  useEffect(()=>{if(draftId)setEditor('new');},[draftId]);
   const [plans]=useScopedState<OutfitPlan[]>('look.plans',[]);
   const days=useMemo(()=>wornDays(entries,garments),[entries,garments]);
   const chosen=entries.filter(row=>row.date===active);
+  const [wearId,setWearId]=useState('');
+  const visibleWear=chosen.find(row=>row.id===wearId)??chosen.at(-1);
   const wornColor=days.get(active)?.color;
   const scheduled=plansForDate(active,plans,outfits);
   const dayTrips=journeys.filter(trip=>includesDay(trip,active));
@@ -170,9 +175,12 @@ function Calendar({ go }: Pick<PageProps, 'go'>) {
             {idsToItems(ids,garments).length>0&&<><small>여행 추천 코디</small>{photos(ids)}</>}
           </div>;
         })}
-        {chosen.map(row=><article className="journal-entry" key={row.id}>
+        {chosen.length>1&&<nav className="wear-sequence" aria-label="이날의 착장">{chosen.map((entry,i)=><Button key={entry.id} aria-pressed={entry.id===visibleWear?.id} onClick={()=>setWearId(entry.id)}>착장 {i+1}</Button>)}</nav>}
+        {(visibleWear?[visibleWear]:[]).map(row=><article className="journal-entry" key={row.id}>
           <div className="journal-entry-top"><strong>{row.name===dayTitle(active)?'':row.name}</strong>
-            <DropdownMenu label="기록 더보기" trigger={<PiDotsThree/>} items={[{label:'기록 수정',action:()=>setEditor(row)},{label:'기록 삭제',action:()=>setRemoving(row.id)}]}/></div>
+            <DropdownMenu label="기록 더보기" trigger={<PiDotsThree/>} items={[...(row.garmentIds.some(id=>garments.some(g=>g.id===id))?[{label:'이 착장 다시 입기',action:()=>{setEditLookId(null);setSelectedIds(idsToItems(row.garmentIds,garments).map(g=>g.id));go('direct');}},
+            {label:'이 착장을 AI로 수정',action:()=>{const pieces=idsToItems(row.garmentIds,garments);setEditLookId(null);style(pieces[0],true,pieces.map(g=>g.id),[],{date:row.date,wearId:row.id,weather:row.weather?.condition});}}]:[]),
+            {label:'기록 수정',action:()=>setEditor(row)},{label:'기록 삭제',action:()=>setRemoving(row.id)}]}/></div>
           {photos(row.garmentIds)}
           {row.weather && <p>{row.weather.label} · {row.weather.condition} {row.weather.degrees}°</p>}
           {row.note && <p><PiNoteBlank/>{row.note}</p>}
@@ -195,7 +203,7 @@ export function DiaryPage({ page, go,active }: PageProps & {active?:boolean}) {
       ) : page === 'wear' ? (
         <Calendar go={go} />
       ) : (
-        <TripWorkspace active={active}/>
+        <TripWorkspace active={active} go={go}/>
       )}
     </section>
   );
