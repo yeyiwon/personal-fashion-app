@@ -1,6 +1,6 @@
 /* Keep text and garments behind the pane from competing with the conversation. */
-#root .route-layer > .focus-layer .focus-glass {
-  background:linear-gradient(155deg, #fcfcfbfa 0%, #f9f9f8fa 61%, #f1f0f4f7 100%);
+#root .focus-layer .focus-glass {
+  background:linear-gradient(155deg, #fcfcfb 0%, #f9f9f8 61%, #f1f0f4 100%);
   backdrop-filter:blur(18px);
   -webkit-backdrop-filter:blur(18px);
 }
@@ -88,7 +88,7 @@
 #root .focus-thread .chat-prompts button:active {transform:scale(.975)}
 @media(prefers-reduced-motion:reduce){#root .focus-thread .chat-prompts button {transition:none;transform:none}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(update:slow) {
-  #root .route-layer > .focus-layer .focus-glass {
+  #root .focus-layer .focus-glass {
     background:var(--brand-pearl);
     backdrop-filter:none;
     -webkit-backdrop-filter:none;

@@ -226,7 +226,7 @@ function Privacy({ inline = false }: { inline?: boolean }) {
         <dt>날씨와 쇼핑</dt>
         <dd>
           홈의 현재 날씨는 선택한 도시 또는 반올림한 위치로 Open-Meteo에서 받아요.
-          여행지 예보는 선택한 도시로 MET Norway에 요청해요. 제휴
+          여행지 예보는 선택한 지역의 좌표와 시간대로 Open-Meteo에 요청해요. 제휴
           상품 검색에는 직접 입력한 검색어가 사용돼요.
         </dd>
         <dt>계정 연결</dt>
