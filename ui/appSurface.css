@@ -52,13 +52,16 @@
 #root.bello-app-shell .agent-composer .brief-input button svg {width:22px;height:22px;color:inherit}
 #travel-composer-slot:empty {display:none}
 #root :is(#record-composer-slot,#travel-composer-slot):not(:empty) {
-  width:min(440px,calc(100% - 32px));margin:0 auto;
-  padding:6px 0 calc(max(56px,var(--ui-nav-height)) + var(--rail-gap) + 8px);
+  position:fixed;inset:auto 0 calc(var(--measured-dock-height,54px) + var(--rail-gap) + 8px);
+  width:min(440px,calc(100% - 32px));margin:0 auto;padding:0;pointer-events:none;
 }
 #root #travel-composer-slot .agent-composer {position:relative;inset:auto;width:100%;margin:0}
-@media(max-width:729px){
-  #root .route-layer:has(>:is(#record-composer-slot,#travel-composer-slot):not(:empty):not([hidden])):not([hidden]) {grid-template-rows:auto minmax(0,1fr) auto}
-  #root main.page-travel:has(.journey-detail) {padding-bottom:0;scroll-padding-bottom:6px}
+#root .route-layer>main.page-frame:is(.page-closet,.page-candidates,.page-closet-empty,.page-wear,.page-saved,.page-travel){
+  --content-floor:calc(var(--measured-dock-height,54px) + var(--rail-gap) + var(--record-reservation,0px) + 16px);
+  padding-bottom:var(--content-floor);scroll-padding-bottom:var(--content-floor);
+}
+#root .route-layer:has(>:is(#record-composer-slot,#travel-composer-slot):not([hidden]) .composer-anchor){
+  --record-reservation:calc(var(--record-field-height,48px) + 8px);
 }
 #root.bello-app-shell .journey-detail .journey-stage .look-thumbnail {max-width:none;width:100%;margin-inline:auto;height:clamp(190px,min(76vw,calc(100dvh - 635px)),440px);transition:height var(--soft-time) var(--soft-easing)}
 #root.bello-app-shell .journal-month,#root.bello-app-shell .journal-day {background:none;box-shadow:none;border:0;border-radius:0}
@@ -111,7 +114,7 @@
 .filter-swatches i {display:block;margin:2px auto 6px;width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1px #25252714}
 .filter-swatches [aria-pressed=true] i {outline:2px solid var(--brand-ink);outline-offset:2px}
 .elastic-fields details summary {min-height:44px;align-content:center;cursor:pointer;font-size:14px}
-#root[data-keyboard] #travel-composer-slot:not(:empty) {padding-bottom:calc(var(--home-keyboard,0px) + 6px)}
+
 #root[data-keyboard]:has(.page-travel) .bottom-navigation {visibility:hidden;pointer-events:none}
 #root .journey-detail .journey-days button {border:0;box-shadow:none}
 #root .journey-detail .journey-days button[aria-pressed=true] {background:none;color:var(--brand-ink)}
@@ -185,11 +188,11 @@
 .focus-glass {position:absolute;inset:0;visibility:hidden;opacity:0;background:linear-gradient(145deg,#ffffff65,transparent 42%,#e1dfe644),rgb(249 248 250 / .95);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);transition:opacity .38s var(--soft-easing),visibility 0s .38s}
 .focus-layer[data-open=true] .focus-glass {visibility:visible;opacity:1;transition-delay:0s}
 .focus-input {position:absolute;left:var(--field-left);width:var(--field-width);top:var(--idle-y);transform:translateY(0);pointer-events:auto}
-.focus-layer[data-open=true] .focus-input {left:var(--open-field-left,var(--field-left));width:var(--open-field-width,var(--field-width));top:min(var(--idle-y),calc(var(--view-height) - var(--field-height) - max(8px,env(safe-area-inset-bottom))))}
+.focus-layer[data-open=true] .focus-input {left:var(--open-field-left,var(--field-left));width:var(--open-field-width,var(--field-width));top:calc(var(--view-height) - var(--field-height) - max(8px,env(safe-area-inset-bottom)))}
 .focus-layer:not([data-placed]) .focus-input {visibility:hidden}
 .focus-layer:is([data-open=true],[data-exiting]) .focus-input {transition:transform .38s var(--soft-easing)}
 #root[data-keyboard] .focus-input {transition:none}
-#root .focus-layer .focus-thread {position:absolute;top:env(safe-area-inset-top);bottom:max(calc(var(--view-height) - var(--idle-y) + 8px),calc(var(--field-height) + env(safe-area-inset-bottom) + 16px));left:var(--visible-center,50%);right:auto;transform:translateX(-50%);width:min(560px,var(--open-field-width,calc(100% - 38px)));background:none;box-shadow:none;pointer-events:auto;animation:focus-appear .38s var(--soft-easing)}
+#root .focus-layer .focus-thread {position:absolute;top:env(safe-area-inset-top);bottom:calc(var(--field-height) + max(8px,env(safe-area-inset-bottom)) + 8px);left:var(--visible-center,50%);right:auto;transform:translateX(-50%);width:min(560px,var(--open-field-width,calc(100% - 38px)));background:none;box-shadow:none;pointer-events:auto;animation:focus-appear .38s var(--soft-easing)}
 #root .focus-thread>header {flex:none;min-height:54px}
 #root .focus-thread>header>div {display:grid;justify-items:center;gap:3px}
 .focus-thread header small,.focus-status {font:var(--type-caption);color:var(--ui-muted)}
@@ -295,7 +298,7 @@
   .intake-dialog .intake-panel.sheet{width:100%;border-radius:26px 26px 0 0}
   .intake-content{padding-inline:max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-right))}
 }
-#root .route-layer:has(>.focus-layer[data-open=true])>:is(.space,.page-frame,.masthead){opacity:.10}
+
 #root .density-row .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;clip-path:inset(50%);white-space:nowrap;overflow:hidden}
 #root .density-row .ui-segments{width:auto;flex:0 0 auto}
 #root .density-row .ui-segments button{min-width:44px}
@@ -397,7 +400,7 @@
   box-shadow:var(--control-edge),var(--control-lift)
 }
 #root .route-layer[hidden],.styling-dock[hidden]{display:none}
-#root .focus-thread {translate:0 var(--dismiss-offset,0px)}
+.focus-layer[data-open=true] {translate:0 var(--dismiss-offset,0px)}
 .intake-dialog .intake-panel{translate:0 var(--dismiss-offset,0px)}
 #root .focus-thread .dialogue-scroll{justify-content:flex-start}
 #root .focus-thread .dialogue-scroll>[role=log]:not([data-empty]){display:block;min-height:0;margin-block:0}

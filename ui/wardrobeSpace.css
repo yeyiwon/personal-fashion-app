@@ -109,10 +109,17 @@
   #root .page-frame:is(.page-closet,.page-candidates):has(.wc-empty) {min-height:calc(100dvh - 72px);box-sizing:border-box}
 }
 
-/* The silhouettes, rather than the tile boundaries, describe each collection. */
+:root {
+  --collection-frame-radius:22px;
+  --collection-frame-fill:linear-gradient(125deg,#fafaf8 0%,#f2f1f3 64%,#e6e5e9 100%);
+  --collection-frame-rim:inset 0 0 0 1px #ffffffd9,0 8px 18px -13px #24262866;
+}
+.category-frame {position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--collection-frame-fill);box-shadow:var(--collection-frame-rim)}
+#root .density-grid[data-category-zoom] {position:relative;isolation:isolate;padding:clamp(10px,2vw,20px)}
+
 #root .living-wardrobe .wardrobe-map {gap:clamp(18px,3vw,36px) clamp(12px,3vw,32px);padding-block:6px 18px}
 #root .living-wardrobe .wardrobe-map>button {
-  position:relative;isolation:isolate;min-width:0;display:flex;flex-direction:column;align-items:stretch;padding:0;
+  position:relative;isolation:isolate;min-width:0;display:flex;flex-direction:column;align-items:stretch;padding:clamp(5px,2%,12px);
   cursor:pointer;transition:scale .22s var(--soft-easing);
   border:0;background:none;box-shadow:none;text-align:center;color:var(--brand-ink);
 }
@@ -125,7 +132,7 @@
 .collection-stack[data-pair=true] .stack-front {inset:5% 30% 3% 7%;rotate:-3deg}
 .collection-photo {display:grid;place-items:center;width:100%;height:100%;min-height:0;min-width:0}
 #root .wardrobe-map .collection-photo img {min-height:0;max-height:100%;height:100%;width:100%;object-fit:contain;filter:drop-shadow(0 3px 3px #34303a16)}
-#root .wardrobe-map>button>.collection-caption {display:grid;gap:2px;padding-top:9px;font:var(--type-button)}
+#root .wardrobe-map>button>.collection-caption {display:grid;gap:2px;padding:7px 5px 9px;font:var(--type-button)}
 #root .collection-caption small,.living-wardrobe .density-row small {color:var(--pearl-muted);font:var(--type-caption)}
 #root .living-wardrobe .density-row {justify-content:flex-start;min-height:44px;gap:8px;margin:12px 0 4px;font:var(--type-button)}
 #root .living-wardrobe .density-row>.ui-segments {margin-left:auto;background:transparent;box-shadow:none;border:none;padding:0}

@@ -28,11 +28,29 @@ export default function WardrobeTools({choose}: {choose:(key:string)=>void}) {
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const group = useRef<HTMLDivElement>(null);
+  const content=useRef<HTMLDivElement>(null);
   const menuId = useId();
   const reduced = useSystemReducedMotion();
   const motion = useRef<{animation:Animation; opening:boolean} | null>(null);
   const previousOpen = useRef(open);
 
+  useLayoutEffect(()=>{
+    const pocket=root.current,button=trigger.current,rows=content.current;
+    if(!pocket||!button||!rows)return;
+    const viewport=window.visualViewport;
+    function measure(){
+      const top=pocket!.getBoundingClientRect().top;
+      const bottom=viewport?viewport.offsetTop+viewport.height:innerHeight;
+      pocket!.style.setProperty('--pocket-room',Math.max(button!.offsetHeight,bottom-top-8)+'px');
+      pocket!.style.setProperty('--pocket-content',rows!.offsetHeight+'px');
+    }
+    const observer=new ResizeObserver(measure);
+    observer.observe(rows);observer.observe(button);measure();
+    window.addEventListener('scroll',measure,true);window.addEventListener('resize',measure);
+    viewport?.addEventListener('resize',measure);viewport?.addEventListener('scroll',measure);
+    return ()=>{observer.disconnect();window.removeEventListener('scroll',measure,true);window.removeEventListener('resize',measure);
+      viewport?.removeEventListener('resize',measure);viewport?.removeEventListener('scroll',measure);};
+  },[]);
   useLayoutEffect(() => {
     const node = root.current;
     const changed = previousOpen.current !== open;
@@ -105,8 +123,8 @@ export default function WardrobeTools({choose}: {choose:(key:string)=>void}) {
       </button>
       <div className="pocket-actions" id={menuId} role="group" aria-label="옷장 도구 선택"
         ref={group} inert={!open} aria-hidden={!open}>
-        {actions.map(([key,label,icon]) => <button type="button" key={key}
-          onClick={() => {close(); choose(key);}}><Icon name={icon} size={19}/><span>{label}</span></button>)}
+        <div ref={content}>{actions.map(([key,label,icon]) => <button type="button" key={key}
+          onClick={() => {close(); choose(key);}}><Icon name={icon} size={19}/><span>{label}</span></button>)}</div>
       </div>
     </div>
   </div>;

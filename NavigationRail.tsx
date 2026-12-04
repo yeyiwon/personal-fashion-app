@@ -1,5 +1,5 @@
 import {MorphingSelection} from './ui/MorphingSegmentedControl';
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { Icon } from './presentation';
 import { BelloSymbol } from './ui/BelloSymbol';
@@ -33,6 +33,16 @@ export default function NavigationRail({ active, follow, homeColors, homePieces=
     document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',escape);
     return ()=>{document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',escape);};
   },[open]);
+  const rail=useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    const bar=rail.current,root=bar?.closest<HTMLElement>('#root');
+    if(!bar||!root)return;
+    const measure=()=>root.style.setProperty('--measured-dock-height',bar.offsetHeight+'px');
+    const observer=new ResizeObserver(measure);
+    observer.observe(bar);measure();
+    return ()=>{observer.disconnect();root.style.removeProperty('--measured-dock-height');};
+  },[]);
+
   const wasHidden = useRef(hidden);
   useEffect(() => {
     const returningFromSheet = wasHidden.current && !hidden;
@@ -45,7 +55,7 @@ export default function NavigationRail({ active, follow, homeColors, homePieces=
   const design = useHomeDesign();
   const reduced = useSystemReducedMotion();
   const spring=reduced?{duration:0}:lensSpring;
-  return <LayoutGroup><div className="bottom-navigation" hidden={hidden} data-color-tool={available||undefined}>
+  return <LayoutGroup><div ref={rail} className="bottom-navigation" hidden={hidden} data-color-tool={available||undefined}>
     <nav className="dock studio-dock adaptive-dock" aria-label="주요 메뉴" data-rail={design.railForm ?? 'oval'}>
       <MorphingSelection value={active} dock/>
       {navItems.map(([page, label, icon]) => {

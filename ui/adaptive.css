@@ -45,7 +45,7 @@
   top:0;
   right:0;
   --open-width:min(218px,calc(100vw - 36px));
-  --open-height:min(228px,calc(100dvh - 85px));
+  --open-height:min(calc(var(--pocket-button) + var(--pocket-content,0px) + 8px),var(--pocket-room,100dvh));
   width:calc(var(--pocket-button) + (var(--open-width) - var(--pocket-button)) * var(--pocket-shape));
   height:calc(var(--pocket-button) + (var(--open-height) - var(--pocket-button)) * var(--pocket-shape));
   overflow:hidden;
@@ -60,7 +60,7 @@
 }
 .pocket-surface .pocket-toggle > svg[data-glyph] {transform:rotate(calc(45deg * var(--pocket-shape)));transition:none}
 .pocket-actions {
-  position:absolute;inset:44px 8px 8px auto;width:calc(var(--open-width) - 16px);
+  position:absolute;inset:var(--pocket-button) 8px 8px auto;width:calc(var(--open-width) - 16px);
   overflow:auto;overscroll-behavior:contain;opacity:var(--pocket-ink);
   transform:translateY(calc((1 - var(--pocket-ink)) * -2px));
 }

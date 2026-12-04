@@ -68,6 +68,10 @@ export default function LivingWardrobe<T extends Piece>({items:garments,scope='c
     }
   },[view]);
   const shared=(id:string)=>reduced?undefined:'wardrobe-density-'+id;
+  function categoryFrame(key:string){
+    return <motion.span aria-hidden="true" className="category-frame" layoutId={shared('category:'+key)}
+      transition={reduced?{duration:0}:lensSpring} style={{borderRadius:'var(--collection-frame-radius)'}}/>;
+  }
   const colors=new Map(garments.filter(g=>g.color).map(g=>[fashionColor(g.color,g).name,g.color]));
   function photo(item:T,sharedImage=false){
     return <motion.span key={item.id} className="collection-photo" data-piece-id={item.id} layoutId={shared(item.id)} transition={reduced?{duration:0}:lensSpring}>
@@ -96,6 +100,7 @@ export default function LivingWardrobe<T extends Piece>({items:garments,scope='c
         const key=category||'미분류';
         return <button key={key} ref={el=>{if(el)covers.current.set(key,el);else covers.current.delete(key);}} aria-label={categoryName(category)+' '+items.length+'벌 보기'}
           onClick={()=>{setDrill(key);zoom('갤러리');}}>
+          {categoryFrame(key)}
           <div className="collection-stack" data-pair={!!back}>
             {back&&<div key={back.id} className="stack-back">{photo(back)}</div>}
             <div key={front.id} className="stack-front">{photo(front)}</div>
@@ -103,7 +108,9 @@ export default function LivingWardrobe<T extends Piece>({items:garments,scope='c
           <span className="collection-caption">{categoryName(category)}<small>{items.length}벌</small></span>
         </button>;
       })}
-    </div>:<div className="wc-grid density-grid">{shown.slice(0,limit).map(g=><div key={g.id}>
+    </div>:<div className="wc-grid density-grid" data-category-zoom={currentGroup?true:undefined}>
+      {currentGroup&&categoryFrame(drill)}
+      {shown.slice(0,limit).map(g=><div key={g.id}>
       <ProductTile name={g.name} category={g.category} photo={photo(g,!selecting)} tone={g.color || undefined}
         detail={[categoryName(g.category),g.color&&fashionColor(g.color,g).name].filter(Boolean).join(' · ')}
         selected={marked?marked.includes(g.id):undefined} entering={arrival===g.id} choose={el=>onPick(g,el)}/>

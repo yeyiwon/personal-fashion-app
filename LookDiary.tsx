@@ -13,7 +13,10 @@ import {
   useStudio,
   useScopedState,
   type PageProps } from './studio';
-import { GarmentPhoto, Icon } from './presentation';
+import { Icon } from './presentation';
+import LookThumbnail from './LookThumbnail';
+import type {StudioGarment} from './studio';
+import type {Layout,Layouts} from './outfitHistory';
 import {
 
   dateAtNoon,
@@ -35,6 +38,10 @@ const dayTitle = (date: string) =>
     day: 'numeric',
     weekday: 'short',
   });
+function WearCollage({items,layout}:{items:StudioGarment[];layout?:Layout}){
+  if(!items.length)return null;
+  return <div className="journal-collage"><LookThumbnail items={items} layout={layout}/></div>;
+}
 type WearDraft={date:string;editingId?:string;ids:string[];name:string;note:string};
 function Wear({ go, editing, finish }: Pick<PageProps, 'go'> & {editing?:WearEvent; finish?:(day:string)=>void}) {
   const { garments, outfits, selectedIds, notify } = useStudio();
@@ -107,7 +114,7 @@ function Wear({ go, editing, finish }: Pick<PageProps, 'go'> & {editing?:WearEve
           {!finish && <h2>{dayTitle(day)}</h2>}
           {weather && <div className="wear-weather"><WeatherArt reading={weather}/>{weather.label} · {weather.degrees}° {weather.condition}</div>}
           <div className="wear-piece-heading"><b>입은 옷</b><small>{picked.length}벌</small></div>
-          <div className="journal-photos">{idsToItems(picked,garments).map(g=><figure key={g.id}><GarmentPhoto item={g} cutout/><figcaption>{g.name}</figcaption></figure>)}</div>
+          <WearCollage items={idsToItems(picked,garments)}/>
           <div className="wear-tools"><Button type="button" onClick={()=>setPicker(true)}>{picked.length?'의류 변경':'입은 옷 선택'}</Button>
             {!!wearable.length&&<Button type="button" onClick={()=>setChoosing(!choosing)}>저장한 코디 불러오기</Button>}
           </div>
@@ -157,8 +164,9 @@ function Calendar({ go }: Pick<PageProps, 'go'>) {
   const scheduled=plansForDate(active,plans,outfits);
   const dayTrips=journeys.filter(trip=>includesDay(trip,active));
   function select(date:string){setSelected(date);setEditor(null);setRemoving('');}
-  function photos(ids:string[]) {
-    return <div className="journal-photos">{idsToItems(ids,garments).map(g=><figure key={g.id}><GarmentPhoto item={g} cutout/><figcaption>{g.name}</figcaption></figure>)}</div>;
+  const [layouts]=useScopedState<Layouts>('look-layouts',{});
+  function photos(ids:string[],layout?:Layout) {
+    return <WearCollage items={idsToItems(ids,garments)} layout={layout}/>;
   }
   return <>
     <div className="journal-month"><CalendarGrid value={active} change={select} dayTitle={dayTitle} trips={journeys}
@@ -186,7 +194,7 @@ function Calendar({ go }: Pick<PageProps, 'go'>) {
           {row.note && <p><PiNoteBlank/>{row.note}</p>}
           {removing===row.id && <div><Button onClick={()=>setRemoving('')}>유지</Button><Button onClick={()=>{setEntries(prev=>prev.filter(r=>r.id!==row.id));setRemoving('');notify('기록을 삭제했어요.');}}>삭제 확인</Button></div>}
         </article>)}
-        {scheduled.map(o=><article key={o.id} className="journal-entry"><small>예정 코디</small>{photos(o.garmentIds)}
+        {scheduled.map(o=><article key={o.id} className="journal-entry"><small>예정 코디</small>{photos(o.garmentIds,layouts[o.id])}
           {active<=localDate() && <Button onClick={()=>{setSelectedIds(o.garmentIds);setEditor('new');}}>착용 기록으로 남기기</Button>}</article>)}
         {!chosen.length && !scheduled.length && <div className="journal-empty"><PiCalendarBlank/><p>{active>localDate()&&!dayTrips.length?'예정된 코디가 없어요.':'이날 남긴 착장이 없어요.'}</p></div>}
       </>}

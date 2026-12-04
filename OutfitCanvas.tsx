@@ -13,6 +13,7 @@ import { composeLayout, silhouette, type Silhouette } from './outfitLayout';
 import { design } from './design/runtime';
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -46,6 +47,26 @@ export function SavedOutfits({go}:PageProps){
   const visibleItems=current?itemsOf(current):[];
   const activeItem=visibleItems.find(g=>g.id===tool?.id);
   const allOwned=visibleItems.length===current?.garmentIds.length&&visibleItems.every(g=>!g.ownership||g.ownership==='owned');
+  const collection=useRef<HTMLElement>(null);
+  const scrolls=useRef<Partial<Record<'gallery'|'stack',{window:number;main:number}>>>({});
+  const previousGallery=useRef(gallery);
+  function switchView(){
+    const main=collection.current?.closest('main');
+    scrolls.current[gallery?'gallery':'stack']={window:window.scrollY,main:main?.scrollTop??0};
+    setGallery(!gallery);
+  }
+  useLayoutEffect(()=>{
+    if(previousGallery.current===gallery)return;
+    previousGallery.current=gallery;
+    const saved=scrolls.current[gallery?'gallery':'stack'];
+    const main=collection.current?.closest('main');
+    if(saved){
+      main?.scrollTo({top:saved.main,behavior:'instant'});
+      window.scrollTo({top:saved.window,behavior:'instant'});
+    }else if(gallery){
+      collection.current?.querySelector('[aria-pressed="true"].record-card')?.scrollIntoView({block:'nearest',behavior:'instant'});
+    }
+  },[gallery]);
   const spring=reduced?{duration:0}:{type:'spring' as const,stiffness:365,damping:38};
   function restoreDraft(){
     if(!current)return;
@@ -57,20 +78,23 @@ export function SavedOutfits({go}:PageProps){
     const next=sorted[currentIndex+step];
     if(next){setSelected(next.id);setRemoving(false);setRenaming(false);}
   }
-  return <LayoutGroup><section className="collection">
+  return <LayoutGroup id="saved-collection"><section className="collection" ref={collection}>
     <div className="saved-toolbar"><span>저장한 코디 {outfits.length}개</span><div>
-      {sorted.length>1&&<Button aria-pressed={gallery} onClick={()=>setGallery(!gallery)}>{gallery?'스택 보기':'전체 펼치기'}</Button>}
+      {sorted.length>1&&<Button aria-pressed={gallery} onClick={switchView}>{gallery?'스택 보기':'전체 펼치기'}</Button>}
       <Button onClick={()=>setReverse(!reverse)} aria-label="저장한 코디 정렬"><PiSortAscending/>{reverse?'오래된순':'최근 저장순'}</Button>
       <DropdownMenu label="컬렉션 관리" trigger={<PiDotsThree/>} items={[{label:'새 코디',action:()=>go('home')},...(outfits.length?[{label:'룩북 이미지 만들기',action:()=>go('lookbook')}]:[])]}/></div></div>
-    {!gallery&&current?<RecordStack rows={sorted} index={currentIndex} choose={i=>setSelected(sorted[i].id)} open={()=>{setDetail(true);setRemoving(false);setRenaming(false);}}
-      render={o=><><LookThumbnail items={itemsOf(o)} layout={layouts[o.id]}/><strong>{lookTitle(o)}</strong></>}/>:<div className="saved-gallery">{sorted.map(o=>{
-      const items=itemsOf(o);
-      return <article key={o.id}>
-        <Button variant="custom" className="collection-look" aria-pressed={o.id===current?.id} aria-haspopup="dialog" onClick={()=>{setDetail(true);setSelected(o.id);setRemoving(false);setRenaming(false);}}>
-          <motion.div layoutId={reduced?undefined:'saved-image-'+o.id} transition={spring}><LookThumbnail items={items} layout={layouts[o.id]} portrait/></motion.div>
-          <strong>{lookTitle(o)}</strong><span className="mini-colors" aria-hidden="true">{[...new Set(items.map(g=>g.color))].slice(0,5).map(hex=><i key={hex} style={{background:hex}}/>)}</span></Button>
-      </article>;
-    })}</div>}
+    {current&&<RecordStack rows={sorted} index={currentIndex} gallery={gallery} choose={i=>setSelected(sorted[i].id)}
+      open={i=>{setSelected(sorted[i].id);setDetail(true);setRemoving(false);setRenaming(false);}}
+      render={o=>{
+        const items=itemsOf(o);
+        return <>
+          <motion.div className="record-art" layoutId={reduced?undefined:'saved-image-'+o.id} transition={spring}>
+            <LookThumbnail items={items} layout={layouts[o.id]} portrait/>
+          </motion.div>
+          <strong>{lookTitle(o)}</strong>
+          {gallery&&<span className="mini-colors" aria-hidden="true">{[...new Set(items.map(g=>g.color))].slice(0,5).map(hex=><i key={hex} style={{background:hex}}/>)}</span>}
+        </>;
+      }}/>}
     {detail&&current&&<BottomSheet title={lookTitle(current)} onClose={()=>{setDetail(false);setTool(null);}}>
       <div className="collection-detail" onKeyDown={e=>{
         if(e.key==='ArrowLeft')move(-1);else if(e.key==='ArrowRight')move(1);

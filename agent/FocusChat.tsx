@@ -19,33 +19,36 @@ export function useFocusHistory(scope:string,setOpen:(value:boolean)=>void){
 }
 
 export function FocusChat({open,close,subtitle,composer,suggestions,children,typing=false}:{typing?:boolean;open:boolean;close:()=>void;subtitle?:string;composer:ReactNode;suggestions?:ReactNode;children:ReactNode}){
-  const anchor=useRef<HTMLDivElement>(null),surface=useRef<HTMLDivElement>(null),input=useRef<HTMLDivElement>(null),log=useRef<HTMLDivElement>(null);
+  const anchor=useRef<HTMLDivElement>(null),input=useRef<HTMLDivElement>(null),log=useRef<HTMLDivElement>(null);
   const [host,setHost]=useState<HTMLElement|null>(null);
   const [exiting,setExiting]=useState(false);
-  const [thread,setThread]=useState<HTMLElement|null>(null);
-  useSwipeDismiss(thread,open,close);
+  const [surface,setSurface]=useState<HTMLDivElement|null>(null);
+  const swiped=useRef(false);
+  useSwipeDismiss(surface,open,()=>{swiped.current=true;close();},'chat');
   const wasOpen=useRef(false),greeted=useRef(false);
   useLayoutEffect(()=>{
     if(open){wasOpen.current=true;setExiting(false);return;}
     if(!wasOpen.current)return;
     wasOpen.current=false;
-    if(document.activeElement instanceof HTMLElement && surface.current?.contains(document.activeElement))document.activeElement.blur();
+    if(document.activeElement instanceof HTMLElement && surface?.contains(document.activeElement))document.activeElement.blur();
+    if(swiped.current){swiped.current=false;return;}
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     setExiting(true);
     const timeout=window.setTimeout(()=>setExiting(false),380);
     return ()=>clearTimeout(timeout);
-  },[open]);
+  },[open,surface]);
   const onClose=useRef(close);onClose.current=close;
   const followEnd=useRef(true),readingTop=useRef(0);
   useLayoutEffect(()=>setHost(anchor.current?.closest<HTMLElement>('.route-layer')??null),[]);
   useLayoutEffect(()=>{
-    const slot=anchor.current,layer=surface.current,bar=input.current;
+    const slot=anchor.current,layer=surface,bar=input.current;
     if(!host||!slot||!layer||!bar)return;
     function place(){
       const r=slot!.getBoundingClientRect(),h=bar!.offsetHeight||48,v=window.visualViewport;
       const top=v?.offsetTop??0;
       if (!r.width || host?.hidden) { delete layer!.dataset.placed; return; }
       slot!.style.height=h+'px';
+      if(slot!.closest('#record-composer-slot,#travel-composer-slot'))host!.style.setProperty('--record-field-height',h+'px');
       layer!.style.setProperty('--focus-top',top+'px');
       layer!.style.setProperty('--view-height',(v?.height??innerHeight)+'px');
       layer!.style.setProperty('--idle-y',Math.max(0,r.top-top)+'px');
@@ -60,16 +63,21 @@ export function FocusChat({open,close,subtitle,composer,suggestions,children,typ
       layer!.style.setProperty('--field-height',h+'px');
       layer!.dataset.placed='true';
     }
-    const observer=new ResizeObserver(place);observer.observe(slot);observer.observe(bar);place();
+    const observer=new ResizeObserver(place);observer.observe(slot);observer.observe(bar);
+    const dock=document.querySelector('.bottom-navigation');
+    let frame=0;
+    const dockObserver=new ResizeObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(place);});
+    if(dock)dockObserver.observe(dock);
+    place();
     const trackPageScroll=(event:Event)=>{if(!(event.target instanceof Node)||!layer.contains(event.target))place();};
     window.addEventListener('resize',place);window.addEventListener('scroll',trackPageScroll,true);
     const viewport=window.visualViewport;
     viewport?.addEventListener('resize',place);viewport?.addEventListener('scroll',place);
-    return ()=>{observer.disconnect();window.removeEventListener('resize',place);window.removeEventListener('scroll',trackPageScroll,true);viewport?.removeEventListener('resize',place);viewport?.removeEventListener('scroll',place);};
-  },[host]);
+    return ()=>{observer.disconnect();dockObserver.disconnect();cancelAnimationFrame(frame);window.removeEventListener('resize',place);window.removeEventListener('scroll',trackPageScroll,true);viewport?.removeEventListener('resize',place);viewport?.removeEventListener('scroll',place);};
+  },[host,surface]);
   useLayoutEffect(()=>{
-    if(!open||!host||host.hidden||!surface.current)return;
-    const layer=surface.current,nav=document.querySelector<HTMLElement>('.bottom-navigation');
+    if(!open||!host||host.hidden||!surface)return;
+    const layer=surface,nav=document.querySelector<HTMLElement>('.bottom-navigation');
     const behind=Array.from(host.children).filter((el):el is HTMLElement=>el instanceof HTMLElement&&el!==layer);
     if(nav)behind.push(nav);
     const old=behind.map(el=>el.inert);
@@ -85,7 +93,7 @@ export function FocusChat({open,close,subtitle,composer,suggestions,children,typ
       else if(!e.shiftKey&&document.activeElement===end){e.preventDefault();start?.focus();}
     }
     window.addEventListener('keydown',key);return ()=>{window.removeEventListener('keydown',key);behind.forEach((el,i)=>el.inert=old[i]);html.style.overflow=previous;};
-  },[host,open]);
+  },[host,open,surface]);
   useLayoutEffect(()=>{
     const el=log.current;if(!open||!el)return;
     el.scrollTop=followEnd.current?el.scrollHeight:readingTop.current;
@@ -94,9 +102,9 @@ export function FocusChat({open,close,subtitle,composer,suggestions,children,typ
     observer.observe(content);return ()=>observer.disconnect();
   },[open,host]);
   return <><div className="composer-anchor" ref={anchor}/>{host&&createPortal(
-    <div className="focus-layer" ref={surface} data-open={open} data-exiting={exiting||undefined} role={open?'dialog':undefined} aria-modal={open||undefined} aria-label={open?'bello 대화':undefined}>
+    <div className="focus-layer" ref={setSurface} data-open={open} data-exiting={exiting||undefined} role={open?'dialog':undefined} aria-modal={open||undefined} aria-label={open?'bello 대화':undefined}>
       <div className="focus-glass" aria-hidden="true"/>
-      {(open||exiting)&&<section ref={setThread} inert={!open} data-exiting={exiting||undefined} className="focus-thread bello-dialogue"><header>
+      {(open||exiting)&&<section inert={!open} data-exiting={exiting||undefined} className="focus-thread bello-dialogue"><header>
         <IconButton onClick={close} aria-label="대화 닫고 돌아가기"><Icon name="back"/></IconButton>
         {subtitle&&<small>{subtitle}</small>}
       </header><div className="dialogue-scroll" ref={log} onScroll={e=>{const el=e.currentTarget;readingTop.current=el.scrollTop;followEnd.current=el.scrollHeight-el.scrollTop-el.clientHeight<48;}}>
