@@ -1,4 +1,5 @@
 import {destinations,type Ownership} from './productEvidence';
+import {PhotoPicker} from './ui/PhotoPicker';
 import { Select } from "./ui/choices";
 import { Button, TextField, Disclosure } from "./ui/controls";
 import { useEffect, useRef, useState } from 'react';
@@ -11,7 +12,7 @@ import {
   type Category,
   type Condition,
 } from './domain';
-import { type PreparedImage, IMAGE_ACCEPT, localImageProcessor } from './images';
+import { type PreparedImage, localImageProcessor } from './images';
 import { separatePhoto } from './photoTools';
 import { fashionColor, swatches } from './fashionColors';
 import { categoryFromText } from './localVision';
@@ -338,13 +339,10 @@ export function GarmentForm({
         )}
         {productFlow&&<strong>{draft.name||'상품 정보'}</strong>}
         {productFlow?<details className="product-fields" key={initial?.product?.url} open={!draft.name||!hasCategory||(manual&&!draft.color)||undefined}><summary>정보 수정</summary>{fields}</details>:fields}
-        {(error || maskFailed || cutout?.needsReview) && !edit && !onChooseImage && queuedFile && <label>다른 사진으로 다시 시도
-          <input type="file" accept={IMAGE_ACCEPT} onChange={e=>{
-            const nextFile=e.target.files?.[0];
-            if(nextFile)setReplacement({source:queuedFile,file:nextFile});
-            e.target.value='';
-          }}/>
-        </label>}
+        {(error || maskFailed || cutout?.needsReview) && !edit && !onChooseImage && queuedFile && <PhotoPicker
+          label="다른 사진으로 다시 시도"
+          choose={([nextFile])=>setReplacement({source:queuedFile,file:nextFile})}
+        />}
         {(error || maskFailed || cutout?.needsReview) && onChooseImage && <Button type="button" onClick={onChooseImage}>대표 사진 다시 선택</Button>}
         {error && (
           <p role="alert" className="error">

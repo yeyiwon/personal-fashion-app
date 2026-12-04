@@ -73,3 +73,12 @@ const candidates=parseProductPage(`<meta property="og:type" content="product"><m
 <img src="https://unknown.example/photo.jpg"></section><footer><img src="https://image.msscdn.net/banner.jpg"></footer>`,boot);
 assert.deepEqual(candidates.images.map(i=>i.url),[detail,gallery+'?w=1200']);
 console.log('PASS detail sheet, gallery resolution, other products and approved image hosts');
+
+const {receiptItems}=await import('../purchaseReview.ts');
+assert.deepEqual(receiptItems('판매처: 검수 상점\n상품명: 흰 티셔츠\n상품 금액: 12,000원\n상품명:\n검은 바지\n결제금액: 35,000원'),[
+  {name:'흰 티셔츠',shop:'검수 상점',price:12000},{name:'검은 바지',shop:'검수 상점',price:null},
+]);
+assert.deepEqual(receiptItems('Item name: Classic Tee\nItem price: 26'), [{name:'Classic Tee',shop:'',price:null}]);
+assert.deepEqual(receiptItems('배송 주소: 서울\n결제 금액: 9,000원'),[]);
+assert.deepEqual(receiptItems('코튼 셔츠 12,000원\n니트 배송비 3,000원',name=>name.includes('셔츠')), [{name:'코튼 셔츠',shop:'',price:12000}]);
+console.log('PASS receipt item boundaries and unknown prices');

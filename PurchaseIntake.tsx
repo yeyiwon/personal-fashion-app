@@ -10,10 +10,11 @@ import ReceiptImport, {
 } from './ReceiptImport';
 import {swatches} from './fashionColors';
 import { productLinkDetails,receiptDetails } from './purchaseReview';
-import { receiptText, separatePhoto } from './photoTools';
+import {readLabel} from './readLabel';
+import { separatePhoto } from './photoTools';
 import { readReceiptMessage } from './receiptMessage';
 import { portableSha256 } from './images';
-import { CATEGORIES, type Category } from './domain';
+import { CATEGORIES, type Category,type Garment } from './domain';
 import { IMAGE_ACCEPT, localImageProcessor } from './images';
 import { addPurchaseGarment, addGarmentWithoutPhoto, addGarment } from './storage';
 import { GarmentPhoto, Icon, message, usePhoto } from './presentation';
@@ -21,16 +22,7 @@ import { useStudio, testWardrobe, type PageProps } from './studio';
 
 import { categoryFromText } from './localVision';
 
-function today() {
-  const d = new Date();
-  return [
-    d.getFullYear(),
-    String(d.getMonth() + 1).padStart(2, '0'),
-    String(d.getDate()).padStart(2, '0'),
-  ].join('-');
-}
-
-export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=true, destination, receiptEntry=false, onComplete,onSaving,manualUrl }: PageProps & {destination?:Ownership;receiptEntry?:boolean;manualUrl?:string;embedded?:boolean;autoAnalyze?:boolean;onComplete?:()=>void;onSaving?:(value:boolean)=>void}) {
+export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=true, destination, receiptEntry=false, manualReceipt=false, onCapture,onComplete,onSaving,manualUrl }: PageProps & {destination?:Ownership;receiptEntry?:boolean;manualReceipt?:boolean;onCapture?:()=>void;manualUrl?:string;embedded?:boolean;autoAnalyze?:boolean;onComplete?:(garment:Garment)=>void;onSaving?:(value:boolean)=>void}) {
   const { mode, setMode, garments, refresh, setActiveGarmentId, notify } =
     useStudio();
   const [purchaseForm, open] = useState(receiptEntry);
@@ -40,7 +32,7 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
   const [name, setName] = useState('');
   const [url,setUrl]=useState(manualUrl??'');
   const [shop,setShop]=useState(manualUrl?productLinkDetails(manualUrl)?.shop??'':'');
-  const [date, setDate] = useState(()=>page==='purchase-link'?'':today());
+  const [date, setDate] = useState('');
   const [category, setCategory] = useState<Category|''>('');
   const [price, setPrice] = useState('');
   const [photo, setPhoto] = useState<File>();
@@ -54,7 +46,7 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
   const garmentPreview = usePhoto(photo ?? null);
   const isLink = page === 'purchase-link';
   const editing = isLink || purchaseForm;
-  const [reviewing,setReviewing]=useState(manualUrl!==undefined),[reading,setReading]=useState(false),[analysis,setAnalysis]=useState(manualUrl?'자동 조회가 어려워요. 상품 페이지에서 확인한 정보를 입력해 주세요.':'');
+  const [reviewing,setReviewing]=useState(manualUrl!==undefined||manualReceipt),[reading,setReading]=useState(false),[analysis,setAnalysis]=useState(manualUrl?'자동 조회가 어려워요. 상품 페이지에서 확인한 정보를 입력해 주세요.':'');
   const pending=useRef<AbortController|null>(null);
   useEffect(()=>()=>{pending.current?.abort();},[page]);
   function fillEvidence(text:string) {
@@ -67,7 +59,7 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
     setReceipt(f);setReading(true);setReviewing(false);setError('');setAnalysis('');
     if(!autoAnalyze){setReading(false);setReviewing(true);return;}
     try {
-      const text=await receiptText(f,AbortSignal.any([run.signal,AbortSignal.timeout(35000)]));
+      const text=await readLabel(f,AbortSignal.any([run.signal,AbortSignal.timeout(35000)]));
       if(run.signal.aborted)return;
       setAnalysis(fillEvidence(text)?'읽어 온 구매 정보를 확인해 주세요.':'자동으로 확인된 항목이 없어요. 캡처를 보며 입력해 주세요.');
     } catch {if(!run.signal.aborted){fillEvidence('');setAnalysis('문자를 읽지 못했어요. 내용을 직접 확인해 주세요.');}}
@@ -102,7 +94,7 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
           name.trim().toLocaleLowerCase()
         : undefined;
       const draft = {
-        ownership:isLink?ownership:'owned' as const,
+        ownership,
         name,
         category,
         color:photo?undefined:color,
@@ -120,9 +112,9 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
       if (image && autoAnalyze) {
         try {
           const mask = await separatePhoto(image.original, AbortSignal.timeout(35000), category === '가방');
-          image.preview = mask.preview;
-          image.color = mask.color;
-        } catch { keptOriginal = true; }
+          if(mask.needsReview){image.maskStatus='pending';keptOriginal=true;}
+          else {image.preview=mask.preview;image.color=mask.color;image.maskStatus='ready';}
+        } catch { image.maskStatus='pending';keptOriginal = true; }
       }
       const item = image
         ? await addGarment(draft, image)
@@ -130,7 +122,7 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
       await refresh();
       setActiveGarmentId(item.id);
       notify(isLink&&ownership!=='owned'?destinations[ownership]+'로 저장했어요.':keptOriginal ? '배경을 분리하기 어려워 원본 사진과 구매 정보를 저장했어요.' : '구매 정보와 함께 내 옷장에 등록했어요.');
-      if(onComplete)onComplete();else go('garment');
+      if(onComplete)onComplete(item);else go('garment');
     } catch (err) {
       setError(message(err));
     } finally {
@@ -177,7 +169,7 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
           <Button
             onClick={() => {
               setMode('personal');
-              open(true);
+              if(onCapture)onCapture();else open(true);
             }}
           >
             <Icon name="photo" size={22} /><strong>캡처로 등록</strong><small>구매 화면이나 영수증</small>

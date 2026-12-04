@@ -159,3 +159,21 @@
 - Chromium 375·390·430·1200px에서 가로 넘침 0px. Reduced Motion에서 확대·복귀 확인. npm test, lint, build:alpha 통과. 테스트의 Vite HMR 포트 바인딩은 로컬 제한 경고가 발생했다. 실기기 iOS Safari와 카메라 촬영은 미검증이다.
 
 390×844 비교는 왼쪽이 이전 버전이다. [빈 옷장](step05/empty.jpg) · [한 벌](step05/one.jpg) · [여러 벌](step05/collection.jpg) · [갤러리·필터](step05/search-gallery.jpg) · [데스크톱](step05/desktop.jpg) · [조작 영상](step05/wardrobe.mp4)
+
+### STEP 06 · Smart Capture 및 주문서 등록 (2026-12-04)
+
+기준 커밋 `d009fad`. RegistrationSheet, ProductCapture, PurchaseIntake, GarmentForm, OrderCapture, purchaseReview, ui/LinkInput 및 ui/registration.css를 수정했다. 사진·상품 링크·구매 내역의 등록 표면을 공유한다. 주문서는 기존 한글·영문 OCR로 읽고 상품마다 검색·확인·저장한다. 판매처에서 확인한 가격과 주문서에 표시된 구매가는 별도로 유지한다. 동일 상품을 확인할 수 없으면 촬영 사진이나 사용자가 확인한 주문 정보로 저장한다.
+
+| 검수 | 확인한 결과 |
+| --- | --- |
+| 실제 사진 2장 앨범 등록 | 녹색 배경 Wikipedia 티셔츠를 보유 의류로 저장했다. PNG에 투명 픽셀 313,713개(α < 12), 의류 대표색 화이트 #e9eaf4를 확인했다. 토트백은 투명 픽셀 45,914개인 임시 의류로 저장했고 직접 코디로 이동했다. 새로고침 후에도 ID와 소유 상태를 유지했다. |
+| 실제 상품 링크 | Wikimedia Store 상품을 기존 Vercel API로 조회했다. 이미지 2개 및 판매 옵션을 받았다. Small의 표시 가격은 USD 26이었다. 클립보드에 쓴 실제 URL을 붙여넣어 상품 확인과 등록 목적 선택까지 진행했다. |
+| 주문서 OCR 및 상품별 저장 | 테스트 주문 이미지에서 로컬 OCR로 두 상품을 읽었다. 사용자가 선택한 티셔츠는 위시리스트, 검색 실패 후 직접 확인한 토트백은 내 옷장에 저장했다. 각각의 주문 항목 키, 구매가 12,000원·8,000원, 서로 다른 ID와 소유 상태를 새로고침 후 확인했다. 주문서는 개인 거래 내역이 아닌 검수용 이미지다. |
+| 네트워크 및 권한 실패 | 브라우저 시나리오는 실제 상품 API의 저장된 응답을 재생했고 실패 분기는 HTTP 503으로 재현했다. 카메라 권한 거절 시 재연결과 앨범 선택을 제공했다. 무신사 7121520의 실제 판매처 조회는 502로 실패해 DETAIL 사진·색상·사용 권한은 확인할 수 없었다. |
+| 레이아웃 | Chromium 375·390·430·1200px에서 가로 넘침 0px, 시트 하단과 뷰포트 하단 일치. 390×455로 줄인 뷰포트에서 링크 입력을 확인했다. iOS 실기기 키보드·카메라 촬영은 미검증이다. |
+
+npm test, lint, build:alpha 통과. 주문 총액의 상품별 복사 방지, 통화가 없는 단가, 여러 상품의 경계, 라벨 없는 의류 행 인식은 scripts/product-catalog-check.mjs에서 확인한다. 이메일 계정 조회는 연결하지 않았다.
+
+[등록 표면](step06/photo.jpg) · [두 상품 OCR](step06/order.jpg) · [상품·옵션](step06/product.jpg) · [등록 목적](step06/destination.jpg) · [실제 사진 분리](step06/cutout.jpg) · [모바일 조작 영상](step06/capture.mp4)
+
+티셔츠 원본과 파생 이미지의 저작자는 각각 ArtMechanic(촬영 사진), Daniel Furon(Globe royal 상품 사진)이다. 위 사진을 포함한 캡처와 영상의 상품 이미지 부분은 CC BY-SA 3.0을 따른다. [원본 출처 및 라이선스](../smart-capture-images/README.md)

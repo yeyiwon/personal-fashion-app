@@ -80,3 +80,17 @@ body:has(.intake-dialog) .bottom-navigation{display:none}
 .product-photo-choices[open],.product-fields[open]{display:grid;gap:12px}
 .intake-form:has(.product-fields) .actions{display:grid;gap:8px}
 .product-capture .link-field label[hidden]{display:none}
+
+.intake-panel .smart-photo-sources {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 6px}
+.intake-dialog .smart-photo-sources button {display:grid;justify-items:center;align-content:center;gap:9px;min-height:86px;border:0;border-radius:18px;background:color-mix(in srgb,var(--brand-opal) 48%,transparent);color:var(--brand-ink);box-shadow:none;font:var(--type-button)}
+.smart-photo-sources svg {width:23px;height:23px}
+.intake-dialog .smart-manual {display:block;margin:10px auto 0;min-height:44px;background:none;border:0;box-shadow:none;color:var(--pearl-muted);font:var(--type-caption)}
+.order-capture {display:grid;gap:12px;padding-block:12px}
+.order-capture ul {padding:0;margin:0;list-style:none}
+.order-capture li button {display:grid;gap:4px;width:100%;padding:11px 8px;text-align:left;border:0;background:none;color:inherit}
+.order-capture li small {font:var(--type-caption)}
+
+.intake-dialog .order-capture>button:first-child {display:flex;justify-content:center;align-items:center;gap:10px;min-height:64px;border-radius:16px;background:var(--brand-opal,#e1dfe6);background:color-mix(in srgb,var(--brand-opal) 42%,transparent)}
+.intake-dialog .intake-form .actions:has(button[value="temporary"]) {display:grid;grid-template-columns:1fr;gap:7px}
+.intake-dialog .intake-form .actions button[value] {width:100%;min-height:44px}
+.intake-dialog .lookup-clues>summary {cursor:pointer;padding:10px 0}
