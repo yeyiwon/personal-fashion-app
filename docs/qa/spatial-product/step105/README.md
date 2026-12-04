@@ -11,3 +11,5 @@
 | 반응형 | 375, 390, 430, 1240px에서 저장 코디와 옷장 분석 화면의 가로 넘침이 없었다. |
 
 [조작 영상](interactions.mp4) · [Optical Pocket](pocket.jpg) · [옷장 프레임](wardrobe.jpg) · [카테고리 확대](category.jpg) · [저장 코디 스택](stack.jpg) · [전체 펼치기](gallery.jpg)
+
+최종 앱 커밋 `0496d78`의 Preview에서 다시 녹화했다. 갤러리를 펼친 뒤 Composer와 Dock 위 세 지점씩을 검사해, 뒤쪽 카드가 터치를 가로채지 않는 것을 확인했다.
