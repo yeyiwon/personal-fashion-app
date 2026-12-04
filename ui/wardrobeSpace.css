@@ -12,7 +12,6 @@
 #root .wc-piece[data-category="신발"] .wc-piece-photo img {padding:11%}
 #root .wc-grid.density-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
 @media(min-width:425px){#root .wc-grid.density-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-#root.bello-app-shell .saved-gallery .collection-look .look-thumbnail {background:var(--shell-surface);box-shadow:var(--shell-rim);border-radius:18px}
 #root .saved-gallery {gap:24px 16px}
 #root .collection-look .mini-colors {display:flex;gap:3px;margin:2px 0 0}
 #root .collection-look img {filter:none}

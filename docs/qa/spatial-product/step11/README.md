@@ -20,3 +20,6 @@ FashionSigLIP은 별도 인식 실험 프로젝트에 있으며 이 브랜치에
 
 - [판매처 상품](live-product.jpg) · [사이즈별 실측](live-measurements.jpg) · [보유 옷과 후보 포함 코디](live-link.jpg)
 - [390px Preview 조작 영상](live-shopping.mp4)
+실제 판매처 M 밑단둘레 40in와 검수용 보유 셔츠에 입력한 98cm를 비교해 +3.6cm 차이를 확인했다. 예상 10회 착용을 입력하면 US$26 상품은 1회당 US$2.60으로 표시됐다. 동일한 판매처 사진을 파일로만 첨부했을 때는 상품 미식별과 가격 미확인을 유지했다.
+
+[핏 비교](fit-comparison-sample.jpg) · [사진 비교](photo-review.jpg) · [옷장 분석](wardrobe-390.jpg) · [데스크톱](wardrobe-1240.jpg)
