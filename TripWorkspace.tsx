@@ -236,8 +236,8 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
      const outer=garments.find(g=>next?.includes(g.id)&&g.category==='아우터');
      text=next.length?(outer?when+'에 겹쳐 입도록 '+outer.name+' 중심으로 골랐어요.':when+'에 입을 옷을 골랐어요. 추가로 겹쳐 입을 아우터는 옷장에서 찾지 못했어요.'):'먼저 옷장에 옷을 추가해 주세요.';
    }else if(/날씨|기온|예보/.test(q)){const r=forecast?.[night];text=r?shortDate(at)+' '+when+' 예보는 '+r.condition+', '+r.degrees+'°예요.':'이 날짜와 지역의 예보를 아직 확인할 수 없어요.';}
-   else if(/코디|추천|바꿔|저녁|밤에/.test(q)){const evening=night==='night'?outfitAt(trip,at,'night'):[];next=evening.length?evening:chooseOutfit(forecast?.[night]?tripClimate(forecast!,night):undefined,[],1,at,night);text=next.length===1?'함께 입을 다른 옷이 더 필요해요.':next.length?shortDate(at)+' '+when+'에 입을 조합을 내 옷에서 골랐어요.':'먼저 옷장에 옷을 추가해 주세요.';}
-   else text='어느 날 입을 옷을 바꾸고 싶으세요? 따뜻한 겉옷이나 걷기 편한 신발처럼 원하는 점을 알려주세요.';
+   else if(/코디|추천|바꿔|저녁|밤에|(?:뭐|무엇을|어떻게)\s*입|입을까/.test(q)){const evening=night==='night'?outfitAt(trip,at,'night'):[];next=evening.length?evening:chooseOutfit(forecast?.[night]?tripClimate(forecast!,night):undefined,[],1,at,night);text=next.length===1?'함께 입을 다른 옷이 더 필요해요.':next.length?shortDate(at)+' '+when+'에 입을 조합을 내 옷에서 골랐어요.':'먼저 옷장에 옷을 추가해 주세요.';}
+   else text=shortDate(at)+' '+when+' 코디에서 원하는 점을 알려주세요. 따뜻한 겉옷이나 걷기 편한 신발처럼 말해 주시면 돼요.';
    if(next&&(frozen||fixed.some(id=>!next!.includes(id)))){next=undefined;text='고정된 코디나 의류를 바꾸려면 먼저 고정을 해제해 주세요.';}
    const context={
      tripId:trip.id,destination:trip.destination,from:trip.start,to:trip.end,date:at,period:night,
