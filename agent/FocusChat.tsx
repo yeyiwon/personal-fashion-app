@@ -1,5 +1,6 @@
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
+import {useSwipeDismiss} from '../ui/useSwipeDismiss';
 import {BelloSymbol} from '../ui/BelloSymbol';
 import {IconButton} from '../ui/controls';
 import {Icon} from '../presentation';
@@ -21,6 +22,8 @@ export function FocusChat({open,close,subtitle,composer,suggestions,children}:{o
   const anchor=useRef<HTMLDivElement>(null),surface=useRef<HTMLDivElement>(null),input=useRef<HTMLDivElement>(null),log=useRef<HTMLDivElement>(null);
   const [host,setHost]=useState<HTMLElement|null>(null);
   const [exiting,setExiting]=useState(false);
+  const [thread,setThread]=useState<HTMLElement|null>(null);
+  useSwipeDismiss(thread,open,close);
   const wasOpen=useRef(false);
   useLayoutEffect(()=>{
     if(open){wasOpen.current=true;setExiting(false);return;}
@@ -91,9 +94,9 @@ export function FocusChat({open,close,subtitle,composer,suggestions,children}:{o
     observer.observe(content);return ()=>observer.disconnect();
   },[open,host]);
   return <><div className="composer-anchor" ref={anchor}/>{host&&createPortal(
-    <div className="focus-layer" ref={surface} data-open={open} data-exiting={exiting||undefined} role={open?'dialog':undefined} aria-modal={open||undefined} aria-label={open?'BELLO 대화':undefined}>
+    <div className="focus-layer" ref={surface} data-open={open} data-exiting={exiting||undefined} role={open?'dialog':undefined} aria-modal={open||undefined} aria-label={open?'bello 대화':undefined}>
       <div className="focus-glass" aria-hidden="true"/>
-      {(open||exiting)&&<section inert={!open} data-exiting={exiting||undefined} className="focus-thread bello-dialogue"><header>
+      {(open||exiting)&&<section ref={setThread} inert={!open} data-exiting={exiting||undefined} className="focus-thread bello-dialogue"><header>
         <IconButton onClick={close} aria-label="대화 닫고 돌아가기"><Icon name="back"/></IconButton>
         {subtitle&&<small>{subtitle}</small>}
       </header><div className="dialogue-scroll" ref={log} onScroll={e=>{const el=e.currentTarget;readingTop.current=el.scrollTop;followEnd.current=el.scrollHeight-el.scrollTop-el.clientHeight<48;}}>

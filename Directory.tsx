@@ -17,7 +17,6 @@ const destinations = [
   ['saved', '저장한 코디', 'save'],
   ['wear', '착용 캘린더', 'calendar'],
   ['shop', '맞춤 쇼핑', 'shop'],
-  ['purchases', '구매 내역', 'shop'],
   ['preferences', '스타일 설정', 'settings'],
 ];
 const featured = new Set([
@@ -101,7 +100,7 @@ export default function Directory({ go }: Pick<PageProps, 'go'>) {
             {primary.map(link)}
           </nav>
           <div className="menu-groups">{[
-            { title: '옷장', ids: ['closet', 'purchases'] },
+            { title: '옷장', ids: ['closet'] },
             { title: '스타일링', ids: ['ai', 'direct', 'palette', 'fitting'] },
             { title: '나의 기록', ids: ['saved', 'wear', 'preferences'] },
             { title: '쇼핑', ids: ['shop'] },

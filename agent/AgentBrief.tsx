@@ -330,6 +330,9 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
   const usable = garments.filter(g=>g.condition!=='수선 필요');
 
   const displayed=usable.filter(g=>worn.includes(g.id));
+  const weatherNote=weather && (['rain','snow','storm'].includes(weather.sky) || (weather.windKph??0)>=23 ||
+    (weather.high!=null && weather.low!=null && weather.high-weather.low>=9) ||
+    (displayed.some(g=>g.category==='아우터') && (weather.feels??weather.degrees)<12));
   const completeLook=displayed.length>1 && (displayed.some(g=>g.category==='원피스')||['상의','하의'].every(category=>displayed.some(g=>g.category===category)));
   const runColorRequest=useRef(recommend);
   runColorRequest.current=recommend;
@@ -352,8 +355,8 @@ export default function AgentBrief({ expanded,setExpanded:setChatOpen,palette,sh
         <IconButton aria-label={saved?'코디 저장 해제':'코디 저장'} aria-pressed={saved} onClick={save} disabled={!canSave}><Icon name={saved?'saved-mark':'save'} size={24}/></IconButton>
       </div>
     </>}
-    {completeLook&&!palette&&<div className="brief-heading"><OutfitMessage scope={mode} key={worn.join('|')} inventory={usable} pieces={worn.flatMap(id=>garments.find(g=>g.id===id)??[])} weather={weather} compact={compact} active/></div>}
-    {!compact&&<FocusChat open={expanded} close={closeChat} suggestions={!exchanges.length&&!pending&&<ChatSuggestions prompts={anchor&&selectedIds.includes(anchor.id)?['이 옷으로 코디해 줘','이 옷에 어울리는 색은?']:owned.length?['오늘 뭐 입지?', '내 옷으로 새 코디', '구매 전 코디']:['첫 옷을 어떻게 등록해?', '구매 전 코디']} choose={prompt=>{setQuery(prompt);input.current?.focus({preventScroll:true});}}/>} composer={<Composer field={input} text={query} change={setQuery} expanded={expanded} open={()=>setExpanded(true)} busy={busy} reading={readingPhoto} listening={listening}
+    {completeLook&&!palette&&!compact&&!expanded&&weatherNote&&<div className="brief-heading"><OutfitMessage scope={mode} key={worn.join('|')} inventory={usable} pieces={worn.flatMap(id=>garments.find(g=>g.id===id)??[])} weather={weather} compact={compact} active/></div>}
+    {!compact&&<FocusChat open={expanded} close={closeChat} suggestions={!exchanges.length&&!pending&&<ChatSuggestions prompts={anchor&&selectedIds.includes(anchor.id)?['이 옷으로 코디해 줘','이 옷에 어울리는 색은?']:owned.length?['오늘 뭐 입지?', '내 옷으로 새 코디', '구매 전 코디']:['첫 옷을 어떻게 등록해?', '구매 전 코디']} choose={prompt=>{if(prompt==='구매 전 코디'&&!attached&&!photoBlob){window.history.replaceState({...window.history.state,belloFocus:undefined},'');setChatOpen(false);navigate('purchase-link');return;}sendQuery(prompt);}}/>} composer={<Composer field={input} text={query} change={setQuery} expanded={expanded} open={()=>setExpanded(true)} busy={busy} reading={readingPhoto} listening={listening}
       submit={()=>sendQuery(query)} cancel={cancel} voice={speech?()=>{setExpanded(true);if(localVoice.current||listening)dictate();else setSheet('voice');}:undefined}
       attach={f=>void fromPhoto(f)} hasGarments={!!usable.length} pickGarment={()=>setSheet('anchor')} preview={photoPreview}
       attachment={(attached?((attached.ownership==='candidate'?'위시리스트 · ':attached.ownership==='temporary'?'임시 · ':'')+attached.name):'')||(photoBlob?'사진 색상 참고':'')} remove={()=>{setAttachedId('');setPhotoBlob(null);}}/>}><Conversation navigate={navigate} rows={exchanges} pending={pending} partial={partial} busy={busy} close={closeChat} apply={applyExchange} ask={q=>void recommend(q)}

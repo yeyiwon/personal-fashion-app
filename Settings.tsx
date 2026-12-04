@@ -4,7 +4,7 @@ import {styleSources,evidenceColors} from './styleEvidence';
 import {localDate} from './lookEngine';
 import type {WearEntry} from './styleJournal';
 import FlowLinks from './agent/FlowLinks';
-import type {FitProfileData} from './FitProfile';
+import FitProfile,{type FitProfileData} from './FitProfile';
 import {FitSilhouette} from './ui/FitSilhouette';
 import {ProfilePortrait} from './ui/BelloSymbol';
 import './ui/identity.css';
@@ -122,9 +122,10 @@ function Account({go}:Pick<PageProps,'go'>){
   const [muted]=useScopedState<string[]>('agent.omittedMemories',[]);
   const recentNotes=notes.filter(note=>!muted.includes(note)).slice(-3);
   const [area,setArea]=useState(''),[detail,setDetail]=useState('');
-  const sections=[['기억','BELLO가 기억하는 나'],['핏','체형과 핏']] as const;
+  const sections=[['기억','bello가 기억하는 나'],['핏','체형과 핏']] as const;
   const file=useRef<HTMLInputElement>(null),version=useRef(0);
-  function edit(){setDraft(name);setPicture(portrait);setEditing(true);}
+  const profileDraft=useRef(false);
+  function edit(){if(!profileDraft.current){setDraft(name);setPicture(portrait);}profileDraft.current=true;setEditing(true);}
   function close(){version.current++;setLoading(false);setEditing(false);}
   async function changePhoto(photo?:File){
     if(!photo)return;
@@ -149,7 +150,7 @@ function Account({go}:Pick<PageProps,'go'>){
         {detail==='핏'&&<section className="identity-fit-editor"><h3>선호하는 핏</h3>
           <SegmentedControl label="선호 핏" value={fit.fit??''} options={['슬림','레귤러','오버핏'].map(value=>({value,label:value}))} change={v=>setFit({...fit,fit:v})}/>
           <p>{[fit.height&&fit.height+'cm',fit.weight&&fit.weight+'kg'].filter(Boolean).join(' · ')}</p>
-          <button type="button" className="identity-action" onClick={()=>go('model')}>상세 치수 편집 <Icon name="diagonal" size={13}/></button></section>}
+          <details className="inline-measures"><summary><Icon name="edit" size={16}/>신체 치수 편집</summary><FitProfile inline/></details></section>}
         {detail==='기억'&&<FlowLinks page="memory" go={go}/>}
       </div></div>
     </div>
@@ -174,7 +175,7 @@ function Account({go}:Pick<PageProps,'go'>){
         <SettingLink title="데이터 관리" open={()=>go('data')}/><SettingLink title="계정과 개인정보" open={()=>go('privacy')}/>
         {testWardrobe&&<SettingLink title="테스트 옷장 전환" open={()=>setMode(mode==='sample'?'personal':'sample')}/>}
       </div>
-    {editing&&<BottomSheet editing title="프로필 편집" onClose={close}><form className="profile-form" onSubmit={e=>{e.preventDefault();if(loading)return;setName(draft.trim());setPortrait(picture);close();notify('프로필을 저장했어요.');}}>
+    {editing&&<BottomSheet editing title="프로필 편집" onClose={close}><form className="profile-form" onSubmit={e=>{e.preventDefault();if(loading)return;setName(draft.trim());setPortrait(picture);profileDraft.current=false;close();notify('프로필을 저장했어요.');}}>
       <button className="portrait-preview" type="button" onClick={()=>file.current?.click()} aria-label="프로필 사진 변경"><ProfilePortrait photo={picture}/><span className="portrait-camera"><PiCamera/></span></button>
       <input hidden ref={file} type="file" accept={IMAGE_ACCEPT} onChange={e=>{void changePhoto(e.target.files?.[0]);e.target.value='';}}/>
       <label>닉네임<TextField maxLength={24} autoComplete="nickname" value={draft} onChange={e=>setDraft(e.target.value)}/></label>

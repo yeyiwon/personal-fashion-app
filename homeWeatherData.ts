@@ -1,5 +1,6 @@
 import { destinations, type ForecastCity } from './forecast';
-export type Source = 'device' | ForecastCity;
+import type {ForecastPlace} from './tripWeather';
+export type Source = 'device' | ForecastCity | ForecastPlace;
 export type Sky = 'sun' | 'moon' | 'cloud' | 'rain' | 'snow' | 'fog' | 'storm';
 export type Reading = {
   source?: Source;
@@ -33,12 +34,14 @@ export const describe = (n: number, day: boolean): [Sky, string] => {
   throw Error('날씨 코드를 확인할 수 없어요.');
 };
 export function weatherSource(saved: Source | null): Source {
+  if(saved && typeof saved==='object')return Number.isFinite(saved.lat)&&Number.isFinite(saved.lon)&&saved.name&&saved.zone ? saved : 'device';
   return saved && (saved === 'device' || Object.hasOwn(destinations,saved)) ? saved : 'device';
 }
 export function freshReading(reading: Reading | null, source: Source) {
-  return !!reading && reading.source === source && Math.abs(Date.now()-reading.at)<90*60000;
+  return !!reading && (typeof source==='object'&&typeof reading.source==='object' ? source.lat===reading.source.lat && source.lon===reading.source.lon && source.zone===reading.source.zone : reading.source===source) && Math.abs(Date.now()-reading.at)<90*60000;
 }
 async function locationFor(source: Source) {
+  if(typeof source==='object')return {...source,label:source.name};
   if (source !== 'device')
     return { ...destinations[source], label: destinations[source].name };
   if (!navigator.geolocation)
@@ -67,7 +70,7 @@ export async function loadHomeWeather(
     latitude: String(place.lat),
     longitude: String(place.lon),
     current: 'temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m',
-    daily:'temperature_2m_max,temperature_2m_min,precipitation_probability_max',forecast_days:'1',timezone:'auto',wind_speed_unit:'kmh',
+    daily:'temperature_2m_max,temperature_2m_min,precipitation_probability_max',forecast_days:'1',timezone:typeof source==='object'?source.zone:'auto',wind_speed_unit:'kmh',
     timeformat: 'unixtime',
     temperature_unit: 'celsius',
   }).toString();

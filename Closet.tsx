@@ -165,7 +165,7 @@ function Shelf({ page, go }: PageProps) {
       {tools&&<GarmentActions {...tools} go={go} close={()=>setTools(null)}/>}
       {picked&&<button className="identity-action" onClick={()=>setPicked(null)}>선택 취소</button>}
       {picked && picked.length>0 && <div className="closet-compose"><Button variant="primary" onClick={()=>{setEditLookId(null);setSelectedIds(picked);setPicked(null);go('direct');}}>선택한 {picked.length}벌로 코디하기</Button></div>}
-      {(register || deepLink) && <RegistrationSheet destination={wish?'candidate':'owned'} go={go} initialMethod={page==='purchases'?'receipt':page==='purchase-link'?'link':undefined} camera={page==="camera"} onClose={()=>{setRegister(false);if(deepLink)go("closet");}}/>}
+      {(register || deepLink) && <RegistrationSheet destination={wish?'candidate':'owned'} go={go} initialMethod={page==='purchase-link'?'link':undefined} camera={page==="camera"} onClose={()=>{setRegister(false);if(deepLink)go("closet");}}/>}
     </div>
   );
 }

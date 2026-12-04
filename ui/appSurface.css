@@ -182,7 +182,7 @@
 #root .composer-anchor {min-width:0;height:48px;pointer-events:none}
 .focus-layer {position:fixed;inset:var(--focus-top,0px) 0 auto;height:var(--view-height,100dvh);z-index:31;pointer-events:none;color:var(--pearl-charcoal)}
 .focus-layer[data-open=true] {pointer-events:auto}
-.focus-glass {position:absolute;inset:0;visibility:hidden;opacity:0;background:linear-gradient(145deg,#ffffff65,transparent 42%,#e1dfe644),rgb(249 248 249 / .90);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);transition:opacity .38s var(--soft-easing),visibility 0s .38s}
+.focus-glass {position:absolute;inset:0;visibility:hidden;opacity:0;background:linear-gradient(145deg,#ffffff65,transparent 42%,#e1dfe644),rgb(249 248 250 / .95);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);transition:opacity .38s var(--soft-easing),visibility 0s .38s}
 .focus-layer[data-open=true] .focus-glass {visibility:visible;opacity:1;transition-delay:0s}
 .focus-input {position:absolute;left:var(--field-left);width:var(--field-width);top:var(--idle-y);transform:translateY(0);pointer-events:auto}
 .focus-layer[data-open=true] .focus-input {left:var(--open-field-left,var(--field-left));width:var(--open-field-width,var(--field-width));top:min(var(--idle-y),calc(var(--view-height) - var(--field-height) - max(8px,env(safe-area-inset-bottom))))}
@@ -295,7 +295,7 @@
   .intake-dialog .intake-panel.sheet{width:100%;border-radius:26px 26px 0 0}
   .intake-content{padding-inline:max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-right))}
 }
-#root .route-layer:has(>.focus-layer[data-open=true])>:is(.space,.page-frame,.masthead){opacity:.32}
+#root .route-layer:has(>.focus-layer[data-open=true])>:is(.space,.page-frame,.masthead){opacity:.10}
 #root .density-row .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;clip-path:inset(50%);white-space:nowrap;overflow:hidden}
 #root .density-row .ui-segments{width:auto;flex:0 0 auto}
 #root .density-row .ui-segments button{min-width:44px}
@@ -309,7 +309,7 @@
     radial-gradient(ellipse 64% 65% at 5% 18%,#fff,transparent);
 }
 #root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,
-#root.bello-app-shell :is(.agent-composer.agent-composer,.elastic-bar,.wc>.ui-segments),.garment-tools{
+#root.bello-app-shell :is(.agent-composer.agent-composer,.wc>.ui-segments),.garment-tools{
   background-color:rgb(248 247 250 / .44);
   background-image:var(--hybrid-film);
   box-shadow:var(--hybrid-rim),0 1px 2px #45425512,var(--hybrid-shadow);
@@ -348,9 +348,12 @@
 #root.bello-app-shell .product-weather .climate-group{
   background:var(--hybrid-film),rgb(250 249 250 / .42);box-shadow:var(--hybrid-rim),var(--hybrid-shadow)
 }
-#root.bello-app-shell .wc>.ui-segments .organic-selection{
-  background:linear-gradient(130deg,#fff,#ffffffb5);box-shadow:var(--hybrid-rim),0 2px 8px -5px #4a465c66
+/* The same Ink lens moves between options while their labels stay in place. */
+:is(#root.bello-app-shell,.ui-dialog) .morphing-control .organic-selection{
+  background:var(--brand-ink);box-shadow:inset 0 1px 1px #ffffff42
 }
+:is(#root.bello-app-shell,.ui-dialog) .morphing-control button:is([aria-pressed=true],[aria-selected=true]){color:var(--brand-pearl)}
+
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
   .app-atmosphere .pearl-field{display:none}
   #root.bello-app-shell :is(.product-weather .climate-group,.elastic-bar,.wc>.ui-segments,.agent-composer.agent-composer),
@@ -379,3 +382,37 @@
 .focus-welcome .bello-symbol {width:66px;height:auto}
 .focus-welcome p {margin:14px 0 0;font:var(--type-body)}
 #root .focus-thread article>button {min-height:44px;padding-inline:14px;border:1px solid #77728138;background:#fafaf89e;border-radius:12px;box-shadow:none;color:var(--brand-ink);font:var(--type-button)}
+
+/* Floating controls use a rounded native sampling region. A fixed-aspect SVG displacement
+   map cuts the rim when applied to long controls or nested search fields. */
+:root{
+  --control-edge:inset 0 1px 1px #fff,inset 1px 0 1px #ffffffa8,inset 0 -1px 1px #817e923f;
+  --control-lift:0 2px 4px -2px #403b4b35,0 9px 18px -9px #3c344e48;
+}
+#root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,
+#root.bello-app-shell .agent-composer.agent-composer,.garment-tools-position .garment-tools{
+  --hybrid-back:blur(12px) saturate(.92);
+  background:var(--hybrid-film),rgb(250 250 248 / .73);
+  backdrop-filter:var(--hybrid-back);-webkit-backdrop-filter:var(--hybrid-back);
+  box-shadow:var(--control-edge),var(--control-lift)
+}
+#root .route-layer[hidden],.styling-dock[hidden]{display:none}
+#root .focus-thread {translate:0 var(--dismiss-offset,0px)}
+.intake-dialog .intake-panel{translate:0 var(--dismiss-offset,0px)}
+#root .focus-thread .dialogue-scroll{justify-content:flex-start}
+#root .focus-thread .dialogue-scroll>[role=log]:not([data-empty]){display:block;min-height:0;margin-block:0}
+#root .space[data-agent-home]:not([data-palette]) .home-climate.product-weather{
+  left:var(--home-gutter);right:var(--home-gutter);width:auto;max-width:none;transform:none;box-sizing:border-box
+}
+#root .space[data-agent-home] .product-weather .climate-group{width:100%;max-width:none;box-sizing:border-box}
+#root .space .brief-footer .outfit-message{display:flex;align-items:flex-start;gap:8px;font:var(--type-body);color:var(--brand-ink);text-wrap:pretty}
+.outfit-message>.bello-symbol{flex:0 0 21px;width:21px;height:21px}
+#root .space:has([data-tools-open]) .brief-heading,#root .space:has([data-tools-open]) .look-actions{visibility:hidden;pointer-events:none}
+.intake-dialog .intake-panel.sheet{background:linear-gradient(128deg,#fdfcfbf5,#eeecf1f5);box-shadow:var(--control-edge),0 -5px 24px -16px #443b544a}
+.intake-dialog .place-field{min-width:0;font:var(--type-body)}
+.intake-dialog .place-search{border-radius:17px;background:var(--hybrid-film),var(--brand-pearl);box-shadow:var(--control-edge)}
+.intake-dialog .place-field label{display:block;font:var(--type-caption);margin-bottom:6px}
+.device-weather,.inline-measures summary{display:flex;align-items:center;gap:8px;min-height:44px;font:var(--type-button);color:var(--brand-ink);border:0;background:transparent;cursor:pointer}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  #root.bello-app-shell .agent-composer.agent-composer,#root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,.garment-tools-position .garment-tools{background:var(--brand-pearl);backdrop-filter:none;-webkit-backdrop-filter:none}
+}

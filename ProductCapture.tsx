@@ -27,11 +27,17 @@ const endpoint=(url:string)=>'/api/product?'+new URLSearchParams({url});
 const imageEndpoint=(product:Product,index:number)=>'/api/product?'+new URLSearchParams({url:product.url,image:String(index),source:product.images[index]!.url});
 const closeUp=/확대|접사|close[ -]?up|zoomed detail/i;
 const categoryWords:Record<string,string>={'상의':'shirt','하의':'pants','아우터':'jacket','원피스':'dress','신발':'shoes','가방':'bag'};
-interface Props {order?:OrderItem;backRef?:{current:(()=>boolean)|null};onStage?:(stage:string)=>void;active?:boolean;destination?:import("./productEvidence").Ownership;readOnSelect?:boolean;photo?:File;auto:boolean;onManual:(url:string,fields?:Partial<GarmentDraft>)=>void;onSaved:(item:Garment)=>void;onClose:()=>void;onSaving?:(v:boolean)=>void}
+interface Props {order?:OrderItem;backRef?:{current:(()=>boolean)|null};onStage?:(stage:string)=>void;active?:boolean;destination?:import("./productEvidence").Ownership;readOnSelect?:boolean;photo?:File;auto:boolean;onManual?:(url:string,fields?:Partial<GarmentDraft>)=>void;onSaved:(item:Garment)=>void;onClose:()=>void;onSaving?:(v:boolean)=>void}
 export default function ProductCapture({photo,order,backRef,onStage,active=true,destination,readOnSelect=false,auto,onManual,onSaved,onClose,onSaving}:Props){
-  const [url,setUrl]=useState(''),[q,setQ]=useState(''),[hits,setHits]=useState<Hit[]>([]);
+  const {stylingGarments,mode}=useStudio();
+  const draftKey='bello.capture.link.'+mode+'.'+(destination??'owned');
+  const [url,setUrl]=useState(()=>{try{return photo||order?'':sessionStorage.getItem(draftKey)??'';}catch{return '';}}),[q,setQ]=useState(''),[hits,setHits]=useState<Hit[]>([]);
   const [kind,setKind]=useState<Category|''>('');
-  const {stylingGarments}=useStudio();
+  useEffect(()=>{if(photo||order)return;try{if(url)sessionStorage.setItem(draftKey,url);else sessionStorage.removeItem(draftKey);}catch{/* private browsing */}},[url,photo,order,draftKey]);
+  function saved(item:Garment){
+    if(!photo&&!order){try{sessionStorage.removeItem(draftKey);}catch{/* private browsing */}}
+    onSaved(item);
+  }
   const [fine,setFine]=useState(''),[tone,setTone]=useState(''),[searched,setSearched]=useState('');
   const [near,setNear]=useState<{id:string;url:string;title:string;distance:number}[]>([]);
   const [publicImage,setPublicImage]=useState(false);
@@ -129,7 +135,6 @@ export default function ProductCapture({photo,order,backRef,onStage,active=true,
       const r=await fetch(endpoint(value),{signal});const data=await r.json();signal.throwIfAborted();
       if(!r.ok){
         if(r.status===502)setBlockedLink(value);
-        if(!photo && !order && r.status===422 && /^https?:\/\//i.test(value)){onManual(value);return;}
         throw Error(data.error??'상품을 읽지 못했어요.');
       }
       const p:Product=data;setProduct(p);if(!photo&&licensedProduct(p.url))setPublicImage(true);
@@ -144,9 +149,9 @@ export default function ProductCapture({photo,order,backRef,onStage,active=true,
   async function findCandidates(query:string,signal:AbortSignal){
     setSearched(query);
     const r=await fetch('/api/product?'+new URLSearchParams({q:query}),{signal});
-    if(!r.ok)throw Error('판매처에서 후보를 가져오지 못했어요. 다시 검색하거나 직접 등록해 주세요.');
+    if(!r.ok)throw Error('판매처에서 후보를 가져오지 못했어요. 다시 검색하거나 사진을 선택해 주세요.');
     const data=await r.json();signal.throwIfAborted();setHits(data.items);
-    setStatus(data.items.length?'검색 후보예요. 같은 상품인지 확인해 주세요.':'일치하는 상품을 찾지 못했어요. 검색어를 바꾸거나 직접 등록할 수 있어요.');
+    setStatus(data.items.length?'검색 후보예요. 같은 상품인지 확인해 주세요.':'일치하는 상품을 찾지 못했어요. 검색어를 바꾸거나 촬영한 사진을 사용할 수 있어요.');
   }
   useEffect(()=>{
     if(order){const query=order.name.slice(0,70);setQ(query);if(query.length>=2)search(query);}
@@ -258,7 +263,7 @@ export default function ProductCapture({photo,order,backRef,onStage,active=true,
     });
   }
   if(selection)return <GarmentForm productFlow={!photo} destination={destination} embedded files={selection.file?[selection.file]:[]} originalCapture={selection.capture} onChooseImage={()=>setSelection(null)}
-    initial={selection.draft} manual={!selection.file} autoAnalyze={auto} onSaved={onSaved} onClose={onClose} onSaving={onSaving}/>;
+    initial={selection.draft} manual={!selection.file} autoAnalyze={auto} onSaved={saved} onClose={onClose} onSaving={onSaving}/>;
   return <section className="adaptive-form product-capture" aria-label="상품 찾기">
     {photo&&!product&&<>
       {ownPhoto&&<img className="capture-original" alt="상품 검색 참고 사진" src={ownPhoto}/>}
@@ -336,6 +341,6 @@ export default function ProductCapture({photo,order,backRef,onStage,active=true,
       {needsOption&&<small role="status">색상이나 사이즈를 선택해 주세요.</small>}
       <Button variant="primary" disabled={!!busy||viewStatus.startsWith('전체 형태를 확인하는 중')||!related||needsOption||(sheets.length>0&&!pickedView&&!personal&&!photo&&!useRemote&&!publicImage)} onClick={confirm}>{photo?'확인하고 등록 정보 편집':'이 상품 사용하기'}</Button>
     </>}
-    {(photo||order||!!status)&&<Button onClick={()=>{run.current?.abort();onManual(url,photo?{category:kind||categoryFromText(fine)||undefined,color:measured.current?.file===photo?measured.current.color:undefined}:undefined);}}>{photo?'촬영 사진으로 직접 등록':order?'주문서 정보로 등록':'상품 정보 직접 입력'}</Button>}
+    {onManual&&(photo||order)&&<Button onClick={()=>{run.current?.abort();onManual(url,photo?{category:kind||categoryFromText(fine)||undefined,color:measured.current?.file===photo?measured.current.color:undefined}:undefined);}}>{photo?'이 사진으로 등록':'주문서 정보로 등록'}</Button>}
   </section>;
 }

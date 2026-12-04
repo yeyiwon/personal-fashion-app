@@ -5,7 +5,6 @@ import {softTiming,useSystemReducedMotion} from './livingMaterial';
 const actions = [
   ['register', '새로운 옷 등록', 'plus'],
   ['direct', '직접 코디', 'closet'],
-  ['purchases','구매 내역','receipt'],
   ['wardrobe-analysis', '옷장 분석', 'grid'],
 ] as const;
 

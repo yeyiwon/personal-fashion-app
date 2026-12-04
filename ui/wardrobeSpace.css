@@ -129,11 +129,12 @@
 #root .collection-caption small,.living-wardrobe .density-row small {color:var(--pearl-muted);font:var(--type-caption)}
 #root .living-wardrobe .density-row {justify-content:flex-start;min-height:44px;gap:8px;margin:12px 0 4px;font:var(--type-button)}
 #root .living-wardrobe .density-row>.ui-segments {margin-left:auto;background:transparent;box-shadow:none;border:none;padding:0}
-#root .living-wardrobe .density-row .organic-selection {background:#fafaf8b0;box-shadow:inset 0 0 0 1px #24262818}
+#root .living-wardrobe .density-row .organic-selection {background:var(--brand-ink);box-shadow:inset 0 1px 0 #ffffff30}
 #root .living-wardrobe .elastic-search {
-  border-radius:24px;background:var(--hybrid-film),rgb(250 250 248 / .62);box-shadow:var(--hybrid-rim);
+  border-radius:24px;isolation:isolate;background:var(--hybrid-film),rgb(250 250 248 / .70);box-shadow:var(--control-edge);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
 }
-#root.bello-app-shell .living-wardrobe .elastic-bar {background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#root.bello-app-shell .living-wardrobe :is(.elastic-bar,.elastic-bar .garment-search form) {background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 #root .living-wardrobe .elastic-actions button:last-child {background:var(--brand-ink);color:var(--brand-pearl)}
 #root .living-wardrobe .elastic-bar>button,.living-wardrobe .elastic-actions button:first-child {color:var(--brand-ink)}
 #root .density-grid .wc-piece-photo .collection-photo {position:absolute;inset:0}

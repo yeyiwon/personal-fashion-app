@@ -31,3 +31,7 @@
 }
 
 @media(prefers-reduced-motion:reduce){.styling-rail .stack-piece{transform:none!important}}
+
+#root .magnetic-canvas .composed-board[data-replacing=true]{height:clamp(180px,31dvh,400px)}
+#root .magnetic-canvas .swap-stage{background:var(--hybrid-film),var(--brand-pearl);box-shadow:var(--control-edge)}
+#root .magnetic-canvas .styling-rail .stack-piece{background:transparent;border:0;box-shadow:none}

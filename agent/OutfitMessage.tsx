@@ -1,3 +1,4 @@
+import {BelloSymbol} from '../ui/BelloSymbol';
 import {useEffect,useState} from 'react';
 import {streamDescription} from './modelRouter';
 import {fashionColor} from '../fashionColors';
@@ -62,5 +63,5 @@ export function OutfitMessage({pieces,inventory,weather,compact,active,scope}:{p
   const live=canStream&&response?.key===identity?response:null;
   const cached=descriptions.get(identity);
   const text=live?.text??cached??fact;
-  return <h1 className="outfit-message"><SignatureResponse text={text} identity={'home:'+identity+(live?.phase==='streaming'?':live':'')} historical={!active||(!live&&!!cached)} streamed={live?.streamed} phase={live?.phase??'idle'}/></h1>;
+  return <div className="outfit-message"><BelloSymbol/><SignatureResponse text={text} identity={'home:'+identity+(live?.phase==='streaming'?':live':'')} historical={!active||(!live&&!!cached)} streamed={live?.streamed} phase={live?.phase??'idle'}/></div>;
 }

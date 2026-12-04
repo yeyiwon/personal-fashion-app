@@ -58,7 +58,7 @@ export function EmptyState({title,children}: {title:string;children?:ReactNode})
 export function ProfileHeader({name,photo,edit,children}: {name:string;photo:string;edit:()=>void;children?:ReactNode}) {
   return <Button className="ui-profile profile-hit" aria-label="프로필 편집" onClick={edit}>
     <span className="ui-portrait"><ProfilePortrait photo={photo}/></span>
-    <span className="profile-text"><strong>{name||'내 프로필'}</strong>{children}</span><PiPencilSimple aria-hidden="true"/>
+    <span className="profile-text"><strong>{name.trim()||'크림 니트'}</strong>{children}</span><PiPencilSimple aria-hidden="true"/>
   </Button>;
 }
 export function ListRow({label,note,icon,open}:{label:string;note?:string;icon?:ReactNode;open:()=>void}){

@@ -205,3 +205,20 @@ STEP 06 `9ada576`, STEP 07 `0318574` 위에 적용했다. 코디 편집에는 �
 사진은 STEP 04·05에 기재한 Wikimedia 및 Met 원본과 [Met 재킷 155096](https://www.metmuseum.org/art/collection/search/155096)을 사용했다. 티셔츠를 포함한 파생 검수 자료는 [ArtMechanic, CC BY-SA 3.0](../smart-capture-images/README.md)을 따른다.
 
 [조작 영상](step08/capture.mp4) · [빈 캔버스](step08/empty.jpg) · [옷장 선택](step08/wardrobe.jpg) · [교체 스택](step08/stack.jpg) · [채팅 첨부](step08/chat-attached.jpg) · [부분 교체 응답](step08/chat-result.jpg) · [저장 후 새로고침](step08/saved.jpg) · [데스크톱](step08/desktop.jpg)
+
+### STEP 08.5 · 공통 조작부와 시트 (2026-12-04)
+
+기준은 STEP 08 `14c1c41`, 검수 대상은 `design/spatial-product`의 Preview다. [제품 요구사항](https://app.notion.com/p/42baaf785efc81d78c27c85047c844e2)
+
+- `ui/choices`, `ui/useSwipeDismiss`, `agent/FocusChat`은 스크롤을 시작한 위치와 방향을 구분한다. 등록 시트의 바깥 터치·본문 스와이프, 다시 열었을 때 링크 복원, 채팅에서 추천 질문 전송과 닫기 후 입력 및 대화 복원을 Chromium 터치 입력으로 확인했다. 긴 대화에서 이미 180px 내려간 상태에서 아래로 쓸면 대화가 열린 채로 유지됐다.
+- `RegistrationSheet`와 `ProductCapture`의 일반 등록 진입점은 사진과 상품 링크다. 카메라·다중 앨범과 사진 등록 대안은 유지한다. 주문 데이터와 OCR 코드는 보존했다.
+- `ui/wardrobeSpace.css`, `ui/appSurface.css`, `ui/PearlField`에서 바깥 검색 표면이 경계와 블러를 한 번만 그린다. 길이가 다른 내부 입력창과 필터에 중복 적용하던 굴절을 제거했다. 플로팅 표면의 깊이는 CSS 경계·확산 그림자와 기존 배경 렌더러로 표현한다.
+- `ui/OutfitTools`, `ui/GarmentTools`, `ui/stylingDock.css`에서 선택 의류 옆 교체 후보를 실제 사진으로 확인했다. 상의와 하의 각각 교체 후 실제 선택이 변경됐다. `main`과 공통 탭에서 기록 패널과 선택 렌즈를 유지한다.
+- `HomeWeather`, `homeWeatherData`, `ui/PlaceSearch`는 여행의 실제 지역 검색을 공유한다. 서울과 영문 일부 입력 Helsin으로 헬싱키를 선택하고 해당 지역의 실측 날씨 응답을 확인했다. 홈 코디와 관련된 날씨만 안내한다.
+- `Settings`, `FitProfile`, `ui/identity.css`에서 이름 미등록 시 크림 니트, 편집 후 입력한 닉네임, 인라인 치수 필드 6개와 핏 선택을 확인했다.
+- 375·390·430·1200px에서 홈·옷장·기록·저장·여행·MY 가로 넘침 0px. 필터 펼침에서도 레이아웃 너비와 visualViewport 너비가 일치했다. npm test, lint, build:alpha 통과. 캘린더 테스트는 HMR 포트 경고 후 통과했다. iPhone Safari 키보드·safe-area·실기기 성능과 원격 LLM 스트리밍은 미검증이다.
+- QA는 분리된 브라우저에서 실제 의류 사진을 테스트용으로 등록했다. 날씨는 Open-Meteo 실응답, 채팅은 원격 미연결 시의 기존 로컬 추천이다. 티셔츠 이미지·영상은 [출처와 CC BY-SA 3.0](../smart-capture-images/README.md), 바지는 STEP 04·05와 같은 Met 공개 사진이다.
+
+390px 왼쪽이 수정 전, 오른쪽이 수정 후다. [옷장](step085/closet-comparison.jpg) · [홈](step085/home-comparison.jpg) · [채팅](step085/chat-comparison.jpg) · [MY](step085/my-comparison.jpg) · [데스크톱](step085/desktop.jpg)
+
+[검색·탭·시트 영상](step085/wardrobe-sheet.mp4) · [상하의 교체 영상](step085/replacement.mp4) · [지역 검색·채팅 영상](step085/chat-weather.mp4) · [닉네임·치수 영상](step085/profile.mp4)

@@ -85,6 +85,7 @@ function route() {
   }
   return path;
 }
+const recordPages=['wear','saved','travel'];
 const profilePages=new Set(['account','preferences','memory','data','privacy','model']);
 function App() {
   const { mode, editLookId, selectedIds, stylingGarments,outfits } = useStudio();
@@ -104,8 +105,10 @@ function App() {
   const routeRef=useRef(page);routeRef.current=page;
   const positions=useRef(new Map<string,{y:number;inner:number;focus:Element|null}>());
   const visitedChats=useRef(new Set<string>());
-  const chatRoute=(p:string)=>p==='palette'&&!testWardrobe?'home':p;
-  if(['home','travel'].includes(chatRoute(page)))visitedChats.current.add(chatRoute(page));
+  const lastRecord=useRef('wear');
+  if(recordPages.includes(page))lastRecord.current=page;
+  const chatRoute=(p:string)=>!testWardrobe&&recordPages.includes(p)?'records':p==='palette'&&!testWardrobe?'home':p;
+  if(['home','records'].includes(chatRoute(page)))visitedChats.current.add(chatRoute(page));
   const retained=[...visitedChats.current].filter(p=>!screens.some(s=>chatRoute(s)===p));
   function setPage(next:string){
     setScreens(old=>{
@@ -161,7 +164,7 @@ function App() {
     document.title =
       (page === 'design-studio' && studioEnabled
         ? '디자인 스튜디오'
-        : page === 'menu-study' ? '전체 메뉴 시안' : titles[page] ?? '페이지를 찾을 수 없어요') + ' · BELLO';
+        : page === 'menu-study' ? '전체 메뉴 시안' : titles[page] ?? '페이지를 찾을 수 없어요') + ' · bello';
     if (inFrame) window.dispatchEvent(new Event('bello-route'));
   }, [page]);
   function go(next: string, colorSource?:string) {
@@ -172,7 +175,7 @@ function App() {
       const base=pieces.find(g=>g.id===colorSource)??pieces.find(g=>g.category==='상의'||g.category==='원피스')??pieces[0];
       if(base){setBaseColor(base.color);setBaseSource(base.id);}
     }
-    if(page==='closet'||profilePages.has(next)||['garment','fitting'].includes(next))positions.current.set(page,{y:window.scrollY,inner:main.current?.scrollTop??0,focus:document.activeElement});
+    positions.current.set(page,{y:window.scrollY,inner:main.current?.scrollTop??0,focus:document.activeElement});
     const revision = ++navigation.current;
     if (next === page) {
       main.current?.scrollTo(0, 0);
@@ -188,8 +191,9 @@ function App() {
       flushSync(() => {
         setPage(next);
       });
-      main.current?.scrollTo(0, 0);
-      window.scrollTo(0, 0);
+      const previous=positions.current.get(next);
+      main.current?.scrollTo(0,previous?.inner??0);
+      window.scrollTo(0,previous?.y??0);
       if (!(['wear','saved','travel'].includes(page) && ['wear','saved','travel'].includes(next))) main.current?.focus({ preventScroll: true });
     };
     const animateGarment=garmentTransition(next);
@@ -304,7 +308,7 @@ function App() {
             <a
               href="#/home"
               className="wordmark bello-mark"
-              aria-label="BELLO 홈"
+              aria-label="bello 홈"
               onClick={e => follow(e, 'home')}
             >
               <BrandWordmark/>
@@ -323,14 +327,14 @@ function App() {
       >
         {!testWardrobe && ['wear','saved','travel'].includes(page) ?
           <Tabs heading="기록"  label="기록 보기" value={page} change={go} items={[{value:'wear',label:'캘린더',icon:<PiCalendarBlank/>},{value:'saved',label:'저장한 코디',icon:<PiBookmarkSimple/>},{value:'travel',label:'여행',icon:<PiSuitcaseRolling/>}]}>
-            {content}
+            {id=>id==='saved'?<Closet page={id} go={go}/>:<Looks key={mode} page={id} go={go} active={visible&&page===id}/>}
           </Tabs> : content}
       </main>
-      {page==='travel'&&<div id="travel-composer-slot"/>}
+      {recordPages.includes(page)&&<div id="travel-composer-slot" hidden={page!=='travel'}/>}
       </>}
     </>);
   }
-  return <>{[...retained,...screens].map(screen=><div className="route-layer" hidden={screen!==page} key={screen==='candidates'?'closet':chatRoute(screen)}>{frame(screen,screen===page)}</div>)}
+  return <>{[...retained,...screens].map(screen=><div className="route-layer" hidden={screen!==page} key={screen==='candidates'?'closet':chatRoute(screen)}>{frame(screen==='records'?lastRecord.current:screen,screen===page)}</div>)}
     {!profilePages.has(page) && !['garment','fitting'].includes(page) && <NavigationRail hidden={page==='palette'} active={tab} follow={follow} openColor={id=>go('palette',id)} homePieces={page==='home'||page==='palette' ? selectedIds.flatMap(id=>stylingGarments.find(g=>g.id===id)??[]) : []}/>}
   </>;
 }

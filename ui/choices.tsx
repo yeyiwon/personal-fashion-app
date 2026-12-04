@@ -1,3 +1,4 @@
+import {useSwipeDismiss} from './useSwipeDismiss';
 import {useSheetMorph} from './sheetMorph';
 import {sheetResizeTransition,surfaceSpring} from './livingMaterial';
 import {MorphingSegmentedControl} from './MorphingSegmentedControl';
@@ -67,15 +68,17 @@ export function Popover({label,trigger,children,triggerClass='ui-select',panelCl
       {({close})=><>{typeof children==='function'?children(close):children}</>}
     </PopoverPanel></HPopover>;
 }
-export function Tabs({heading,description,label,items,value,change,children}:{heading:string;description?:string;label:string;items:{value:string;label:string;icon?:ReactNode}[];value:string;change:(id:string)=>void;children:ReactNode}) {
+export function Tabs({heading,description,label,items,value,change,children}:{heading:string;description?:string;label:string;items:{value:string;label:string;icon?:ReactNode}[];value:string;change:(id:string)=>void;children:(id:string)=>ReactNode}) {
   const reduced=useReducedMotion();
+  const visited=useRef(new Set<string>());visited.current.add(value);
   const index=Math.max(0,items.findIndex(v=>v.value===value));
   return <TabGroup selectedIndex={index} onChange={i=>change(items[i].value)}>
     <div className="ui-record-heading"><div><h1>{heading}</h1>{description && <p>{description}</p>}</div><MorphingSegmentedControl tabs label={label} value={value} change={change} options={items.map(o=>({value:o.value,label:<>{o.icon}{o.label}</>}))}/></div>
-    <TabPanels>{items.map((o,i)=><TabPanel key={o.value}>{i===index?<motion.div key={o.value} initial={reduced?false:{opacity:.72,y:3}} animate={{opacity:1,y:0}} transition={{duration:.15}}>{children}</motion.div>:null}</TabPanel>)}</TabPanels>
+    <TabPanels>{items.map(o=><TabPanel unmount={false} key={o.value}>{visited.current.has(o.value)?<motion.div key={o.value} initial={reduced?false:{opacity:.72,y:3}} animate={{opacity:1,y:0}} transition={{duration:.15}}>{children(o.value)}</motion.div>:null}</TabPanel>)}</TabPanels>
   </TabGroup>;
 }
 export function Dialog({title,children,onClose,sheet=false}:{title:string;children:ReactNode;onClose:()=>void;sheet?:boolean}) {
+  if(sheet)return <BottomSheet title={title} onClose={onClose}>{children}</BottomSheet>;
   return <HDialog open onClose={onClose} className="ui-dialog">
     <DialogBackdrop className="ui-backdrop"/><div className="ui-dialog-layout" data-sheet={sheet}>
       <DialogPanel className="sheet ui-dialog-panel"><header><DialogTitle>{title}</DialogTitle>
@@ -87,7 +90,7 @@ const SheetExpansion=createContext<(contentHeight:number|null)=>void>(()=>{});
 export function useSheetExpansion(){return useContext(SheetExpansion);}
 export function BottomSheet(props:SheetProps){return <DragSheet {...props}/>;}
 const MotionPanel=motion.create(DialogPanel);
-function DragSheet({title,children,onClose,onBack,registration,dismissible=true,editing=false,adaptive=false}:SheetProps){
+function DragSheet({title,children,onClose,onBack,registration,dismissible=true,adaptive=false}:SheetProps){
   const controls=useDragControls(), reduced=useReducedMotion();
   const dragged=useRef(false);
   const [manual,setManual]=useState(false),[requested,setRequested]=useState<number|null>(null);
@@ -122,6 +125,7 @@ function DragSheet({title,children,onClose,onBack,registration,dismissible=true,
   const expandedHeight=requested===null?compactHeight:Math.min(maxHeight, Math.max(compactHeight+44,headerHeight+requested));
   const targetHeight=manual?maxHeight:adaptive?expandedHeight:naturalHeight===null?'auto':Math.min(maxHeight,naturalHeight);
   const dismiss=()=>{if(dismissible)collapse();};
+  useSwipeDismiss(panel,dismissible,dismiss);
   function toggleHeight(){if(full){setRequested(null);setManual(false);}else setManual(true);}
   return <HDialog open onClose={dismiss} className="ui-dialog intake-dialog">
     <DialogBackdrop className="ui-backdrop"/><div className="ui-dialog-layout" data-sheet="true" style={{width:viewport.width,left:viewport.left,right:"auto",height:viewport.height,top:viewport.top,bottom:'auto'}}>
@@ -130,13 +134,13 @@ function DragSheet({title,children,onClose,onBack,registration,dismissible=true,
       onDragStart={()=>{dragged.current=true;}}
       onDragEnd={(_,info)=>{
         if(info.offset.y>65 || info.velocity.y>650){
-          if(full && info.velocity.y<900)toggleHeight();else dismiss();
+          dismiss();
         }else if(info.offset.y< -28)setManual(true);
       }}
       style={{height:targetHeight,transition:reduced?'none':sheetResizeTransition}}
       initial={false} animate={{y:0}} transition={reduced?{duration:0}:{...surfaceSpring,duration:.45}}>
       <button type="button" className="intake-handle" aria-label={full?'시트 축소':'시트 확장'} aria-expanded={full} onPointerDown={e=>{dragged.current=false;controls.start(e);}} onClick={e=>{if(!dragged.current||e.detail===0)toggleHeight();dragged.current=false;}}><span/></button>
-      <header className={registration?'registration-header':undefined}>{registration&&onBack&&<IconButton aria-label="이전 단계" disabled={!dismissible} onClick={onBack}><PiCaretLeft/></IconButton>}<DialogTitle>{title}</DialogTitle>{registration?<IconButton aria-label="등록 닫기" disabled={!dismissible} onClick={dismiss}><PiX/></IconButton>:<button type="button" className={editing?'sheet-cancel':'sheet-access-close'} disabled={!dismissible} onClick={dismiss}>{editing?'취소':'닫기'}</button>}</header>
+      <header className={registration?'registration-header':undefined}>{registration&&onBack&&<IconButton aria-label="이전 단계" disabled={!dismissible} onClick={onBack}><PiCaretLeft/></IconButton>}<DialogTitle>{title}</DialogTitle><button type="button" className="sheet-access-close" aria-label={registration?'등록 닫기':'닫기'} disabled={!dismissible} onClick={dismiss}>닫기</button></header>
       <InSheet.Provider value={true}><SheetExpansion.Provider value={setRequested}><div className="intake-content">{adaptive?children:<div className="sheet-flow">{children}</div>}</div></SheetExpansion.Provider></InSheet.Provider>
     </MotionPanel></div></HDialog>;
 }

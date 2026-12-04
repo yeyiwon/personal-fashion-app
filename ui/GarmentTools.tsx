@@ -29,7 +29,7 @@ export function GarmentTools({anchor,close,children,label}:{anchor:HTMLElement;c
       const padding={top:px('top'),left:px('left'),right:px('right'),bottom:px('bottom')};
       // Keep the menu above persistent controls, including a raised keyboard composer.
       if(!anchor.closest('[role=dialog]')){
-        for(const dock of document.querySelectorAll('.adaptive-dock,.agent-composer')){
+        for(const dock of document.querySelectorAll('.adaptive-dock,.agent-composer,.canvas-footer')){
           const box=dock.getBoundingClientRect();
           if(box.height&&box.top>bottom*.55&&box.top<bottom)padding.bottom=Math.max(padding.bottom,bottom-box.top+6);
         }

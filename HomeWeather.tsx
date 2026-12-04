@@ -1,5 +1,5 @@
-import {BottomSheet,Select} from './ui/choices';
-import {destinations} from './forecast';
+import {BottomSheet} from './ui/choices';
+import {PlaceSearch} from './ui/PlaceSearch';
 import {Spinner} from './ui/Spinner';
 import CompactWeather from './ui/CompactWeather';
 import {useEffect,useState} from 'react';
@@ -19,6 +19,7 @@ export default function HomeWeather({
   inline?: boolean; inert?:boolean;
   onReading?: (reading: Reading | null) => void;
 }) {
+  const [query,setQuery]=useState('');
   const [choosePlace,setChoosePlace]=useState(false);
   const [savedSource,setSource] = useScopedState<Source | null>(
     'home.weather.source',
@@ -79,9 +80,11 @@ export default function HomeWeather({
   const failed=status==='error'||status==='denied';
   return <div inert={inert||undefined} className={'home-climate weather-summary'+(inline?' product-weather':'')} data-hud>
     <div className="climate-group" role="group" aria-label="오늘의 날씨">
-      <div className="climate-place"><time>{date}</time><button type="button" aria-label="날씨 지역 설정" onClick={()=>setChoosePlace(true)}><PiMapPin/>{reading?.label??'지역 설정'}</button></div>
+      <div className="climate-place"><time>{date}</time><button type="button" aria-label="날씨 지역 설정" onClick={()=>{setQuery('');setChoosePlace(true);}}><PiMapPin/>{reading?.label??(typeof source==='object'?source.name:'지역 설정')}</button></div>
       <CompactWeather reading={reading} unavailable={<>{!failed&&<Spinner/>} {failed?'날씨를 확인할 수 없어요':'날씨 확인 중'}</>}/>
     </div>{choosePlace&&<BottomSheet title="날씨 지역" onClose={()=>setChoosePlace(false)}>
-      <Select aria-label="날씨 지역" value={savedSource||'device'} onValueChange={v=>{setSource(v as Source);setChoosePlace(false);}}><option value="device">현재 위치 · 자동</option>{Object.entries(destinations).map(([id,p])=><option key={id} value={id}>{p.name}</option>)}</Select>
+      <PlaceSearch label="날씨 지역" value={query} change={setQuery} choose={place=>{setSource(place);setChoosePlace(false);}}/>
+      <button type="button" className="device-weather" onClick={()=>{setSource('device');setChoosePlace(false);}}><PiMapPin/>현재 위치 사용</button>
+
     </BottomSheet>}</div>;
 }
