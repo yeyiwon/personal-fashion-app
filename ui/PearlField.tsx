@@ -17,17 +17,22 @@ export default function PearlField(){
       const height=Math.round(156/Math.max(1,aspect));
       canvas.width=width;canvas.height=height;
       const pixels=ctx.createImageData(width,height);
+      // Key Light: pearl light enters from the upper left. Luminance stays near white and only the chroma
+      // shifts, so the field never pools into grey: cool opal on the right, warm iris toward the lower
+      // right and left edge, a faint silver depth along the bottom. No periodic waves, so no banding.
+      const glow=(u:number,v:number,x:number,y:number,r:number)=>Math.exp(-((u-x)**2+(v-y)**2)/(r*r));
+      const ease=(t:number)=>t<=0?0:t>=1?1:t*t*(3-2*t);
       for(let y=0;y<height;y++){
         for(let x=0;x<width;x++){
           const u=x/width,v=y/height;
-          // Two crossing reflections spread the pearl, cool opal and iris across the whole surface.
-          const opal=.5+.5*Math.cos((u*1.22+v*.77)*Math.PI*2+.65*Math.sin(v*4.8));
-          const iris=.5+.5*Math.sin((v*.95-u*.83)*Math.PI*2+.7*Math.cos(u*4.2));
-          const glint=.5+.5*Math.cos((u*1.07+v*1.34)*Math.PI*2+.8);
+          const lift=glow(u,v,.08,0,.6);
+          const opal=1.1*glow(u,v,.95,.38,.45);
+          const iris=1.2*glow(u,v,.82,.98,.5)+.5*glow(u,v,0,.7,.35);
+          const silver=.6*ease((v-.75)/.25);
           const index=(y*width+x)*4;
-          pixels.data[index]=248-10*opal-2*iris+5*glint;
-          pixels.data[index+1]=248-4*opal-11*iris+5*glint;
-          pixels.data[index+2]=246+3*opal+2*iris+5*glint;
+          pixels.data[index]=248+7*lift-9*opal-2*iris-7*silver;
+          pixels.data[index+1]=248+7*lift-3*opal-12*iris-6*silver;
+          pixels.data[index+2]=247+8*lift+5*opal+3*iris-3*silver;
           pixels.data[index+3]=255;
         }
       }
