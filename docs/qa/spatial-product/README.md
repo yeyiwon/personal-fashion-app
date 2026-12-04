@@ -43,3 +43,31 @@
 최종 코드에서 npm test의 PASS 9건, lint, 타입 검사와 build:alpha가 통과했다. 기존 서비스 흐름 검사를 연결된 Chromium에서 실행해 여섯 화면 크기, 다중 사진 등록, 코디 저장·재열기, 구매 링크, 선택한 이메일 파일, 테스트 스토어 동의와 중복 제거, 샘플/개인 공간 격리를 확인했다. 테스트 스토어는 검수 빌드에서만 활성화했다. 개발 HMR 포트 접근 제한과 기존 readLabel 번들 경고가 있었다.
 
 실기기 iOS 키보드·노치 및 저사양 기기 성능은 미검수다. 무신사 7121520의 실시간 DETAIL 자동 확보는 판매처 접근 제한으로 검증되지 않았다. 실제 모델 응답 스트리밍의 종단 검증은 모델 연결 환경이 필요하다. 배포 확인 시 디자인 브랜치의 최신 커밋과 Vercel Preview의 소스 SHA를 대조한다.
+
+## 운영 화면과 승인 시안 대조 · 12월 4일
+
+[Notion 제품 요구사항](https://app.notion.com/p/42baaf785efc81d78c27c85047c844e2) · [운영 도메인](https://personal-fashion-app.vercel.app)
+
+사용자가 열어 둔 운영 도메인의 상품 시트에서 이전 등록 방법 버튼과 입력 양식을 확인했다. 같은 브라우저에서 이전 운영 홈의 청록 배경과 가로 날씨 수치, 디자인 Preview의 카테고리 옷장을 확인했다. 첨부된 이름 입력 화면에도 같은 청록 배경이 보였다. 디자인 브랜치는 기존 운영 및 안정 버전의 후속 커밋이다.
+
+| 작업 시작 시점 | 실제 소스 |
+| --- | --- |
+| 로컬 및 GitHub design/spatial-product, 디자인 Preview | b60b0d9 |
+| 로컬 및 GitHub sprint01/product-first | 598d205 |
+| GitHub main, release/alpha-0.1.0 | c6da34d |
+| personal-fashion-app.vercel.app | 26c57bd · sprint01/product-first 배포 dpl_55yTibEthBtq3wA9iqQ2B3XfbZHD |
+
+| 항목 | 운영 수정 전 분류 | 구현 위치와 근거 |
+| --- | --- | --- |
+| 전체 재질·빛 | 부분 구현 / 운영에는 미배포 | 기존 Preview의 아이보리 바탕에는 굴절맵이 있으나 Dock의 높은 우선순위 규칙이 재질을 덮었다. ae39253에서 실제 Dock에 공통 표면을 적용했다. ui/PearlField.tsx에서 고정 저해상도 광택 지도를 공간의 비율에 맞춰 그리고 ui/AppAtmosphere.tsx에서 선택 반사를 독립 처리한다. Soft Aqua는 강조색, 차콜은 선택 렌즈, 기저색은 아이보리·실버·오팔이다. 38/60/40과 Contextual Light 35를 참조한다. |
+| Dock·Pocket·의류 이동 | 디자인 구현, 운영 미배포 | 기존 스프링과 공유 요소를 유지한다. 실제 Pocket 열기·닫기 → 카테고리 진입 → BELLO → 내 옷 전환의 타임스탬프가 있는 브라우저 프레임 139장을 녹화했다. |
+| 홈·날씨·채팅 | 디자인 구현, 운영 미배포 | HomeWeather.tsx, ui/CompactWeather.tsx, agent/ChatSuggestions.tsx, ui/appSurface.css. 컴팩트 날씨, 실제 코디 및 입력창 바로 위 추천 질문. 채팅 Focus는 24px 블러와 88% 표면을 사용한다. |
+| MY·상품 링크 | 디자인 구현, 운영 미배포 | Settings.tsx와 ProductCapture.tsx. 프로필 수정은 직접 진입하고 취향 요약은 저장한 정보에서 생성한다. 상품 링크는 입력→확인→용도로 진행한다. 판매처 권한 및 기기 모델 실동작에는 별도 조건이 있다. |
+| 옷장·코디·도구 | 부분 운영 / 새 조작부 미배포 | ui/LivingWardrobe.tsx, ui/GarmentTools.tsx, OutfitCanvas.tsx. 운영에도 카테고리가 있었고, 디자인 브랜치에는 아이콘 보기 전환, 복수 의류 고정·교체, 선택 의류 대화가 추가됐다. |
+| 모바일 셸·시트 | 디자인 구현, 운영 미배포 | ui/appSurface.css와 기존 viewport·Portal 처리. 아래 네 너비의 로컬 제품 빌드에서 문서 폭이 viewport와 일치했다. 실기기 iOS 키보드·노치 성능은 미검증이다. |
+
+두 열은 같은 샘플 데이터와 뷰포트로 실행한 실제 옷장이다. 왼쪽은 운영 커밋 26c57bd를 로컬에서 빌드한 화면, 오른쪽은 이번 디자인이다. 개인 옷장 사진은 기록에 포함하지 않았다.
+
+[375px](production-wardrobe-375.jpg) · [390px](production-wardrobe-390.jpg) · [430px](production-wardrobe-430.jpg) · [1240px](production-wardrobe-1240.jpg) · [실제 조작 영상](production-motion.mp4)
+
+인수 시에는 운영 도메인의 Vercel alias에서 deploymentId를 확인하고 해당 배포의 githubCommitSha를 대조한다. 인증된 브라우저에서 개인 모드와 샘플 모드를 각각 검수한다. 이후 운영 결과와 Preview 주소는 연결된 Notion 요구사항의 배포 기록에서 확인할 수 있다.
