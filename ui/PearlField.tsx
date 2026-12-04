@@ -1,9 +1,6 @@
 import {useEffect,useRef} from 'react';
 
 // A fixed, low-resolution light map under the interface. No animation loop or garment filtering.
-function band(position:number,center:number,spread:number){
-  return Math.exp(-((position-center)**2)/spread);
-}
 
 export default function PearlField(){
   const ref=useRef<HTMLCanvasElement>(null);
@@ -23,15 +20,14 @@ export default function PearlField(){
       for(let y=0;y<height;y++){
         for(let x=0;x<width;x++){
           const u=x/width,v=y/height;
-          // A broad silver fold passes behind the controls and opens to warm white at the left.
-          const slope=u*.73+v*.43+.14*Math.cos(v*4.1+u*.7)+.04*Math.sin(u*5.8-v*3);
-          const silver=band(slope,.69,.049),light=band(slope,.34,.037)+band(slope,1.09,.011);
-          const opal=band(slope,.87,.020)*(.25+.75*v);
-          const ice=band(slope,.98,.018)*(.3+.7*v);
+          // Two crossing reflections spread the pearl, cool opal and iris across the whole surface.
+          const opal=.5+.5*Math.cos((u*1.22+v*.77)*Math.PI*2+.65*Math.sin(v*4.8));
+          const iris=.5+.5*Math.sin((v*.95-u*.83)*Math.PI*2+.7*Math.cos(u*4.2));
+          const glint=.5+.5*Math.cos((u*1.07+v*1.34)*Math.PI*2+.8);
           const index=(y*width+x)*4;
-          pixels.data[index]=249-19*silver+7*light+2*opal-12*ice;
-          pixels.data[index+1]=248-20*silver+8*light-4*opal-4*ice;
-          pixels.data[index+2]=246-12*silver+9*light+5*opal+4*ice;
+          pixels.data[index]=248-10*opal-2*iris+5*glint;
+          pixels.data[index+1]=248-4*opal-11*iris+5*glint;
+          pixels.data[index+2]=246+3*opal+2*iris+5*glint;
           pixels.data[index+3]=255;
         }
       }

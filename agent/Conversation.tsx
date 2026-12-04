@@ -1,7 +1,6 @@
 import {UserMessage} from './UserMessage';
 import {ReferenceStyling} from '../ReferenceStylingView';
 import type {ReferenceSession} from '../referenceStyling';
-import './chatMessages.css';
 import {ShoppingReview} from './ShoppingReview';
 import type {ShoppingSubject} from '../shoppingAttachment';
 import type {Conditions} from '../lookEngine';

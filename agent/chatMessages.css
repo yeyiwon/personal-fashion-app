@@ -1,9 +1,90 @@
-#root .focus-thread .dialogue-scroll .dialogue-user {
- width:fit-content;max-width:min(86%,36rem);min-width:0;box-sizing:border-box;margin:0 0 16px auto;padding:10px 14px;
- border-radius:18px 18px 5px 18px;background:linear-gradient(135deg,#edeaf0,#e4e2e9);color:var(--brand-ink,#242628);
- text-align:start;font:var(--type-body);font-weight:400;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap;
+/* Keep text and garments behind the pane from competing with the conversation. */
+#root .route-layer > .focus-layer .focus-glass {
+  background:linear-gradient(155deg, #fcfcfbfa 0%, #f9f9f8fa 61%, #f1f0f4f7 100%);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
 }
-#root .focus-thread .dialogue-scroll .dialogue-answer {display:grid;grid-template-columns:22px minmax(0,1fr);align-items:start;gap:9px;min-width:0;line-height:1.62;overflow-wrap:anywhere}
+
+#root .focus-layer section.focus-thread .dialogue-scroll {
+  padding-block:12px 22px;
+  scrollbar-gutter:auto;
+}
+#root .focus-thread .dialogue-scroll article {
+  gap:14px;
+  margin:0 0 32px;
+}
+#root .focus-thread .dialogue-scroll article:last-child {margin-bottom:0}
+#root .focus-thread .dialogue-scroll .dialogue-user {
+  box-sizing:border-box;
+  width:fit-content;
+  min-width:0;
+  max-width:min(86%, 36rem);
+  margin:0 0 3px auto;
+  padding:10px 15px;
+  border-radius:18px 18px 6px 18px;
+  background:var(--soft-opal);
+  color:var(--brand-ink);
+  font:var(--type-dialogue);
+  letter-spacing:var(--track-copy);
+  line-height:1.58;
+  text-align:start;
+  white-space:pre-wrap;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+#root .focus-thread .dialogue-scroll .dialogue-answer {
+  display:grid;
+  grid-template-columns:22px minmax(0,1fr);
+  align-items:start;
+  gap:9px;
+  min-width:0;
+  color:var(--brand-ink);
+}
+#root .focus-thread .dialogue-answer > :is(.bello-symbol,.living-signature) {
+  width:22px;
+  height:auto;
+  margin-top:5px;
+}
+#root .focus-thread .dialogue-answer .signature-copy {
+  max-inline-size:55ch;
+  font:var(--type-dialogue);
+  letter-spacing:var(--track-copy);
+  line-height:1.72;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+  white-space:pre-wrap;
+}
+#root .focus-thread .chat-prompts {
+  position:static;
+  flex:0 1 auto;
+  align-items:flex-end;
+  overflow:auto;
+  max-block-size:45%;
+  padding:0 0 2px;
+}
+#root .focus-thread .chat-prompts button {
+  flex:none;
+  width:fit-content;
+  min-height:44px;
+  padding:8px 3px 8px 12px;
+  color:#55525d;
+  font:var(--type-button);
+  line-height:1.45;
+  text-align:end;
+  word-break:keep-all;
+}
+#root .focus-thread .chat-prompts button:is(:hover,:focus-visible) {
+  color:var(--brand-ink);
+  text-decoration:underline;
+  text-underline-offset:4px;
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(update:slow) {
+  #root .route-layer > .focus-layer .focus-glass {
+    background:var(--brand-pearl);
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+  }
+}
 #root .focus-thread .chat-attachment {display:flex;align-items:center;gap:9px;color:inherit;text-decoration:none;font-size:13px;line-height:1.45;min-width:0}
 #root .focus-thread .dialogue-user>span+.chat-attachment {margin-top:6px}
 #root .focus-thread .chat-attachment img {width:38px;height:38px;object-fit:contain;border-radius:8px}

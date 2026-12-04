@@ -1,0 +1,129 @@
+/* Shared by the app shell and the forms mounted by the dialog portal. */
+:root {
+  --field-height: 48px;
+  --field-radius: 15px;
+  --field-inset: 14px;
+  --field-font: 400 16px/1.4 var(--type-family);
+  --field-fill: rgba(252, 252, 250, .77);
+  --field-line: #8e8c9a80;
+  --field-rim: inset 0 1px 1px #fff, inset 0 -1px 2px #86809813;
+  --field-focus: #555173;
+  --empty-fill: linear-gradient(152deg, #ffffffed 0%, #faf9fbcb 43%, #e7e6eeae 76%, #f7f9faeb);
+  --empty-rim: inset 0 1px 1px #fff, inset 1px 0 1px #ffffffc9, inset 0 -1px 1px #82778954,
+    0 2px 3px -2px #37304148, 0 8px 16px -10px #44384d68;
+}
+
+/* Search, chat and quantity inputs have a single field surface on their containing element. */
+:is(#root.bello-app-shell, .ui-dialog) :is(
+  input:not([type]), input[type=text], input[type=search], input[type=url], input[type=email],
+  input[type=tel], input[type=password], input[type=number], input[type=date], textarea, select,
+  button.ui-select, .date-trigger, .body-field > span, .capture-link-field, .place-search
+):not(:where(.agent-composer *, .garment-search input, .elastic-search input, .styling-search input,
+  .body-field input, .capture-link-field input, .welcome-field input, .palette-method button,
+  .elastic-bar input)) {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-height: var(--field-height);
+  padding: 10px var(--field-inset);
+  border: 1px solid var(--field-line);
+  border-radius: var(--field-radius);
+  background-color: var(--field-fill);
+  box-shadow: var(--field-rim);
+  color: var(--brand-ink);
+  font: var(--field-font);
+  letter-spacing: var(--track-copy);
+  caret-color: var(--brand-ink);
+}
+
+:is(#root.bello-app-shell, .ui-dialog) .ui-combo input { padding-inline-end: 44px }
+:is(#root.bello-app-shell, .ui-dialog) textarea:not(:where(.agent-composer *)) { min-height: 88px; resize: vertical }
+:is(#root.bello-app-shell, .ui-dialog) input[type=number] { appearance: textfield; font-variant-numeric: tabular-nums }
+:is(#root, .ui-dialog) input[type=number]::-webkit-inner-spin-button,
+:is(#root, .ui-dialog) input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0 }
+:is(#root.bello-app-shell, .ui-dialog) select:not([multiple], [size]) {
+  appearance: none;
+  padding-inline-end: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23555162' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+  background-size: 16px;
+}
+:is(#root.bello-app-shell, .ui-dialog) :is(input, textarea):not(:where(.agent-composer *))::placeholder {
+  color: #686671;
+  opacity: 1;
+}
+:is(#root.bello-app-shell, .ui-dialog) :is(.body-field > span, .capture-link-field, .place-search) {
+  padding-block: 0;
+}
+:is(#root.bello-app-shell, .ui-dialog) .place-search { padding-inline: 0 }
+:is(#root.bello-app-shell, .ui-dialog) :is(.body-field > span, .capture-link-field) {
+  padding-inline: var(--field-inset);
+  gap: 8px;
+}
+:is(#root.bello-app-shell, .ui-dialog) .capture-link-field { padding-inline-end: 3px }
+:is(#root.bello-app-shell, .ui-dialog) :is(.body-field, .place-input, .capture-link-field) input {
+  flex: 1;
+  min-width: 0;
+  height: calc(var(--field-height) - 2px);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--brand-ink);
+  font: var(--field-font);
+}
+:is(#root, .ui-dialog) .body-field small { flex: none; color: var(--pearl-muted); font: var(--type-caption) }
+:is(#root.bello-app-shell, .ui-dialog) :is(input, select, textarea)[aria-invalid=true],
+:is(#root.bello-app-shell, .ui-dialog) :is(.body-field > span, .capture-link-field):has([aria-invalid=true]) { border-color: #9d4353 }
+
+:is(#root.bello-app-shell, .ui-dialog) :is(input, select, textarea, button.ui-select, .date-trigger):focus-visible:not(:where(.agent-composer *, .elastic-search input, .garment-search input, .styling-search input, .body-field input, .capture-link-field input)) {
+  outline: 2px solid var(--field-focus);
+  outline-offset: 2px;
+}
+:is(#root.bello-app-shell, .ui-dialog) :is(.elastic-search, .capture-link-field, .body-field > span, .styling-search, .garment-search form):has(input:focus-visible) {
+  outline: 2px solid var(--field-focus);
+  outline-offset: 2px;
+}
+:is(#root.bello-app-shell, .ui-dialog) :is(.elastic-search, .capture-link-field, .body-field, .styling-search, .garment-search) input:focus-visible { outline: none }
+
+/* Center the icon and action inside the space reserved between the upper controls and dock. */
+#root.bello-app-shell .space[data-agent-home][data-empty] .home-empty { grid-template-rows: auto; place-content: center; }
+#root .space[data-agent-home] .home-empty > div { width: max-content; max-width: 100%; justify-items: center; gap: 15px }
+#root .space[data-agent-home] .home-empty .bello-symbol { width: 49px; height: 32px }
+#root.bello-app-shell :is(.space[data-agent-home] .home-empty, .wc-empty) button[data-ui=button] {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
+  height: auto;
+  min-height: 44px;
+  gap: 6px;
+  margin: 0;
+  padding: 9px 18px;
+  border: 1px solid #ada8b35c;
+  border-radius: 999px;
+  color: var(--brand-ink);
+  background: var(--empty-fill);
+  box-shadow: var(--empty-rim);
+  font: var(--type-button);
+  letter-spacing: var(--track-copy);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+#root .home-empty button svg:last-child { margin: 0; width: 16px; height: 16px }
+#root .wc-empty { display: grid; place-content: center; justify-items: center; gap: 12px }
+#root .wc-empty > svg { width: 32px; height: 32px; margin: 0; color: #575561 }
+#root .wc-empty > h2 { margin: 0; font: var(--type-body); color: var(--pearl-muted) }
+#root .page-saved .collection:has(> .wc-empty) .wc-empty { min-height: clamp(160px, 49dvh, 520px) }
+#root .journey-workspace:has(> .journey-form:only-child) { width: min(100%, 480px) }
+#root .journey-form { row-gap: clamp(18px, 3dvh, 26px) }
+#root .journey-form .field-caption { margin-bottom: 8px; color: var(--brand-ink) }
+
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  :root { --field-fill: #fafaf8; --field-line: #77727b; --empty-fill: #fafaf8; --empty-rim: none }
+}
+@media (forced-colors: active) {
+  :is(#root.bello-app-shell, .ui-dialog) select:not([multiple], [size]) { appearance: auto; background-image: none }
+}

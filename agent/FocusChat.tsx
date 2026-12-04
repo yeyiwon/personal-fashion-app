@@ -4,6 +4,7 @@ import {useSwipeDismiss} from '../ui/useSwipeDismiss';
 import {LivingSignature} from '../ui/LivingSignature';
 import {IconButton} from '../ui/controls';
 import {Icon} from '../presentation';
+import './chatMessages.css';
 
 export function useFocusHistory(scope:string,setOpen:(value:boolean)=>void){
   useEffect(()=>{
@@ -120,7 +121,7 @@ export function FocusChat({open,close,subtitle,composer,suggestions,children,typ
           {suggestions&&<div className="focus-welcome"><LivingSignature moment={typing?'typing':'greeting'} greeted={greeted}/><p>어떤 스타일을 원하세요?</p></div>}
           {children}
         </div>
-      </div></section>}
-      <div className="focus-input" ref={input}>{open&&suggestions}{composer}</div>
+      </div>{open&&suggestions}</section>}
+      <div className="focus-input" ref={input}>{composer}</div>
     </div>,host)}</>;
 }

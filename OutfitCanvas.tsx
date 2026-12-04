@@ -1,11 +1,12 @@
 import {RecordStack} from './ui/RecordStack';
+import {MorphingSegmentedControl} from './ui/MorphingSegmentedControl';
 import {GarmentTools} from './ui/GarmentTools';
 import {OutfitTools} from './ui/OutfitTools';
 import {motion,useReducedMotion,LayoutGroup} from 'motion/react';
 import {tryOnHome} from './agent/homeSelection';
 import {lookTitle} from './styleJournal';
 import {localDate,shuffleLook} from './lookEngine';
-import {PiSortAscending,PiDotsThree,PiBookmarkSimple,PiArrowCounterClockwise,PiArrowClockwise,PiShuffle,PiCoatHanger} from 'react-icons/pi';
+import {PiCardsThree,PiSquaresFour,PiSortAscending,PiDotsThree,PiBookmarkSimple,PiArrowCounterClockwise,PiArrowClockwise,PiShuffle,PiCoatHanger} from 'react-icons/pi';
 import { Button, TextField } from "./ui/controls";
 import { BottomSheet, DropdownMenu } from './ui/choices';
 import LookThumbnail from './LookThumbnail';
@@ -28,11 +29,19 @@ import {useOutfitHistory,type Spot,type Layout,type Layouts} from './outfitHisto
 const clamp = (n: number, low: number, high: number) =>
   Math.min(high, Math.max(low, n));
 import {useGarmentStyling} from './ui/GarmentActions';
+const savedSortLabels={newest:'최근 저장순',oldest:'오래된순',name:'이름순'} as const;
+type SavedSort=keyof typeof savedSortLabels;
+const collectionViews=[
+  {value:'stack',label:<><PiCardsThree aria-hidden="true"/><span className="visually-hidden">스택 보기</span></>},
+  {value:'gallery',label:<><PiSquaresFour aria-hidden="true"/><span className="visually-hidden">갤러리 보기</span></>},
+];
+
 export function SavedOutfits({go}:PageProps){
   const {outfits,stylingGarments:garments,mode,setSelectedIds,setEditLookId,removeLook,saveLook,notify}=useStudio();
   const [selected,setSelected]=useScopedState('look.stackSelection','');
   const [detail,setDetail]=useState(false),[gallery,setGallery]=useScopedState('look.stackGallery',false);
-  const [reverse,setReverse]=useState(false),[removing,setRemoving]=useState(false);
+  const [order,setOrder]=useScopedState<SavedSort>('look.collectionSort','newest');
+  const [removing,setRemoving]=useState(false);
   const [renaming,setRenaming]=useState(false),[newName,setNewName]=useState('');
   const [day,setDay]=useScopedState('look.day',localDate()),[,setDraft]=useScopedState('look.wearDraftId','');
   const style=useGarmentStyling(go);
@@ -40,7 +49,13 @@ export function SavedOutfits({go}:PageProps){
   const [savedLocks]=useScopedState<Record<string,string[]>>('canvas-locks',{});
   const [layouts,setLayouts]=useScopedState<Layouts>('look-layouts',{});
   const [tool,setTool]=useState<{id:string;el:HTMLElement}|null>(null);
-  const sorted=[...outfits].sort((a,b)=>(reverse?1:-1)*a.createdAt.localeCompare(b.createdAt));
+  const sorted=useMemo(()=>[...outfits].sort((a,b)=>{
+    if(order==='name'){
+      const byName=lookTitle(a).localeCompare(lookTitle(b),'ko',{numeric:true});
+      if(byName)return byName;
+    }
+    return (order==='oldest'?1:-1)*a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id);
+  }),[outfits,order]);
   const reduced=useReducedMotion();
   const currentIndex=Math.max(0,sorted.findIndex(o=>o.id===selected)),current=sorted[currentIndex];
   const itemsOf=(look:typeof outfits[number])=>look.garmentIds.flatMap(id=>garments.find(g=>g.id===id)??[]);
@@ -50,10 +65,11 @@ export function SavedOutfits({go}:PageProps){
   const collection=useRef<HTMLElement>(null);
   const scrolls=useRef<Partial<Record<'gallery'|'stack',{window:number;main:number}>>>({});
   const previousGallery=useRef(gallery);
-  function switchView(){
+  function switchView(nextGallery:boolean){
+    if(nextGallery===gallery)return;
     const main=collection.current?.closest('main');
     scrolls.current[gallery?'gallery':'stack']={window:window.scrollY,main:main?.scrollTop??0};
-    setGallery(!gallery);
+    setGallery(nextGallery);
   }
   useLayoutEffect(()=>{
     if(previousGallery.current===gallery)return;
@@ -64,7 +80,10 @@ export function SavedOutfits({go}:PageProps){
       main?.scrollTo({top:saved.main,behavior:'instant'});
       window.scrollTo({top:saved.window,behavior:'instant'});
     }else if(gallery){
-      collection.current?.querySelector('[aria-pressed="true"].record-card')?.scrollIntoView({block:'nearest',behavior:'instant'});
+      collection.current?.querySelector('[aria-current="true"].record-card')?.scrollIntoView({block:'nearest',behavior:'instant'});
+    }else{
+      main?.scrollTo({top:0,behavior:'instant'});
+      window.scrollTo({top:0,behavior:'instant'});
     }
   },[gallery]);
   const spring=reduced?{duration:0}:{type:'spring' as const,stiffness:365,damping:38};
@@ -80,11 +99,18 @@ export function SavedOutfits({go}:PageProps){
   }
   return <LayoutGroup id="saved-collection"><section className="collection" ref={collection}>
     <div className="saved-toolbar"><span>저장한 코디 {outfits.length}개</span><div>
-      {sorted.length>1&&<Button aria-pressed={gallery} onClick={switchView}>{gallery?'스택 보기':'전체 펼치기'}</Button>}
-      <Button onClick={()=>setReverse(!reverse)} aria-label="저장한 코디 정렬"><PiSortAscending/>{reverse?'오래된순':'최근 저장순'}</Button>
+      {current&&<MorphingSegmentedControl className="saved-view-switch" label="저장 코디 보기 방식" value={gallery?'gallery':'stack'} change={view=>switchView(view==='gallery')} options={collectionViews}/>}
+      {sorted.length>1&&<DropdownMenu label={'저장한 코디 정렬 · '+savedSortLabels[order]} trigger={<PiSortAscending/>}
+        items={(Object.keys(savedSortLabels) as SavedSort[]).map(key=>({label:savedSortLabels[key]+(key===order?' ✓':''),action:()=>{
+          setSelected(current.id);setOrder(key);
+        }}))}/>}
       <DropdownMenu label="컬렉션 관리" trigger={<PiDotsThree/>} items={[{label:'새 코디',action:()=>go('home')},...(outfits.length?[{label:'룩북 이미지 만들기',action:()=>go('lookbook')}]:[])]}/></div></div>
-    {current&&<RecordStack rows={sorted} index={currentIndex} gallery={gallery} choose={i=>setSelected(sorted[i].id)}
-      open={i=>{setSelected(sorted[i].id);setDetail(true);setRemoving(false);setRenaming(false);}}
+    {current&&<RecordStack rows={sorted} index={currentIndex} gallery={gallery} title={lookTitle} choose={i=>setSelected(sorted[i].id)}
+      open={i=>{
+        setSelected(sorted[i].id);
+        if(gallery){switchView(false);return;}
+        setDetail(true);setRemoving(false);setRenaming(false);
+      }}
       render={o=>{
         const items=itemsOf(o);
         return <>
@@ -92,7 +118,7 @@ export function SavedOutfits({go}:PageProps){
             <LookThumbnail items={items} layout={layouts[o.id]} portrait/>
           </motion.div>
           <strong>{lookTitle(o)}</strong>
-          {gallery&&<span className="mini-colors" aria-hidden="true">{[...new Set(items.map(g=>g.color))].slice(0,5).map(hex=><i key={hex} style={{background:hex}}/>)}</span>}
+          <span className="mini-colors" aria-hidden="true">{[...new Set(items.map(g=>g.color))].slice(0,5).map(hex=><i key={hex} style={{background:hex}}/>)}</span>
         </>;
       }}/>}
     {detail&&current&&<BottomSheet title={lookTitle(current)} onClose={()=>{setDetail(false);setTool(null);}}>

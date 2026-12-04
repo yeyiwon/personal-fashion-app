@@ -1,17 +1,62 @@
-.record-stack{margin:62px auto 8px;width:min(100%,580px)}
-.record-deck{position:relative;margin:0 4%;height:clamp(230px,36dvh,350px);isolation:isolate}
-.saved-gallery{isolation:isolate}
+#root .collection .saved-toolbar{gap:6px;min-height:48px}
+#root .collection .saved-toolbar>span{white-space:nowrap}
+#root .collection .saved-toolbar .saved-view-switch{
+  flex:none;width:auto;padding:2px;gap:0;border-radius:24px;
+  background:var(--hybrid-film,none),rgb(250 250 248 / .72);
+  box-shadow:var(--control-edge);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
+}
+#root .collection .saved-toolbar .saved-view-switch button{
+  min-width:44px;min-height:44px;padding:0;border:none;background:none;box-shadow:none;
+  color:var(--pearl-icon);border-radius:22px
+}
+#root .collection .saved-toolbar .saved-view-switch button[aria-pressed=true]{color:var(--brand-ink)}
+#root .collection .saved-toolbar .saved-view-switch .organic-selection{
+  border-radius:22px;background:var(--hybrid-film,none),rgb(255 255 255 / .8);
+  box-shadow:var(--control-edge),0 2px 5px #302a3818
+}
+#root .collection .saved-toolbar .saved-view-switch svg{width:19px;height:19px}
+#root .collection .saved-toolbar [data-icon-button]{min-width:44px;min-height:44px}
+#root .collection .record-stack{
+  width:100%;min-width:0;container-type:inline-size;
+  display:grid;align-content:center;row-gap:14px;overflow-x:clip;
+  min-height:max(0px,calc(100dvh - 196px - var(--content-floor,80px)));padding-block:14px;box-sizing:border-box
+}
+#root .record-deck{
+  position:relative;isolation:isolate;touch-action:pan-y pinch-zoom;
+  height:clamp(192px,min(133cqw,calc(100dvh - 241px - var(--content-floor,80px))),570px)
+}
+#root .collection .saved-gallery{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px;
+  padding:16px 2px 6px;isolation:isolate
+}
 .record-slot{min-width:0;pointer-events:none}
-.record-deck .record-slot{position:absolute;inset:0;perspective:850px}
-#root .record-card{display:flex;flex-direction:column;align-items:stretch;position:relative;width:100%;padding:10px 12px 9px;overflow:hidden;border:0;border-radius:var(--collection-frame-radius,20px);background:var(--collection-frame-fill,#f2f2ef);color:var(--brand-ink);transform-origin:50% 25%;user-select:none;text-align:left}
-#root .record-layer{height:100%;text-align:center}
-#root .record-art{position:relative;margin:0;width:100%;min-height:0;flex:1}
-#root .record-card .record-art .look-thumbnail{height:100%;width:100%;max-width:none;aspect-ratio:auto;border:none;border-radius:0;background:transparent;box-shadow:none}
-#root .saved-gallery .record-art{flex:none;aspect-ratio:4/5}
-.record-card img{pointer-events:none}
-#root .record-card strong{line-height:1.5;font-size:14px;font-weight:500;padding:4px 1px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.record-stack nav{display:flex;align-items:center;justify-content:center;gap:12px;margin:10px 0}
-#root .record-stack nav button{min-width:44px;min-height:44px}
+.record-deck .record-slot{position:absolute;inset:0 10%}
+#root .collection .record-card{
+  display:flex;flex-direction:column;align-items:stretch;position:relative;width:100%;height:100%;
+  box-sizing:border-box;padding:14px 14px 16px;overflow:hidden;border:0;border-radius:var(--collection-frame-radius,22px);
+  background:var(--collection-frame-fill,#f2f2ef);box-shadow:var(--collection-frame-rim);
+  color:var(--brand-ink);transform-origin:center;user-select:none;-webkit-user-select:none;text-align:center
+}
+#root .collection .record-card:focus-visible{outline:2px solid var(--brand-ink);outline-offset:-4px}
+#root .collection .record-art{position:relative;margin:0;width:100%;min-height:0;flex:1}
+#root .collection .record-card .record-art .look-thumbnail{height:100%;width:100%;max-width:none;aspect-ratio:auto;border:none;border-radius:0;background:transparent;box-shadow:none}
+#root .collection .saved-gallery .record-card{padding:8px 9px 12px;border-radius:16px;text-align:left}
+#root .collection .saved-gallery .record-art{flex:none;aspect-ratio:4/5}
+#root .collection .saved-gallery .collection-look[aria-current=true]{box-shadow:var(--collection-frame-rim),inset 0 0 0 2px var(--brand-silver)}
+/* The edge of a neighbouring look shows the garments; its caption belongs to the centered card. */
+.record-layer :is(strong,.mini-colors){transition:opacity .2s ease}
+.record-layer:not([aria-current=true]) :is(strong,.mini-colors){opacity:0}
+@media(prefers-reduced-motion:reduce){.record-layer :is(strong,.mini-colors){transition:none}}
+.record-card img{pointer-events:none;-webkit-user-drag:none}
+#root .collection .record-card strong{line-height:1.5;font-size:15px;font-weight:550;padding:8px 1px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#root .collection .saved-gallery .record-card strong{font-size:13px}
+#root .collection .record-card .mini-colors{display:flex;justify-content:center;gap:4px;margin:5px 1px 0}
+#root .collection .saved-gallery .mini-colors{justify-content:flex-start}
+#root .collection .record-card .mini-colors i{display:block;width:7px;height:7px;border-radius:50%;border:1px solid #74707836;box-sizing:border-box}
+.record-position{display:flex;align-items:center;justify-content:center;gap:9px;font:var(--type-caption);font-variant-numeric:tabular-nums;color:var(--journal-muted)}
+.record-progress{display:block;width:44px;height:3px;overflow:hidden;border-radius:4px;background:#8c899435}
+.record-progress>i{display:block;height:100%;background:var(--brand-ink);border-radius:inherit;transition:transform .25s ease-out}
+@media(prefers-reduced-motion:reduce){.record-progress>i{transition:none}}
 #root .journal-collage{width:min(100%,520px);margin-inline:auto;height:clamp(165px,24dvh,255px)}
 #root .journal-collage .look-thumbnail{width:100%;height:100%;max-width:none;background:transparent}
 #root .journal-month{width:100%;background:transparent;box-shadow:none;border:none;padding-inline:0}
@@ -21,4 +66,3 @@
 #root .journal-month button[data-day].is-today .day-number{color:#fafaf8}
 #root .journey-period{display:flex;gap:4px}.journey-period button[aria-pressed=true]{background:var(--brand-ink);color:var(--brand-pearl)}
 .wear-sequence{display:flex;gap:4px;overflow-x:auto}.wear-sequence button[aria-pressed=true]{background:var(--brand-ink);color:var(--brand-pearl)}
-#root .saved-gallery .collection-look[aria-pressed=true]{outline:1px solid var(--brand-silver);outline-offset:2px}
