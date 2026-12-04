@@ -141,3 +141,48 @@
 .identity-settings-content .list-row>svg:last-child,.identity-taste .identity-action>svg{display:none}
 .inline-measures summary{width:fit-content;padding-inline:12px;background:var(--hybrid-film);border-radius:14px;box-shadow:var(--control-edge)}
 .inline-measures .body-profile{width:100%;padding-inline:0;margin-top:10px}
+
+/* Account overview and its inline editors share a single reading column. */
+#root.bello-app-shell .page-account:has(.my-account){max-width:584px;padding-inline:20px}
+#root.bello-app-shell .personal-profile.my-account{
+  display:flex;flex-direction:column;gap:24px;padding:12px 0 24px;min-width:0;
+  --my-divider:color-mix(in srgb,var(--atlas-ink) 12%,transparent);
+  --my-surface:color-mix(in srgb,var(--shell-surface,#fff) 75%,transparent)
+}
+#root .my-account .identity-intro .ui-profile{position:static;flex-direction:row;gap:12px;align-items:center;min-height:48px}
+#root .my-account .identity-intro .ui-profile .ui-portrait{width:48px;height:48px;flex:0 0 48px;box-sizing:border-box}
+#root .my-account .identity-intro .profile-text strong{font:500 16px/1.45 var(--ui-font);letter-spacing:-.02em}
+#root .my-account .identity-intro .profile-hit>svg{position:static;margin-left:auto;width:16px;height:16px}
+.my-account summary{cursor:pointer;list-style:none}
+.my-account summary::-webkit-details-marker{display:none}
+.my-memory,.my-twins>button,.my-settings-list{color:inherit;border:1px solid var(--my-divider);border-radius:16px;background:var(--my-surface);box-sizing:border-box}
+.my-memory{width:100%;min-width:0}
+.my-memory>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:16px}
+.my-section-title,.my-twins>button,.my-settings-list>button,.my-settings-list summary{display:flex;align-items:center;gap:12px}
+.my-section-title,.my-twins strong{font:560 15px/1.4 var(--ui-font);letter-spacing:-.025em}
+.my-account .my-caret{width:16px;height:16px;flex:none;margin-left:auto;color:var(--atlas-muted)}
+.my-memory[open]>summary .my-caret,.my-settings-list details[open]>summary .my-caret,.my-twins button[aria-expanded=true] .my-caret{rotate:180deg}
+.my-memory-preview{grid-column:1/-1;display:grid;gap:4px;font:400 14px/1.6 var(--ui-font);color:var(--atlas-muted);overflow-wrap:anywhere;white-space:normal}
+.my-memory>.memory-space{margin:0 16px 16px;padding:16px 0 0;border-top:1px solid var(--my-divider)}
+.my-memory>.memory-space>h1{display:none}
+.my-insights,.my-panel{min-width:0}.my-twins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#root .my-twins>button{justify-content:flex-start;gap:8px;padding:12px 16px;min-height:52px;min-width:0;text-align:left}
+.my-twins>button[aria-expanded=true]{border-color:color-mix(in srgb,var(--atlas-ink) 40%,transparent)}
+.my-twins>button>svg:first-child,.my-section-title>svg,.my-settings-list summary>svg:first-child,.my-settings-list>button>svg:first-child{flex:none;width:20px;height:20px}
+.my-panel:not([hidden]){display:grid;gap:12px;padding:16px;margin-top:12px;border-left:1px solid var(--my-divider)}
+.my-panel h3{margin:0;font:550 15px/1.4 var(--ui-font)}
+.my-panel p,.my-settings-list details>div>p{margin:0;font:400 14px/1.6 var(--ui-font);color:var(--atlas-muted);overflow-wrap:anywhere}
+.my-inline-action,.my-switch-mode{display:inline-flex;align-items:center;gap:8px;justify-self:start;min-height:44px;color:inherit;border:0;background:none;padding:0;font:500 14px/1.4 var(--ui-font)}
+.my-inline-action svg{width:16px;height:16px}
+.my-panel .body-profile{min-width:0;width:100%;padding:0;margin:0;box-sizing:border-box}
+.my-panel .measure-pair{gap:12px}.my-panel .body-field{min-width:0}
+.my-panel .body-field input{font-size:16px;min-height:44px}
+.my-panel .detail-actions,.my-form-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:12px}
+.my-form-actions button,.my-panel .detail-actions button{min-height:44px}
+.my-settings-list{padding-inline:16px}
+.my-settings-list>*+*{border-top:1px solid var(--my-divider)}
+#root .my-settings-list>button,.my-settings-list summary{width:100%;min-height:52px;text-align:left;color:inherit;font:500 15px/1.4 var(--ui-font);border-radius:0;background:none;box-shadow:none;padding:12px 0}
+#root .my-settings-list>button{border-inline:0;border-bottom:0}
+.my-settings-list details>div{display:grid;gap:12px;padding:0 0 16px}
+.my-switch-mode{align-self:flex-start}
+@media (max-width:370px){#root .my-twins>button{padding-inline:12px}}

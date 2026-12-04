@@ -16,7 +16,6 @@ import {
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import './style.css';
-import {RecordComposer} from './agent/RecordComposer';
 import NavigationRail from './NavigationRail';
 import { agentPreview } from './agent/preview';
 import FlowLinks from './agent/FlowLinks';
@@ -110,6 +109,7 @@ function App() {
   if(recordPages.includes(page))lastRecord.current=page;
   const chatRoute=(p:string)=>!testWardrobe&&recordPages.includes(p)?'records':p==='palette'&&!testWardrobe?'home':p;
   if(['home','records'].includes(chatRoute(page)))visitedChats.current.add(chatRoute(page));
+  if(page==='direct'||page==='edit-look')visitedChats.current.add('home');
   const retained=[...visitedChats.current].filter(p=>!screens.some(s=>chatRoute(s)===p));
   function setPage(next:string){
     setScreens(old=>{
@@ -117,6 +117,7 @@ function App() {
       return index>=0?old.slice(0,index+1):(profilePages.has(next)||['garment','fitting'].includes(next))?[...old,next]:[next];
     });
   }
+  const [directSlot,setDirectSlot]=useState<HTMLDivElement|null>(null);
   const main = useRef<HTMLElement>(null);
   const navigation = useRef(0);
   useEffect(()=>{
@@ -283,7 +284,7 @@ function App() {
     );
   return (
     <>
-      {page === 'home' || (page==='palette' && (!testWardrobe || inFrame)) ? <SpaceHome active={visible} go={go} paletteOpen={page==='palette'} /> : <>
+      {page === 'home' || (page==='palette' && (!testWardrobe || inFrame)) ? <SpaceHome active={visible} directSlot={page==='home'&&['direct','edit-look'].includes(routeRef.current)?directSlot:null} go={go} paletteOpen={page==='palette'} /> : <>
       <a
         className="skip"
         href="#main-content"
@@ -331,7 +332,8 @@ function App() {
             {id=>id==='saved'?<Closet page={id} go={go}/>:<Looks key={mode} page={id} go={go} active={visible&&page===id}/>}
           </Tabs> : content}
       </main>
-      {recordPages.includes(page)&&<><div id="record-composer-slot" hidden={page==='travel'}><RecordComposer page={page} active={visible&&page!=='travel'} go={go}/></div><div id="travel-composer-slot" hidden={page!=='travel'}/></>}
+      {recordPages.includes(page)&&<div id="travel-composer-slot" hidden={page!=='travel'}/>}
+      {['direct','edit-look'].includes(page)&&<div id="direct-composer-slot" ref={setDirectSlot}/>}
       </>}
     </>);
   }

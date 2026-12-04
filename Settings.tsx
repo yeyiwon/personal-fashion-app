@@ -5,13 +5,12 @@ import {localDate} from './lookEngine';
 import type {WearEntry} from './styleJournal';
 import FlowLinks from './agent/FlowLinks';
 import FitProfile,{type FitProfileData} from './FitProfile';
-import {FitSilhouette} from './ui/FitSilhouette';
 import {ProfilePortrait} from './ui/BelloSymbol';
 import './ui/identity.css';
 import {BottomSheet} from './ui/choices';
-import {PiCamera } from 'react-icons/pi';
+import {PiBellSimple,PiCamera,PiCaretDown,PiCaretRight,PiDatabase,PiFingerprint,PiPlugsConnected} from 'react-icons/pi';
 import { Button, TextField } from "./ui/controls";
-import { ProfileHeader, ListRow, SegmentedControl } from './ui/controls';
+import { ProfileHeader, SegmentedControl } from './ui/controls';
 import { testWardrobe, wardrobePrefix } from './studio';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useStudio, useScopedState, type PageProps } from './studio';
@@ -33,17 +32,6 @@ function Heading({ title, children }: { title: string; children?: ReactNode }) {
       {children && <p>{children}</p>}
     </header>
   );
-}
-function SettingLink({
-  title,
-  note,
-  open,
-}: {
-  title: string;
-  note?: string;
-  open: () => void;
-}) {
-  return <ListRow label={title} note={note} open={open}/>;
 }
 function Choices({
   title,
@@ -122,13 +110,15 @@ function Account({go}:Pick<PageProps,'go'>){
   const [editing,setEditing]=useState(false),[draft,setDraft]=useState(''),[picture,setPicture]=useState(''),[loading,setLoading]=useState(false);
   const [notes]=useScopedState<string[]>('agent.notes',[]);
   const [muted]=useScopedState<string[]>('agent.omittedMemories',[]);
-  const recentNotes=notes.filter(note=>!muted.includes(note)).slice(-3);
-  const [area,setArea]=useState(''),[detail,setDetail]=useState('');
-  const sections=[['기억','bello가 기억하는 나'],['핏','체형과 핏']] as const;
+  const [rememberedLooks]=useScopedState<string[][]>('agent.favorites',[]);
+  const recentNotes=notes.filter(note=>!muted.includes(note)).slice(-2).reverse();
+  const activeLooks=rememberedLooks.filter(ids=>!muted.includes('look:'+ids.join('/'))&&ids.some(id=>garments.some(g=>g.id===id)));
+  const displayName=name.trim()||'크림 니트';
+  const [area,setArea]=useState<'taste'|'fit'|null>(null),[bodyOpen,setBodyOpen]=useState(false);
   const file=useRef<HTMLInputElement>(null),version=useRef(0);
-  const profileDraft=useRef(false);
-  function edit(){if(!profileDraft.current){setDraft(name);setPicture(portrait);}profileDraft.current=true;setEditing(true);}
+  function edit(){setDraft(displayName);setPicture(portrait);setEditing(true);}
   function close(){version.current++;setLoading(false);setEditing(false);}
+  function chooseArea(next:'taste'|'fit'){setBodyOpen(false);setArea(area===next?null:next);}
   async function changePhoto(photo?:File){
     if(!photo)return;
     const request=++version.current;setLoading(true);
@@ -136,54 +126,58 @@ function Account({go}:Pick<PageProps,'go'>){
     catch{if(version.current===request)notify('사진을 읽지 못했어요. 다른 사진을 선택해 주세요.');}
     finally{if(version.current===request)setLoading(false);}
   }
-  return <section className="personal-profile">
-    <div className="identity-intro">
-      <ProfileHeader name={name} photo={portrait} edit={edit}/>
-    </div>
-
-    <div className="identity-tools">
-      <div className="identity-choices">
-        {sections.map(([id,title])=><button type="button" key={id} aria-expanded={area===id} aria-controls="identity-detail" className="identity-choice" data-active={area===id||undefined} onClick={()=>{setDetail(id);setArea(area===id?'':id);}}>
-          <span className="identity-tool-art" aria-hidden="true">{id==='핏'?<FitSilhouette fit={fit.fit}/>:<Icon name="message" size={24}/>}</span>
-          <span><strong>{title}</strong><small>{id==='핏'?fit.fit??'선호 핏 고르기':recentNotes.length?recentNotes.join('\n'):'기억 살펴보기'}</small></span>
-        </button>)}
+  return <section className="personal-profile my-account">
+    <div className="identity-intro"><ProfileHeader name={displayName} photo={portrait} edit={edit}/></div>
+    <details className="my-memory">
+      <summary>
+        <span className="my-section-title"><Icon name="message" size={20}/>bello가 기억하는 나</span><PiCaretDown className="my-caret" aria-hidden="true"/>
+        <span className="my-memory-preview">
+          {recentNotes.map(note=><span key={note}>{note}</span>)}
+          {!!activeLooks.length&&<span>기억한 코디 {activeLooks.length}개</span>}
+          {!recentNotes.length&&!activeLooks.length&&<span>{chosen?'직접 고른 옷 · '+chosen.name:'아직 추천에 반영할 기억이 없어요.'}</span>}
+        </span>
+      </summary>
+      <FlowLinks page="memory" go={go}/>
+    </details>
+    <section className="my-insights" aria-label="취향과 체형">
+      <div className="my-twins">
+        <button type="button" aria-expanded={area==='taste'} aria-controls="my-taste-panel" onClick={()=>chooseArea('taste')}><Icon name="palette" size={20}/><strong>취향 분석</strong><PiCaretDown className="my-caret" aria-hidden="true"/></button>
+        <button type="button" aria-expanded={area==='fit'} aria-controls="my-fit-panel" onClick={()=>chooseArea('fit')}><Icon name="fit" size={20}/><strong>체형과 핏</strong><PiCaretDown className="my-caret" aria-hidden="true"/></button>
       </div>
-      <div className="identity-detail" id="identity-detail" data-open={!!area||undefined} aria-hidden={!area} inert={!area}><div>
-        {detail==='핏'&&<section className="identity-fit-editor"><h3>선호하는 핏</h3>
-          <SegmentedControl label="선호 핏" value={fit.fit??''} options={['슬림','레귤러','오버핏'].map(value=>({value,label:value}))} change={v=>setFit({...fit,fit:v})}/>
-          <p>{[fit.height&&fit.height+'cm',fit.weight&&fit.weight+'kg'].filter(Boolean).join(' · ')}</p>
-          <details className="inline-measures"><summary><Icon name="edit" size={16}/>신체 치수 편집</summary><FitProfile inline/></details></section>}
-        {detail==='기억'&&<FlowLinks page="memory" go={go}/>}
-      </div></div>
-    </div>
-    <div className="identity-settings-content">
-      <section className="identity-taste" aria-label="취향 분석">
-        <h2>취향 분석</h2>
+      <section id="my-taste-panel" className="my-panel" hidden={area!=='taste'}>
         {preference.style&&<p>선호 스타일은 {preference.style}로 설정했어요.</p>}
         {formula&&<p>{formula.days}일의 착장에서 {formula.label}을 함께 사용했어요.</p>}
         <p>{colorSummary}</p>
         {repeatedStyles.map(([style,count])=><p key={style}>{style} 스타일의 옷을 착장 {count}건에서 입었어요.</p>)}
         {chosen&&<p>코디를 바꿀 때 {chosen.name}을 {edits[chosen.id]}번 골랐어요.</p>}
-        <button type="button" className="identity-action" onClick={()=>go('preferences')}>내 취향 설정 <Icon name="right" size={14}/></button>
+        <button type="button" className="my-inline-action" onClick={()=>go('preferences')}>내 취향 설정 <PiCaretRight aria-hidden="true"/></button>
       </section>
-      <details className="identity-management" onToggle={e=>{if(e.currentTarget.open)void deviceStylistAvailable().then(setDeviceModel);}}><summary>연결 서비스 및 권한</summary>
-        <p role="status">기기 언어 모델 · {deviceModel===null?'확인 중':deviceModel?'사용 가능':'이 브라우저에서 사용 불가'}</p>
-        <p>옷 사진의 배경은 이 기기에서 분리해요. 현재 위치 날씨를 선택하면 브라우저의 위치 권한을 사용해요.</p>
-        <p>Google 계정, Gmail, Calendar는 연결 전이에요.</p>
+      <section id="my-fit-panel" className="my-panel" hidden={area!=='fit'}>
+        <h3>선호하는 핏</h3><SegmentedControl label="선호 핏" value={fit.fit??''} options={['슬림','레귤러','오버핏'].map(value=>({value,label:value}))} change={v=>setFit({...fit,fit:v})}/>
+        {!bodyOpen&&<button type="button" className="my-inline-action" onClick={()=>setBodyOpen(true)}><Icon name="edit" size={16}/>신체 치수 편집</button>}
+        {bodyOpen&&<FitProfile inline onClose={()=>setBodyOpen(false)}/>}
+      </section>
+    </section>
+    <section className="my-settings-list" aria-label="설정">
+      <details onToggle={e=>{if(e.currentTarget.open)void deviceStylistAvailable().then(setDeviceModel);}}>
+        <summary><PiPlugsConnected aria-hidden="true"/>연결 서비스 및 권한<PiCaretDown className="my-caret" aria-hidden="true"/></summary>
+        <div><p role="status">기기 언어 모델 · {deviceModel===null?'확인 중':deviceModel?'사용 가능':'이 브라우저에서 사용 불가'}</p>
+          <p>옷 사진의 배경은 이 기기에서 분리해요. 현재 위치 날씨를 선택하면 브라우저의 위치 권한을 사용해요.</p>
+          <p>Google 계정, Gmail, Calendar는 연결 전이에요.</p></div>
       </details>
-      <details className="identity-management"><summary>알림 관리</summary>
-        <p>기기에 저장한 목표 가격을 관리할 수 있어요. 가격 변동·구매·일정 푸시 알림은 연결 전이에요.</p>
-        <SavedPriceRules/>
+      <details><summary><PiBellSimple aria-hidden="true"/>알림 관리<PiCaretDown className="my-caret" aria-hidden="true"/></summary>
+        <div><p>기기에 저장한 목표 가격을 관리할 수 있어요. 가격 변동·구매·일정 푸시 알림은 연결 전이에요.</p><SavedPriceRules/></div>
       </details>
-        <SettingLink title="데이터 관리" open={()=>go('data')}/><SettingLink title="계정과 개인정보" open={()=>go('privacy')}/>
-        {testWardrobe&&<SettingLink title="테스트 옷장 전환" open={()=>setMode(mode==='sample'?'personal':'sample')}/>}
-      </div>
-    {editing&&<BottomSheet editing title="프로필 편집" onClose={close}><form className="profile-form" onSubmit={e=>{e.preventDefault();if(loading)return;setName(draft.trim());setPortrait(picture);profileDraft.current=false;close();notify('프로필을 저장했어요.');}}>
+      <button type="button" onClick={()=>go('data')}><PiDatabase aria-hidden="true"/>데이터 관리<PiCaretRight className="my-caret" aria-hidden="true"/></button>
+      <button type="button" onClick={()=>go('privacy')}><PiFingerprint aria-hidden="true"/>계정과 개인정보<PiCaretRight className="my-caret" aria-hidden="true"/></button>
+    </section>
+    {testWardrobe&&<button className="my-switch-mode" type="button" onClick={()=>setMode(mode==='sample'?'personal':'sample')}>테스트 옷장 전환</button>}
+    {editing&&<BottomSheet editing title="프로필 편집" onClose={close}><form className="profile-form my-profile-form" onSubmit={e=>{e.preventDefault();if(loading)return;setName(draft.trim()===displayName?name:draft.trim());setPortrait(picture);close();notify('프로필을 저장했어요.');}}>
       <button className="portrait-preview" type="button" onClick={()=>file.current?.click()} aria-label="프로필 사진 변경"><ProfilePortrait photo={picture}/><span className="portrait-camera"><PiCamera/></span></button>
       <input hidden ref={file} type="file" accept={IMAGE_ACCEPT} onChange={e=>{void changePhoto(e.target.files?.[0]);e.target.value='';}}/>
       <label>닉네임<TextField maxLength={24} autoComplete="nickname" value={draft} onChange={e=>setDraft(e.target.value)}/></label>
 
-      <Button variant="primary" type="submit" busy={loading}>{loading?'사진 준비 중':'변경사항 저장'}</Button>
+      <div className="my-form-actions"><Button type="button" onClick={close}>취소</Button><Button variant="primary" type="submit" busy={loading}>{loading?'사진 준비 중':'변경사항 저장'}</Button></div>
     </form></BottomSheet>}
   </section>;
 }

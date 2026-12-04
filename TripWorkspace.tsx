@@ -29,7 +29,10 @@ import {streamDescription} from './agent/modelRouter';
 import LookThumbnail from './LookThumbnail';
 import {usePhoto,message} from './presentation';
 import {prepareImage} from './images';
-import {matchReference} from './atelierData';
+import {UserMessage} from './agent/UserMessage';
+import {useComposerDraft} from './agent/useComposerDraft';
+import {requestGarmentChat} from './agent/homeSelection';
+import {sharedURL} from './ui/LinkInput';
 import {useVoiceInput} from './agent/useVoiceInput';
 import {DateRangePicker} from './ui/DateRangePicker';
 import './ui/travel.css';
@@ -109,7 +112,7 @@ export default function TripWorkspace({active=true,go}:{active?:boolean;go:(page
 }
 function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>void;active:boolean;trip:Journey;date:string;setDate:(s:string)=>void;patch:(fn:(t:Journey)=>Journey)=>void}){
  const [personalize]=useScopedState('agent.personalize',true);
- const {garments,saveLook,notify,outfits,selectedIds,setSelectedIds,setEditLookId}=useStudio();
+ const {mode,garments,stylingGarments,saveLook,notify,outfits,selectedIds,setSelectedIds,setEditLookId}=useStudio();
  const journal=useOutfitHistory(),[,setDraftPins]=useScopedState<string[]>('look.pinned',[]),[,setLayouts]=useScopedState<Layouts>('look-layouts',{});
  const prefs=useTravelPreferences(garments);
  const [tool,setTool]=useState<{id:string;el:HTMLElement}|null>(null),[swap,setSwap]=useState('');
@@ -117,14 +120,19 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
  const dayLocked=!!trip.lockedDays?.includes(date),pins=pinsAt(trip,date,period);
  const [,setNotes]=useScopedState<string[]>('agent.notes',[]);
  const [picker,setPicker]=useState(false);
- const [attached,setAttached]=useState<StudioGarment|null>(null),[chatOpen,showChat]=useState(false);
+ const {draft:shared,change}=useComposerDraft();
+ const draft=shared.text,photo=shared.photo,attached=stylingGarments.find(g=>g.id===shared.itemId);
+ const setDraft=(text:string)=>change({text}),setPhoto=(photo:Blob|null)=>change({photo}),setAttached=(item:StudioGarment|null)=>change({itemId:item?.id??''});
+ const [editing,setEditing]=useState(false),[chatOpen,showChat]=useState(false);
  const setChatOpen=useFocusHistory('trip:'+trip.id,showChat);
- const [photo,setPhoto]=useState<Blob|null>(null),[photoBusy,setPhotoBusy]=useState(false),preview=usePhoto(photo);
+ const [photoBusy,setPhotoBusy]=useState(false),preview=usePhoto(photo);
  const [voiceConsent,setVoiceConsent]=useState(false);
- const [draft,setDraft]=useScopedState('trip.chat.draft.'+trip.id,''),[pending,setPending]=useState(''),[partial,setPartial]=useState('');
+ const [legacy,setLegacy]=useScopedState('trip.chat.draft.'+trip.id,'');
+ useEffect(()=>{if(editing&&active&&legacy&&!draft){change({text:legacy});setLegacy('');}},[editing,active,draft,legacy,change,setLegacy]);
+ const [pending,setPending]=useState(''),[partial,setPartial]=useState('');
  const [status,setStatus]=useState(''),[attempt,retry]=useState(0),[saving,setSaving]=useState(false);
  const voice=useVoiceInput(setDraft,notify);
- async function attachPhoto(file:File){setPhotoBusy(true);try{const image=await prepareImage(file);setPhoto(image.original);setAttached(matchReference(image.color,garments)[0]??null);}
+ async function attachPhoto(file:File){setPhotoBusy(true);try{const image=await prepareImage(file);change({photo:image.original,color:image.color,itemId:''});}
    catch(e){notify(message(e));}finally{setPhotoBusy(false);}}
  const [composerSlot,setComposerSlot]=useState<HTMLElement|null>(null);
  useLayoutEffect(()=>setComposerSlot(document.getElementById('travel-composer-slot')),[]);
@@ -186,10 +194,15 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
  }
  const alternatives=(id:string)=>garments.filter(g=>g.category===items.find(x=>x.id===id)?.category&&!ids.includes(g.id)&&!trip.excluded.includes(g.id)&&g.condition!=='수선 필요');
  async function send(value=draft){
-   const q=value.trim()||(attached?attached.name+' 함께 입기':photo?'사진 색에 맞는 옷 찾기':'');if(run.current||!q)return;
+   const q=value.trim()||(attached?attached.name+' 함께 입기':photo?'이 사진처럼 내 옷으로 코디해 줘':'');if(run.current||!q)return;
+   if(photo||sharedURL(q)){
+     requestGarmentChat(mode,attached?.id??'',true,{returnPage:'travel',date,prompt:q,place:trip.destination,tripId:trip.id});
+     if(window.history.state?.belloFocus==='trip:'+trip.id)window.history.replaceState({...window.history.state,belloFocus:undefined},'');
+     showChat(false);go('home');return;
+   }
    const declarations=declaredTastes(q);
    if(personalize&&declarations.length)setNotes(previous=>[...new Set([...previous,...declarations])]);
-   const controller=new AbortController();run.current=controller;setPending(q);setPartial('');setDraft('');setChatOpen(true);
+   const controller=new AbortController();run.current=controller;setPending(q);setPartial('');change({text:'',itemId:'',photo:null,color:''});setChatOpen(true);
    const night=/저녁|밤에/.test(q)?'night':q.includes('낮')?'day':period;
    const when=night==='night'?'밤':'낮';const at=/첫날|첫째\s*날|1일차/.test(q)?trip.start:date;
    const forecast=trip.forecast?.[at],fixed=pinsAt(trip,at,night),frozen=!!trip.lockedDays?.includes(at);
@@ -236,7 +249,7 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
    try{
      const written=await streamDescription(q,[text],controller.signal,setPartial,JSON.stringify(context));controller.signal.throwIfAborted();
      patch(t=>({...t,messages:[...t.messages,{id:crypto.randomUUID(),date:at,period:night,question:q,answer:written??text,source:written?'기기 언어 모델':'옷장 규칙',proposal:next?.length||remove.length?{base:current.map(g=>g.id),ids:next,remove}:undefined}]}));
-     setAttached(null);setPhoto(null);
+
    }catch{if(!controller.signal.aborted)notify('요청을 처리하지 못했어요. 다시 보내 주세요.');}
    finally{if(run.current===controller){run.current=null;setPending('');setPartial('');}}
  }
@@ -254,7 +267,7 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
  {weather?.night&&<div className="journey-period" role="group" aria-label="여행 시간대">{(['day','night'] as const).map(p=><Button key={p} aria-pressed={period===p} onClick={()=>{setPeriod(p);setTool(null);}}>{p==='day'?'낮':'밤'}</Button>)}</div>}
  <CompactWeather reading={reading&&weather?{...reading,high:weather.high,low:weather.low}:reading} rain={weather?.rain}/>
  {items.length>0&&<motion.div className="journey-stage" key={date} initial={reduced?false:{opacity:.75}} animate={{opacity:1}}><LookThumbnail items={items} portrait selected={tool?.id} select={(id,el)=>setTool(tool?.id===id?null:{id,el})}/></motion.div>}
- <div className="journey-outfit-actions"><span>{tripLength(trip.start,date)}일차 코디</span>
+ <div className="journey-outfit-actions"><span>{tripLength(trip.start,date)}일차 코디</span><Button aria-pressed={editing} onClick={()=>setEditing(v=>!v)}>{editing?'편집 마치기':'여행 코디 편집'}</Button>
  {(items.length>0||selectedIds.length>0)&&<DropdownMenu label="날짜별 코디 편집" trigger={<PiDotsThree/>} items={[
    ...(items.length?[{label:'직접 코디에서 열기',action:()=>{journal.checkpoint('여행 코디 불러오기');setEditLookId(null);setSelectedIds(items.map(g=>g.id));setDraftPins(pins);setLayouts(old=>({...old,draft:{}}));go('direct');}}]:[]),
    ...(!dayLocked&&selectedIds.length&&selectedIds.every(id=>garments.some(g=>g.id===id)&&!trip.excluded.includes(id))&&pins.every(id=>selectedIds.includes(id))?[{label:'현재 편집 코디를 이 날짜에 적용',action:()=>patch(t=>changeDayLook(t,date,selectedIds,period))}]:[])
@@ -268,7 +281,7 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
  <button onClick={()=>{setAttached(items.find(g=>g.id===tool.id)??null);setTool(null);setChatOpen(true);}}>AI 수정</button></GarmentTools>}
  {swap&&<BottomSheet title="여행 의류 교체" onClose={()=>setSwap('')}><WardrobeGrid compact items={alternatives(swap)} onPick={g=>{patch(t=>changeDayLook(t,date,outfitAt(t,date,period).map(id=>id===swap?g.id:id),period));setSwap('');}}/></BottomSheet>}
  <SignatureResponse text={reason} identity={'trip-reason:'+trip.id+date} phase="complete"/>
- {composerSlot&&createPortal(<FocusChat typing={!!draft} open={chatOpen&&active} close={()=>{field.current?.blur();setChatOpen(false);}} subtitle={trip.destination+' · '+shortDate(date)} suggestions={!trip.messages.length&&!pending&&<ChatSuggestions prompts={tripSuggestions({hasAttachment:!!attached,hasOutfit:!!items.length,hasGarments:!!garments.length,hasForecast:!!weather?.day,hasBag:!!bag.length,locked:dayLocked})} choose={prompt=>{void send(prompt);}}/>} composer={<Composer field={field} text={draft} change={setDraft} placeholder="bello와 여행 준비하기" expanded={chatOpen} open={()=>setChatOpen(true)} busy={!!pending} reading={photoBusy} submit={()=>void send()} cancel={()=>{run.current?.abort();setDraft(pending);}} preview={preview} attach={attachPhoto} voice={voice.supported?()=>{if(voice.listening||voice.localVoice.current)voice.dictate();else setVoiceConsent(true);}:undefined} listening={voice.listening} pickGarment={()=>setPicker(true)} hasGarments={!!garments.length} attachment={photo?(attached?'사진 색과 가까운 옷 · '+attached.name:'참고 사진'):attached?.name} remove={()=>{setAttached(null);setPhoto(null);}}/>}>{trip.messages.at(-1)?.source==='옷장 규칙'&&<small className="focus-status">AI에 연결되지 않아 내 옷장 정보로 답했어요.</small>}{trip.messages.map(m=><article key={m.id}><p className="dialogue-user">{m.question}</p><div className="dialogue-answer"><BelloSymbol/><SignatureResponse identity={m.id} text={m.answer} historical={history.current.has(m.id)} streamed={m.source==='기기 언어 모델'} phase="complete"/></div>{m.proposal&&<Button disabled={m.proposal.applied||!includesDay(trip,m.date)||!!trip.lockedDays?.includes(m.date)||(!!m.proposal.ids&&pinsAt(trip,m.date,m.period).some(id=>!m.proposal?.ids?.includes(id)))} onClick={()=>{patch(t=>{
+ {active&&(editing||chatOpen)&&composerSlot&&createPortal(<FocusChat typing={!!draft} open={chatOpen&&active} close={()=>{field.current?.blur();setChatOpen(false);}} subtitle={trip.destination+' · '+shortDate(date)} suggestions={!trip.messages.length&&!pending&&<ChatSuggestions prompts={tripSuggestions({hasAttachment:!!attached,hasOutfit:!!items.length,hasGarments:!!garments.length,hasForecast:!!weather?.day,hasBag:!!bag.length,locked:dayLocked})} choose={prompt=>{void send(prompt);}}/>} composer={<Composer field={field} text={draft} change={setDraft} placeholder="bello와 여행 준비하기" expanded={chatOpen} open={()=>setChatOpen(true)} busy={!!pending} reading={photoBusy} submit={()=>void send()} cancel={()=>{run.current?.abort();setDraft(pending);}} preview={preview} attach={attachPhoto} voice={voice.supported?()=>{if(voice.listening||voice.localVoice.current)voice.dictate();else setVoiceConsent(true);}:undefined} listening={voice.listening} pickGarment={()=>setPicker(true)} hasGarments={!!garments.length} attachment={photo?(attached?'사진 색과 가까운 옷 · '+attached.name:'참고 사진'):attached?.name} remove={()=>{setAttached(null);setPhoto(null);}}/>}>{trip.messages.at(-1)?.source==='옷장 규칙'&&<small className="focus-status">AI에 연결되지 않아 내 옷장 정보로 답했어요.</small>}{trip.messages.map(m=><article key={m.id}><UserMessage text={m.question}/><div className="dialogue-answer"><BelloSymbol/><SignatureResponse identity={m.id} text={m.answer} historical={history.current.has(m.id)} streamed={m.source==='기기 언어 모델'} phase="complete"/></div>{m.proposal&&<Button disabled={m.proposal.applied||!includesDay(trip,m.date)||!!trip.lockedDays?.includes(m.date)||(!!m.proposal.ids&&pinsAt(trip,m.date,m.period).some(id=>!m.proposal?.ids?.includes(id)))} onClick={()=>{patch(t=>{
    const offer=t.messages.find(turn=>turn.id===m.id)?.proposal;if(!offer||offer.applied||!includesDay(t,m.date))return t;
    const protectedIds=new Set([...(t.lockedDays??[]).flatMap(d=>[...outfitAt(t,d,'day'),...outfitAt(t,d,'night')]),...Object.values(t.pins??{}).flat(),...Object.values(t.nightPins??{}).flat()]);
    if(offer.remove?.some(id=>protectedIds.has(id))||offer.ids?.some(id=>!garments.some(g=>g.id===id&&g.condition!=='수선 필요'))){notify('옷장이나 고정 상태가 바뀌었어요. 다시 요청해 주세요.');return t;}
@@ -277,7 +290,7 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
    if(offer.ids&&changed===t)return t;
    return {...changed,excluded:[...new Set([...changed.excluded.filter(id=>!offer.ids?.includes(id)),...(offer.remove??[])])],messages:t.messages.map(turn=>turn.id===m.id?{...turn,proposal:{...offer,applied:true}}:turn)};
  });setDate(m.date);setPeriod(m.period);}}>{m.proposal.applied?'적용됨':'제안 적용'}</Button>}</article>)}
- {pending&&<article><p className="dialogue-user">{pending}</p><div className="dialogue-answer"><BelloSymbol/><SignatureResponse identity={'trip-stream:'+trip.id+trip.messages.length} text={partial||'여행 코디를 확인하고 있어요.'} phase={partial?'streaming':'thinking'}/></div></article>}</FocusChat>,composerSlot)}
+ {pending&&<article><UserMessage text={pending}/><div className="dialogue-answer"><BelloSymbol/><SignatureResponse identity={'trip-stream:'+trip.id+trip.messages.length} text={partial||'여행 코디를 확인하고 있어요.'} phase={partial?'streaming':'thinking'}/></div></article>}</FocusChat>,composerSlot)}
  {voiceConsent&&<BottomSheet title="음성으로 요청" onClose={()=>setVoiceConsent(false)}><p>브라우저 음성 인식 서비스로 이번 음성을 보내 텍스트로 입력할까요?</p><Button onClick={()=>{setVoiceConsent(false);voice.dictate();}}>이번 요청에 음성 사용</Button></BottomSheet>}
  {picker&&<BottomSheet title="함께 입을 옷" onClose={()=>setPicker(false)}><WardrobeGrid compact colorFilter onPick={g=>{setAttached(g);setPhoto(null);setPicker(false);setChatOpen(true);}}/></BottomSheet>}
  </section>;

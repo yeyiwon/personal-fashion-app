@@ -64,7 +64,7 @@ const slotOfCategory: Record<string, Slot> = {
   기타: 'etc',
 };
 
-export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: (page: string) => void; paletteOpen?: boolean; active?:boolean }) {
+export default function SpaceHome({ go, paletteOpen=false, active=true, directSlot=null }: { go: (page: string) => void; paletteOpen?: boolean; active?:boolean;directSlot?:HTMLDivElement|null }) {
   const {
     garments,stylingGarments,
     outfits,
@@ -513,7 +513,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true }: { go: 
       {(productHome || (paletteOpen && inFrame)) && <>
         <div className="home-look-surface" aria-hidden="true"><div className="home-look-bounds"/></div>
         <Suspense fallback={null}><AgentBrief key={wardrobeMode}
-          expanded={inChat && active} setExpanded={setInChat} palette={paletteOpen} canSave={canSave&&!saving} saved={!!matchingLook} save={()=>void save()}
+          directSlot={directSlot} expanded={inChat && (active||!!directSlot)} setExpanded={setInChat} palette={paletteOpen} canSave={canSave&&!saving} saved={!!matchingLook} save={()=>void save()}
           shuffle={()=>{
             automatic.current=null;
             const current=worn.flatMap(id=>byId(id)??[]);

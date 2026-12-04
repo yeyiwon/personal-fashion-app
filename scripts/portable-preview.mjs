@@ -52,6 +52,7 @@ const init = mode === 'sample' ? "window.belloPortableTrial='sample';" : mode ==
 const frame = studio ? "<script>if(!window.name.startsWith('bello-studio-frame-'))window.belloFrameTemplate='<!doctype html>'+document.documentElement.outerHTML;</script>" : '';
 const html = template.replace('</head>', () => '<style>' + css + '</style></head>')
   .replace('<div id="root">', '<!--BELLO_START--><div id="root">')
-  .replace('<script type="module" src="/main.tsx"></script>', () => '<script>' + init + 'window.belloReviewPhotos=' + JSON.stringify(photos) + ';</script><script type="module">' + script + '</script>' + frame);
+  .replace('<script type="module" src="/bootstrap.ts"></script>', () => '<script>' + init + 'window.belloReviewPhotos=' + JSON.stringify(photos) + ';</script><script type="module">' + script + '</script>' + frame);
+if (!html.includes('window.belloReviewPhotos=')) throw Error('Could not locate the application entry point');
 await writeFile(resolve(output), html);
 console.log(mode, Object.keys(photos).length, 'photos,', Buffer.byteLength(html), 'bytes');

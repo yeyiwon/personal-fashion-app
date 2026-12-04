@@ -51,16 +51,16 @@
 }
 #root.bello-app-shell .agent-composer .brief-input button svg {width:22px;height:22px;color:inherit}
 #travel-composer-slot:empty {display:none}
-#root :is(#record-composer-slot,#travel-composer-slot):not(:empty) {
+#root :is(#direct-composer-slot,#travel-composer-slot):not(:empty) {
   position:fixed;inset:auto 0 calc(var(--measured-dock-height,54px) + var(--rail-gap) + 8px);
   width:min(440px,calc(100% - 32px));margin:0 auto;padding:0;pointer-events:none;
 }
 #root #travel-composer-slot .agent-composer {position:relative;inset:auto;width:100%;margin:0}
-#root .route-layer>main.page-frame:is(.page-closet,.page-candidates,.page-closet-empty,.page-wear,.page-saved,.page-travel){
+#root .route-layer>main.page-frame:is(.page-closet,.page-candidates,.page-closet-empty,.page-wear,.page-saved,.page-travel,.page-direct,.page-edit-look){
   --content-floor:calc(var(--measured-dock-height,54px) + var(--rail-gap) + var(--record-reservation,0px) + 16px);
   padding-bottom:var(--content-floor);scroll-padding-bottom:var(--content-floor);
 }
-#root .route-layer:has(>:is(#record-composer-slot,#travel-composer-slot):not([hidden]) .composer-anchor){
+#root .route-layer:has(>:is(#direct-composer-slot,#travel-composer-slot):not([hidden]) .composer-anchor){
   --record-reservation:calc(var(--record-field-height,48px) + 8px);
 }
 #root.bello-app-shell .journey-detail .journey-stage .look-thumbnail {max-width:none;width:100%;margin-inline:auto;height:clamp(190px,min(76vw,calc(100dvh - 635px)),440px);transition:height var(--soft-time) var(--soft-easing)}

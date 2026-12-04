@@ -1,3 +1,7 @@
+import {UserMessage} from './UserMessage';
+import {ReferenceStyling} from '../ReferenceStylingView';
+import type {ReferenceSession} from '../referenceStyling';
+import './chatMessages.css';
 import {ShoppingReview} from './ShoppingReview';
 import type {ShoppingSubject} from '../shoppingAttachment';
 import type {Conditions} from '../lookEngine';
@@ -21,7 +25,7 @@ import {fashionColor} from '../fashionColors';
 import {harmony,matchLook,methods,type Method} from '../paletteHarmony';
 import {wardrobeTools} from './outfitAgent';
 
-export type Exchange = {shopping?:ShoppingSubject;shoppingWeather?:Conditions['weather'];id:string;question:string;answer:string;retry?:boolean;streamed?:boolean;source?:string;ids?:string[];reason?:string;weather?:string;method?:Method;colors?:string[];kind?:'outfit'|'wardrobe';followup?:'memory'|'register'|'candidates';products?:{title:string;url:string}[]};
+export type Exchange = {reference?:ReferenceSession;shopping?:ShoppingSubject;shoppingWeather?:Conditions['weather'];id:string;question:string;answer:string;retry?:boolean;streamed?:boolean;source?:string;ids?:string[];reason?:string;weather?:string;method?:Method;colors?:string[];kind?:'outfit'|'wardrobe';followup?:'memory'|'register'|'candidates';products?:{title:string;url:string}[]};
 const followups={memory:'기억 관리',register:'옷 등록하기',candidates:'위시리스트에서 보기'} as const;
 type Actions={openShoppingCanvas?:()=>void;navigate:(page:string)=>void;update:(id:string,patch:Partial<Exchange>)=>void;apply:(ids:string[])=>boolean;close:()=>void;ask:(q:string)=>void;busy:boolean};
 function OutfitResult({row,items,update,apply,close,busy,navigate}:Actions & {row:Exchange;items:Garment[]}) {
@@ -80,7 +84,8 @@ export function Conversation({rows,pending,partial,close,update,apply,ask,busy,n
   return <>
     {rows.at(-1)?.source==='옷장 추천 엔진'&&<small className="focus-status">AI에 연결되지 않아 내 옷장 정보로 추천했어요.</small>}
     {rows.map(row=>{const items=(row.ids??[]).flatMap(id=>garments.find(g=>g.id===id)??[]);return <motion.article key={row.id} data-turn initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}}>
-      <p className="dialogue-user">{row.question}</p><div className="dialogue-answer">{row.kind==='outfit'&&row.id===last&&!historyOnEntry.current.has(row.id)&&wardrobeTools.verify_outfit(row.ids??[],items,[])?<LivingSignature moment="outfit" small/>:<BelloSymbol/>}<div><SignatureResponse identity={row.id} text={row.answer} historical={historyOnEntry.current.has(row.id)} streamed={row.streamed} phase={row.id===last?'complete':'idle'}/></div></div>
+      <UserMessage text={row.question} shopping={row.shopping} photoKey={row.reference?.photoKey}/><div className="dialogue-answer">{row.kind==='outfit'&&row.id===last&&!historyOnEntry.current.has(row.id)&&wardrobeTools.verify_outfit(row.ids??[],items,[])?<LivingSignature moment="outfit" small/>:<BelloSymbol/>}<div><SignatureResponse identity={row.id} text={row.answer} historical={historyOnEntry.current.has(row.id)} streamed={row.streamed} phase={row.id===last?'complete':'idle'}/></div></div>
+      {row.reference&&<ReferenceStyling session={row.reference} question={row.question} change={reference=>update(row.id,{reference})} openCanvas={openShoppingCanvas??(()=>navigate('direct'))}/>}
       {row.shopping&&<ShoppingReview subject={row.shopping} question={row.question} weather={row.shoppingWeather} change={shopping=>update(row.id,{shopping})} openCanvas={openShoppingCanvas??(()=>navigate('direct'))}/>}
       {row.products?.filter(p=>productLinkDetails(p.url)).map(p=><a className="dialogue-product" key={p.url} href={p.url} target="_blank" rel="noreferrer">{p.title}</a>)}
       {row.followup&&Object.hasOwn(followups,row.followup)&&<Button onClick={()=>{close();navigate(row.followup!);}}>{followups[row.followup]}</Button>}
@@ -89,5 +94,5 @@ export function Conversation({rows,pending,partial,close,update,apply,ask,busy,n
       {row.kind==='outfit'&&items.length>0 && <OutfitResult row={row} items={items} {...{close,update,apply,ask,busy,navigate}}/>}
       {row.kind==='wardrobe'&&items.length>0 && <div className="dialogue-found">{items.map(g=><figure key={g.id}><GarmentPhoto item={g}/><figcaption>{g.name}</figcaption></figure>)}</div>}
     </motion.article>;})}
-    {pending && <article data-turn><p className="dialogue-user">{pending}</p><div className="dialogue-answer" aria-busy={busy}><LivingSignature moment="thinking" small/><SignatureResponse identity={'pending:'+rows.length+pending} phase={partial?'streaming':busy?'thinking':'idle'} text={partial||'옷장을 확인하고 있어요…'}/></div></article>}</>;
+    {pending && <article data-turn><UserMessage text={pending}/><div className="dialogue-answer" aria-busy={busy}><LivingSignature moment="thinking" small/><SignatureResponse identity={'pending:'+rows.length+pending} phase={partial?'streaming':busy?'thinking':'idle'} text={partial||'옷장을 확인하고 있어요…'}/></div></article>}</>;
 }

@@ -21,7 +21,7 @@ interface Context {
 }
 
 export function contextualSuggestions(c:Context):Question[] {
-  if(c.hasPhoto)return [{text:'사진 색에 맞춰 코디해 줘'},{text:'이 사진으로 구매 전 코디'}];
+  if(c.hasPhoto)return [{text:'이 사진처럼 내 옷으로 코디해 줘'},{text:'이 사진으로 구매 전 코디'}];
   const questions:Question[]=[];
   if(c.record&&c.hasLook)questions.push({text:"이 코디의 색 조합 보여줘"});
   if(c.selected)questions.push({text:c.selected.ownership==='candidate'?'이 위시리스트 옷으로 코디해 줘':'이 옷을 중심으로 코디해 줘',garmentId:c.selected.id});
@@ -39,7 +39,7 @@ export function contextualSuggestions(c:Context):Question[] {
   if(c.hasLook&&!c.record)questions.push({text:'이 코디의 색 조합 보여줘'});
   if(c.hasCandidate)questions.push({text:'위시리스트에서 함께 입을 옷 고르기'});
   if(!questions.length)questions.push({text:'내 옷으로 코디해 줘'});
-  questions.push({text:'참고 사진 색으로 코디하기',action:'photo'});
+  questions.push({text:'참고 사진으로 코디하기',action:'photo'});
   return questions.slice(0,3);
 }
 

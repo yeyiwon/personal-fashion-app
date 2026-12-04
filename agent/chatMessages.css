@@ -1,0 +1,10 @@
+#root .focus-thread .dialogue-scroll .dialogue-user {
+ width:fit-content;max-width:min(86%,36rem);min-width:0;box-sizing:border-box;margin:0 0 16px auto;padding:10px 14px;
+ border-radius:18px 18px 5px 18px;background:linear-gradient(135deg,#edeaf0,#e4e2e9);color:var(--brand-ink,#242628);
+ text-align:start;font-size:var(--type-body,14px);font-weight:400;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap;
+}
+#root .focus-thread .dialogue-scroll .dialogue-answer {display:grid;grid-template-columns:22px minmax(0,1fr);align-items:start;gap:9px;min-width:0;line-height:1.62;overflow-wrap:anywhere}
+#root .focus-thread .chat-attachment {display:flex;align-items:center;gap:9px;color:inherit;text-decoration:none;font-size:13px;line-height:1.45;min-width:0}
+#root .focus-thread .dialogue-user>span+.chat-attachment {margin-top:6px}
+#root .focus-thread .chat-attachment img {width:38px;height:38px;object-fit:contain;border-radius:8px}
+#root .focus-thread .chat-attachment small {display:block;font-size:12px;color:#59575f}
