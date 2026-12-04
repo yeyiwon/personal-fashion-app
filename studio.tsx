@@ -209,8 +209,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     wardrobePrefix + 'sample.outfits',
     sampleOutfits,
   );
-  const stylingGarments: StudioGarment[] =
-    mode === 'sample' ? sampleGarments : snapshot.garments;
+  const [sampleCandidates]=useKey<StudioGarment[]>(wardrobePrefix+'sample.shopping.candidates',[]);
+  const stylingGarments=useMemo(()=>mode==='sample'?[...sampleGarments,...sampleCandidates]:snapshot.garments,[mode,sampleCandidates,snapshot.garments]);
   const garments=useMemo(()=>stylingGarments.filter(g=>!g.ownership||g.ownership==='owned'),[stylingGarments]);
   const outfits = mode === 'sample' ? sampleLooks : snapshot.outfits;
   async function saveLook(name: string, ids: string[], id?: string) {
@@ -221,7 +221,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     }
     const members = outfitMembers(ids),
       title = itemName(name);
-    if (members.some((i) => !sampleGarments.some((g) => g.id === i)))
+    if (members.some((i) => !stylingGarments.some((g) => g.id === i)))
       throw Error('샘플 옷장에서 의류를 다시 선택해 주세요.');
     const now = new Date().toISOString();
     const entry: Outfit = {

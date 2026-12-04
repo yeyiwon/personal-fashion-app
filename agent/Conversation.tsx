@@ -1,3 +1,6 @@
+import {ShoppingReview} from './ShoppingReview';
+import type {ShoppingSubject} from '../shoppingAttachment';
+import type {Conditions} from '../lookEngine';
 import {useOutfitHistory} from '../outfitHistory';
 import {BelloSymbol} from '../ui/BelloSymbol';
 import {LivingSignature} from '../ui/LivingSignature';
@@ -18,9 +21,9 @@ import {fashionColor} from '../fashionColors';
 import {harmony,matchLook,methods,type Method} from '../paletteHarmony';
 import {wardrobeTools} from './outfitAgent';
 
-export type Exchange = {id:string;question:string;answer:string;retry?:boolean;streamed?:boolean;source?:string;ids?:string[];reason?:string;weather?:string;method?:Method;colors?:string[];kind?:'outfit'|'wardrobe';followup?:'memory'|'register'|'candidates';products?:{title:string;url:string}[]};
+export type Exchange = {shopping?:ShoppingSubject;shoppingWeather?:Conditions['weather'];id:string;question:string;answer:string;retry?:boolean;streamed?:boolean;source?:string;ids?:string[];reason?:string;weather?:string;method?:Method;colors?:string[];kind?:'outfit'|'wardrobe';followup?:'memory'|'register'|'candidates';products?:{title:string;url:string}[]};
 const followups={memory:'기억 관리',register:'옷 등록하기',candidates:'위시리스트에서 보기'} as const;
-type Actions={navigate:(page:string)=>void;update:(id:string,patch:Partial<Exchange>)=>void;apply:(ids:string[])=>boolean;close:()=>void;ask:(q:string)=>void;busy:boolean};
+type Actions={openShoppingCanvas?:()=>void;navigate:(page:string)=>void;update:(id:string,patch:Partial<Exchange>)=>void;apply:(ids:string[])=>boolean;close:()=>void;ask:(q:string)=>void;busy:boolean};
 function OutfitResult({row,items,update,apply,close,busy,navigate}:Actions & {row:Exchange;items:Garment[]}) {
   const {stylingGarments:all,garments:owned,setActiveGarmentId,saveLook,outfits,notify}=useStudio();
   const garments=all.filter(g=>owned.includes(g)||items.some(item=>item.id===g.id));
@@ -70,7 +73,7 @@ function OutfitResult({row,items,update,apply,close,busy,navigate}:Actions & {ro
       <IconButton aria-label={saved?'저장됨':'코디 저장'} aria-pressed={saved} disabled={saved||saving||!complete} onClick={()=>void save()}><Icon name={saved?'saved-mark':'save'}/></IconButton></div>
   </div>;
 }
-export function Conversation({rows,pending,partial,close,update,apply,ask,busy,navigate}:Actions & {rows:Exchange[];pending:string;partial:string}) {
+export function Conversation({rows,pending,partial,close,update,apply,ask,busy,navigate,openShoppingCanvas}:Actions & {rows:Exchange[];pending:string;partial:string}) {
   const {stylingGarments:garments}=useStudio();const reduced=useReducedMotion();
   const last=rows.at(-1)?.id;
   const historyOnEntry=useRef(new Set(rows.map(row=>row.id)));
@@ -78,6 +81,7 @@ export function Conversation({rows,pending,partial,close,update,apply,ask,busy,n
     {rows.at(-1)?.source==='옷장 추천 엔진'&&<small className="focus-status">AI에 연결되지 않아 내 옷장 정보로 추천했어요.</small>}
     {rows.map(row=>{const items=(row.ids??[]).flatMap(id=>garments.find(g=>g.id===id)??[]);return <motion.article key={row.id} data-turn initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}}>
       <p className="dialogue-user">{row.question}</p><div className="dialogue-answer">{row.kind==='outfit'&&row.id===last&&!historyOnEntry.current.has(row.id)&&wardrobeTools.verify_outfit(row.ids??[],items,[])?<LivingSignature moment="outfit" small/>:<BelloSymbol/>}<div><SignatureResponse identity={row.id} text={row.answer} historical={historyOnEntry.current.has(row.id)} streamed={row.streamed} phase={row.id===last?'complete':'idle'}/></div></div>
+      {row.shopping&&<ShoppingReview subject={row.shopping} question={row.question} weather={row.shoppingWeather} change={shopping=>update(row.id,{shopping})} openCanvas={openShoppingCanvas??(()=>navigate('direct'))}/>}
       {row.products?.filter(p=>productLinkDetails(p.url)).map(p=><a className="dialogue-product" key={p.url} href={p.url} target="_blank" rel="noreferrer">{p.title}</a>)}
       {row.followup&&Object.hasOwn(followups,row.followup)&&<Button onClick={()=>{close();navigate(row.followup!);}}>{followups[row.followup]}</Button>}
       {row.retry && <Button disabled={busy} onClick={()=>ask(row.question)}>다시 요청</Button>}

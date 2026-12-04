@@ -1,4 +1,5 @@
 import {licensedProduct} from './licensedProduct';
+import {useOpenShopping} from './agent/openShopping';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {PiDotsThreeBold} from 'react-icons/pi';
@@ -18,6 +19,7 @@ import {fashionColor} from './fashionColors';
 export default function GarmentDetail({go}:PageProps){
   const {stylingGarments,garments,mode,activeGarmentId,setSelectedIds,refresh,notify}=useStudio();
   const style=useGarmentStyling(go);
+  const shop=useOpenShopping(go);
   const [,setFitting]=useScopedState('fitting.garment','');
   const item=stylingGarments.find(g=>g.id===activeGarmentId)??garments[0];
   const [panel,setPanel]=useState<''|'manage'|'edit'|'photo'|'delete'>('');
@@ -70,6 +72,7 @@ export default function GarmentDetail({go}:PageProps){
     <Disclosure title="구매 정보">{purchase||item.price!=null?<dl>{[['구매일',purchase?.purchasedAt],['판매처',purchase?.shop],['가격',item.price!=null?item.price.toLocaleString('ko-KR')+'원':'']].filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}{purchase?.url&&<div><dt>상품 링크</dt><dd><a href={purchase.url} target="_blank" rel="noreferrer">판매처 열기</a></dd></div>}</dl>:<p>등록한 구매 정보가 없어요.</p>}</Disclosure>
     <footer className="detail-actions"><Button variant="primary" disabled={item.condition==='수선 필요'} onClick={()=>style(item,true)}><Icon name="ai"/>이 옷으로 AI 코디</Button>
       <Button onClick={()=>style(item,false)}>직접 코디</Button>
+      <Button onClick={()=>shop(item.id)}>구매 판단</Button>
       {item.ownership&&item.ownership!=='owned'?<Button variant="primary" onClick={async()=>{try{await updateGarment(item.id,{...item,ownership:'owned'});await refresh();notify('같은 사진과 정보로 내 옷장에 추가했어요.');}catch(e){notify(message(e));}}}>보유 의류로 전환</Button>:<Button variant="secondary" onClick={()=>{setFitting(item.id);go('fitting');}}><Icon name="fit"/>가상 피팅</Button>}</footer>
     {panel==='manage'&&<BottomSheet title="의류 관리" onClose={close}>{([['edit','의류 정보 수정','edit'],['photo','사진 변경','camera'],['delete','의류 삭제','delete']] as const).map(([p,label,icon])=><ListRow key={p} label={label} icon={<Icon name={icon}/>} open={()=>setPanel(p)}/>)}</BottomSheet>}
     {panel==='edit'&&<GarmentForm files={[]} edit={item} onClose={close} onSaved={()=>{void refresh();setPanel('');notify('변경사항을 저장했어요.');}}/>}

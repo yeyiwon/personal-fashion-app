@@ -18,10 +18,11 @@ import {getImage} from './storage';
 import {useStudio} from './studio';
 import {message,usePhoto} from './presentation';
 import {CATEGORIES,type Category,type Garment,type GarmentDraft} from './domain';
+import {productFitFields,type SizeChart} from './fitEvidence';
 import type {ProductEvidence} from './productEvidence';
 
-interface Option {id:string;label:string;sku:string;image:string;price:number|null;currency:string;color:string}
-interface Product {url:string;title:string;vendor:string;brand?:string;type:string;material:string;description:string;images:{url:string;alt:string}[];options:Option[]}
+interface Option {size?:string;id:string;label:string;sku:string;image:string;price:number|null;currency:string;color:string}
+interface Product {sizeChart?:SizeChart;url:string;title:string;vendor:string;brand?:string;type:string;material:string;description:string;images:{url:string;alt:string}[];options:Option[]}
 interface Hit {url:string;title:string;shop:string;image:string;type?:string;sku?:string;brand?:string}
 const endpoint=(url:string)=>'/api/product?'+new URLSearchParams({url});
 const imageEndpoint=(product:Product,index:number)=>'/api/product?'+new URLSearchParams({url:product.url,image:String(index),source:product.images[index]!.url});
@@ -251,7 +252,7 @@ export default function ProductCapture({photo,order,backRef,onStage,active=true,
       signal.throwIfAborted();
       const evidence:ProductEvidence={method:photo?'photo':'link',match:reference?'reference':'confirmed',url:product.url,
         ...(!reference && licensed && publicImage?{imageUrl:licensed.source}:pickedView && !pickedView.file && product.images[pickedView.index]?{imageUrl:product.images[pickedView.index].url}:productImage?{imageUrl:productImage.url}:{}),
-        ...(!reference?{title:product.title,variant:variant?.label,sku:variant?.sku,colorName:variant?.color,
+        ...(!reference?{...productFitFields(product,variant?.id),title:product.title,variant:variant?.label,sku:variant?.sku,colorName:variant?.color,
           listedPrice:variant?.price??undefined,currency:variant?.currency}:{}),
       };
       const category=reference?(kind||categoryFromText(fine)):categoryFromText(product.type+' '+product.title);

@@ -1,0 +1,13 @@
+.shopping-review{display:grid;gap:12px;min-width:0;max-width:38rem;margin:10px 0 22px clamp(4px,4vw,32px);color:var(--ink,#242628);font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.shopping-review header,.shopping-match{display:flex;align-items:center;gap:14px;min-width:0}
+.shopping-review header img,.shopping-match img{width:64px;height:76px;object-fit:contain;flex-shrink:0}
+.shopping-review header strong,.shopping-match strong,.shopping-review label{display:block}
+.shopping-review h3,.shopping-review h4,.shopping-review p,.shopping-match{margin:0}
+.shopping-review h3{font-size:16px;margin-top:6px}.shopping-review h4{font-size:14px;margin-bottom:5px}
+.shopping-review small{font-size:12px;color:#555760}
+.shopping-review input[type=number]{display:block;width:8em;padding:8px;border:1px solid #bfc5d0;border-radius:10px;background:#fafaf8}
+.shopping-review summary{cursor:pointer;min-height:44px;align-content:center}
+.shopping-review a{color:inherit;text-underline-offset:3px}
+.shopping-review :is(button,a):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.shopping-look .look-thumbnail{height:clamp(130px,22vh,210px);width:100%}
+.shopping-review>button,.shopping-look>button{justify-self:start;min-height:44px}

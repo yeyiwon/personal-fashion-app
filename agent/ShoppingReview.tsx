@@ -1,0 +1,153 @@
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {analyzeShopping} from '../shoppingIntelligence';
+import {asShoppingGarment,shoppingImage,comparisonDistances,type ShoppingSubject,type ShoppingAttachment} from '../shoppingAttachment';
+import {useStudio,useScopedState,type StudioGarment} from '../studio';
+import {firstConditions,localDate} from '../lookEngine';
+import {CATEGORIES,type Category} from '../domain';
+import type {WearEntry} from '../styleJournal';
+import {GarmentPhoto,usePhoto,message} from '../presentation';
+import {addGarment,addGarmentWithoutPhoto,storedPhoto,updateGarment,listGarments} from '../storage';
+import {prepareImage} from '../images';
+import {smallPhoto} from '../photoTools';
+import {licensedProduct} from '../licensedProduct';
+import {Select} from '../ui/choices';
+import {Button} from '../ui/controls';
+import {swatches} from '../fashionColors';
+import {useOutfitHistory} from '../outfitHistory';
+import type {Ownership} from '../productEvidence';
+import PurchaseFit from '../PurchaseFit';
+import LookThumbnail from '../LookThumbnail';
+import './shoppingReview.css';
+
+type Props={subject:ShoppingSubject;question:string;change:(subject:ShoppingSubject)=>void;openCanvas:()=>void;weather?:import('../lookEngine').Conditions['weather']};
+function money(n:number,currency:string){
+  return new Intl.NumberFormat('ko-KR',{style:'currency',currency,maximumFractionDigits:currency==='KRW'?0:2}).format(n);
+}
+export function ShoppingReview({subject,question,change,openCanvas,weather}:Props){
+  const {mode,garments,stylingGarments,outfits,selectedIds,setSelectedIds,setEditLookId,refresh,notify}=useStudio();
+  const attachment='attachment' in subject?subject.attachment:undefined;
+  const existing='itemId' in subject?stylingGarments.find(g=>g.id===subject.itemId):undefined;
+  const candidate=useMemo(()=>existing??(attachment?asShoppingGarment(attachment):undefined),[existing,attachment]);
+  const [prefs]=useScopedState<{style?:string;color?:string}>('look.preferences',{});
+  const [body]=useScopedState<{fit?:string}>('body.fitProfile',{});
+  const [notes]=useScopedState<string[]>('agent.notes',[]),[omitted]=useScopedState<string[]>('agent.omittedMemories',[]);
+  const [learn]=useScopedState('agent.learnEdits',false),[personalize]=useScopedState('agent.personalize',true);
+  const [wear]=useScopedState<WearEntry[]>('look.wear',[]),[favorites]=useScopedState<string[][]>('agent.favorites',[]);
+  const [manual]=useScopedState<Record<string,number>>('agent.manual',{});
+  const [measured]=useScopedState<Record<string,import('../fitEvidence').MeasuredRow>>('purchase.fit.measured',{});
+  const [pins]=useScopedState<string[]>('look.pinned',[]),[conditions]=useScopedState('look.conditions',firstConditions);
+  const [,setDemoItems]=useScopedState<StudioGarment[]>('shopping.candidates',[]);
+  const [links,setLinks]=useScopedState<Record<string,string>>('shopping.itemIds',{});
+  const journal=useOutfitHistory();
+  const [wears,setWears]=useState(''),[photo,setPhoto]=useState<Blob|null>(null);
+  const [distances,setDistances]=useState<Record<string,number>>({});
+  const [working,setWorking]=useState(false),lock=useRef(false),host=useRef<HTMLElement>(null);
+  const [visible,setVisible]=useState(false);
+  const photoUrl=usePhoto(photo);
+  useEffect(()=>{
+    if(!host.current)return;
+    const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){setVisible(true);observer.disconnect();}});
+    observer.observe(host.current);return ()=>observer.disconnect();
+  },[]);
+  useEffect(()=>{
+    let active=true;setPhoto(null);
+    if(attachment?.photoKey)void storedPhoto(attachment.photoKey).then(blob=>{if(active)setPhoto(blob);}).catch(()=>{});
+    return ()=>{active=false;};
+  },[attachment?.photoKey]);
+  useEffect(()=>{
+    const controller=new AbortController();setDistances({});
+    if(candidate&&visible)void comparisonDistances(candidate,garments,controller.signal,attachment?.photoKey).then(value=>{
+      if(!controller.signal.aborted)setDistances(value);
+    }).catch(()=>{});
+    return ()=>controller.abort();
+  },[candidate,garments,attachment?.photoKey,visible]);
+  const result=useMemo(()=>candidate?analyzeShopping(candidate,stylingGarments,{request:question,conditions:weather?{...conditions,weather}:conditions,useWeather:!!weather,
+    pins:pins.filter(id=>selectedIds.includes(id)),personalize,learn,preferences:{...prefs,fit:body.fit},wear,outfits,favorites,manual,notes,omitted,
+    today:localDate(),measured,expectedWears:wears?Number(wears):undefined,availableColors:attachment?.options?.map(o=>o.color),visualDistances:distances}):undefined,
+    [candidate,stylingGarments,attachment,question,conditions,weather,pins,selectedIds,personalize,learn,prefs,body,wear,outfits,favorites,manual,notes,omitted,wears,distances,measured]);
+  const patch=(fields:Partial<ShoppingAttachment>)=>{if(attachment)change({attachment:{...attachment,...fields}});};
+  const optionPending=!!attachment?.options?.length&&!attachment.optionId;
+  const key=attachment?attachment.id+'/'+(attachment.optionId||''):'';
+  const kept=existing??stylingGarments.find(g=>g.id===links[key]);
+  async function keep(destination:Ownership){
+    if(!candidate)throw Error('비교할 상품을 선택해 주세요.');
+    if(kept){
+      if(destination==='candidate'&&kept.ownership==='temporary'){
+        if(mode==='personal')await updateGarment(kept.id,{...kept,ownership:'candidate'});
+        else setDemoItems(rows=>rows.map(g=>g.id===kept.id?{...g,ownership:'candidate'}:g));
+        await refresh();
+      }
+      return kept.id;
+    }
+    if(!attachment||optionPending)throw Error('상품 옵션을 먼저 선택해 주세요.');
+    if(!candidate.color)throw Error('상품의 실제 색상을 확인해 주세요.');
+    const sourceKey=attachment.legacy?attachment.id:'shopping:'+key;
+    let id:string;
+    if(mode==='sample'){
+      id='preview-'+attachment.id+'-'+(attachment.optionId||'item');
+      const image=photo?await smallPhoto(photo):candidate.image;
+      const row={...candidate,id,image,photoUnavailable:!image,ownership:destination};
+      setDemoItems(list=>[...list.filter(g=>g.id!==id),row]);
+    }else{
+      const prev=(await listGarments()).find(g=>g.purchase?.sourceKey===sourceKey);
+      if(prev){if(destination==='candidate'&&prev.ownership==='temporary')await updateGarment(prev.id,{...prev,ownership:'candidate'});setLinks(old=>({...old,[key]:prev.id}));await refresh();return prev.id;}
+      const draft={...candidate,ownership:destination,purchase:{url:attachment.url||'',shop:attachment.url?new URL(attachment.url).hostname:'',purchasedAt:'',sourceKey}};
+      const asset=licensedProduct(attachment.url);
+      let blob=attachment.photoKey?await storedPhoto(attachment.photoKey):null;
+      const image=shoppingImage(attachment);
+      if(!blob&&image){const response=await fetch(image);if(!response.ok)throw Error('선택한 상품 사진을 읽지 못했어요. 다시 시도해 주세요.');blob=await response.blob();}
+
+      if(attachment.photoKey&&!blob)throw Error('첨부한 사진을 다시 선택해 주세요.');
+      if(asset&&blob&&draft.product)draft.product={...draft.product,imageUrl:asset.source};
+      const row=blob?await addGarment(draft,await prepareImage(blob)):await addGarmentWithoutPhoto(draft);
+      id=row.id;await refresh();
+    }
+    setLinks(old=>({...old,[key]:id}));return id;
+  }
+  async function perform(ids?:string[]){
+    if(lock.current||!candidate)return;
+    lock.current=true;setWorking(true);
+    try{
+      if(!ids){await keep('candidate');notify('위시리스트에 담았어요.');return;}
+      const state=journal.capture();
+      if(state.pins.some(id=>!ids.includes(id)))throw Error('현재 고정한 옷을 먼저 확인해 주세요.');
+      const actual=ids.includes(candidate.id)?await keep('temporary'):undefined;
+      const next=ids.map(id=>id===candidate.id&&actual?actual:id);
+      if(JSON.stringify(journal.capture())!==JSON.stringify(state))throw Error('편집 중인 코디가 바뀌었어요. 다시 선택해 주세요.');
+      journal.checkpoint('구매 전 코디 열기');setEditLookId(null);setSelectedIds(next);openCanvas();
+    }catch(e){notify(message(e));}finally{setWorking(false);lock.current=false;}
+  }
+  const viewed=candidate&&photoUrl?{...candidate,image:photoUrl,photoUnavailable:false}:candidate;
+  const pool=new Map(garments.map(g=>[g.id,g]));if(viewed)pool.set(viewed.id,viewed);
+  const fitRequested=/사이즈|치수|실측|기장|레이어링|핏/.test(question);
+  return <section ref={host} className="shopping-review" aria-label="구매 판단">
+    {!existing&&!attachment?<p>이 상품을 현재 옷장에서 찾을 수 없어요.</p>:<>
+    <header>{viewed&&!viewed.photoUnavailable?<GarmentPhoto item={viewed}/>:photoUrl?<img src={photoUrl} alt="첨부한 상품 사진"/>:null}
+      <div><small>{attachment?.legacy?'저장한 구매 후보':attachment?.photoKey?'촬영 사진 · 상품 미식별':existing?.ownership==='candidate'?'위시리스트':'구매 후보'}</small><strong>{candidate?.name??attachment?.name}</strong></div></header>
+    {attachment&&<>
+      {!attachment.image&&!!attachment.merchantImages?.length&&<label className="shopping-photo-permission"><input type="checkbox" checked={!!attachment.merchantPhoto} onChange={e=>patch({merchantPhoto:e.target.checked})}/>판매처 사진을 표시·비교할 권한이 있어요</label>}
+      {attachment.image&&licensedProduct(attachment.url)&&<small>사진 · {licensedProduct(attachment.url)!.author} · <a href={licensedProduct(attachment.url)!.source} target="_blank" rel="noreferrer">출처</a> · <a href={licensedProduct(attachment.url)!.terms} target="_blank" rel="noreferrer">{licensedProduct(attachment.url)!.license}</a></small>}
+      {!!attachment.options?.length&&<label>비교할 상품 옵션<Select aria-label="비교할 상품 옵션" value={attachment.optionId??''} onValueChange={optionId=>patch({optionId,color:undefined})}><option value="" disabled>옵션 선택</option>{attachment.options.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</Select></label>}
+      {(!attachment.category||attachment.photoKey)&&<label>사진·상품 분류<Select aria-label="비교할 의류 종류" value={attachment.category??''} onValueChange={category=>patch({category:category as Category})}><option value="" disabled>종류 선택</option>{CATEGORIES.map(c=><option key={c}>{c}</option>)}</Select></label>}
+      {candidate&&!candidate.color&&<label>상품 색상<Select aria-label="확인한 상품 색상" value="" onValueChange={color=>patch({color})}><option value="" disabled>확인한 색 선택</option>{swatches.map(s=><option value={s.hex} key={s.name}>{s.name}</option>)}</Select></label>}
+      {attachment.url&&<a href={attachment.url} target="_blank" rel="noreferrer">판매처에서 상품 확인</a>}
+    </>}
+    {result&&candidate&&<>
+      <h3>{existing&&(existing.ownership??'owned')==='owned'?'내가 보유한 상품':result.verdict.title}</h3><p>{result.verdict.reason}</p>
+      {result.matches.slice(0,3).map(m=>{const g=pool.get(m.id);return g&&<figure className="shopping-match" key={m.id}><GarmentPhoto item={g} cutout/><figcaption><small>{{duplicate:'동일 상품',similar:'유사한 옷',overlap:'용도가 겹치는 옷'}[m.kind]}</small><strong>{g.name}</strong><p>{m.reasons.join(' · ')}</p>{!!m.differences.length&&<p>{m.differences.join(' · ')}</p>}</figcaption></figure>;})}
+      {/다른\s*색/.test(question)&&<p>{result.otherColors.length?'보유 색상과 다른 확인 옵션 · '+result.otherColors.join(' · '):'보유 색과 다른 옵션은 확인되지 않았어요.'}</p>}
+      <PurchaseFit candidate={candidate} owned={garments} expanded={fitRequested}/>
+      {result.styleReasons.map(r=><p key={r}>{r}</p>)}
+      {!!result.gaps.length&&<small>{result.gaps.join(' · ')}</small>}
+      {result.formula&&<p>반복된 착장 기록 · {result.formula}</p>}
+      {!!result.declared.length&&<p>직접 알려준 취향 · {result.declared.join(' · ')}</p>}
+      {[{title:'내 옷장으로 가능한 코디',look:result.alternative},{title:'구매 후보 포함 코디',look:result.simulated}].map(({title,look})=>{
+        const items=look.ids.flatMap(id=>pool.get(id)??[]);
+        return <div className="shopping-look" key={title}><h4>{title}</h4>{items.length===look.ids.length&&items.length>0?<><LookThumbnail items={items}/>{look.fitNote&&<p>{look.fitNote}</p>}<Button disabled={working||(look.ids.includes(candidate.id)&&optionPending)} onClick={()=>void perform(look.ids)}>직접 코디에서 열기</Button></>:<p>{look.message}</p>}</div>;
+      })}
+      {result.price&&<details><summary>{result.price.source} · {money(result.price.amount,result.price.currency)}</summary><p>현재 가격은 판매처에서 확인해 주세요.</p><label>예상 착용 횟수<input type="number" min="1" step="1" inputMode="numeric" value={wears} onChange={e=>setWears(e.target.value)}/></label>{result.costPerWear&&<output>예상 1회당 {money(result.costPerWear.amount,result.costPerWear.currency)}</output>}</details>}
+      {!result.price&&<small>확인된 가격이 없어요.</small>}
+      {(attachment||existing?.ownership==='temporary')&&<Button disabled={working||kept?.ownership==='candidate'||optionPending} onClick={()=>void perform()}>{kept?.ownership==='candidate'?'위시리스트에 저장됨':'위시리스트에 담기'}</Button>}
+    </>}</>}
+  </section>;
+}

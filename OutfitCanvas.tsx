@@ -131,7 +131,9 @@ export function SavedOutfits({go}:PageProps){
     {!outfits.length&&<div className="wc-empty"><Icon name="outfit"/><h2>저장한 코디가 없어요</h2><Button onClick={()=>go('home')}>코디 만들기</Button></div>}
   </section></LayoutGroup>;
 }
+import {useOpenShopping} from './agent/openShopping';
 export default function OutfitCanvas({ go }: PageProps) {
+  const shop=useOpenShopping(go);
   const history=useOutfitHistory();
   const style=useGarmentStyling(go);
   const {
@@ -545,7 +547,7 @@ export default function OutfitCanvas({ go }: PageProps) {
             </div>
           )}
           {focused&&toolAnchor?.isConnected&&!sheet&&!replacement&&<OutfitTools item={focused} anchor={toolAnchor} pinned={locked.includes(focused.id)}
-            choices={alternatives} startReplace={()=>{setReplacement({target:focused.id,candidate:alternatives[0].id});setToolAnchor(null);setDrawer(false);}} pin={toggleLock} replace={swap} remove={()=>{toggle(focused.id);setToolAnchor(null);}}
+            shop={()=>{setToolAnchor(null);shop(focused.id);}} choices={alternatives} startReplace={()=>{setReplacement({target:focused.id,candidate:alternatives[0].id});setToolAnchor(null);setDrawer(false);}} pin={toggleLock} replace={swap} remove={()=>{toggle(focused.id);setToolAnchor(null);}}
             close={()=>{setToolAnchor(null);setActive('');}} ask={()=>{
               setLayout(layout);
               setToolAnchor(null);style(focused,true,ids,locked);

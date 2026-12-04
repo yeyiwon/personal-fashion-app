@@ -1,6 +1,7 @@
+import {validChart,type FitFields} from './fitEvidence.ts';
 export const destinations = {owned:'보유 의류',candidate:'위시리스트',temporary:'임시 코디 의류'} as const;
 export type Ownership = keyof typeof destinations;
-export interface ProductEvidence {
+export interface ProductEvidence extends FitFields {
   match: 'confirmed'|'reference'|'unidentified';
   method:'photo'|'link';
   url?:string;
@@ -24,6 +25,9 @@ export function validateEvidence(p:ProductEvidence):ProductEvidence {
   else if(p.match!=='unidentified')throw Error('확인한 상품의 출처가 필요해요.');
   if(p.imageUrl)out.imageUrl=link(p.imageUrl);
   if(p.match==='confirmed'){
+    const sizeChart=validChart(p.sizeChart,out.url!);
+    if(sizeChart)out.sizeChart=sizeChart;
+    if(typeof p.selectedSize==='string' && p.selectedSize.trim() && p.selectedSize.length<=50)out.selectedSize=p.selectedSize;
     for(const k of ['title','sku','variant','currency','colorName'] as const){
       if(p[k]!==undefined){if(typeof p[k]!=='string'||p[k]!.length>180)throw Error('상품 정보가 올바르지 않아요.');out[k]=p[k];}
     }

@@ -1,3 +1,4 @@
+import {linkedGarmentChart,embeddedGarmentChart,catalogSize} from './product-size-chart.mjs';
 import {parseDocument, DomUtils} from 'htmlparser2';
 
 const shops = {
@@ -133,12 +134,14 @@ async function storefront(page) {
   const images=imagesOf((p.media??[]).filter(m=>m.media_type==='image').map(m=>({url:m.src??m.preview_image?.src,alt:m.alt})).concat((p.images??[]).map(url=>({url}))),page);
   const detailed=pageImages(parseDocument('<section class="product-description">'+(p.description??'')+'</section>'),page,p.title);
   const variants=(p.variants??[]).filter(v=>v.featured_image?.src).map(v=>({url:v.featured_image.src,alt:v.title}));
+  const sizeChart=linkedGarmentChart(page,p.description)??embeddedGarmentChart(page,p.description);
+  const sizeIndex=p.options?.findIndex(o=>/^(size|사이즈)$/i.test(o.name));
   const options=(p.variants??[]).slice(0,250).map(v=>({
-    id:String(v.id),label:clean(v.title),sku:clean(v.sku,100),image:imageURL(v.featured_image?.src,page),
+    id:String(v.id),label:clean(v.title),size:catalogSize(v.options?.[sizeIndex]),sku:clean(v.sku,100),image:imageURL(v.featured_image?.src,page),
     price:Number.isFinite(v.price)&&/^[A-Z]{3}$/.test(currency)?v.price/100:null,currency,
     color:clean(v.options?.[p.options?.findIndex(o=>/^(colou?r|색상)$/i.test(o.name))]),
   }));
-  return {url:page.href,title:clean(p.title),vendor:clean(p.vendor),type:clean(p.type),description:clean(p.description,700),material:'',images:imagesOf([...images,...detailed,...variants],page),options};
+  return {...(sizeChart?{sizeChart}:{}),url:page.href,title:clean(p.title),vendor:clean(p.vendor),type:clean(p.type),description:clean(p.description,700),material:'',images:imagesOf([...images,...detailed,...variants],page),options};
 }
 export function parseProductPage(html,page) {
   const root=parseDocument(html);
@@ -163,7 +166,8 @@ export function parseProductPage(html,page) {
   if(!options.length && (clean(p?.sku)||clean(p?.color))){
     options.push({id:'0',label:clean(p.color)||'상품 페이지 표기',sku:clean(p.sku),image:'',color:clean(p.color),price:null,currency:''});
   }
-  return {url:page.href,title,brand:clean(p?.brand?.name??p?.brand,80),vendor:clean(p?.brand?.name??p?.brand),type:clean(p?.category),material:clean(p?.material),description:clean(p?.description??meta.get('og:description'),700),images:imagesOf(rows,page),options};
+  const sizeChart=embeddedGarmentChart(page,p?.description);
+  return {...(sizeChart?{sizeChart}:{}),url:page.href,title,brand:clean(p?.brand?.name??p?.brand,80),vendor:clean(p?.brand?.name??p?.brand),type:clean(p?.category),material:clean(p?.material),description:clean(p?.description??meta.get('og:description'),700),images:imagesOf(rows,page),options};
 }
 export async function getProduct(page) {
   return cached(page.href,async()=>shops[page.hostname].cdn?storefront(page):parseProductPage((await bytes(page,'html',2400000)).data.toString(),page));

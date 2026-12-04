@@ -6,9 +6,9 @@ import {GarmentTools} from './GarmentTools';
 
 type Props={
   item:StudioGarment;anchor:HTMLElement;pinned:boolean;choices:StudioGarment[];
-  startReplace?:()=>void;pin:()=>void;replace:(id:string)=>void;remove:()=>void;ask:()=>void;close:()=>void;
+  startReplace?:()=>void;shop?:()=>void;pin:()=>void;replace:(id:string)=>void;remove:()=>void;ask:()=>void;close:()=>void;
 };
-export function OutfitTools({item,anchor,pinned,choices,startReplace,pin,replace,remove,ask,close}:Props){
+export function OutfitTools({item,anchor,pinned,choices,startReplace,pin,replace,remove,ask,close,shop}:Props){
   const [choosing,setChoosing]=useState('');
   const [preview,setPreview]=useState('');
   const candidate=choices.find(g=>g.id===preview)??choices[0];
@@ -22,6 +22,7 @@ export function OutfitTools({item,anchor,pinned,choices,startReplace,pin,replace
     <><button aria-pressed={pinned} aria-label={pinned?'고정 해제':'이 옷 고정'} onClick={pin}><PiPushPin/><small>{pinned?'해제':'고정'}</small></button>
       <button disabled={pinned||!choices.length} aria-label="같은 분류로 교체" onClick={startReplace??(()=>{setPreview(choices[0]?.id??'');setChoosing(item.id);})}><PiArrowsClockwise/><small>교체</small></button>
       <button disabled={pinned} aria-label="코디에서 제거" onClick={remove}><PiMinus/><small>제거</small></button>
+      {shop&&item.ownership&&item.ownership!=='owned'&&<button onClick={shop}>구매 판단</button>}
       <button aria-label="AI 수정 요청" onClick={ask}><PiChatCircle/><small>AI 수정</small></button></>}
   </GarmentTools>;
 }

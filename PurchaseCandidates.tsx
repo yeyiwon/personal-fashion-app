@@ -1,3 +1,4 @@
+import {useOpenShopping} from './agent/openShopping';
 import {GarmentTools} from './ui/GarmentTools';
 import {PiInfo,PiCoatHanger,PiBagSimple} from 'react-icons/pi';
 import {GarmentForm} from './GarmentForm';
@@ -52,6 +53,20 @@ export function useWishlistCollection(){
 export default function PurchaseCandidates({go,add,onChoose,onLegacy,marked,collection}:Pick<PageProps,'go'>&{add:()=>void;marked?:string[];onLegacy:()=>void;onChoose:(item:StudioGarment,anchor:HTMLButtonElement)=>void;collection:ReturnType<typeof useWishlistCollection>}){
  const {stylingGarments,garments,mode,refresh,notify,setActiveGarmentId}=useStudio();
  const {rows,setRows,items,legacyById,bySource,purchased}=collection;
+ const openShopping=useOpenShopping(go);
+ async function review(row:Candidate){
+   const linked=bySource.get(sourceKey(row));
+   if(linked){close();setLegacy(null);openShopping(linked.id);return;}
+   try{
+     let photoKey=row.photoKey?'purchase.'+row.photoKey:undefined;
+     if(!photoKey&&/^data:image\/(jpeg|png|webp);base64,/i.test(row.image)){
+       photoKey='shopping.'+mode+'.legacy.'+row.id;
+       await storedPhoto(photoKey,await (await fetch(row.image)).blob());
+     }
+     close();setLegacy(null);openShopping({id:sourceKey(row),name:row.name,at:new Date().toISOString(),
+       category:row.category||undefined,color:row.color,photoKey,legacy:true,url:productLinkDetails(row.url)?row.url:undefined});
+   }catch(e){notify(message(e));}
+ }
  const [incoming,setIncoming]=useScopedState<CandidateInput|null>('purchase.candidateDraft',null);
  const [draft,setDraft]=useState<Candidate|null>(()=>incoming?{...blank(),...incoming}:null);
  const [active,setActive]=useState(''),[panel,setPanel]=useState<'analyze'|'convert'|''>('');
@@ -135,6 +150,7 @@ export default function PurchaseCandidates({go,add,onChoose,onLegacy,marked,coll
    extra={g=>{const row=legacyById.get(g.id);return row && !('legacy' in g)?<button className="identity-action" onClick={()=>inspect(row)}>후보 정보</button>:null;}}/>
  : <div className="wc-empty"><Icon name="save" size={40}/><Button variant="secondary" className="wc-outline" onClick={add}>위시리스트에 추가하기</Button></div>}
  {legacy&&<GarmentTools anchor={legacy.anchor} label={legacy.row.name+' 도구'} close={()=>setLegacy(null)}>
+   <button onClick={()=>void review(legacy.row)}><PiBagSimple/><small>살말 판단</small></button>
    <button onClick={()=>{inspect(legacy.row);setLegacy(null);}}><PiInfo/><small>후보 정보</small></button>
    {mode==='personal'&&<><button onClick={()=>{inspect(legacy.row);void registerCandidate(legacy.row);setLegacy(null);}}><PiCoatHanger/><small>코디에 사용</small></button>
    <button onClick={()=>{inspect(legacy.row);setPanel('convert');setLegacy(null);}}><PiBagSimple/><small>옷장 이동</small></button></>}
@@ -159,7 +175,7 @@ export default function PurchaseCandidates({go,add,onChoose,onLegacy,marked,coll
  {item.image&&<img className="candidate-hero" src={item.image} alt={item.name}/>}
  <p>{[item.category,item.price&&Number(item.price).toLocaleString()+'원',item.note].filter(Boolean).join(' · ')}</p>
  {item.url&&<a href={item.url} target="_blank" rel="noreferrer">상품 페이지 열기</a>}
- <h3>내 옷과 조합</h3><SignatureResponse text={compareText} identity={'purchase:'+item.id+selected.join('/')} phase="complete"/><small>보유 의류 기준 · AI 구매 분석 미연결</small>
+ <h3>내 옷과 조합</h3><SignatureResponse text={compareText} identity={'purchase:'+item.id+selected.join('/')} phase="complete"/><Button onClick={()=>void review(item)}>내 옷과 구매 비교</Button>
  {candidatePiece&&<Button onClick={suggest}>예상 코디 보기</Button>}
  {companions.length>0&&<LookThumbnail items={candidatePiece?[candidatePiece,...companions]:companions}/>}
  <details><summary>함께 입을 옷 선택</summary><WardrobeGrid compact marked={selected} onPick={g=>setSelected(s=>s.includes(g.id)?s.filter(id=>id!==g.id):[...s.slice(-11),g.id])}/></details>
