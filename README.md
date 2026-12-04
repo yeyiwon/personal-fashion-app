@@ -2,7 +2,7 @@
 
 내 옷으로 코디를 만들고 실제로 입은 날을 기록하는 개인 스타일링 앱이다. 홈에서 코디를 바꾸고, 옷장에서 사진을 등록하고, 기록에서 착장·저장 코디·여행을 확인한다.
 
-[Alpha](https://personal-fashion-app.vercel.app/) · [샘플 옷장](https://personal-fashion-app.vercel.app/?agent-preview=sample#/closet) · [소스](https://github.com/yeyiwon/personal-fashion-app) · [개발 기록](https://app.notion.com/p/428aaf785efc81b2b7d3d4f34ede9e49)
+[Alpha](https://personal-fashion-app.vercel.app/) · [샘플 옷장](https://personal-fashion-app.vercel.app/?agent-preview=sample#/closet) · [소스](https://github.com/yeyiwon/personal-fashion-app) · [제품 기록](https://app.notion.com/p/42caaf785efc81379406fd8235226ab1) · [작업 규칙](./CLAUDE.md) · [인수인계](./docs/HANDOFF.md)
 
 ## 실행과 배포
 
@@ -59,11 +59,11 @@ Wikipedia Store와 Taylor Stitch는 이름·옵션 품번으로 검색한다. 29
 | 음성 | 부분 구현 | 브라우저 음성 입력 지원 여부에 따름. Alpha 대화의 음성 합성 응답 미연결 |
 | 가상 피팅 | 보류 | 기존 코드와 데이터 유지. Alpha에서 새로운 생성 공급자를 호출하지 않음 |
 
-공개 함수는 고정 도시 목록의 MET Norway 날씨, 선택적 제휴 검색, 상품 조회다. 날씨 요청은 같은 도시의 동시 요청을 합치고 응답을 캐시한다. 제휴 검색에는 서버 전체에 걸친 사용량 할당이 아직 없어 Alpha에서 활성화하지 않는다. Mac용 Swift 실행 파일, 로컬 임시 이미지 처리와 디자인 승인 쓰기 API는 Vercel 함수에 배포하지 않는다. 백업 가져오기·내보내기는 사용자가 직접 선택한다.
+공개 함수는 고정 도시 목록의 MET Norway 날씨, 선택적 제휴 검색, 상품 조회다. 날씨 요청은 같은 도시의 동시 요청을 합치고 응답을 캐시한다. 제휴 검색에는 서버 전체에 걸친 사용량 할당이 아직 없어 Alpha에서 활성화하지 않는다. Mac용 Swift 실행 파일, 로컬 임시 이미지 처리와 디자인 승인 쓰기 API는## 디자인 기준과 다음 개발
 
-## 디자인 기준과 다음 개발
+전역은 내 옷 · bello · 기록, 기록은 캘린더 · 저장한 코디 · 여행이다. 현행 디자인 기준은 Iridescent Monochrome(Pearl·Opal·Silver·Iris·Ink)과 Optical Hybrid이며 [브랜드·디자인 기준](./docs/product/brand-and-design.md)에 정리했다. 이전의 Soft Aqua Diffusion·Matte Aqua 전송 버튼은 대체되었다. 남은 단계는 [로드맵](./docs/product/roadmap.md)을 따른다.
 
-전역은 내 옷 · BELLO · 기록, 기록은 캘린더 · 저장한 코디 · 여행이다. Pearl 표면과 Soft Aqua Diffusion 26%, 간격 48·의류 비례 84, Soft Optical, Color Fan을 유지한다. 옷장 Optical Pocket, 검색·날짜 선택 렌즈, Reactive Sheet, Frosted Focus Chat과 여행 날씨 슬라이더는 실제 제품 경로에서 동작한다. Living Pearl은 Glow 95%·Fluidity 65%, Soft Reveal은 20ms·1.5px·550ms, 전송 버튼은 28px·화살표 12px다.
+ Reveal은 20ms·1.5px·550ms, 전송 버튼은 28px·화살표 12px다.
 
 1. **Wardrobe Core** — 실물 iPhone으로 사진·권한·용량·백업 복원을 검증하고 복잡한 배경의 분리·분류 품질을 개선한다.
 2. **BELLO Intelligence** — 추천 근거·코디 적용을 유지하며 모델 연결, 취소·스트리밍과 비용 상한을 검증한다.
