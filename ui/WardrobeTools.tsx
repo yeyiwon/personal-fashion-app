@@ -33,23 +33,34 @@ export default function WardrobeTools({choose}: {choose:(key:string)=>void}) {
   const reduced = useSystemReducedMotion();
   const motion = useRef<{animation:Animation; opening:boolean} | null>(null);
   const previousOpen = useRef(open);
+  const openNow = useRef(open);
+  const measureRoom = useRef<(()=>void)|null>(null);
+  // Runs before the open animation below, so a pocket opened after scrolling starts from a fresh measurement.
+  useLayoutEffect(()=>{openNow.current=open;if(open)measureRoom.current?.();},[open]);
 
   useLayoutEffect(()=>{
     const pocket=root.current,button=trigger.current,rows=content.current;
     if(!pocket||!button||!rows)return;
     const viewport=window.visualViewport;
+    // Measure at most once per frame and only write changed values. Page scrolls only matter while the
+    // pocket is open; measuring on every scroll forced a layout per event while browsing the closet.
+    let frame=0,room='',height='';
     function measure(){
+      frame=0;
       const top=pocket!.getBoundingClientRect().top;
       const bottom=viewport?viewport.offsetTop+viewport.height:innerHeight;
-      pocket!.style.setProperty('--pocket-room',Math.max(button!.offsetHeight,bottom-top-8)+'px');
-      pocket!.style.setProperty('--pocket-content',rows!.offsetHeight+'px');
+      const nextRoom=Math.max(button!.offsetHeight,bottom-top-8)+'px',nextHeight=rows!.offsetHeight+'px';
+      if(nextRoom!==room){room=nextRoom;pocket!.style.setProperty('--pocket-room',room);}
+      if(nextHeight!==height){height=nextHeight;pocket!.style.setProperty('--pocket-content',height);}
     }
-    const observer=new ResizeObserver(measure);
-    observer.observe(rows);observer.observe(button);measure();
-    window.addEventListener('scroll',measure,true);window.addEventListener('resize',measure);
-    viewport?.addEventListener('resize',measure);viewport?.addEventListener('scroll',measure);
-    return ()=>{observer.disconnect();window.removeEventListener('scroll',measure,true);window.removeEventListener('resize',measure);
-      viewport?.removeEventListener('resize',measure);viewport?.removeEventListener('scroll',measure);};
+    const schedule=()=>{if(!frame)frame=requestAnimationFrame(measure);};
+    const scrolled=()=>{if(openNow.current)schedule();};
+    const observer=new ResizeObserver(schedule);
+    observer.observe(rows);observer.observe(button);measure();measureRoom.current=measure;
+    window.addEventListener('scroll',scrolled,{capture:true,passive:true});window.addEventListener('resize',schedule);
+    viewport?.addEventListener('resize',schedule);viewport?.addEventListener('scroll',scrolled);
+    return ()=>{measureRoom.current=null;cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('scroll',scrolled,true);window.removeEventListener('resize',schedule);
+      viewport?.removeEventListener('resize',schedule);viewport?.removeEventListener('scroll',scrolled);};
   },[]);
   useLayoutEffect(() => {
     const node = root.current;
