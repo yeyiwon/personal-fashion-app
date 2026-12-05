@@ -1,3 +1,4 @@
+import {silhouetteCategory} from './silhouetteCategory';
 import {subjectMask} from './subjectMask';
 import { analyseGarment, visionAvailable } from './localVision';
 import { refineMatte,cleanTransparentMatte } from './alphaMatte';
@@ -95,6 +96,8 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false) 
   const area=canvas.width*canvas.height;
   if(outside<area*.035 || solid<area*.012 || right<=left || bottom<=top)throw Error('분리된 의류가 불분명해요. 다른 사진을 선택하거나 원본만 보관해 주세요.');
   const color=representativeColor(pixels.data,pixels.width,pixels.height,true);
+  // Without the Mac's vision service, read the category from the separated outline (a suggestion the form asks to confirm).
+  const outline=!category&&!needsReview?silhouetteCategory(pixels.data,pixels.width,pixels.height):null;
   const pad=2;
   canvas.width=right-left+1+2*pad;canvas.height=bottom-top+1+2*pad;
   ctx.putImageData(pixels, pad-left, pad-top);
@@ -107,7 +110,9 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false) 
   return {
     preview,needsReview,
     color,
-    category,
+    category:category??outline?.category,
+    alternatives:outline?.alternatives??[],
+    categorySource:category?'vision' as const:outline?'outline' as const:undefined,
   };
 }
 

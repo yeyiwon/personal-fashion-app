@@ -78,7 +78,10 @@ export function GarmentForm({
       if(inferred&&!touchedCategory.current)confirmCategory(true);
       setDraft(d=>({...d,color:touchedColor.current || d.product?.match==='reference'?d.color:result.color,
         category:inferred&&!touchedCategory.current?inferred:d.category}));
-      setAnalysis(named?'이름에서 분류를, 분리한 옷 사진에서 대표색을 읽었어요. 저장 전에 확인해 주세요.':'옷 사진에서 읽은 결과를 확인해 주세요.');
+      const outlineOnly=!named&&result.categorySource==='outline'&&inferred===result.category;
+      setAnalysis(named?'이름에서 분류를, 분리한 옷 사진에서 대표색을 읽었어요. 저장 전에 확인해 주세요.'
+        :outlineOnly?`옷 모양으로 ${inferred}로 추정했어요${result.alternatives.length?` · ${result.alternatives.join('·')}일 수도 있어요`:''}. 분류를 확인해 주세요.`
+        :'옷 사진에서 읽은 결과를 확인해 주세요.');
     } catch (err) {
       if (!request.signal.aborted){setMaskFailed(true);setAnalysis(message(err)+' 원본만 보관하면 코디에는 사진이 표시되지 않아요.');}
     } finally {

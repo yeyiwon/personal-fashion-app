@@ -171,13 +171,14 @@ export default function ProductCapture({photo,order,backRef,onStage,active=true,
       const words=labelQueries(text)[0]??'';
       const type=classification?.labels.map(garmentType).find(Boolean) || garmentType(words);
       if(file===photo){
-        setFine(type);setKind(classification?.category??'');
+        setFine(type);setKind(classification?.category??(matte&&!matte.needsReview?matte.category??'':''));
         measured.current=matte&&!matte.needsReview?{file,preview:matte.preview,color:matte.color}:null;setTone(matte&&!matte.needsReview?fashionColor(matte.color).name:'');
       }
       const term=words || type || (classification?.category && categoryWords[classification.category]) || '';
+      const outline=file===photo&&!classification?.category&&matte&&!matte.needsReview&&matte.categorySource==='outline'?matte:null;
       setQ(term);
       if(term.length>=2){setBusy('상품 후보를 찾는 중');await findCandidates(term.slice(0,70),signal);return;}
-      setStatus(words?'읽은 글자를 확인해 주세요.':term?'사진에서 추정한 종류를 확인해 주세요.':'브랜드·품번을 입력하거나 사진 속 종류를 선택해 주세요.');
+      setStatus(words?'읽은 글자를 확인해 주세요.':term?'사진에서 추정한 종류를 확인해 주세요.':outline?.category?`옷 모양으로 보면 ${outline.category}${outline.alternatives.length?`(또는 ${outline.alternatives.join('·')})`:''}예요. 브랜드·품번을 알면 입력하고, 아니면 이 사진으로 등록하세요.`:'브랜드·품번을 입력하거나 사진 속 종류를 선택해 주세요.');
     });
   }
   useEffect(()=>{
