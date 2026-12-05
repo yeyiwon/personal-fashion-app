@@ -235,3 +235,7 @@
 
 .place-credit {display:block;padding:4px 16px 8px;color:var(--pearl-muted);font:var(--type-caption)}
 .place-credit a {color:inherit}
+.journey-undo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding:4px 4px 4px 14px;border-radius:999px;
+  background:rgb(250 250 248 / .86);box-shadow:0 0 0 1px #bfc5d059;font:var(--type-meta);color:var(--brand-ink)}
+.journey-undo b{font-weight:600}
+.journey-undo span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

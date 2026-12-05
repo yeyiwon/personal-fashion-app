@@ -11,7 +11,7 @@ import {FocusChat,useFocusHistory} from './agent/FocusChat';
 import {createPortal} from 'react-dom';
 import {useLayoutEffect,useEffect,useRef,useState,type FormEvent} from 'react';
 import {motion,useReducedMotion} from 'motion/react';
-import {PiPlus,PiDotsThree,PiArrowsClockwise,PiBookmarkSimple,PiCheck,PiLockSimple,PiLockSimpleOpen} from 'react-icons/pi';
+import {PiPlus,PiDotsThree,PiArrowsClockwise,PiBookmarkSimple,PiCheck,PiLockSimple,PiLockSimpleOpen,PiPushPin,PiMinus,PiChatCircle} from 'react-icons/pi';
 import {useStudio,useScopedState,type StudioGarment} from './studio';
 import {arrange,idsToItems,localDate,shiftDate,tripLength,type Climate} from './lookEngine';
 import {destinations,type ForecastCity} from './forecast';
@@ -115,6 +115,8 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
  const journal=useOutfitHistory(),[,setDraftPins]=useScopedState<string[]>('look.pinned',[]),[,setLayouts]=useScopedState<Layouts>('look-layouts',{});
  const prefs=useTravelPreferences(garments);
  const [tool,setTool]=useState<{id:string;el:HTMLElement}|null>(null),[swap,setSwap]=useState('');
+ const [undo,setUndo]=useState<{ids:string[];date:string;period:'day'|'night';name:string}|null>(null);
+ useEffect(()=>{if(!undo)return;const t=setTimeout(()=>setUndo(null),6000);return ()=>clearTimeout(t);},[undo]);
  const [preferredPeriod,setPeriod]=useState<'day'|'night'>('day');
  const weather=trip.forecast?.[date];
  const hasNight=Boolean(weather?.night||trip.looks[date]?.night||trip.forecastLooks?.[date]?.night);
@@ -183,6 +185,13 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
      if(result.join()!==ids.join()&&pins.every(id=>result.includes(id))){patch(t=>changeDayLook(t,date,result,period));return;}
    }
    notify('고정 조건을 유지할 수 있는 다른 조합이 없어요.');
+ }
+ function dropGarment(id:string){
+   if(dayLocked||pins.includes(id))return;
+   const name=items.find(g=>g.id===id)?.name??'옷';
+   setTool(null);setSwap('');
+   setUndo({ids,date,period,name});
+   patch(t=>changeDayLook(t,date,outfitAt(t,date,period).filter(x=>x!==id),period));
  }
  function setPin(id:string){
    patch(t=>{
@@ -279,7 +288,7 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
      <p role="status">{withinHorizon&&status==='조회 중'&&<Spinner/>}{unavailable}</p>}
    {withinHorizon&&status==='조회 실패'&&<Button onClick={()=>retry(n=>n+1)}>{weather?'저장된 예보 · 다시 조회':'다시 조회'}</Button>}
  </div>
- {items.length>0&&<motion.div className="journey-stage" data-date={date} data-period={period} key={date+period} initial={reduced?false:{opacity:.75}} animate={{opacity:1}}><LookThumbnail items={items} portrait selected={tool?.id} select={(id,el)=>setTool(tool?.id===id?null:{id,el})}/></motion.div>}
+ {items.length>0&&<motion.div className="journey-stage" data-date={date} data-period={period} key={date+period} initial={reduced?false:{opacity:.75}} animate={{opacity:1}}><LookThumbnail items={items} portrait selected={tool?.id} select={(id,el)=>setTool(tool?.id===id?null:{id,el})} remove={items.length>1?dropGarment:undefined} removable={id=>!dayLocked&&!pins.includes(id)}/></motion.div>}
  <div className="journey-outfit-actions"><span>{tripLength(trip.start,date)}일차 코디</span><Button aria-pressed={editing} onClick={()=>setEditing(v=>!v)}>{editing?'편집 마치기':'여행 코디 편집'}</Button>
  {(items.length>0||selectedIds.length>0)&&<DropdownMenu label="날짜별 코디 편집" trigger={<PiDotsThree/>} items={[
    ...(items.length?[{label:'직접 코디에서 열기',action:()=>{journal.checkpoint('여행 코디 불러오기');setEditLookId(null);setSelectedIds(items.map(g=>g.id));setDraftPins(pins);setLayouts(old=>({...old,draft:{}}));go('direct');}}]:[]),
@@ -289,9 +298,11 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
  {garments.length>0&&<IconButton aria-label="다른 여행 코디" disabled={dayLocked} onClick={shuffle}><PiArrowsClockwise/></IconButton>}
  {items.length>0&&<IconButton aria-label={saved?'저장됨':'여행 코디 저장'} disabled={saving||saved} onClick={async()=>{setSaving(true);try{await saveLook(trip.destination+' · '+shortDate(date),items.map(g=>g.id));}catch{notify('코디 저장에 실패했어요.');}finally{setSaving(false);}}}>{saved?<PiCheck/>:<PiBookmarkSimple/>}</IconButton>}</div>
  {tool&&items.some(g=>g.id===tool.id)&&<GarmentTools label="여행 의류 도구" anchor={tool.el} close={()=>setTool(null)}>
- <button disabled={dayLocked} onClick={()=>setPin(tool.id)}>{pins.includes(tool.id)?'고정 해제':'의류 고정'}</button>
- <button disabled={dayLocked||pins.includes(tool.id)||!alternatives(tool.id).length} onClick={()=>{setSwap(tool.id);setTool(null);}}>교체</button>
- <button onClick={()=>{setAttached(items.find(g=>g.id===tool.id)??null);setTool(null);setChatOpen(true);}}>AI 수정</button></GarmentTools>}
+ <button disabled={dayLocked} aria-pressed={pins.includes(tool.id)} aria-label={pins.includes(tool.id)?'고정 해제':'이 옷 고정'} title={pins.includes(tool.id)?'고정 해제':'고정'} onClick={()=>setPin(tool.id)}><PiPushPin/></button>
+ <button disabled={dayLocked||pins.includes(tool.id)||!alternatives(tool.id).length} aria-label="같은 분류로 교체" title="교체" onClick={()=>{setSwap(tool.id);setTool(null);}}><PiArrowsClockwise/></button>
+ <button disabled={dayLocked||pins.includes(tool.id)||items.length<2} aria-label="이 날 코디에서 빼기" title="빼기" onClick={()=>dropGarment(tool.id)}><PiMinus/></button>
+ <button aria-label="AI 수정 요청" title="AI 수정" onClick={()=>{setAttached(items.find(g=>g.id===tool.id)??null);setTool(null);setChatOpen(true);}}><PiChatCircle/></button></GarmentTools>}
+ {undo&&undo.date===date&&undo.period===period&&<div className="journey-undo" role="status"><span><b>{undo.name}</b> 코디에서 뺐어요</span><Button onClick={()=>{const back=undo;setUndo(null);patch(t=>changeDayLook(t,back.date,back.ids,back.period));}}>되돌리기</Button></div>}
  {swap&&<BottomSheet title="여행 의류 교체" onClose={()=>setSwap('')}><WardrobeGrid compact items={alternatives(swap)} onPick={g=>{patch(t=>changeDayLook(t,date,outfitAt(t,date,period).map(id=>id===swap?g.id:id),period));setSwap('');}}/></BottomSheet>}
  <SignatureResponse text={reason} identity={'trip-reason:'+trip.id+date} phase="complete"/>
  {(weather||climateRange)&&<details className="journey-sources"><summary>날씨 출처</summary>

@@ -19,10 +19,10 @@ export function OutfitTools({item,anchor,pinned,choices,startReplace,pin,replace
       <div className="swap-confirm"><button type="button" onClick={()=>setChoosing('')}><PiCaretLeft/>취소</button>
       <button type="button" aria-label={candidate.name+' 교체'} onClick={()=>{setChoosing('');replace(candidate.id);}}>교체 적용</button></div>
     </div>:
-    <><button aria-pressed={pinned} aria-label={pinned?'고정 해제':'이 옷 고정'} onClick={pin}><PiPushPin/><small>{pinned?'해제':'고정'}</small></button>
-      <button disabled={pinned||!choices.length} aria-label="같은 분류로 교체" onClick={startReplace??(()=>{setPreview(choices[0]?.id??'');setChoosing(item.id);})}><PiArrowsClockwise/><small>교체</small></button>
-      <button disabled={pinned} aria-label="코디에서 제거" onClick={remove}><PiMinus/><small>제거</small></button>
+    <><button aria-pressed={pinned} aria-label={pinned?'고정 해제':'이 옷 고정'} title={pinned?'고정 해제':'고정'} onClick={pin}><PiPushPin/></button>
+      <button disabled={pinned||!choices.length} aria-label="같은 분류로 교체" title="교체" onClick={startReplace??(()=>{setPreview(choices[0]?.id??'');setChoosing(item.id);})}><PiArrowsClockwise/></button>
+      <button disabled={pinned} aria-label="코디에서 제거" title="빼기" onClick={remove}><PiMinus/></button>
       {shop&&item.ownership&&item.ownership!=='owned'&&<button onClick={shop}>구매 판단</button>}
-      <button aria-label="AI 수정 요청" onClick={ask}><PiChatCircle/><small>AI 수정</small></button></>}
+      <button aria-label="AI 수정 요청" title="AI 수정" onClick={ask}><PiChatCircle/></button></>}
   </GarmentTools>;
 }

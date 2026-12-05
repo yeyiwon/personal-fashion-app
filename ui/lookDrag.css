@@ -1,0 +1,13 @@
+/* Drag a piece out of a look to drop it (LookThumbnail `remove`). */
+.look-thumbnail[data-holding]{overflow:visible}
+.look-thumbnail>button{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.look-thumbnail>button img{-webkit-user-drag:none}
+.look-thumbnail>button[data-lifted]{z-index:60!important;cursor:grabbing;scale:1.06;filter:drop-shadow(0 14px 16px #24262833);transition:scale .22s cubic-bezier(.2,.9,.25,1.1),opacity .18s,filter .22s}
+.look-thumbnail>button[data-lifted][data-out]{scale:.82;opacity:.42;filter:drop-shadow(0 4px 6px #2426281f) saturate(.6)}
+.look-thumbnail[data-holding]>button:not([data-lifted]){opacity:.62;transition:opacity .2s}
+.look-drop-hint{position:absolute;left:50%;bottom:6px;translate:-50% 0;margin:0;padding:6px 12px;border-radius:999px;
+  background:rgb(250 250 248 / .9);box-shadow:0 0 0 1px #bfc5d066,0 6px 16px -10px #5b4f6e59;color:var(--brand-ink,#242628);
+  font:var(--type-meta,12px/1.25 sans-serif);white-space:nowrap;pointer-events:none;z-index:70;animation:look-hint-in .2s ease-out}
+.look-thumbnail[data-holding=out] .look-drop-hint{background:var(--brand-ink,#242628);color:var(--brand-pearl,#fafaf8)}
+@keyframes look-hint-in{from{opacity:0;translate:-50% 4px}}
+@media(prefers-reduced-motion:reduce){.look-thumbnail>button[data-lifted]{transition:none}.look-drop-hint{animation:none}}
