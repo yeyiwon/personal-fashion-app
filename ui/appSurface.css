@@ -400,8 +400,6 @@
   box-shadow:var(--control-edge),var(--control-lift)
 }
 #root .route-layer[hidden],.styling-dock[hidden]{display:none}
-.focus-layer[data-open=true] {translate:0 var(--dismiss-offset,0px)}
-.intake-dialog .intake-panel{translate:0 var(--dismiss-offset,0px)}
 #root .focus-thread .dialogue-scroll{justify-content:flex-start}
 #root .focus-thread .dialogue-scroll>[role=log]:not([data-empty]){display:block;min-height:0;margin-block:0}
 #root .space[data-agent-home]:not([data-palette]) .home-climate.product-weather{

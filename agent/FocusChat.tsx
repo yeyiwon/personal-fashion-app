@@ -1,6 +1,6 @@
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
-import {useSwipeDismiss} from '../ui/useSwipeDismiss';
+import {dismissOffsets,useSwipeDismiss} from '../ui/useSwipeDismiss';
 import {LivingSignature} from '../ui/LivingSignature';
 import {IconButton} from '../ui/controls';
 import {Icon} from '../presentation';
@@ -25,7 +25,7 @@ export function FocusChat({open,close,subtitle,composer,suggestions,children,typ
   const [exiting,setExiting]=useState(false);
   const [surface,setSurface]=useState<HTMLDivElement|null>(null);
   const lastOffset=useRef(0);
-  useSwipeDismiss(surface,open,()=>{lastOffset.current=Number.parseFloat(surface?.style.getPropertyValue('--dismiss-offset')??'0')||0;close();},'chat');
+  useSwipeDismiss(surface,open,()=>{lastOffset.current=(surface&&dismissOffsets.get(surface))||0;close();},'chat');
   const wasOpen=useRef(false),greeted=useRef(false);
   useLayoutEffect(()=>{
     if(open){surface?.querySelector('.focus-glass')?.getAnimations().filter(a=>a instanceof Animation&&a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(k=>'clipPath' in k)).forEach(a=>a.cancel());wasOpen.current=true;setExiting(false);return;}
@@ -40,7 +40,7 @@ export function FocusChat({open,close,subtitle,composer,suggestions,children,typ
     if(pane&&target?.width&&surface){
       const rect=surface.getBoundingClientRect(),offset=lastOffset.current;
       const inset=[Math.max(0,target.top-rect.top),Math.max(0,rect.right-target.right),Math.max(0,rect.bottom-target.bottom),Math.max(0,target.left-rect.left)];
-      pane.animate([{clipPath:'inset('+offset+'px 0 0 0 round 0px)',opacity:.96},{clipPath:'inset('+inset.map(n=>n+'px').join(' ')+' round 24px)',opacity:.12}],{duration:360,easing:'cubic-bezier(.2,.77,.25,1)',fill:'both'});
+      pane.animate([{clipPath:'inset('+offset+'px 0 0 0 round 0px)',opacity:Math.min(.96,Number(getComputedStyle(pane).opacity)||.96)},{clipPath:'inset('+inset.map(n=>n+'px').join(' ')+' round 24px)',opacity:.12}],{duration:360,easing:'cubic-bezier(.2,.77,.25,1)',fill:'both'});
     }
     lastOffset.current=0;
     const timeout=window.setTimeout(()=>setExiting(false),380);
