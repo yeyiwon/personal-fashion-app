@@ -16,7 +16,7 @@
 }
 .garment-tools-position .garment-tools small {font:var(--type-meta,12px/1.25 sans-serif);white-space:nowrap}
 .garment-tools-position .garment-tools :is(button,a)>svg {width:21px;height:21px}
-.garment-tools-position .garment-tools button[aria-pressed=true]:not(.stack-piece) {background:var(--brand-ink);color:var(--brand-pearl)}
+.garment-tools-position .garment-tools button[aria-pressed=true]:not(.stack-piece) {background:#dcd1df8c;color:var(--brand-ink)}
 .garment-tools-position .tool-candidates {display:flex;max-width:min(290px,66vw);overflow-x:auto;overscroll-behavior:contain}
 .garment-tools-position .tool-candidates button {width:70px;flex:none}
 .tool-candidates img {width:42px;height:42px;object-fit:contain}

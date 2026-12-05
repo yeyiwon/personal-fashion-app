@@ -10,8 +10,9 @@ import {PlaceSearch} from './ui/PlaceSearch';
 import {FocusChat,useFocusHistory} from './agent/FocusChat';
 import {createPortal} from 'react-dom';
 import {useLayoutEffect,useEffect,useRef,useState,type FormEvent} from 'react';
-import {motion,useReducedMotion} from 'motion/react';
-import {PiPlus,PiDotsThree,PiArrowsClockwise,PiBookmarkSimple,PiCheck,PiLockSimple,PiLockSimpleOpen,PiPushPin,PiMinus,PiChatCircle} from 'react-icons/pi';
+import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
+import {PiPlus,PiDotsThree,PiArrowsClockwise,PiBookmarkSimple,PiLockSimple,PiLockSimpleOpen,PiPushPin,PiPushPinFill,PiMinus,PiChatCircle,PiArrowCounterClockwise,PiBookmarkSimpleFill} from 'react-icons/pi';
+import {flyInto} from './ui/flyInto';
 import {useStudio,useScopedState,type StudioGarment} from './studio';
 import {arrange,idsToItems,localDate,shiftDate,tripLength,type Climate} from './lookEngine';
 import {destinations,type ForecastCity} from './forecast';
@@ -26,7 +27,7 @@ import {SignatureResponse} from './ui/SignatureResponse';
 import Composer from './agent/Composer';
 import {streamDescription} from './agent/modelRouter';
 import LookThumbnail from './LookThumbnail';
-import {usePhoto,message} from './presentation';
+import {usePhoto,message,GarmentPhoto,haptic} from './presentation';
 import {prepareImage} from './images';
 import {UserMessage} from './agent/UserMessage';
 import {useComposerDraft} from './agent/useComposerDraft';
@@ -115,7 +116,9 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
  const journal=useOutfitHistory(),[,setDraftPins]=useScopedState<string[]>('look.pinned',[]),[,setLayouts]=useScopedState<Layouts>('look-layouts',{});
  const prefs=useTravelPreferences(garments);
  const [tool,setTool]=useState<{id:string;el:HTMLElement}|null>(null),[swap,setSwap]=useState('');
- const [undo,setUndo]=useState<{ids:string[];date:string;period:'day'|'night';name:string}|null>(null);
+ const [undo,setUndo]=useState<{ids:string[];date:string;period:'day'|'night';id:string}|null>(null);
+ const [arrive,setArrive]=useState<{id:string;from:DOMRect}|null>(null),[landing,setLanding]=useState(false);
+ const undoThumb=useRef<HTMLSpanElement>(null),stageRef=useRef<HTMLDivElement>(null),saveRef=useRef<HTMLButtonElement>(null);
  useEffect(()=>{if(!undo)return;const t=setTimeout(()=>setUndo(null),6000);return ()=>clearTimeout(t);},[undo]);
  const [preferredPeriod,setPeriod]=useState<'day'|'night'>('day');
  const weather=trip.forecast?.[date];
@@ -188,9 +191,8 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
  }
  function dropGarment(id:string){
    if(dayLocked||pins.includes(id))return;
-   const name=items.find(g=>g.id===id)?.name??'옷';
-   setTool(null);setSwap('');
-   setUndo({ids,date,period,name});
+   setTool(null);setSwap('');setArrive(null);
+   setUndo({ids,date,period,id});
    patch(t=>changeDayLook(t,date,outfitAt(t,date,period).filter(x=>x!==id),period));
  }
  function setPin(id:string){
@@ -288,21 +290,37 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
      <p role="status">{withinHorizon&&status==='조회 중'&&<Spinner/>}{unavailable}</p>}
    {withinHorizon&&status==='조회 실패'&&<Button onClick={()=>retry(n=>n+1)}>{weather?'저장된 예보 · 다시 조회':'다시 조회'}</Button>}
  </div>
- {items.length>0&&<motion.div className="journey-stage" data-date={date} data-period={period} key={date+period} initial={reduced?false:{opacity:.75}} animate={{opacity:1}}><LookThumbnail items={items} portrait selected={tool?.id} select={(id,el)=>setTool(tool?.id===id?null:{id,el})} remove={items.length>1?dropGarment:undefined} removable={id=>!dayLocked&&!pins.includes(id)}/></motion.div>}
- <div className="journey-outfit-actions"><span>{tripLength(trip.start,date)}일차 코디</span><Button aria-pressed={editing} onClick={()=>setEditing(v=>!v)}>{editing?'편집 마치기':'여행 코디 편집'}</Button>
+ {items.length>0&&<motion.div ref={stageRef} className="journey-stage" data-date={date} data-period={period} key={date+period} initial={reduced?false:{opacity:.75}} animate={{opacity:1}}><LookThumbnail items={items} portrait selected={tool?.id} select={(id,el)=>setTool(tool?.id===id?null:{id,el})} remove={items.length>1?dropGarment:undefined} removable={id=>!dayLocked&&!pins.includes(id)} pinned={pins} arrive={arrive}/>
+</motion.div>}
+ <div className="journey-outfit-actions"><AnimatePresence mode="popLayout" initial={false}>{undo&&undo.date===date&&undo.period===period&&garments.some(g=>g.id===undo.id)?<motion.button key={'undo'+undo.id} type="button" className="undo-capsule"
+   aria-label={garments.find(g=>g.id===undo.id)!.name+' 되돌리기'} title="되돌리기"
+   initial={reduced?false:{scale:.3,opacity:0,borderRadius:'50%'}} animate={{scale:1,opacity:1,borderRadius:'999px'}} exit={{scale:.6,opacity:0}}
+   transition={{type:'spring',stiffness:460,damping:30}}
+   onClick={()=>{const back=undo,from=undoThumb.current?.getBoundingClientRect();setUndo(null);haptic('selection');
+     patch(t=>changeDayLook(t,back.date,back.ids,back.period));if(from)setArrive({id:back.id,from});}}>
+   <span className="undo-thumb" ref={undoThumb}><GarmentPhoto item={garments.find(g=>g.id===undo.id)!} cutout/></span>
+   <svg className="undo-ring" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="19.5"/></svg><span className="undo-glyph"><PiArrowCounterClockwise/></span>
+ </motion.button>:<motion.span key="day-label" initial={reduced?false:{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}>{tripLength(trip.start,date)}일차 코디</motion.span>}</AnimatePresence><Button aria-pressed={editing} onClick={()=>setEditing(v=>!v)}>{editing?'편집 마치기':'여행 코디 편집'}</Button>
  {(items.length>0||selectedIds.length>0)&&<DropdownMenu label="날짜별 코디 편집" trigger={<PiDotsThree/>} items={[
    ...(items.length?[{label:'직접 코디에서 열기',action:()=>{journal.checkpoint('여행 코디 불러오기');setEditLookId(null);setSelectedIds(items.map(g=>g.id));setDraftPins(pins);setLayouts(old=>({...old,draft:{}}));go('direct');}}]:[]),
    ...(!dayLocked&&selectedIds.length&&selectedIds.every(id=>garments.some(g=>g.id===id)&&!trip.excluded.includes(id))&&pins.every(id=>selectedIds.includes(id))?[{label:'현재 편집 코디를 이 날짜에 적용',action:()=>patch(t=>changeDayLook(t,date,selectedIds,period))}]:[])
  ]}/>}
  {items.length>0&&<IconButton aria-label={dayLocked?'날짜 고정 해제':'날짜 고정'} title={dayLocked?'날짜 고정 해제':'날짜 고정'} aria-pressed={dayLocked} data-locked={dayLocked||undefined} onClick={()=>patch(t=>toggleDayLock(t,date))}>{dayLocked?<PiLockSimple/>:<PiLockSimpleOpen/>}</IconButton>}
  {garments.length>0&&<IconButton aria-label="다른 여행 코디" disabled={dayLocked} onClick={shuffle}><PiArrowsClockwise/></IconButton>}
- {items.length>0&&<IconButton aria-label={saved?'저장됨':'여행 코디 저장'} disabled={saving||saved} onClick={async()=>{setSaving(true);try{await saveLook(trip.destination+' · '+shortDate(date),items.map(g=>g.id));}catch{notify('코디 저장에 실패했어요.');}finally{setSaving(false);}}}>{saved?<PiCheck/>:<PiBookmarkSimple/>}</IconButton>}</div>
+ {items.length>0&&<IconButton ref={saveRef} className="save-target" data-saved={saved&&!landing||undefined} aria-label={saved?'저장됨':'여행 코디 저장'} disabled={saving||saved} onClick={async()=>{
+   setSaving(true);setTool(null);
+   const look=stageRef.current?.querySelector<HTMLElement>('.look-thumbnail'),flight=look&&saveRef.current?flyInto(look,saveRef.current):Promise.resolve();
+   setLanding(true);
+   try{await saveLook(trip.destination+' · '+shortDate(date),items.map(g=>g.id));await flight;haptic('success');}
+   catch{notify('코디 저장에 실패했어요.');}finally{setLanding(false);setSaving(false);}}}>
+   <AnimatePresence mode="popLayout" initial={false}>{saved&&!landing?<motion.span key="on" className="save-glyph" initial={{scale:.3,rotate:-18}} animate={{scale:1,rotate:0}} transition={{type:'spring',stiffness:520,damping:17}}><PiBookmarkSimpleFill/></motion.span>
+   :<motion.span key="off" className="save-glyph" exit={{scale:.4,opacity:0}} transition={{duration:.14}}><PiBookmarkSimple/></motion.span>}</AnimatePresence></IconButton>}</div>
  {tool&&items.some(g=>g.id===tool.id)&&<GarmentTools label="여행 의류 도구" anchor={tool.el} close={()=>setTool(null)}>
- <button disabled={dayLocked} aria-pressed={pins.includes(tool.id)} aria-label={pins.includes(tool.id)?'고정 해제':'이 옷 고정'} title={pins.includes(tool.id)?'고정 해제':'고정'} onClick={()=>setPin(tool.id)}><PiPushPin/></button>
+ <button disabled={dayLocked} aria-pressed={pins.includes(tool.id)} aria-label={pins.includes(tool.id)?'고정 해제':'이 옷 고정'} title={pins.includes(tool.id)?'고정 해제':'고정'} onClick={()=>{haptic('selection');setPin(tool.id);}}>{pins.includes(tool.id)?<PiPushPinFill/>:<PiPushPin/>}</button>
  <button disabled={dayLocked||pins.includes(tool.id)||!alternatives(tool.id).length} aria-label="같은 분류로 교체" title="교체" onClick={()=>{setSwap(tool.id);setTool(null);}}><PiArrowsClockwise/></button>
  <button disabled={dayLocked||pins.includes(tool.id)||items.length<2} aria-label="이 날 코디에서 빼기" title="빼기" onClick={()=>dropGarment(tool.id)}><PiMinus/></button>
  <button aria-label="AI 수정 요청" title="AI 수정" onClick={()=>{setAttached(items.find(g=>g.id===tool.id)??null);setTool(null);setChatOpen(true);}}><PiChatCircle/></button></GarmentTools>}
- {undo&&undo.date===date&&undo.period===period&&<div className="journey-undo" role="status"><span><b>{undo.name}</b> 코디에서 뺐어요</span><Button onClick={()=>{const back=undo;setUndo(null);patch(t=>changeDayLook(t,back.date,back.ids,back.period));}}>되돌리기</Button></div>}
+
  {swap&&<BottomSheet title="여행 의류 교체" onClose={()=>setSwap('')}><WardrobeGrid compact items={alternatives(swap)} onPick={g=>{patch(t=>changeDayLook(t,date,outfitAt(t,date,period).map(id=>id===swap?g.id:id),period));setSwap('');}}/></BottomSheet>}
  <SignatureResponse text={reason} identity={'trip-reason:'+trip.id+date} phase="complete"/>
  {(weather||climateRange)&&<details className="journey-sources"><summary>날씨 출처</summary>

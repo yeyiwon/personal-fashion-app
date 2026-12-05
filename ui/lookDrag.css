@@ -1,13 +1,51 @@
-/* Drag a piece out of a look to drop it (LookThumbnail `remove`). */
-.look-thumbnail[data-holding]{overflow:visible}
-.look-thumbnail>button{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+/* Look stage manipulation: lift, magnetic drop well, pin badge (LookThumbnail). */
+:root{
+  --lift-spring:linear(0,.36 8%,.78 17%,1.02 27%,1.09 35%,1.07 44%,1.01 58%,.995 72%,1);
+  --soft-spring:linear(0,.5 12%,.92 26%,1.04 38%,1.01 55%,1);
+}
+.look-thumbnail[data-holding],[data-unclip]{overflow:visible!important}
+.look-thumbnail>button{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;
+  transition:scale .5s var(--lift-spring),opacity .28s ease,filter .32s ease}
 .look-thumbnail>button img{-webkit-user-drag:none}
-.look-thumbnail>button[data-lifted]{z-index:60!important;cursor:grabbing;scale:1.06;filter:drop-shadow(0 14px 16px #24262833);transition:scale .22s cubic-bezier(.2,.9,.25,1.1),opacity .18s,filter .22s}
-.look-thumbnail>button[data-lifted][data-out]{scale:.82;opacity:.42;filter:drop-shadow(0 4px 6px #2426281f) saturate(.6)}
-.look-thumbnail[data-holding]>button:not([data-lifted]){opacity:.62;transition:opacity .2s}
-.look-drop-hint{position:absolute;left:50%;bottom:6px;translate:-50% 0;margin:0;padding:6px 12px;border-radius:999px;
-  background:rgb(250 250 248 / .9);box-shadow:0 0 0 1px #bfc5d066,0 6px 16px -10px #5b4f6e59;color:var(--brand-ink,#242628);
-  font:var(--type-meta,12px/1.25 sans-serif);white-space:nowrap;pointer-events:none;z-index:70;animation:look-hint-in .2s ease-out}
-.look-thumbnail[data-holding=out] .look-drop-hint{background:var(--brand-ink,#242628);color:var(--brand-pearl,#fafaf8)}
-@keyframes look-hint-in{from{opacity:0;translate:-50% 4px}}
-@media(prefers-reduced-motion:reduce){.look-thumbnail>button[data-lifted]{transition:none}.look-drop-hint{animation:none}}
+
+/* Selected: the piece itself rises a little; no rectangle. */
+.look-thumbnail>button[aria-pressed=true]{outline:none}
+.look-thumbnail>button[aria-pressed=true]:not([data-lifted]){scale:1.035;filter:drop-shadow(0 10px 12px #24262824)}
+.look-thumbnail>button:focus-visible{outline:none}
+:root[data-key-navigation] .look-thumbnail>button:focus-visible{outline:2px solid #a49cb4;outline-offset:3px;border-radius:12px}
+
+/* Press → anticipation, then lift with depth. */
+.look-thumbnail>button[data-pressing]{scale:.975;transition:scale .26s cubic-bezier(.3,0,.5,1)}
+.look-thumbnail>button[data-lifted]{z-index:60!important;cursor:grabbing;scale:1.08;
+  filter:drop-shadow(0 2px 2px #2426281f) drop-shadow(0 22px 22px #3a304a2e);
+  transition:scale .5s var(--lift-spring),filter .3s ease,rotate .14s ease-out,opacity .2s}
+.look-thumbnail>button[data-lifted][data-near]{scale:.52;opacity:.92;filter:drop-shadow(0 4px 8px #24262833)}
+.look-thumbnail[data-holding]>button:not([data-lifted]){opacity:.5;scale:.985}
+
+/* Pin: a small optical bead riding on the piece. */
+.piece-pin{position:absolute;top:2%;right:6%;display:grid;place-items:center;width:22px;height:22px;
+  background:rgb(250 250 248 / .78);color:var(--brand-ink,#242628);font-size:11px;pointer-events:none;
+  -webkit-backdrop-filter:blur(10px) saturate(1.5);backdrop-filter:blur(10px) saturate(1.5);
+  box-shadow:inset 0 1px 0 #ffffffd9,inset 0 -1px 0 #bfc5d059,0 0 0 .5px #bfc5d0a6,0 3px 8px -2px #3a304a38}
+
+/* Drop well: only exists while something is held; grows toward the piece and darkens as it nears. */
+.drop-well{position:absolute;left:50%;bottom:8px;z-index:55;display:grid;place-items:center;width:50px;height:50px;
+  translate:-50% 0;border-radius:50%;pointer-events:none;font-size:18px;
+  color:color-mix(in oklab,var(--brand-pearl,#fafaf8) calc(var(--pull,0)*100%),#24262899);
+  background:color-mix(in oklab,var(--brand-ink,#242628) calc(var(--pull,0)*var(--pull,0)*100%),rgb(250 250 248 / .5));
+  -webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);
+  box-shadow:inset 0 1px 0 #ffffffb3,inset 0 -6px 12px -8px #5b4f6e40,0 0 0 .5px #bfc5d0b3,0 10px 22px -12px #3a304a59;
+  scale:0;opacity:0;
+  transition:scale .42s var(--soft-spring),opacity .2s ease,border-radius .5s var(--soft-spring)}
+.drop-well[data-active]{opacity:1;scale:calc(1 + var(--pull,0)*.34);animation:well-breathe 2.6s ease-in-out infinite}
+.look-thumbnail[data-near] .drop-well{scale:1.42;border-radius:44% 56% 52% 48% / 52% 46% 54% 48%;animation:none}
+.look-thumbnail[data-absorbing] .drop-well{animation:well-gulp .42s cubic-bezier(.3,0,.3,1) forwards}
+.drop-well svg{transition:scale .3s var(--lift-spring)}
+.look-thumbnail[data-near] .drop-well svg{scale:1.15}
+@keyframes well-breathe{50%{border-radius:47% 53% 51% 49% / 53% 48% 52% 47%}}
+@keyframes well-gulp{0%{scale:1.42}35%{scale:1.6;border-radius:50%}100%{scale:0;opacity:0}}
+
+@media(prefers-reduced-motion:reduce){
+  .look-thumbnail>button,.look-thumbnail>button[data-lifted],.drop-well{transition:none}
+  .drop-well[data-active]{animation:none}
+}

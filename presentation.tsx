@@ -209,7 +209,9 @@ function StoredPhoto({
 
 export { BottomSheet as Sheet } from './ui/choices';
 
-export function haptic(value: 'selection' | 'success') {
+let switchTick: HTMLLabelElement | null = null;
+/** Haptics: the native wrapper bridge first, then Android vibration, then the iOS 18+ switch-control tick (Safari has no vibrate). */
+export function haptic(value: 'selection' | 'success' | 'lift' | 'snap') {
   const bridge = (
     window as Window & {
       webkit?: {
@@ -218,8 +220,20 @@ export function haptic(value: 'selection' | 'success') {
         };
       };
     }
-  ).webkit;
-  bridge?.messageHandlers?.wardrobeHaptic?.postMessage(value);
+  ).webkit?.messageHandlers?.wardrobeHaptic;
+  if (bridge) { bridge.postMessage(value === 'lift' || value === 'snap' ? 'selection' : value); return; }
+  if (typeof navigator.vibrate === 'function') { navigator.vibrate(value === 'success' ? [8, 40, 12] : value === 'lift' ? 10 : 6); return; }
+  try {
+    if (!switchTick) {
+      switchTick = document.createElement('label');
+      switchTick.setAttribute('aria-hidden', 'true');
+      switchTick.style.display = 'none';
+      const input = document.createElement('input');
+      input.type = 'checkbox'; input.setAttribute('switch', ''); input.tabIndex = -1;
+      switchTick.append(input); document.body.append(switchTick);
+    }
+    switchTick.click();
+  } catch { /* no haptics available */ }
 }
 export function message(err: unknown) {
   return err instanceof Error

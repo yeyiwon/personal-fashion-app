@@ -235,7 +235,20 @@
 
 .place-credit {display:block;padding:4px 16px 8px;color:var(--pearl-muted);font:var(--type-caption)}
 .place-credit a {color:inherit}
-.journey-undo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding:4px 4px 4px 14px;border-radius:999px;
-  background:rgb(250 250 248 / .86);box-shadow:0 0 0 1px #bfc5d059;font:var(--type-meta);color:var(--brand-ink)}
-.journey-undo b{font-weight:600}
-.journey-undo span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.journey-stage{position:relative}
+/* Undo: a compact glass capsule right under the drop well; the piece flies back out of it. */
+.journey-stage .drop-well{left:-4px;bottom:-25px;translate:0 0}
+.undo-capsule{position:relative;flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:50%;cursor:pointer;
+  background:rgb(250 250 248 / .62);color:var(--brand-ink);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);
+  box-shadow:inset 0 1px 0 #ffffffc7,inset 0 -1px 0 #bfc5d04d,0 8px 20px -12px #3a304a66}
+.undo-capsule:active{scale:.94}
+.undo-thumb{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;overflow:hidden}
+.undo-thumb img{width:28px;height:28px;object-fit:contain}
+.undo-ring{position:absolute;inset:0;width:42px;height:42px;rotate:-90deg;fill:none;stroke:#a49cb4;stroke-width:1.5;stroke-linecap:round;
+  stroke-dasharray:123;stroke-dashoffset:0;animation:undo-time 6s linear forwards}
+.undo-glyph{position:absolute;right:-4px;bottom:-3px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:11px;
+  background:var(--brand-ink);color:var(--brand-pearl);box-shadow:0 0 0 1.5px rgb(250 250 248 / .9)}
+@keyframes undo-time{to{stroke-dashoffset:123}}
+.save-target .save-glyph{display:grid;place-items:center}
+.save-target[data-saved]{color:var(--brand-ink)}
+@media(prefers-reduced-motion:reduce){.undo-ring{animation:none}}
