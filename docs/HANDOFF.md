@@ -2,16 +2,16 @@
 
 새 세션은 이 파일부터 읽는다. 작업이 끝날 때마다 **현재 상태** 표를 갱신하고 **작업 기록** 맨 위에 항목을 추가한다.
 
-## 현재 상태 · 2026-12-05 01:45 KST
+## 현재 상태 · 2026-12-05 21:30 KST
 
 | 항목 | 값 |
 | --- | --- |
 | 저장소 | [yeyiwon/personal-fashion-app](https://github.com/yeyiwon/personal-fashion-app) (public) |
 | 운영 | [personal-fashion-app.vercel.app](https://personal-fashion-app.vercel.app) · Vercel 프로젝트 `personal-fashion-app` (team `yeyiwons-projects`) · Vercel Authentication 켜짐(all) |
-| 운영 배포 | `dpl_3dGa7imj4BNWvrfiy9hVs37KBzK8` → `main` `6507bf1` (READY) |
-| 롤백 지점 | `dpl_HiCSj4vdy7MWW8kURwAD8ojapXn3` → `7fd5cce` · 그 이전 `dpl_2R1vWDPqzmvf5N9nLbzrTfvwbsit` → `50e0c87` |
-| main | `6507bf1` (로컬 = GitHub = 운영) |
-| 작업 브랜치 | `polish/optical-coherence` (Alpha Polish 1단계, 운영 미반영) · worktree `~/Developer/bello-spatial-product`. 직전 `polish/alpha-horizontal-looks` `3128b00` |
+| 운영 배포 | `dpl_J2oRGH15wuZPztxhdg7QPg3GgCCQ` → `f62d389` (Alpha Polish 1단계, READY) |
+| 롤백 지점 | `dpl_3dGa7imj4BNWvrfiy9hVs37KBzK8` → `6507bf1` · 그 이전 `dpl_HiCSj4vdy7MWW8kURwAD8ojapXn3` → `7fd5cce` |
+| main | `f62d389` (로컬 = GitHub = 운영) |
+| 작업 브랜치 | `polish/touch-interaction` (Alpha Polish 2단계) · worktree `~/Developer/bello-spatial-product`. 1단계 `polish/optical-coherence`는 `main`에 반영됨 |
 | 기타 브랜치 | `sprint01/product-first` `598d205` (main 계보에 포함, 메인 체크아웃 `~/Developer/bello-smart-capture-s01`), `design/spatial-product`·`release/core-14a-rc1` `50e0c87`, `design/claude-rebuild` `a088362` (별도 계보, 병합하지 않음) |
 | 미커밋 | `docs/qa/spatial-product/step06/destination.jpg`: 커밋 직후 다시 찍은 동일 화면(글자 안티앨리어싱 차이뿐). 사용자 결정 전까지 포함·삭제하지 않음 |
 | Issue / PR | Issue #2 (사진 상품 식별 성능) open · 열린 PR 없음 |
@@ -25,11 +25,19 @@
 
 ## 다음 작업
 
-1. `polish/optical-coherence` Preview 사용자 검수 → 승인 시 `main` fast-forward로 운영 반영.
-2. Alpha Polish **2단계**: 시트·채팅 드래그 추종과 스크롤 충돌, Dock 연속 탭, 저장 코디 캐러셀 관성, 수정 전후 Performance Trace. (지시서 `Optical Coherence & Mobile Interaction Refinement` 6·8·9절)
+1. `polish/touch-interaction` Preview 검수 → 승인 시 `main` 반영.
+2. 탭 전환 비용: 4배 CPU 제한에서 전환당 Long Task 약 170–400ms. 대부분 새 화면의 스타일 재계산과 레이아웃이다. 문서 루트에 걸린 `:has()` 규칙 57개(전체 103개)가 후보 원인이나 화면 전반 CSS 구조 변경이라 별도 승인 후 진행.
 3. 이후 후보: Signature Splash Experience ([roadmap.md](product/roadmap.md)), 실기기 iPhone 검수, 12-A.
 
 ## 작업 기록
+
+### 2026-12-05 · Alpha Polish 2단계 · 터치 추종과 렌더링 비용 (`polish/touch-interaction`)
+
+- 기준 측정 후 실제 병목만 수정. 측정: 클라우드 Chromium, 390×844 터치, CPU 4배 제한, 제품 빌드 비교(`f62d389` 대 변경본) 각 3회. 실기기 아님.
+- `ui/useSwipeDismiss.ts`: 드래그 위치를 상속되는 CSS 변수 대신 표면의 `translate`에 직접 기록(하위 트리 전체 재계산 제거). 배경(채팅 유리·시트 backdrop) opacity가 드래그 진행률을 따라감(블러 값은 고정, 프레임마다 재래스터화 방지). 되돌아가는 중 다시 잡으면 현재 위치에서 이어서 잡고, 탭만 하면 그 위치에서 복귀 재개. 속도는 최근 100ms 샘플로 계산. `agent/FocusChat.tsx` 종료 애니메이션은 현재 offset·opacity에서 시작.
+- `ui/WardrobeTools.tsx`: Optical Pocket이 페이지의 모든 scroll 이벤트마다 레이아웃을 강제 측정하고 상속 CSS 변수를 썼다(layout thrash). 프레임당 1회로 묶고 닫힌 동안 스크롤은 무시, 값이 같으면 쓰지 않음, 열릴 때 즉시 재측정.
+- 결과: 채팅 드래그 스타일 시간 약 380→120ms, p95 프레임 33.4→16.8ms, 20ms 초과 프레임 약 21→3. 옷장 스크롤 스타일 재계산 178→62회, 스타일 시간 약 280→56ms. 탭 전환은 변화 없음(측정 편차 범위). 저장 코디 캐러셀은 이미 포인터 추종·속도 투영·스프링으로 구현되어 있어 수정하지 않음.
+- 회귀: 채팅 스와이프 닫기 후 재열기 잔여 offset 없음, 한글 입력 유지, 시트 스와이프·바깥 터치 닫기, 스크롤 후 Pocket 높이. npm test·lint·typecheck·build:alpha 통과.
 
 ### 2026-12-05 · Alpha Polish 1단계 (`polish/optical-coherence`)
 
