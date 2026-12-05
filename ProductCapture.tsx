@@ -30,7 +30,7 @@ const closeUp=/확대|접사|close[ -]?up|zoomed detail/i;
 const categoryWords:Record<string,string>={'상의':'shirt','하의':'pants','아우터':'jacket','원피스':'dress','신발':'shoes','가방':'bag'};
 interface Props {order?:OrderItem;backRef?:{current:(()=>boolean)|null};onStage?:(stage:string)=>void;active?:boolean;destination?:import("./productEvidence").Ownership;readOnSelect?:boolean;photo?:File;auto:boolean;onManual?:(url:string,fields?:Partial<GarmentDraft>)=>void;onSaved:(item:Garment)=>void;onClose:()=>void;onSaving?:(v:boolean)=>void}
 export default function ProductCapture({photo,order,backRef,onStage,active=true,destination,readOnSelect=false,auto,onManual,onSaved,onClose,onSaving}:Props){
-  const {stylingGarments,mode}=useStudio();
+  const {stylingGarments,garments,mode}=useStudio();
   const draftKey='bello.capture.link.'+mode+'.'+(destination??'owned');
   const [url,setUrl]=useState(()=>{try{return photo||order?'':sessionStorage.getItem(draftKey)??'';}catch{return '';}}),[q,setQ]=useState(''),[hits,setHits]=useState<Hit[]>([]);
   const [kind,setKind]=useState<Category|''>('');
@@ -135,7 +135,7 @@ export default function ProductCapture({photo,order,backRef,onStage,active=true,
     void task('상품 정보를 읽는 중',async signal=>{
       const r=await fetch(endpoint(value),{signal});const data=await r.json();signal.throwIfAborted();
       if(!r.ok){
-        if(r.status===502)setBlockedLink(value);
+        if(data.reason!=='private'&&r.status!==400)setBlockedLink(value);
         throw Error(data.error??'상품을 읽지 못했어요.');
       }
       const p:Product=data;setProduct(p);if(!photo&&licensedProduct(p.url))setPublicImage(true);
@@ -263,6 +263,13 @@ export default function ProductCapture({photo,order,backRef,onStage,active=true,
         ...(reference?{}:{brand:product.brand,material:product.material?.slice(0,80)})},file,capture:photo&&file!==photo?photo:undefined});
     });
   }
+  // Same seller page (and, when both are known, the same option code) already in the wardrobe or wishlist.
+  const sameProduct=product?.title?garments.filter(g=>{
+    const e=g.product;if(!e?.url||e.match==='reference')return false;
+    try{const a=new URL(e.url),b=new URL(product.url);
+      return a.hostname===b.hostname&&a.pathname.replace(/\/$/,'')===b.pathname.replace(/\/$/,'')&&a.search===b.search&&(!variant?.sku||!e.sku||e.sku.toLowerCase()===variant.sku.toLowerCase());
+    }catch{return false;}
+  }):[];
   if(selection)return <GarmentForm productFlow={!photo} destination={destination} embedded files={selection.file?[selection.file]:[]} originalCapture={selection.capture} onChooseImage={()=>setSelection(null)}
     initial={selection.draft} manual={!selection.file} autoAnalyze={auto} onSaved={saved} onClose={onClose} onSaving={onSaving}/>;
   return <section className="adaptive-form product-capture" aria-label="상품 찾기">
@@ -301,6 +308,7 @@ export default function ProductCapture({photo,order,backRef,onStage,active=true,
       {hits.length>0&&<Button onClick={()=>{run.current?.abort();setProduct(null);setStatus('');setUrl('');}}>검색 후보 다시 보기</Button>}
       {!photo&&(personalPhoto||pickedView?.thumbnail||(publicImage&&licensed?.file)||(imageRights&&selectedImageAvailable))&&<img className="product-hero" alt="선택한 상품 이미지" src={personalPhoto||pickedView?.thumbnail||(publicImage&&licensed?.file)||imageEndpoint(product,index)}/>}
       <h3>{product.title||'직접 선택한 상품'}</h3><a href={product.url} rel="noreferrer" target="_blank">{new URL(product.url).hostname} · 원본 상품 보기</a>
+      {sameProduct.length>0&&<p className="same-product" role="status"><b>{sameProduct[0]!.ownership&&sameProduct[0]!.ownership!=='owned'?'위시리스트':'옷장'}에 같은 상품이 있어요</b> · {sameProduct.map(g=>g.name).join(', ')}<br/>다른 색·사이즈이거나 한 벌 더 가지고 있다면 그대로 등록하세요.</p>}
       {categoryFromText(product.type+' '+product.title)&&<small>{categoryFromText(product.type+' '+product.title)}</small>}
       {(product.brand||product.vendor)&&<small>{product.brand||product.vendor}</small>}
       {product.description&&<details><summary>상품 설명</summary><p>{product.description}</p></details>}

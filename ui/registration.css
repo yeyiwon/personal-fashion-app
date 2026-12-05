@@ -93,3 +93,4 @@ body:has(.intake-dialog) .bottom-navigation{display:none}
 .intake-dialog .intake-form .actions:has(button[value="temporary"]) {display:grid;grid-template-columns:1fr;gap:7px}
 .intake-dialog .intake-form .actions button[value] {width:100%;min-height:44px}
 .intake-dialog .lookup-clues>summary {cursor:pointer;padding:10px 0}
+.product-capture .same-product{margin:4px 0 0;padding:10px 12px;border-radius:14px;background:#dcd1df59;font-size:14px;line-height:1.45}

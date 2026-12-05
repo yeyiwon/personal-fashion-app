@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict';
-import {parseProductPage,productURL} from '../server/product-catalog.mjs';
+import {parseProductPage,productURL,privateAddress,siteOf} from '../server/product-catalog.mjs';
 import {validateEvidence} from '../productEvidence.ts';
 const page=productURL('https://www.29cm.co.kr/products/1441801?tracking=discard');
 assert.equal(page.href,'https://www.29cm.co.kr/products/1441801');
-for(const address of ['https://example.com/products/hats','https://www.29cm.co.kr/','http://www.29cm.co.kr/products/1441801','https://name@www.29cm.co.kr/products/1441801'])assert.equal(productURL(address),null);
+for(const address of ['https://www.29cm.co.kr/','http://www.29cm.co.kr/products/1441801','https://name@www.29cm.co.kr/products/1441801','https://127.0.0.1/p','https://[::1]/p','https://localhost/p','https://shop.internal/p','https://shop.example.com:8443/p','https://shop.test/p'])assert.equal(productURL(address),null,address);
+assert.equal(productURL('https://www.cos.com/ko-kr/product.coat.1354261001.html?utm_source=x&fbclid=y&pid=7').href,'https://www.cos.com/ko-kr/product.coat.1354261001.html?pid=7');
+for(const a of ['10.1.2.3','127.0.0.1','169.254.169.254','172.20.0.1','192.168.0.10','100.64.1.1','0.0.0.0','::1','fd00::1','fe80::1','::ffff:10.0.0.1'])assert.equal(privateAddress(a),true,a);
+for(const a of ['8.8.8.8','104.16.0.1','172.32.0.1','2606:4700::1'])assert.equal(privateAddress(a),false,a);
+assert.equal(siteOf('global.musinsa.com'),siteOf('www.musinsa.com'));assert.equal(siteOf('shop.brand.co.kr'),'brand.co.kr');
+const generic=productURL('https://www.cos.com/ko-kr/product.coat.1354261001.html');
+const g=parseProductPage('<script type="application/ld+json">'+JSON.stringify({'@type':'Product',name:'Wool coat',brand:'COS',image:'https://media.cos.com/assets/coat.jpg',offers:{'@type':'Offer',price:'390000',priceCurrency:'KRW'}})+'</script><img class="product-detail" src="https://ads.example.net/banner.jpg">',generic);
+assert.equal(g.brand,'COS');assert.equal(g.options[0].price,390000);assert.deepEqual(g.images.map(i=>i.url),['https://media.cos.com/assets/coat.jpg']);
 const p=parseProductPage('<script type="application/ld+json">'+JSON.stringify({'@graph':[{'@type':'Product',name:'QA shirt',brand:{name:'QA'},image:['https://img.29cm.co.kr/item/photo.jpg','https://example.com/arbitrary.png'],offers:{'@type':'Offer',price:23000,priceCurrency:'KRW'}}]})+'</script>',page);
 assert.equal(p.brand,'QA');assert.equal(p.options[0].price,23000);assert.equal(p.options[0].sku,'');assert.equal(p.images.length,1);
 assert.throws(()=>parseProductPage('<title>Login</title>',page));

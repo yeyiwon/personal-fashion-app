@@ -1,5 +1,8 @@
 import {linkedGarmentChart,embeddedGarmentChart,catalogSize} from './product-size-chart.mjs';
 import {parseDocument, DomUtils} from 'htmlparser2';
+import {request} from 'node:https';
+import {lookup} from 'node:dns';
+import {isIP} from 'node:net';
 
 const shops = {
   'store.wikimedia.org': {path:/^\/products\/[a-z\d-]+\/?$/, cdn:'/s/files/1/0160/7500/'},
@@ -8,18 +11,37 @@ const shops = {
   'www.29cm.co.kr': {path:/^\/products\/\d+\/?$/, images:['img.29cm.co.kr']},
   'www.wconcept.co.kr': {path:/^\/Product\/\d+\/?$/, images:['product-image.wconcept.co.kr']},
 };
+const tracking=/^(utm_|fbclid$|gclid$|igshid$|mc_|ref$|ref_|_ga$|n_media$|n_query$|NaPm$)/i;
+/** Product page address. Known shops are normalised to their product path; any other public HTTPS page is read generically (schema.org/OpenGraph). */
 export function productURL(value) {
   let u;
   try { u=new URL(value); } catch { return null; }
+  if (u.protocol!=='https:' || u.port || u.username || u.password) return null;
   const shop=Object.hasOwn(shops,u.hostname) && shops[u.hostname];
-  if (!shop || u.protocol!=='https:' || u.port || u.username || u.password || !shop.path.test(u.pathname)) return null;
-  return new URL(u.pathname.replace(/\/$/,''),u.origin);
+  if (shop) return shop.path.test(u.pathname) ? new URL(u.pathname.replace(/\/$/,''),u.origin) : null;
+  if (!publicHost(u.hostname) || u.pathname.length<2) return null;
+  const page=new URL(u.pathname,u.origin);
+  for (const [k,v] of u.searchParams) if (!tracking.test(k)) page.searchParams.append(k,v);
+  return page;
+}
+export const knownShop=page=>Object.hasOwn(shops,page.hostname);
+function publicHost(host){
+  return !isIP(host.replace(/^\[|\]$/g,'')) && host.includes('.') && !/(^|\.)(localhost|local|internal|lan|home|corp|vercel\.internal)$/i.test(host) && !/\.(test|example|invalid)$/i.test(host);
+}
+const twoLevel=/^(co|or|ne|go|ac|re|com|net|org)\.(kr|jp|uk|au|nz|in|id|th|tw|hk|cn|br)$/;
+export function siteOf(host){
+  const parts=host.toLowerCase().split('.');
+  return parts.slice(twoLevel.test(parts.slice(-2).join('.'))?-3:-2).join('.');
 }
 function imageURL(value, page) {
   if (typeof value !== 'string' || !value) return '';
   try {
     const u=new URL(value,page), shop=shops[page.hostname];
     if(u.protocol!=='https:' || u.username || u.password || u.port) return '';
+    if(!shop){
+      // Generic pages: only images the page itself declares (JSON-LD/OpenGraph); type is checked again when the bytes arrive.
+      return publicHost(u.hostname) && !/\.(svg|gif|ico)$/i.test(u.pathname) ? u.href : '';
+    }
     const allowed=(u.origin===page.origin && u.pathname.startsWith('/cdn/shop/')) ||
       (shop.cdn && u.hostname==='cdn.shopify.com' && u.pathname.startsWith(shop.cdn)) ||
       shop.images?.includes(u.hostname) ||
@@ -43,14 +65,61 @@ async function cached(key, read) {
   }).finally(()=>active.delete(key));
   active.set(key,work);return work;
 }
+/** A lookup failure with a reason the person can act on. */
+export class ShopError extends Error {
+  constructor(reason,detail=''){super(reason);this.reason=reason;this.detail=detail;}
+}
+const privateV4=[[0,8],[10,8],[100.64,10],[127,8],[169.254,16],[172.16,12],[192.0,24],[192.168,16],[198.18,15],[224,3]];
+export function privateAddress(address,family){
+  if(family===6||address.includes(':')){
+    const a=address.toLowerCase();
+    if(a.startsWith('::ffff:'))return privateAddress(a.slice(7),4);
+    return a==='::'||a==='::1'||/^f[cd]/.test(a)||/^fe[89ab]/.test(a);
+  }
+  const n=address.split('.').reduce((v,o)=>v*256+Number(o),0);
+  return privateV4.some(([base,bits])=>{const [a,b=0]=String(base).split('.').map(Number);const start=(a*256+b)*65536;return n>=start&&n<start+2**(32-bits);});
+}
+// Resolve once and refuse private or reserved addresses, so a pasted link cannot reach internal services.
+function guardedLookup(host,options,done){
+  lookup(host,{...options,all:true},(error,list)=>{
+    if(error)return done(error);
+    const safe=list.filter(r=>!privateAddress(r.address,r.family));
+    if(!safe.length||safe.length!==list.length)return done(new ShopError('private'));
+    if(options.all)done(null,safe);else done(null,safe[0].address,safe[0].family);
+  });
+}
+const agentHeaders={'User-Agent':'Mozilla/5.0 (compatible; BELLO-ProductPreview/1.0; +https://personal-fashion-app.vercel.app)','Accept-Language':'ko-KR,ko;q=0.9,en;q=0.7'};
+function get(url,accept,limit,redirects=0){
+  return new Promise((resolve,reject)=>{
+    const req=request(url,{method:'GET',lookup:guardedLookup,headers:{...agentHeaders,Accept:accept,'Accept-Encoding':'identity'},timeout:12000},res=>{
+      const status=res.statusCode??0;
+      if(status>=300&&status<400&&res.headers.location){
+        res.resume();
+        let next;try{next=new URL(res.headers.location,url);}catch{return reject(new ShopError('redirect'));}
+        if(next.protocol!=='https:'||redirects>=3)return reject(new ShopError('redirect',next.hostname));
+        // Follow only within the same site; a hop to another site is usually a region or login gate.
+        if(siteOf(next.hostname)!==siteOf(url.hostname))return reject(new ShopError('redirect',next.hostname));
+        return resolve(get(next,accept,limit,redirects+1));
+      }
+      if(status===401||status===403||status===429||status===451||status===503){res.resume();return reject(new ShopError(status===451?'region':'blocked',String(status)));}
+      if(status===404||status===410){res.resume();return reject(new ShopError('missing',String(status)));}
+      if(status<200||status>=300){res.resume();return reject(new ShopError('unavailable',String(status)));}
+      if(Number(res.headers['content-length'])>limit){res.resume();return reject(new ShopError('too-large'));}
+      const chunks=[];let n=0;
+      res.on('data',b=>{n+=b.length;if(n>limit){req.destroy(new ShopError('too-large'));return;}chunks.push(b);});
+      res.on('end',()=>resolve({data:Buffer.concat(chunks),mime:String(res.headers['content-type']??'').split(';')[0].trim().toLowerCase(),url}));
+      res.on('error',reject);
+    });
+    req.on('timeout',()=>req.destroy(new ShopError('timeout')));
+    req.on('error',e=>reject(e instanceof ShopError?e:new ShopError(e?.code==='ENOTFOUND'?'missing':'unavailable',e?.code??'')));
+    req.end();
+  });
+}
 async function bytes(url,type,limit) {
-  const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(15000),headers:{Accept:type==='image'?'image/jpeg,image/png,image/webp':type==='html'?'text/html':'application/json'}});
-  const mime=r.headers.get('content-type')?.split(';')[0]?.trim()??'';
-  const okay=type==='image'?['image/jpeg','image/png','image/webp'].includes(mime):type==='html'?mime==='text/html':/json|javascript/.test(mime);
-  if(!r.ok||!okay||Number(r.headers.get('content-length'))>limit) {await r.body?.cancel();throw Error('unavailable');}
-  const chunks=[];let n=0;
-  for await(const b of r.body){n+=b.length;if(n>limit)throw Error('too large');chunks.push(b);}
-  return {data:Buffer.concat(chunks),mime};
+  const r=await get(new URL(url),type==='image'?'image/jpeg,image/png,image/webp':type==='html'?'text/html,application/xhtml+xml':'application/json',limit);
+  const okay=type==='image'?['image/jpeg','image/png','image/webp'].includes(r.mime):type==='html'?['text/html','application/xhtml+xml'].includes(r.mime):/json|javascript/.test(r.mime);
+  if(!okay)throw new ShopError(type==='html'?'not-product':'unavailable',r.mime);
+  return r;
 }
 async function json(url){return JSON.parse((await bytes(url,'json',1024*1024)).data.toString());}
 export async function searchProducts(q) {
@@ -115,7 +184,7 @@ function pageImages(root,page,title){
     for(let el=img.parent;el && el.attribs;el=el.parent){
       context+=' '+(el.attribs.id??'')+' '+(el.attribs.class??'');
       if(el.name==='a' && el.attribs.href){
-        try{const link=productURL(new URL(el.attribs.href,page).href);if(link && link.href!==page.href)otherProduct=true;}catch{}
+        try{const link=productURL(new URL(el.attribs.href,page).href);if(link && link.hostname===page.hostname && link.href!==page.href)otherProduct=true;}catch{}
       }
     }
     if(otherProduct || /recommend|related|review|banner|payment|footer|다른 상품/i.test(context+' '+alt))continue;
@@ -153,11 +222,11 @@ export function parseProductPage(html,page) {
     try{scan(JSON.parse(DomUtils.textContent(s)));}catch{ /* Invalid JSON-LD may coexist with a valid product block. */ }
   }
   const p=nodes.find(n=>[n['@type']].flat().includes('Product'));
-  if(!p && !(meta.get('og:type')??'').includes('product'))throw Error('missing product');
+  if(!p && !(meta.get('og:type')??'').includes('product'))throw new ShopError('not-product');
   const title=clean(p?.name??meta.get('og:title'));
-  if(!title)throw Error('missing name');
+  if(!title)throw new ShopError('not-product');
   const rows=[p?.image??[],meta.get('og:image')??[]].flat().map(i=>({url:typeof i==='string'?i:i?.contentUrl??i?.url}));
-  rows.push(...pageImages(root,page,title));
+  if(shops[page.hostname])rows.push(...pageImages(root,page,title));
   const options=[p?.offers??[]].flat().filter(o=>o&&o['@type']==='Offer').slice(0,50).map((o,i)=>({
     id:String(i),label:clean(o.name??p?.color)||'상품 페이지 옵션',sku:clean(o.sku??p?.sku),image:imageURL(typeof o.image==='string'?o.image:o.image?.url,page),color:clean(o.color??p?.color),
     price:o.price!=null&&/^\d+(\.\d+)?$/.test(String(o.price))?Number(o.price):null,currency:clean(o.priceCurrency,3)
@@ -170,7 +239,7 @@ export function parseProductPage(html,page) {
   return {...(sizeChart?{sizeChart}:{}),url:page.href,title,brand:clean(p?.brand?.name??p?.brand,80),vendor:clean(p?.brand?.name??p?.brand),type:clean(p?.category),material:clean(p?.material),description:clean(p?.description??meta.get('og:description'),700),images:imagesOf(rows,page),options};
 }
 export async function getProduct(page) {
-  return cached(page.href,async()=>shops[page.hostname].cdn?storefront(page):parseProductPage((await bytes(page,'html',2400000)).data.toString(),page));
+  return cached(page.href,async()=>shops[page.hostname]?.cdn?storefront(page):parseProductPage((await bytes(page,'html',2400000)).data.toString(),page));
 }
 export async function getProductImage(product,index) {
   const url=imageURL(product.images[index]?.url,new URL(product.url));
