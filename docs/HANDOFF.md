@@ -31,6 +31,14 @@
 
 ## 작업 기록
 
+### 2026-12-07 · On-Device Vision 최적화 (`perf/on-device-vision`, 운영 미반영)
+
+- 기준선: 배경 휴리스틱이 어두운 소파·콘크리트 위 옷을 크게 잘라낸 채 확인 없이 통과(42장 중 8장 IoU<0.9), 사진마다 Worker·런타임·모델을 다시 올림(2.35초).
+- 변경: `subjectMask.ts` 장기 Worker(큐·취소·시간 초과·45초 유휴 해제·오류 복구·환경 감지), `public/cutout-worker.js` Cache Storage + SHA-256 확인, `photoTools.separatePhoto` 모델 우선 + 휴리스틱 교차 확인(겹침 0.9 미만이면 확인 요청), 휴리스틱이 답을 냈을 때 모델 대기 12초 상한.
+- 결과(합성 42장, 클라우드 Chromium): 평균 IoU 0.856→0.955, 0.9 미만 12→4장, 사진당 중앙값 2.27→1.56초, 평균 1.43→1.59초, 메모리 최대 467→539MB. 상세 `docs/qa/on-device-vision-2026-12-07.md`.
+- 채택하지 않음: ORT 1.31 WASM(이득 없음), WebGPU(미검증·런타임 29MB), ISNet(품질 최고지만 179MB), BiRefNet lite(메모리 부족), FashionSigLIP(813MB, 분리 모델 아님).
+- 테스트: `scripts/vision-worker-check.mjs`(npm test 등록), 벤치 `scripts/vision-bench/`. 실기기·실사진·완전 오프라인 미검증.
+
 ### 2026-12-05 · Alpha Polish 1단계 (`polish/optical-coherence`)
 
 - 목적: 사용자 검수 지시서 3건(Alpha UI Polish, UX Regression & Travel, Optical Coherence)의 시각 정리 범위. 제스처·성능은 2단계로 분리(사용자 결정).

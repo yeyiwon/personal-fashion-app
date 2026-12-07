@@ -50,6 +50,19 @@ export async function photoClassification(blob:Blob,signal:AbortSignal) {
   const result=await analyseGarment(jpeg(canvas,ctx),signal);
   return result;
 }
+const MODEL_BUDGET_MS=12000;
+// separatePhoto's acceptance rule: some clear backdrop and some solid garment.
+function usable(data:Uint8ClampedArray){
+  const area=data.length/4;let outside=0,solid=0;
+  for(let i=3;i<data.length;i+=4){if(data[i]!<12)outside++;if(data[i]!>232)solid++;}
+  return outside>=area*.035 && solid>=area*.012;
+}
+// Overlap of two alpha layers (RGBA) as intersection over union.
+function agreement(a:Uint8ClampedArray,b:Uint8ClampedArray){
+  let inter=0,union=0;
+  for(let i=3;i<a.length;i+=4){const A=a[i]!>127,B=b[i]!>127;if(A&&B)inter++;if(A||B)union++;}
+  return union?inter/union:0;
+}
 export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false) {
   const {canvas,ctx}=await canvasFor(blob,1280);
   const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
@@ -64,7 +77,12 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false) 
   for(let i=3;i<pixels.data.length;i+=4)if(pixels.data[i]!<8)clear++;
   if(clear>canvas.width*canvas.height*.04){
     cleanTransparentMatte(pixels,openings);
-  }else if(!refineMatte(pixels,undefined,openings)){
+  }else{
+    // Two independent estimates. The backdrop heuristic alone accepted dark-on-dark and
+    // textured-floor photos with most of the garment cut away, so the model leads whenever it
+    // runs, and the heuristic decides only whether the result still needs the user's check.
+    const plain={width:pixels.width,height:pixels.height,data:new Uint8ClampedArray(pixels.data)};
+    const plainOk=refineMatte(plain,undefined,openings)&&usable(plain.data);
     let guide:Uint8ClampedArray|undefined;
     if(native?.cutout){
       const layer=await createImageBitmap(await (await fetch(native.cutout,{signal})).blob());
@@ -80,9 +98,22 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false) 
         }
       }finally{layer.close();}
     }
-    guide??=await subjectMask(canvas,signal);
-    if(!refineMatte(pixels,guide,openings))throw Error('옷의 경계를 확인할 수 없어요.');
-    needsReview=true;
+    // Without the model (offline before the first download, no worker), keep the heuristic as before.
+    // When the heuristic already has an answer, a slow first download must not cost the photo.
+    // The download keeps going in the worker, so the next photo gets the model.
+    if(!guide){
+      const budget=new AbortController(),follow=()=>budget.abort(signal.reason);
+      signal.addEventListener('abort',follow,{once:true});
+      const timer=plainOk?setTimeout(()=>budget.abort(Error('model budget')),MODEL_BUDGET_MS):undefined;
+      guide=await subjectMask(canvas,budget.signal)
+        .catch(error=>{if(signal.aborted||!plainOk)throw error;return undefined;})
+        .finally(()=>{clearTimeout(timer);signal.removeEventListener('abort',follow);});
+    }
+    if(guide && refineMatte(pixels,guide,openings) && usable(pixels.data)){
+      needsReview=!(plainOk && agreement(plain.data,guide)>=.9);
+    }else if(plainOk){
+      pixels.data.set(plain.data);
+    }else throw Error('옷의 경계를 확인할 수 없어요.');
   }
   signal.throwIfAborted();
   let left=canvas.width,top=canvas.height,right=-1,bottom=-1,outside=0,solid=0;
