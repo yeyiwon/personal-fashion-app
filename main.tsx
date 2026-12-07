@@ -358,3 +358,8 @@ import './ui/appSurface.css';
 import {PiCalendarBlank,PiBookmarkSimple,PiSuitcaseRolling} from 'react-icons/pi';
 import './ui/wardrobeSpace.css';
 import './ui/fieldMaterial.css';
+
+// iOS shell PoC (poc/native-capacitor): loads only inside the Capacitor app, never on the web.
+// The native shell injects window.Capacitor before the page runs, so the web never downloads this code.
+if((window as Window&{Capacitor?:{isNativePlatform?:()=>boolean}}).Capacitor?.isNativePlatform?.())
+  void import('./nativeBridge/NativePoc').then(m=>m.mountNativePoc());
