@@ -11,6 +11,7 @@ import GarmentDetail from './GarmentDetail';
 import { GarmentPhoto, Icon } from './presentation';
 import { useStudio,useScopedState, testWardrobe, type PageProps } from './studio';
 import OutfitCanvas, { SavedOutfits } from './OutfitCanvas';
+import { WardrobeWorkspace, type WorkspaceStage } from './ui/WardrobeWorkspace';
 
 import './closet.css';
 
@@ -113,7 +114,16 @@ function Shelf({ page, go }: PageProps) {
     } catch { return; }
     setArrival(id);
   },[register,deepLink,garments]);
+  // Owned pieces open the wardrobe workspace in place; wishlist keeps its floating tools.
+  const [workspace,setWorkspace]=useState<{item:StudioGarment;anchor:HTMLElement;stage:WorkspaceStage}|null>(null);
+  useEffect(()=>setWorkspace(null),[mode]);
+  const current=workspace&&(garments.find(g=>g.id===workspace.item.id)??null);
   function pick(item:StudioGarment,anchor:HTMLButtonElement){
+    if(!picked&&page!=='candidates'&&(!item.ownership||item.ownership==='owned')){
+      setTools(null);
+      setWorkspace(old=>old?.item.id===item.id&&old.stage==='focus'?null:{item,anchor,stage:'focus'});
+      return;
+    }
     if(!picked){setTools(old=>old?.item.id===item.id?null:{item,anchor});return;}
     if(picked.includes(item.id)){setPicked(picked.filter(id=>id!==item.id));return;}
     if(picked.length<32)setPicked([...picked,item.id]);else notify('32벌까지 선택할 수 있어요.');
@@ -163,6 +173,8 @@ function Shelf({ page, go }: PageProps) {
         />
       )}
       {tools&&<GarmentActions {...tools} go={go} close={()=>setTools(null)}/>}
+      {workspace&&current&&!wish&&<WardrobeWorkspace item={current} anchor={workspace.anchor.isConnected?workspace.anchor:null} stage={workspace.stage}
+        setStage={stage=>setWorkspace(old=>old&&{...old,stage})} close={()=>setWorkspace(null)} go={go}/>}
       {picked&&<button className="identity-action" onClick={()=>setPicked(null)}>선택 취소</button>}
       {picked && picked.length>0 && <div className="closet-compose"><Button variant="primary" onClick={()=>{setEditLookId(null);setSelectedIds(picked);setPicked(null);go('direct');}}>선택한 {picked.length}벌로 코디하기</Button></div>}
       {(register || deepLink) && <RegistrationSheet destination={wish?'candidate':'owned'} go={go} initialMethod={page==='purchase-link'?'link':undefined} camera={page==="camera"} onClose={()=>{setRegister(false);if(deepLink)go("closet");}}/>}

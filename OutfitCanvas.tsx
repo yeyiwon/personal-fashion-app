@@ -158,7 +158,9 @@ export function SavedOutfits({go}:PageProps){
   </section></LayoutGroup>;
 }
 import {useOpenShopping} from './agent/openShopping';
-export default function OutfitCanvas({ go }: PageProps) {
+// embedded: rendered inside the wardrobe workspace instead of the direct page. Same editor,
+// the workspace supplies the heading and the way back to the wardrobe.
+export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: { openDock?: boolean } }) {
   const shop=useOpenShopping(go);
   const history=useOutfitHistory();
   const style=useGarmentStyling(go);
@@ -196,7 +198,7 @@ export default function OutfitCanvas({ go }: PageProps) {
   const setLayout=(positions:Layout)=>setLayouts(old=>({...old,draft:positions}));
   const [active,setActive]=useScopedState('look.focus','');
   const [replacement,setReplacement]=useState<{target:string;candidate:string}|null>(null);
-  const [drawer,setDrawer]=useState(false);
+  const [drawer,setDrawer]=useState(!!embedded?.openDock);
   const [allLocks, setAllLocks] = useScopedState<Record<string, string[]>>(
     'canvas-locks',
     {},
@@ -443,8 +445,8 @@ export default function OutfitCanvas({ go }: PageProps) {
     setSheet(null);
   }
   return (
-    <div className="wc magnetic-canvas">
-      <div className="wc-title"><div><h1>직접 코디</h1>
+    <div className={'wc magnetic-canvas'+(embedded?' embedded-canvas':'')}>
+      <div className="wc-title"><div>{embedded?<h3 className="sr-only">코디 편집</h3>:<h1>직접 코디</h1>}
         {members.length>0&&<small className="canvas-mixed">{members.length}벌{members.some(g=>g.ownership==='candidate')?' · 위시리스트 포함':''}{members.some(g=>g.ownership==='temporary')?' · 임시 상품 포함':''}</small>}</div>
         <div className="canvas-header-actions">
           {(history.undo||history.redo)&&<><button aria-label="되돌리기" title={history.undo} disabled={!history.undo||!!replacement} onClick={()=>{setToolAnchor(null);history.restore('past');}}><PiArrowCounterClockwise/></button>

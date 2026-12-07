@@ -1,0 +1,141 @@
+import {useEffect,useLayoutEffect,useRef,type PointerEvent} from 'react';
+import {AnimatePresence,animate,motion,useReducedMotion} from 'motion/react';
+import {PiCaretDown,PiCoatHanger,PiInfo,PiSparkle,PiX,PiArrowUpRight} from 'react-icons/pi';
+import {useScopedState,useStudio,type StudioGarment} from '../studio';
+import {arrange,firstConditions,type Conditions} from '../lookEngine';
+import {fashionColor} from '../fashionColors';
+import {useOutfitHistory} from '../outfitHistory';
+import {GarmentPhoto} from '../presentation';
+import OutfitCanvas from '../OutfitCanvas';
+import type {WearEntry} from '../styleJournal';
+import './wardrobeWorkspace.css';
+
+export type WorkspaceStage='focus'|'detail'|'compose';
+const spring={type:'spring',stiffness:420,damping:40,mass:.9} as const;
+
+/**
+ * One surface that grows out of the wardrobe and folds back into it:
+ * focus (the chosen piece and three verbs) → detail → compose (the existing OutfitCanvas and
+ * StylingDock). The wardrobe stays mounted underneath, so search, filters, scroll and the
+ * chosen tile are where the user left them.
+ */
+export function WardrobeWorkspace({item,anchor,stage,setStage,close,go}:{
+  item:StudioGarment;anchor:HTMLElement|null;stage:WorkspaceStage;setStage:(s:WorkspaceStage)=>void;close:()=>void;go:(page:string)=>void;
+}){
+  const reduced=!!useReducedMotion();
+  const {stylingGarments,outfits,setSelectedIds,setEditLookId,setActiveGarmentId,selectedIds}=useStudio();
+  // A draft built around this piece is resumed rather than replaced.
+  const draft=selectedIds.includes(item.id)&&selectedIds.length>1;
+  const history=useOutfitHistory();
+  const [,setPins]=useScopedState<string[]>('look.pinned',[]);
+  const [,setFocusPiece]=useScopedState('look.focus','');
+  const [conditions]=useScopedState<Conditions>('look.conditions',firstConditions);
+  const [wear]=useScopedState<WearEntry[]>('look.wear',[]);
+  const hero=useRef<HTMLDivElement>(null),surface=useRef<HTMLElement>(null);
+  const drag=useRef<{y:number;dy:number}|null>(null);
+
+  // Shared element: the tile's photo travels into the surface when the piece is first chosen.
+  useLayoutEffect(()=>{
+    const from=anchor?.querySelector('img'),to=hero.current;
+    if(reduced||!from||!to||stage!=='focus')return;
+    const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();
+    if(!b.width)return;
+    void animate(to,{x:[a.left+a.width/2-(b.left+b.width/2),0],y:[a.top+a.height/2-(b.top+b.height/2),0],scale:[Math.min(a.width/b.width,a.height/b.height),1]},spring);
+  // Only when the chosen piece changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[item.id]);
+  useEffect(()=>{
+    if(!anchor)return;
+    anchor.dataset.toolsOpen='';
+    return ()=>{delete anchor.dataset.toolsOpen;};
+  },[anchor]);
+  useEffect(()=>{
+    const key=(e:KeyboardEvent)=>{
+      if(e.key!=='Escape'||e.defaultPrevented)return;
+      if((e.target as HTMLElement|null)?.closest('[role=dialog],.garment-tools'))return;
+      e.preventDefault();
+      if(stage==='focus')close();else setStage('focus');
+    };
+    document.addEventListener('keydown',key);
+    return ()=>document.removeEventListener('keydown',key);
+  },[stage,close,setStage]);
+  useEffect(()=>{if(stage!=='focus')surface.current?.querySelector<HTMLElement>('.ws-fold')?.focus({preventScroll:true});},[stage]);
+
+  function compose(withAi:boolean){
+    // The previous draft stays recoverable with undo, as in the direct page.
+    if(selectedIds.length)history.checkpoint(withAi?'AI 코디 추천':'새 코디');
+    setEditLookId(null);
+    if(withAi){
+      const owned=stylingGarments.filter(g=>!g.ownership||g.ownership==='owned'||g.id===item.id);
+      const ids=arrange(owned,conditions,{locked:[item.id],useWeather:false}).map(g=>g.id);
+      setSelectedIds(ids.includes(item.id)?ids:[item.id,...ids]);
+      setPins([item.id]);
+    }else{
+      setSelectedIds([item.id]);
+      setPins([]);
+    }
+    setFocusPiece(item.id);
+    setStage('compose');
+  }
+  // Pull the top edge down to fold the workspace back to the piece.
+  function down(e:PointerEvent<HTMLElement>){if(stage==='focus'||(e.target as HTMLElement).closest('button'))return;drag.current={y:e.clientY,dy:0};e.currentTarget.setPointerCapture(e.pointerId);}
+  function move(e:PointerEvent<HTMLElement>){
+    if(!drag.current||!surface.current)return;
+    drag.current.dy=Math.max(0,e.clientY-drag.current.y);
+    surface.current.style.translate='0 '+drag.current.dy*.6+'px';
+  }
+  function up(){
+    if(!drag.current||!surface.current)return;
+    const far=drag.current.dy>90;drag.current=null;
+    surface.current.style.translate='';
+    if(far)setStage('focus');
+  }
+
+  const color=fashionColor(item.color,item);
+  const worn=wear.filter(w=>w.garmentIds.includes(item.id)).map(w=>w.date).sort();
+  const looks=outfits.filter(o=>o.garmentIds.includes(item.id)).length;
+  const facts=[
+    [item.category==='기타'?'소품':item.category,'분류'],[color.name,'대표색'],
+    ...(item.material?[[item.material,'소재']]:[]),...(item.season?[[item.season,'시즌']]:[]),
+    ...(item.brand?[[item.brand,'브랜드']]:[]),
+  ] as [string,string][];
+
+  return <>
+    <motion.div className="ws-veil" aria-hidden="true" initial={false} animate={{opacity:stage==='compose'?1:0}} transition={{duration:reduced?0:.28}}
+      onClick={()=>{if(stage==='compose')setStage('focus');}} data-active={stage==='compose'}/>
+    <motion.section ref={surface} layout={!reduced} transition={spring} className="wardrobe-workspace" data-stage={stage}
+      role={stage==='compose'?'dialog':'region'} aria-modal={stage==='compose'||undefined} aria-label={item.name+' 작업 공간'}
+      style={{borderRadius:stage==='compose'?32:28}}>
+      <motion.header layout="position" transition={spring} className="ws-head" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+        {stage!=='focus'&&<span className="ws-grabber" aria-hidden="true"/>}
+        <div className="ws-hero" ref={hero} data-size={stage==='detail'?'large':'small'}><GarmentPhoto item={item} cutout/></div>
+        <div className="ws-title">
+          <small><i style={{background:item.color}}/>{color.name} · {item.category==='기타'?'소품':item.category}</small>
+          <h2>{item.name}</h2>
+        </div>
+        {stage==='focus'
+          ?<button className="ws-icon" aria-label="선택 해제" onClick={close}><PiX/></button>
+          :<button className="ws-icon ws-fold" aria-label="옷장으로 돌아가기" onClick={()=>setStage('focus')}><PiCaretDown/></button>}
+      </motion.header>
+      <AnimatePresence mode="popLayout" initial={false}>
+        {stage==='focus'&&<motion.div key="verbs" className="ws-verbs" initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} exit={{opacity:0,y:4}} transition={{duration:reduced?0:.2}}>
+          <button onClick={()=>setStage('detail')}><PiInfo/><span>상세</span></button>
+          <button onClick={()=>draft?setStage('compose'):compose(false)}><PiCoatHanger/><span>{draft?'이어서 코디':'코디하기'}</span></button>
+          <button onClick={()=>compose(true)}><PiSparkle/><span>AI 추천</span></button>
+        </motion.div>}
+        {stage==='detail'&&<motion.div key="detail" className="ws-detail" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:reduced?0:.22}}>
+          <dl>{facts.map(([value,label])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+          <p className="ws-usage">{worn.length?`${worn.length}번 기록 · 마지막 ${worn.at(-1)!.slice(5).replace('-','월 ')}일`:'아직 입은 기록이 없어요'}{looks?` · 저장한 코디 ${looks}개`:''}</p>
+          <div className="ws-detail-actions">
+            <button onClick={()=>draft?setStage('compose'):compose(false)}><PiCoatHanger/>{draft?'이어서 코디':'코디하기'}</button>
+            <button onClick={()=>compose(true)}><PiSparkle/>AI 추천</button>
+            <button className="ws-quiet" onClick={()=>{setActiveGarmentId(item.id);go('garment');}}>전체 정보<PiArrowUpRight/></button>
+          </div>
+        </motion.div>}
+        {stage==='compose'&&<motion.div key="compose" className="ws-compose" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:reduced?0:.24,delay:reduced?0:.08}}>
+          <OutfitCanvas page="direct" go={go} embedded={{openDock:false}}/>
+        </motion.div>}
+      </AnimatePresence>
+    </motion.section>
+  </>;
+}

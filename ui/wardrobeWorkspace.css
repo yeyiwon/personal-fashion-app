@@ -1,0 +1,88 @@
+/* Wardrobe workspace: one optical surface that lifts out of the wardrobe and folds back.
+   Focus and detail float above the navigation; compose takes the screen but leaves the
+   wardrobe visible at the top edge, so the way back is always in view. */
+.wardrobe-workspace {
+  --ws-gap: 12px;
+  --ws-nav: calc(78px + env(safe-area-inset-bottom, 0px));
+  position: fixed; z-index: 40; left: max(var(--ws-gap), calc(50% - 280px)); right: max(var(--ws-gap), calc(50% - 280px));
+  bottom: var(--ws-nav);
+  display: flex; flex-direction: column; overflow: hidden;
+  color: var(--brand-ink, #242628);
+  background-color: rgb(250 251 252 / .8);
+  background-image: radial-gradient(120% 80% at 18% 0%, rgb(255 255 255 / .75), transparent 60%),
+    linear-gradient(160deg, rgb(225 223 230 / .26), rgb(220 209 223 / .18) 55%, rgb(191 197 208 / .14));
+  -webkit-backdrop-filter: var(--soft-back) saturate(1.25); backdrop-filter: var(--soft-back) saturate(1.25);
+  box-shadow: var(--glass-outline), 0 22px 48px -22px rgb(28 32 40 / .34), 0 2px 10px rgb(28 32 40 / .05);
+}
+.wardrobe-workspace[data-stage=compose] {
+  top: calc(env(safe-area-inset-top, 0px) + 64px); bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  background-color: rgb(250 251 252 / .9);
+}
+.ws-veil { position: fixed; inset: 0; z-index: 39; pointer-events: none;
+  background: rgb(243 244 247 / .5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.ws-veil[data-active=true] { pointer-events: auto; }
+.route-layer[hidden] :is(.wardrobe-workspace,.ws-veil) { display: none; }
+
+.ws-head { position: relative; display: grid; grid-template-columns: auto minmax(0,1fr) 44px; align-items: center; gap: 12px;
+  padding: 10px 10px 10px 12px; touch-action: none; }
+.wardrobe-workspace[data-stage=focus] .ws-head { touch-action: auto; }
+.ws-grabber { position: absolute; top: 6px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 4px; background: rgb(36 38 40 / .16); }
+.wardrobe-workspace:not([data-stage=focus]) .ws-head { padding-top: 18px; }
+.ws-hero { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 18px;
+  background: radial-gradient(circle at 50% 38%, rgb(255 255 255 / .95), rgb(240 240 243 / .6) 70%);
+  box-shadow: inset 0 0 0 .6px rgb(39 47 54 / .1); transition: width .38s var(--soft-easing, ease), height .38s var(--soft-easing, ease); }
+.ws-hero[data-size=large] { width: 96px; height: 112px; border-radius: 22px; }
+.ws-hero img { width: 84%; height: 84%; object-fit: contain; filter: drop-shadow(0 6px 8px rgb(30 34 40 / .14)); }
+.ws-title { min-width: 0; display: grid; gap: 2px; }
+.ws-title h2 { margin: 0; font: var(--type-section, 600 17px/1.3 sans-serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-title small { display: flex; align-items: center; gap: 6px; font: var(--type-caption, 12px/1.3 sans-serif); color: rgb(36 38 40 / .62); }
+.ws-title small i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 .6px rgb(0 0 0 / .18); }
+.ws-icon { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 20px; }
+.ws-icon:active { background: rgb(36 38 40 / .06); }
+
+.ws-verbs { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; padding: 0 10px 10px; }
+.ws-verbs button, .ws-detail-actions button {
+  min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 18px;
+  background: rgb(255 255 255 / .62); color: inherit; font: var(--type-button, 600 14px/1 sans-serif);
+  box-shadow: inset 0 0 0 .6px rgb(39 47 54 / .1), inset 0 1px 0 rgb(255 255 255 / .8);
+  transition: transform .18s, background-color .18s;
+}
+.ws-verbs button svg, .ws-detail-actions button svg { font-size: 19px; flex: none; }
+.ws-verbs button:active, .ws-detail-actions button:active { transform: scale(.97); background: rgb(255 255 255 / .85); }
+.ws-verbs button:nth-child(3), .ws-detail-actions button:nth-child(2) {
+  background: linear-gradient(135deg, rgb(225 223 230 / .9), rgb(220 209 223 / .85) 50%, rgb(209 216 226 / .9));
+}
+
+.ws-detail { display: grid; gap: 12px; padding: 2px 14px 14px; }
+.ws-detail dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.ws-detail dl div { padding: 9px 11px; border-radius: 14px; background: rgb(255 255 255 / .5); box-shadow: inset 0 0 0 .6px rgb(39 47 54 / .08); }
+.ws-detail dt { font: var(--type-caption, 11px/1.3 sans-serif); color: rgb(36 38 40 / .55); }
+.ws-detail dd { margin: 2px 0 0; font: var(--type-button, 600 14px/1.3 sans-serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-usage { margin: 0; font: var(--type-caption, 12px/1.4 sans-serif); color: rgb(36 38 40 / .62); }
+.ws-detail-actions { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+.ws-detail-actions .ws-quiet { padding-inline: 12px; background: transparent; box-shadow: none; color: rgb(36 38 40 / .72); }
+
+.ws-compose { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 12px; }
+.ws-compose .embedded-canvas { padding: 0; }
+.ws-compose .embedded-canvas .wc-title { display: flex; justify-content: flex-end; margin: -4px 0 4px; padding: 0; min-height: 0; }
+.ws-compose .embedded-canvas .wc-title > div:first-child { display: none; }
+.ws-compose .embedded-canvas .wc-title small { display: none; }
+#root .ws-compose .wc .composed-board[data-drawer=false] { height: clamp(300px, 48dvh, 500px); }
+#root .ws-compose .wc .composed-board[data-drawer=true] { height: clamp(220px, 30dvh, 330px); }
+.ws-compose .sr-only, .wardrobe-workspace .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+#root:has(.route-layer:not([hidden]) .wardrobe-workspace[data-stage=compose]) .bottom-navigation {
+  visibility: hidden; opacity: 0; translate: 0 7px;
+  transition: opacity .3s var(--soft-easing, ease), translate .38s var(--soft-easing, ease), visibility 0s .38s;
+}
+@media (prefers-reduced-motion: reduce) { .ws-hero, .ws-verbs button, .ws-detail-actions button { transition: none; } }
+/* Notices stay readable while the surface covers the lower screen. */
+body:has(.route-layer:not([hidden]) .wardrobe-workspace) .toast { z-index: 45; top: calc(env(safe-area-inset-top, 0px) + 14px); bottom: auto; }
+/* The editor stays one column inside the surface; the desktop page layout does not apply here. */
+#root .ws-compose .wc-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@media (min-width: 900px) {
+  .wardrobe-workspace[data-stage=compose] { left: max(12px, calc(50% - 360px)); right: max(12px, calc(50% - 360px)); }
+}
+/* Keep the last row of the wardrobe reachable above the floating surface. */
+main.page-closet:has(.wardrobe-workspace[data-stage=focus]) .living-wardrobe { padding-bottom: 150px; }
+main.page-closet:has(.wardrobe-workspace[data-stage=detail]) .living-wardrobe { padding-bottom: 320px; }

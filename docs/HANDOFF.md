@@ -31,6 +31,13 @@
 
 ## 작업 기록
 
+### 2026-12-07 · Continuous Workspace: Wardrobe First (`ux/wardrobe-workspace`, 검수 대기)
+
+- 기존: 옷장 → 직접 코디가 `go('direct')`로 옷장 레이어를 교체해 스크롤·선택이 사라지고, 기존 홈 코디에 옷이 더해졌다.
+- 변경: 보유 의류를 누르면 하나의 Optical Surface가 포커스 → 상세 → 코디로 자라고 다시 접힌다(`ui/WardrobeWorkspace.tsx`). 코디 단계는 기존 `OutfitCanvas`(`embedded`)와 `StylingDock`을 그대로 쓴다. AI 추천은 고정 + `arrange`.
+- 검증: 375/390/430/1280에서 흐름 전체, 검색어·스크롤 유지, 저장, 쓸어내리기·바깥 터치 복귀, 직접 코디 페이지 회귀, npm test·lint·build 통과. 상세 `docs/product/wardrobe-workspace.md`.
+- 미검증: 실기기 iPhone, 위시리스트 데이터, 브라우저 뒤로가기로 접기.
+
 ### 2026-12-05 · Alpha Polish 1단계 (`polish/optical-coherence`)
 
 - 목적: 사용자 검수 지시서 3건(Alpha UI Polish, UX Regression & Travel, Optical Coherence)의 시각 정리 범위. 제스처·성능은 2단계로 분리(사용자 결정).
