@@ -225,18 +225,27 @@ export function parseProductPage(html,page) {
   if(!p && !(meta.get('og:type')??'').includes('product'))throw new ShopError('not-product');
   const title=clean(p?.name??meta.get('og:title'));
   if(!title)throw new ShopError('not-product');
-  const rows=[p?.image??[],meta.get('og:image')??[]].flat().map(i=>({url:typeof i==='string'?i:i?.contentUrl??i?.url}));
+  const generic=!shops[page.hostname];
+  // Many storefronts publish OpenGraph image addresses as http:// on an https site.
+  const secure=u=>generic&&typeof u==='string'&&/^http:\/\//i.test(u)?'https://'+u.slice(7):u;
+  const rows=[p?.image??[],meta.get('og:image:secure_url')??[],meta.get('og:image')??[]].flat().map(i=>({url:secure(typeof i==='string'?i:i?.contentUrl??i?.url)}));
   if(shops[page.hostname])rows.push(...pageImages(root,page,title));
-  const options=[p?.offers??[]].flat().filter(o=>o&&o['@type']==='Offer').slice(0,50).map((o,i)=>({
+  // Offers may be nested in an AggregateOffer; its lowest price stands in when no single offer is listed.
+  const offerList=[p?.offers??[]].flat().flatMap(o=>o?.['@type']==='AggregateOffer'?[o.offers??[]].flat().concat(o.offers?[]:[{...o,'@type':'Offer',price:o.lowPrice??o.price}]):[o]);
+  const options=offerList.filter(o=>o&&o['@type']==='Offer').slice(0,50).map((o,i)=>({
     id:String(i),label:clean(o.name??p?.color)||'상품 페이지 옵션',sku:clean(o.sku??p?.sku),image:imageURL(typeof o.image==='string'?o.image:o.image?.url,page),color:clean(o.color??p?.color),
     price:o.price!=null&&/^\d+(\.\d+)?$/.test(String(o.price))?Number(o.price):null,currency:clean(o.priceCurrency,3)
   }));
   rows.push(...options.filter(o=>o.image).map(o=>({url:o.image,alt:o.label})));
+  const metaPrice=meta.get('product:price:amount')??meta.get('og:price:amount');
+  if(!options.length && metaPrice && /^\d+(\.\d+)?$/.test(metaPrice.replace(/,/g,''))){
+    options.push({id:'0',label:'상품 페이지 가격',sku:clean(p?.sku),image:'',color:clean(p?.color),price:Number(metaPrice.replace(/,/g,'')),currency:clean(meta.get('product:price:currency')??meta.get('og:price:currency'),3)});
+  }
   if(!options.length && (clean(p?.sku)||clean(p?.color))){
     options.push({id:'0',label:clean(p.color)||'상품 페이지 표기',sku:clean(p.sku),image:'',color:clean(p.color),price:null,currency:''});
   }
   const sizeChart=embeddedGarmentChart(page,p?.description);
-  return {...(sizeChart?{sizeChart}:{}),url:page.href,title,brand:clean(p?.brand?.name??p?.brand,80),vendor:clean(p?.brand?.name??p?.brand),type:clean(p?.category),material:clean(p?.material),description:clean(p?.description??meta.get('og:description'),700),images:imagesOf(rows,page),options};
+  return {...(sizeChart?{sizeChart}:{}),url:page.href,title,brand:clean(p?.brand?.name??p?.brand??meta.get('product:brand')??(generic?meta.get('og:site_name'):undefined),80),vendor:clean(p?.brand?.name??p?.brand??meta.get('product:brand')??(generic?meta.get('og:site_name'):undefined)),type:clean(p?.category),material:clean(p?.material),description:clean(p?.description??meta.get('og:description'),700),images:imagesOf(rows,page),options};
 }
 export async function getProduct(page) {
   return cached(page.href,async()=>shops[page.hostname]?.cdn?storefront(page):parseProductPage((await bytes(page,'html',2400000)).data.toString(),page));

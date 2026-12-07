@@ -89,3 +89,11 @@ assert.deepEqual(receiptItems('Item name: Classic Tee\nItem price: 26'), [{name:
 assert.deepEqual(receiptItems('배송 주소: 서울\n결제 금액: 9,000원'),[]);
 assert.deepEqual(receiptItems('코튼 셔츠 12,000원\n니트 배송비 3,000원',name=>name.includes('셔츠')), [{name:'코튼 셔츠',shop:'',price:12000}]);
 console.log('PASS receipt item boundaries and unknown prices');
+{
+  const page=productURL('https://shop.brand.com/products/wool-runner');
+  const r=parseProductPage('<meta property="og:type" content="product"><meta property="og:title" content="Wool Runner"><meta property="og:site_name" content="Brand"><meta property="og:image" content="http://shop.brand.com/cdn/shop/files/a.jpg?v=1"><meta property="product:price:amount" content="1,190.00"><meta property="product:price:currency" content="KRW">',page);
+  assert.equal(r.brand,'Brand');assert.equal(r.images[0].url,'https://shop.brand.com/cdn/shop/files/a.jpg?v=1');assert.equal(r.options[0].price,1190);
+  const agg=parseProductPage('<script type="application/ld+json">'+JSON.stringify({'@type':'Product',name:'Coat',offers:{'@type':'AggregateOffer',lowPrice:'99000',priceCurrency:'KRW'}})+'</script>',productURL('https://shop.brand.com/p/coat'));
+  assert.equal(agg.options[0].price,99000);
+  console.log('PASS generic storefront meta fallbacks: http og:image, meta price, site name, aggregate offer');
+}
