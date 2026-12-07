@@ -170,6 +170,8 @@ void main() {
 export class Liquid {
   private gl: WebGL2RenderingContext | null;
   private texture: WebGLTexture | null = null;
+  // Size the texture was last allocated at; after that only the repainted areas are uploaded.
+  private texSize: [number, number] = [0, 0];
   private loc: Record<string, WebGLUniformLocation | null> = {};
   private b = new Float32Array(MAX_DROPS * 4);
   private q = new Float32Array(MAX_DROPS * 4);
@@ -254,6 +256,7 @@ export class Liquid {
     ])
       this.loc[name] = gl.getUniformLocation(program, name);
     this.texture = gl.createTexture();
+    this.texSize = [0, 0];
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -283,6 +286,7 @@ export class Liquid {
     this.canvas.height = Math.round(height * this.dpr);
     this.scene.width = Math.round(width * this.sceneScale);
     this.scene.height = Math.round(height * this.sceneScale);
+    this.texSize = [0, 0];
   }
 
   private cloth = new Float32Array([0.55, 0.62, 0.69]);
@@ -362,14 +366,24 @@ export class Liquid {
     if (!gl) return;
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
     try {
-      gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        gl.RGBA,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        this.scene,
-      );
+      const sw = this.scene.width,
+        sh = this.scene.height;
+      if (this.texSize[0] !== sw || this.texSize[1] !== sh) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.scene);
+        this.texSize = [sw, sh];
+      } else {
+        // paint() only redraws these areas; the rest of the texture already matches the scene.
+        // Uploading just them avoids sending the whole scene (≈3 MB at 2x) to the GPU every frame.
+        const k = this.sceneScale;
+        for (const a of areas) {
+          const x = Math.max(0, Math.floor(a.x * k)),
+            y = Math.max(0, Math.floor(a.y * k)),
+            w = Math.min(sw, Math.ceil((a.x + a.w) * k)) - x,
+            h = Math.min(sh, Math.ceil((a.y + a.h) * k)) - y;
+          if (w > 0 && h > 0)
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGBA, gl.UNSIGNED_BYTE, ctx.getImageData(x, y, w, h));
+        }
+      }
     } catch {
       // 다른 곳에서 온 사진이 섞여 그림을 읽을 수 없으면 유리를 그리지 않고 흰 판으로 물러난다.
       gl.disable(gl.SCISSOR_TEST);

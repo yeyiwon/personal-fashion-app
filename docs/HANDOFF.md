@@ -2,18 +2,16 @@
 
 새 세션은 이 파일부터 읽는다. 작업이 끝날 때마다 **현재 상태** 표를 갱신하고 **작업 기록** 맨 위에 항목을 추가한다.
 
-## 현재 상태 · 2026-12-05 01:45 KST
+## 현재 상태 · 2026-12-07 KST
 
 | 항목 | 값 |
 | --- | --- |
 | 저장소 | [yeyiwon/personal-fashion-app](https://github.com/yeyiwon/personal-fashion-app) (public) |
 | 운영 | [personal-fashion-app.vercel.app](https://personal-fashion-app.vercel.app) · Vercel 프로젝트 `personal-fashion-app` (team `yeyiwons-projects`) · Vercel Authentication 켜짐(all) |
-| 운영 배포 | `dpl_3dGa7imj4BNWvrfiy9hVs37KBzK8` → `main` `6507bf1` (READY) |
-| 롤백 지점 | `dpl_HiCSj4vdy7MWW8kURwAD8ojapXn3` → `7fd5cce` · 그 이전 `dpl_2R1vWDPqzmvf5N9nLbzrTfvwbsit` → `50e0c87` |
-| main | `6507bf1` (로컬 = GitHub = 운영) |
-| 작업 브랜치 | `polish/optical-coherence` (Alpha Polish 1단계, 운영 미반영) · worktree `~/Developer/bello-spatial-product`. 직전 `polish/alpha-horizontal-looks` `3128b00` |
-| 기타 브랜치 | `sprint01/product-first` `598d205` (main 계보에 포함, 메인 체크아웃 `~/Developer/bello-smart-capture-s01`), `design/spatial-product`·`release/core-14a-rc1` `50e0c87`, `design/claude-rebuild` `a088362` (별도 계보, 병합하지 않음) |
-| 미커밋 | `docs/qa/spatial-product/step06/destination.jpg`: 커밋 직후 다시 찍은 동일 화면(글자 안티앨리어싱 차이뿐). 사용자 결정 전까지 포함·삭제하지 않음 |
+| main | `f62d389` (Alpha Polish 1단계, 운영 반영) |
+| 운영 미반영 브랜치 | `polish/touch-interaction` `67f511d` 2단계 제스처·성능(Preview 검수 완료, 배포 승인 대기) · `fix/smart-capture-links` 상품 링크 범용 조회·실패 원인·같은 상품 알림·윤곽 분류(Mac에 커밋, **push 대기**) · `stabilize/mobile-baseline` 모바일 기준선과 홈 유리 텍스처 부분 갱신 · `polish/trip-garment-tools` `861a068` 의류 조작 UI(**사용자 반려**, 병합 금지) |
+| 디자인 시안 | 의류 조작 A·B·C 시안 아티팩트(승인 대기) |
+| 미커밋 | `docs/qa/spatial-product/step06/destination.jpg`: 사용자 결정 전까지 포함·삭제하지 않음 |
 | Issue / PR | Issue #2 (사진 상품 식별 성능) open · 열린 PR 없음 |
 
 ## 미해결과 미검증
@@ -30,6 +28,15 @@
 3. 이후 후보: Signature Splash Experience ([roadmap.md](product/roadmap.md)), 실기기 iPhone 검수, 12-A.
 
 ## 작업 기록
+
+### 2026-12-07 · 모바일 기준선과 홈 드래그 성능 (`stabilize/mobile-baseline`)
+
+- 목적: 진행 중 작업을 보존한 채 운영 `main`의 모바일 기준선을 확보한다. 디자인·레이아웃 변경 없음.
+- 결과: [docs/qa/mobile-baseline-2026-12-07.md](qa/mobile-baseline-2026-12-07.md). 가로 넘침 0, 한국어 조합·전송, 시트 스크롤, 사진 등록·새로고침, 백업→비우기→복원, 홈 의류 선택·고정·제거·선반 드래그 확인.
+- 수정: `spaceLiquid.ts` 홈 유리 장면 텍스처를 매 프레임 전체 업로드 → 다시 그린 영역만 업로드. 4배 감속 드래그 20ms 초과 프레임 59%→34%, 최대 프레임 183–583ms→100–150ms, 화면 차이 0.
+- 테스트: npm test·lint·typecheck·build:alpha 통과.
+- 미검증: 실제 iPhone Safari·설치형·실제 키보드·카메라(WebKit 설치 불가, Mac 연결 끊김). 조합 중 Enter 처리.
+- 남은 문제: Dock 전환 긴 작업(`:has()` 구조, 승인 필요), 홈 제거 뒤 되돌리기 없음, 여행 의류 도구 글자 넘침(시안 승인 대기), 사진만 등록 시 분류 직접 선택(`fix/smart-capture-links`에서 해결).
 
 ### 2026-12-05 · Alpha Polish 1단계 (`polish/optical-coherence`)
 
