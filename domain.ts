@@ -19,8 +19,11 @@ export interface PurchaseInfo {
   purchasedAt: string;
 }
 
+/** STEP 05: colors read from the garment's own pixels (colorAnalysis.ts). The first is the primary. */
+export interface GarmentPaletteColor { hex: string; ratio: number; role: 'primary' | 'secondary' | 'accent' }
 interface Attributes {
   colorLocked?: boolean;
+  palette?: GarmentPaletteColor[];
   ownership?:Ownership;
   product?:ProductEvidence;
   brand?: string;
@@ -149,6 +152,12 @@ export function garmentFields(draft: GarmentDraft, fallbackColor: string) {
     attributes.ownership=draft.ownership;
   }
   if(draft.product)attributes.product=validateEvidence(draft.product);
+  if(draft.palette!==undefined){
+    const p=draft.palette;
+    if(!Array.isArray(p)||p.length>4||p.some(c=>!c||typeof c.hex!=='string'||!/^#[0-9a-f]{6}$/i.test(c.hex)||typeof c.ratio!=='number'||!(c.ratio>=0&&c.ratio<=1)||!['primary','secondary','accent'].includes(c.role)))
+      throw new WardrobeError('INVALID','색상 분석 결과를 다시 확인해 주세요.');
+    if(p.length)attributes.palette=p.map(c=>({hex:c.hex.toLowerCase(),ratio:Math.round(c.ratio*1000)/1000,role:c.role}));
+  }
   for (const key of ['brand','material','season','style'] as const) {
     const value = draft[key];
     if (value === undefined || value === '') continue;

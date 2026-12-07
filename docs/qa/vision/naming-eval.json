@@ -1,0 +1,35 @@
+{
+ "references": 32,
+ "old palette · CIE76 (기존)": {
+  "familyAccuracy": 0.781,
+  "wrong": [
+   "kelly green→버터 옐로",
+   "electric blue→라일락",
+   "teal→그린",
+   "hot pink→레드",
+   "rust→레드",
+   "mustard→오렌지",
+   "purple→버건디"
+  ]
+ },
+ "new palette · CIE76": {
+  "familyAccuracy": 1,
+  "wrong": []
+ },
+ "new palette · CIEDE2000": {
+  "familyAccuracy": 1,
+  "wrong": []
+ },
+ "new palette · OKLab": {
+  "familyAccuracy": 0.969,
+  "wrong": [
+   "blush→실버"
+  ]
+ },
+ "new palette · fabric distance (채택 후보)": {
+  "familyAccuracy": 0.969,
+  "wrong": [
+   "blush→페일 라벤더"
+  ]
+ }
+}

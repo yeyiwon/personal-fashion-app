@@ -93,3 +93,9 @@ body:has(.intake-dialog) .bottom-navigation{display:none}
 .intake-dialog .intake-form .actions:has(button[value="temporary"]) {display:grid;grid-template-columns:1fr;gap:7px}
 .intake-dialog .intake-form .actions button[value] {width:100%;min-height:44px}
 .intake-dialog .lookup-clues>summary {cursor:pointer;padding:10px 0}
+/* STEP 05: other colors read from the garment, editable before saving */
+.intake-form .intake-palette{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:-2px 0 4px}
+.intake-form .intake-palette small{flex-basis:100%;color:var(--secondary);font:var(--type-caption)}
+.intake-form .intake-palette-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 4px 4px 9px;border-radius:999px;background:rgb(255 255 255 / .62);box-shadow:inset 0 0 0 1px rgb(36 38 40 / .08);font:var(--type-caption)}
+.intake-form .intake-palette-chip i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px #0001}
+.intake-form .intake-palette-chip button{width:22px;height:22px;border:0;border-radius:50%;background:transparent;color:var(--secondary);cursor:pointer}

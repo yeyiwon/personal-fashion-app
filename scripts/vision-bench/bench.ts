@@ -4,6 +4,7 @@ import {subjectMask,lastVisionInfo,visionEnvironment,releaseSubjectModel} from '
 import {refineMatte} from '../../alphaMatte';
 import {representativeColor} from '../../images';
 import {separatePhoto} from '../../photoTools';
+import {garmentPalette} from '../../colorAnalysis';
 
 async function pixelsOf(url:string,edge=1280){
   const bitmap=await createImageBitmap(await (await fetch(url)).blob());
@@ -74,5 +75,21 @@ async function e2e(id:string){
   try{const r=await separatePhoto(blob,new AbortController().signal);return {id,ms:Math.round(performance.now()-t),needsReview:r.needsReview,color:r.color,error:''};}
   catch(e){return {id,ms:Math.round(performance.now()-t),needsReview:null,color:'',error:String((e as Error)?.message??e)};}
 }
-(window as unknown as {bench:unknown}).bench={run,e2e,info:()=>({last:lastVisionInfo(),env:visionEnvironment()}),release:()=>releaseSubjectModel()};
+// Color: the shipped single color (representativeColor) and the STEP 05 palette, through the true mask
+// (color method alone) and through the mask the app actually produces (model-led path).
+async function color(id:string){
+  const base='/bench-cases/'+id;
+  const {canvas,pixels}=await pixelsOf(base+'.jpg');
+  const truth=(await pixelsOf(base+'.gt.png')).pixels.data;
+  const n=canvas.width*canvas.height,w=canvas.width,h=canvas.height;
+  const original=new Uint8ClampedArray(pixels.data);
+  const gt=new Uint8ClampedArray(original);for(let i=0;i<n;i++)gt[i*4+3]=truth[i*4]!;
+  let guide:Uint8ClampedArray|null=null;try{guide=await subjectMask(canvas,new AbortController().signal);}catch{/* heuristic only */}
+  const app={data:new Uint8ClampedArray(original),width:w,height:h};
+  const ok=(!!guide&&refineMatte(app,guide,false))||refineMatte(app,undefined,false);
+  const t0=performance.now();const palGt=garmentPalette(gt,w,h);const paletteMs=performance.now()-t0;
+  const t1=performance.now();const oldGt=representativeColor(gt,w,h,true);const oldMs=performance.now()-t1;
+  return {id,old:{gt:oldGt,app:ok?representativeColor(app.data,w,h,true):null},palette:{gt:palGt,app:ok?garmentPalette(app.data,w,h):null},paletteMs:Math.round(paletteMs),oldMs:Math.round(oldMs),width:w,height:h};
+}
+(window as unknown as {bench:unknown}).bench={run,e2e,color,info:()=>({last:lastVisionInfo(),env:visionEnvironment()}),release:()=>releaseSubjectModel()};
 document.title='ready';

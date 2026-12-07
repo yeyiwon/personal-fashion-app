@@ -1,4 +1,5 @@
 import { lab } from './lookEngine';
+import { deltaE2000 } from './colorScience';
 import type { Garment } from './domain';
 export const swatches = [
   ['블랙', '#202020', '무채색'],
@@ -39,15 +40,42 @@ export const swatches = [
   ['슬레이트 블루', '#879ab0', '블루'],
   ['라일락', '#ac95b2', '퍼플'],
   ['오렌지', '#d28c53', '오렌지'],
+  // STEP 05: vivid and deep colors the palette lacked, so a bright green or cobalt is no longer named
+  // after the nearest pale swatch (docs/ai/on-device-vision.md, scripts/color/naming-eval.mjs).
+  ['비비드 그린', '#2f9a45', '그린'],
+  ['에메랄드', '#127a62', '그린'],
+  ['포레스트 그린', '#2f5a3a', '그린'],
+  ['코발트 블루', '#2852b4', '블루'],
+  ['스카이 블루', '#8cc0e3', '블루'],
+  ['틸', '#1e6e72', '블루'],
+  ['옐로', '#e8c43a', '옐로'],
+  ['머스타드', '#c49a2d', '옐로'],
+  ['퍼플', '#5f3a87', '퍼플'],
+  ['핫 핑크', '#d4497f', '핑크'],
+  ['테라코타', '#a9532e', '오렌지'],
 ].map(([name, hex, group]) => ({ name, hex, group, lab: lab(hex) }));
+export const VIVID_SWATCHES = ['비비드 그린', '에메랄드', '포레스트 그린', '코발트 블루', '스카이 블루', '틸', '옐로', '머스타드', '퍼플', '핫 핑크', '테라코타'];
 // Additional measured dark values are aliases of existing fashion names. They do
 // not add duplicate swatches to the user's palette or modify the stored colour.
 const shadowSwatches = [
-  {name:'브라운',lab:lab('#35251f')},
-  {name:'네이비',lab:lab('#1c2230')},
-  {name:'와인',lab:lab('#3a1721')},
-].map(({name,lab})=>({swatch:swatches.find(s=>s.name===name)!,lab}));
+  {name:'브라운',hex:'#35251f'},
+  {name:'네이비',hex:'#1c2230'},
+  {name:'와인',hex:'#3a1721'},
+].map(({name,hex})=>({swatch:swatches.find(s=>s.name===name)!,hex}));
 
+// Swatch naming uses CIEDE2000 (STEP 05, measured in scripts/color/naming-eval.mjs and
+// scripts/color/score-palette.mjs: it tied or beat CIE76, OKLab and a hue-weighted distance).
+const named = new Map<string, (typeof swatches)[number]>();
+function nearestSwatch(hex: string) {
+  const key = hex.toLowerCase();
+  const hit = named.get(key);
+  if (hit) return { swatch: hit, distance: deltaE2000(hex, hit.hex) };
+  let best = swatches[0]!, bestD = Infinity;
+  for (const s of swatches) { const d = deltaE2000(hex, s.hex); if (d < bestD) { bestD = d; best = s; } }
+  if (named.size > 2000) named.clear();
+  named.set(key, best);
+  return { swatch: best, distance: bestD };
+}
 export function fashionColor(hex: string, garment?: Pick<Garment, 'name' | 'material'>) {
   const c = lab(hex);
   if (garment && c.chroma < 12 && c.light > 48 && /실버|은색|스털링|스테인리스|silver/i.test(garment.name+' '+(garment.material??''))) {
@@ -57,19 +85,16 @@ export function fashionColor(hex: string, garment?: Pick<Garment, 'name' | 'mate
   if(c.light>=84 && c.chroma<=7 && c.b<4 && !swatches.some(s=>s.hex.toLowerCase()===hex.toLowerCase())){
     return swatches.find(s=>s.name==='화이트')!;
   }
-  const distance = (s: (typeof swatches)[number]) =>
-    Math.hypot(c.light - s.lab.light, c.a - s.lab.a, c.b - s.lab.b);
-  const closest=swatches.reduce((best, s) =>
-    distance(s) < distance(best) ? s : best,
-  );
+  const { swatch: closest, distance: best } = nearestSwatch(hex);
   if(c.light>32 || c.chroma<4)return closest;
-  let result=closest,best=distance(closest);
+  let result=closest,bestD=best;
   for(const alias of shadowSwatches){
-    const delta=Math.hypot(c.light-alias.lab.light,c.a-alias.lab.a,c.b-alias.lab.b);
-    if(delta<best){result=alias.swatch;best=delta;}
+    const delta=deltaE2000(hex,alias.hex);
+    if(delta<bestD){result=alias.swatch;bestD=delta;}
   }
   return result;
 }
+
 export function rankedGarmentColors<T extends Pick<Garment,'name'|'material'|'color'>>(items:readonly T[]){
   const tones=new Map<string,{item:T;count:number}>();
   for(const item of items){

@@ -1,3 +1,4 @@
+import type {GarmentPaletteColor} from './domain';
 import {destinations,type Ownership} from './productEvidence';
 import {PhotoPicker} from './ui/PhotoPicker';
 import { Select } from "./ui/choices";
@@ -51,7 +52,7 @@ export function GarmentForm({
 
   const masking = useRef<AbortController | null>(null);
   const [separating, setSeparating] = useState(false);
-  const [cutout, setCutout] = useState<{ preview: Blob; color: string; needsReview:boolean } | null>(
+  const [cutout, setCutout] = useState<{ preview: Blob; color: string; needsReview:boolean; palette?:GarmentPaletteColor[] } | null>(
     null,
   );
   const [useCutout, setUseCutout] = useState(false);
@@ -77,8 +78,9 @@ export function GarmentForm({
       if(request.signal.aborted)return;
       if(inferred&&!touchedCategory.current)confirmCategory(true);
       setDraft(d=>({...d,color:touchedColor.current || d.product?.match==='reference'?d.color:result.color,
+        ...(result.palette?.length&&d.product?.match!=='reference'?{palette:result.palette}:{}),
         category:inferred&&!touchedCategory.current?inferred:d.category}));
-      setAnalysis(named?'이름에서 분류를, 분리한 옷 사진에서 대표색을 읽었어요. 저장 전에 확인해 주세요.':'옷 사진에서 읽은 결과를 확인해 주세요.');
+      setAnalysis((named?'이름에서 분류를, 분리한 옷 사진에서 색을 읽었어요.':'옷 사진에서 분류와 색을 읽었어요.')+((result.palette?.length??0)>1?' 여러 색이 보여 보조색도 함께 저장해요.':'')+' 저장 전에 확인해 주세요.');
     } catch (err) {
       if (!request.signal.aborted){setMaskFailed(true);setAnalysis(message(err)+' 원본만 보관하면 코디에는 사진이 표시되지 않아요.');}
     } finally {
@@ -210,6 +212,8 @@ export function GarmentForm({
               onValueChange={choice => {touchedColor.current=true;setDraft({
                   ...draft, colorLocked: true,
                   color: swatches.find((s) => s.name === choice)!.hex,
+                  // The person's choice replaces the measured primary; measured secondary colors stay.
+                  ...(draft.palette?.length?{palette:[{...draft.palette[0]!,hex:swatches.find((s) => s.name === choice)!.hex},...draft.palette.slice(1)]}:{}),
                 });}}
             >
               <option value="" disabled>대표색 선택</option>
@@ -219,6 +223,13 @@ export function GarmentForm({
             </Select>
           </label>
         </div>
+        {(draft.palette?.length??0)>1&&<div className="intake-palette" role="group" aria-label="사진에서 읽은 다른 색">
+          <small>함께 보이는 색</small>
+          {draft.palette!.slice(1).map((c,i)=><span key={c.hex+i} className="intake-palette-chip">
+            <i aria-hidden="true" style={{background:c.hex}}/>{fashionColor(c.hex).name} {Math.round(c.ratio*100)}%
+            <button type="button" aria-label={`${fashionColor(c.hex).name} 빼기`} onClick={()=>setDraft(d=>({...d,palette:d.palette!.filter((_,j)=>j!==i+1)}))}>×</button>
+          </span>)}
+        </div>}
         {!productFlow&&!edit&&destination!=='candidate'&&<label>저장 위치<Select aria-label="저장 위치" value={draft.ownership??'owned'} onValueChange={v=>setDraft(d=>({...d,ownership:v as Ownership}))}>{Object.entries(destinations).map(([v,label])=><option key={v} value={v}>{label}</option>)}</Select></label>}
         <label>소재 <TextField maxLength={80} placeholder="미확인 · 선택 입력" value={draft.material??''} onChange={e=>setDraft({...draft,material:e.target.value})}/></label>
         <Disclosure title="상세 정보" className="garment-attributes">

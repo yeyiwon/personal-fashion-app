@@ -1,3 +1,4 @@
+import {garmentPalette} from './colorAnalysis';
 import {subjectMask} from './subjectMask';
 import { analyseGarment, visionAvailable } from './localVision';
 import { refineMatte,cleanTransparentMatte } from './alphaMatte';
@@ -125,7 +126,9 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false) 
   }
   const area=canvas.width*canvas.height;
   if(outside<area*.035 || solid<area*.012 || right<=left || bottom<=top)throw Error('분리된 의류가 불분명해요. 다른 사진을 선택하거나 원본만 보관해 주세요.');
-  const color=representativeColor(pixels.data,pixels.width,pixels.height,true);
+  // STEP 05: palette from garment pixels only; its primary becomes the stored color.
+  const palette=garmentPalette(pixels.data,pixels.width,pixels.height).colors;
+  const color=palette[0]?.hex??representativeColor(pixels.data,pixels.width,pixels.height,true);
   const pad=2;
   canvas.width=right-left+1+2*pad;canvas.height=bottom-top+1+2*pad;
   ctx.putImageData(pixels, pad-left, pad-top);
@@ -137,7 +140,7 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false) 
   );
   return {
     preview,needsReview,
-    color,
+    color,palette,
     category,
   };
 }

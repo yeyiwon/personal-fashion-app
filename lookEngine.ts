@@ -1,6 +1,6 @@
 import type { Garment, Category } from './domain';
 import { lab } from './colorScience.ts';
-import { colorPair, feedbackPair, josa, lookKey, pieceMemory, saturationLoad, seasonMismatch, stylePair, type Reason, type StyleMemory } from './outfitHarmony.ts';
+import { colorPair, feedbackPair, josa, lookKey, paletteEcho, patternLoad, pieceMemory, saturationLoad, seasonMismatch, stylePair, type Reason, type StyleMemory } from './outfitHarmony.ts';
 export type { Reason, StyleMemory, Feedback } from './outfitHarmony.ts';
 
 export const occasions = ['일상', '출근', '데이트', '여행'] as const;
@@ -207,7 +207,7 @@ export function recommendLooks<T extends Item>(items: T[], conditions: Condition
     const next: State[] = [];
     for (const state of beam) for (const { g, reasons } of pool) {
       if (state.items.some((o) => o.id === g.id)) continue;
-      const pairs = state.items.flatMap((o) => [colorPair(o, g), stylePair(o, g), feedbackPair(o, g, memory)].filter((r): r is Reason => !!r));
+      const pairs = state.items.flatMap((o) => [colorPair(o, g), paletteEcho(o, g), stylePair(o, g), feedbackPair(o, g, memory)].filter((r): r is Reason => !!r));
       const added = [...reasons, ...pairs];
       next.push({ items: [...state.items, g], score: state.score + total(added), reasons: [...state.reasons, ...added] });
     }
@@ -216,8 +216,8 @@ export function recommendLooks<T extends Item>(items: T[], conditions: Condition
   });
   const rejected = new Set((memory.feedback ?? []).filter((f) => f.kind === 'rejected').map((f) => lookKey(f.ids)));
   let looks = beam.filter((s) => s.items.length).map((s) => {
-    const load = saturationLoad(s.items);
-    return load ? { ...s, score: s.score + load.points, reasons: [...s.reasons, load] } : s;
+    const loads = [saturationLoad(s.items), patternLoad(s.items)].filter((r): r is Reason => !!r);
+    return loads.length ? { ...s, score: s.score + loads.reduce((n, r) => n + r.points, 0), reasons: [...s.reasons, ...loads] } : s;
   });
   const kept = looks.filter((s) => !rejected.has(lookKey(s.items.map((g) => g.id))));
   if (kept.length) looks = kept;

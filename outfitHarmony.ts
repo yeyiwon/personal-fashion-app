@@ -1,9 +1,9 @@
 // Whole-outfit scoring terms for lookEngine's beam search. Pure functions, no model calls:
 // every number here has a reason string and the garment IDs it is about.
-import { lab } from './colorScience.ts';
+import { deltaE2000, lab } from './colorScience.ts';
 import type { Garment } from './domain.ts';
 
-type Piece = Pick<Garment, 'id' | 'name' | 'category' | 'color'> & Partial<Pick<Garment, 'material' | 'style' | 'season' | 'ownership'>>;
+type Piece = Pick<Garment, 'id' | 'name' | 'category' | 'color'> & Partial<Pick<Garment, 'material' | 'style' | 'season' | 'ownership' | 'palette' | 'colorLocked'>>;
 export type ReasonKind =
   | 'pin' | 'occasion' | 'weather' | 'season' | 'color' | 'style'
   | 'explicit' | 'inferred' | 'rotation' | 'feedback' | 'candidate';
@@ -45,6 +45,32 @@ export function colorPair(a: Piece, b: Piece): Reason | null {
   if (gap >= 60 && x.chroma > 32 && y.chroma > 32)
     return { kind: 'color', text: `${josa(a.name,'와과')} ${josa(b.name,'는은')} 선명한 색끼리 부딪혀요`, ids: [a.id, b.id], points: -Math.min(36, 10 + (Math.min(x.chroma, y.chroma) - 32) * 0.8) };
   return null;
+}
+
+/** Secondary colors that cover a real part of the garment (STEP 05 palette, colorAnalysis.ts). */
+export const visibleSecondaries = (g: Piece) => (g.palette ?? []).slice(1).filter(c => c.role === 'secondary' && c.ratio >= 0.2);
+/**
+ * A two-color or patterned piece next to another piece (STEP 05). Repeating one of its secondary colors
+ * ties the look together; a vivid secondary that clashes with the other piece costs in proportion
+ * to how much of the garment it covers. Neutral secondaries (white stripes, black check) say nothing.
+ */
+export function paletteEcho(a: Piece, b: Piece): Reason | null {
+  for (const [x, y] of [[a, b], [b, a]] as const) {
+    for (const c of visibleSecondaries(x)) {
+      // The same color repeated (navy stripe + navy trousers), not merely two dark tones.
+      if (deltaE2000(c.hex, y.color) < 10) return { kind: 'color', text: `${y.name}의 색이 ${x.name}의 배색과 이어져요`, ids: [x.id, y.id], points: 4 };
+      if (neutral(c.hex) || neutral(y.color)) continue;
+      const gap = hueGap(c.hex, y.color), p = lab(c.hex).chroma, q = lab(y.color).chroma;
+      if (gap < 25 && Math.abs(lab(c.hex).light - lab(y.color).light) < 25) return { kind: 'color', text: `${y.name}의 색이 ${x.name}의 배색과 이어져요`, ids: [x.id, y.id], points: 4 };
+      if (gap >= 60 && p > 32 && q > 32) return { kind: 'color', text: `${x.name}의 배색이 ${josa(y.name,'와과')} 부딪혀요`, ids: [x.id, y.id], points: -Math.round(18 * Math.min(1, c.ratio / 0.5)) };
+    }
+  }
+  return null;
+}
+/** Two multicolor pieces (pattern, color block) compete for attention. */
+export function patternLoad(look: Piece[]): Reason | null {
+  const busy = look.filter(g => visibleSecondaries(g).length > 0);
+  return busy.length > 1 ? { kind: 'color', text: `배색이나 무늬가 있는 옷이 ${busy.length}벌이라 복잡해 보여요`, ids: busy.map(g => g.id), points: -5 * (busy.length - 1) } : null;
 }
 
 const styleTerms: [string, RegExp][] = [

@@ -211,7 +211,7 @@ export async function getImage(
       if(!resultMask || resultMask.needsReview){await result(images.put({...old,maskStatus:'pending'}));return null;}
       await result(images.put({...old,maskStatus:'ready',verifiedAlpha:true,preview:resultMask.preview,color:resultMask.color}));
       if(!garment.colorLocked && garment.color.toLowerCase()===old.color.toLowerCase() && !garment.product?.colorName)
-        await result(garments.put({...garment,color:resultMask.color,updatedAt:new Date().toISOString()}));
+        await result(garments.put({...garment,color:resultMask.color,...(resultMask.palette?.length?{palette:resultMask.palette}:{}),updatedAt:new Date().toISOString()}));
       return resultMask.preview;
     });
   }).then(blob=>{window.dispatchEvent(new Event('bello-photo-repaired'));return blob;}).finally(()=>repairs.delete(id));

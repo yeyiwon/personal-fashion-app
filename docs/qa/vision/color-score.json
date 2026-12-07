@@ -1,0 +1,206 @@
+{
+ "정답 마스크": {
+  "cases": 53,
+  "configs": {
+   "기존 (단일색 추출 + 기존 견본 CIE76)": {
+    "primaryFamily": 0.66,
+    "medianPrimaryDE2000": 2.2,
+    "byCast": {
+     "none": 0.833,
+     "warm": 0.389,
+     "cool": 0.765
+    },
+    "wrong": [
+     "00-bag-solid-kelly_green: kelly green→버터 옐로",
+     "02-bag-stripes-white-navy: navy→화이트",
+     "04-bangle-solid-purple: purple→버건디",
+     "07-blazer-stripes-red-white: white→레드",
+     "09-bomber-solid-kelly_green: kelly green→버터 옐로",
+     "10-cardigan-solid-mustard: mustard→오렌지",
+     "12-cardigan-stripes-kelly_green-iv: kelly green→버터 옐로",
+     "19-loafer-solid-mustard: mustard→오렌지",
+     "22-merino-block-black-camel: camel→블랙",
+     "28-scarf-solid-lilac: lilac→로즈",
+     "29-scarf-solid-royal_blue: royal blue→라일락",
+     "31-shirt-solid-teal: teal→그린"
+    ]
+   },
+   "단일색 추출 + 새 견본 fabric": {
+    "primaryFamily": 0.83,
+    "medianPrimaryDE2000": 2.2,
+    "byCast": {
+     "none": 1,
+     "warm": 0.667,
+     "cool": 0.824
+    },
+    "wrong": [
+     "01-bag-solid-blush: blush→오트밀",
+     "02-bag-stripes-white-navy: navy→화이트",
+     "07-blazer-stripes-red-white: white→레드",
+     "22-merino-block-black-camel: camel→블랙",
+     "28-scarf-solid-lilac: lilac→로즈",
+     "32-shirt-check-red-black: red→블랙",
+     "37-slingback-check-beige-chocolate: beige→브라운",
+     "47-trench-print-ivory-royal_blue: ivory→아이스 민트",
+     "52-trucker-stripes-white-navy: white→아이보리"
+    ]
+   },
+   "팔레트 추출 + 새 견본 CIE76": {
+    "primaryFamily": 0.943,
+    "medianPrimaryDE2000": 2.2,
+    "byCast": {
+     "none": 1,
+     "warm": 0.889,
+     "cool": 0.941
+    },
+    "wrong": [
+     "07-blazer-stripes-red-white: white→레드",
+     "47-trench-print-ivory-royal_blue: ivory→화이트",
+     "52-trucker-stripes-white-navy: white→아이보리"
+    ]
+   },
+   "팔레트 추출 + 새 견본 CIEDE2000": {
+    "primaryFamily": 0.943,
+    "medianPrimaryDE2000": 2.2,
+    "byCast": {
+     "none": 1,
+     "warm": 0.889,
+     "cool": 0.941
+    },
+    "wrong": [
+     "07-blazer-stripes-red-white: white→레드",
+     "47-trench-print-ivory-royal_blue: ivory→화이트",
+     "52-trucker-stripes-white-navy: white→아이보리"
+    ]
+   },
+   "팔레트 추출 + 새 견본 fabric (채택)": {
+    "primaryFamily": 0.925,
+    "medianPrimaryDE2000": 2.2,
+    "byCast": {
+     "none": 1,
+     "warm": 0.833,
+     "cool": 0.941
+    },
+    "wrong": [
+     "01-bag-solid-blush: blush→오트밀",
+     "07-blazer-stripes-red-white: white→레드",
+     "28-scarf-solid-lilac: lilac→더스티 로즈",
+     "47-trench-print-ivory-royal_blue: ivory→화이트"
+    ]
+   }
+  },
+  "secondary": {
+   "multicolorCases": 9,
+   "recall": 0.778,
+   "medianRatioError": 1,
+   "falseSecondaryOnSolids": "0/42",
+   "falseList": [],
+   "printAccentRecall": 1
+  },
+  "timeMs": {
+   "palette": 104,
+   "old": 25
+  }
+ },
+ "앱 마스크(모델 우선)": {
+  "cases": 53,
+  "configs": {
+   "기존 (단일색 추출 + 기존 견본 CIE76)": {
+    "primaryFamily": 0.679,
+    "medianPrimaryDE2000": 1.8,
+    "byCast": {
+     "none": 0.833,
+     "warm": 0.389,
+     "cool": 0.824
+    },
+    "wrong": [
+     "00-bag-solid-kelly_green: kelly green→버터 옐로",
+     "04-bangle-solid-purple: purple→버건디",
+     "07-blazer-stripes-red-white: white→레드",
+     "09-bomber-solid-kelly_green: kelly green→버터 옐로",
+     "10-cardigan-solid-mustard: mustard→오렌지",
+     "12-cardigan-stripes-kelly_green-iv: kelly green→버터 옐로",
+     "19-loafer-solid-mustard: mustard→오렌지",
+     "22-merino-block-black-camel: camel→블랙",
+     "28-scarf-solid-lilac: lilac→로즈",
+     "29-scarf-solid-royal_blue: royal blue→라일락",
+     "31-shirt-solid-teal: teal→그린",
+     "32-shirt-check-red-black: red→블랙"
+    ]
+   },
+   "단일색 추출 + 새 견본 fabric": {
+    "primaryFamily": 0.849,
+    "medianPrimaryDE2000": 1.8,
+    "byCast": {
+     "none": 1,
+     "warm": 0.667,
+     "cool": 0.882
+    },
+    "wrong": [
+     "01-bag-solid-blush: blush→오트밀",
+     "07-blazer-stripes-red-white: white→레드",
+     "22-merino-block-black-camel: camel→블랙",
+     "28-scarf-solid-lilac: lilac→로즈",
+     "32-shirt-check-red-black: red→블랙",
+     "37-slingback-check-beige-chocolate: beige→브라운",
+     "47-trench-print-ivory-royal_blue: ivory→아이스 민트",
+     "52-trucker-stripes-white-navy: white→아이보리"
+    ]
+   },
+   "팔레트 추출 + 새 견본 CIE76": {
+    "primaryFamily": 0.943,
+    "medianPrimaryDE2000": 2.3,
+    "byCast": {
+     "none": 1,
+     "warm": 0.889,
+     "cool": 0.941
+    },
+    "wrong": [
+     "07-blazer-stripes-red-white: white→아이보리",
+     "47-trench-print-ivory-royal_blue: ivory→화이트",
+     "52-trucker-stripes-white-navy: white→아이보리"
+    ]
+   },
+   "팔레트 추출 + 새 견본 CIEDE2000": {
+    "primaryFamily": 0.943,
+    "medianPrimaryDE2000": 2.3,
+    "byCast": {
+     "none": 1,
+     "warm": 0.889,
+     "cool": 0.941
+    },
+    "wrong": [
+     "07-blazer-stripes-red-white: white→아이보리",
+     "47-trench-print-ivory-royal_blue: ivory→화이트",
+     "52-trucker-stripes-white-navy: white→아이보리"
+    ]
+   },
+   "팔레트 추출 + 새 견본 fabric (채택)": {
+    "primaryFamily": 0.943,
+    "medianPrimaryDE2000": 2.3,
+    "byCast": {
+     "none": 1,
+     "warm": 0.889,
+     "cool": 0.941
+    },
+    "wrong": [
+     "01-bag-solid-blush: blush→오트밀",
+     "28-scarf-solid-lilac: lilac→더스티 로즈",
+     "47-trench-print-ivory-royal_blue: ivory→화이트"
+    ]
+   }
+  },
+  "secondary": {
+   "multicolorCases": 9,
+   "recall": 0.889,
+   "medianRatioError": 2.1,
+   "falseSecondaryOnSolids": "0/42",
+   "falseList": [],
+   "printAccentRecall": 1
+  },
+  "timeMs": {
+   "palette": 104,
+   "old": 25
+  }
+ }
+}

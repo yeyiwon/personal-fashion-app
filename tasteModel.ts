@@ -37,6 +37,11 @@ export function featuresOf(g: Piece): Feature[] {
   const out: Feature[] = [{ key: 'g:' + g.id, kind: 'garment', label: g.name }];
   const color = fashionColor(g.color, g as Garment).name;
   if (color) out.push({ key: 'color:' + color, kind: 'color', label: color + ' 계열' });
+  // STEP 05: a visible secondary color (stripes, color block) also says something about color taste.
+  for (const c of ((g as Garment).palette ?? []).slice(1)) if (c.role === 'secondary' && c.ratio >= 0.2) {
+    const name = fashionColor(c.hex).name;
+    if (name && name !== color && !out.some(f => f.key === 'color:' + name)) out.push({ key: 'color:' + name, kind: 'color', label: name + ' 계열' });
+  }
   for (const t of styleTags(g as Garment)) out.push({ key: 'style:' + t, kind: 'style', label: STYLE_LABEL[t] ?? t });
   if (g.style?.trim()) out.push({ key: 'style:' + g.style.trim(), kind: 'style', label: g.style.trim() });
   if (g.material?.trim()) out.push({ key: 'material:' + g.material.trim(), kind: 'material', label: g.material.trim() + ' 소재' });

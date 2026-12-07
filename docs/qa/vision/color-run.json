@@ -1,0 +1,2828 @@
+[
+ {
+  "id": "00-bag-solid-kelly_green",
+  "old": {
+   "gt": "#4dbc17",
+   "app": "#4cbc17"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#59c130",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 183171,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#58c12f",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 179288,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 181,
+  "oldMs": 40,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "00-bag-solid-kelly_green",
+   "garment": "bag",
+   "pattern": "solid",
+   "cast": "none",
+   "background": "studio",
+   "palette": [
+    {
+     "name": "kelly green",
+     "hex": "#4cbb17",
+     "family": "그린",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "01-bag-solid-blush",
+  "old": {
+   "gt": "#f7cac0",
+   "app": "#f7cac0"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#f7ccc3",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 263558,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#f7cdc3",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 261546,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 165,
+  "oldMs": 75,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "01-bag-solid-blush",
+   "garment": "bag",
+   "pattern": "solid",
+   "cast": "warm",
+   "background": "wood",
+   "palette": [
+    {
+     "name": "blush",
+     "hex": "#e8c3c8",
+     "family": "핑크",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "02-bag-stripes-white-navy",
+  "old": {
+   "gt": "#f0f6f9",
+   "app": "#1b2743"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#202c49",
+      "ratio": 0.504,
+      "role": "primary"
+     },
+     {
+      "hex": "#f4fbff",
+      "ratio": 0.481,
+      "role": "secondary"
+     }
+    ],
+    "pixels": 191777,
+    "multicolor": true
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#202c48",
+      "ratio": 0.597,
+      "role": "primary"
+     },
+     {
+      "hex": "#f1f8ff",
+      "ratio": 0.403,
+      "role": "secondary"
+     }
+    ],
+    "pixels": 159727,
+    "multicolor": true
+   }
+  },
+  "paletteMs": 93,
+  "oldMs": 29,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "02-bag-stripes-white-navy",
+   "garment": "bag",
+   "pattern": "stripes",
+   "cast": "cool",
+   "background": "bedding",
+   "palette": [
+    {
+     "name": "navy",
+     "hex": "#1f2a44",
+     "family": "블루",
+     "ratio": 0.509
+    },
+    {
+     "name": "white",
+     "hex": "#f6f6f4",
+     "family": "무채색",
+     "ratio": 0.491
+    }
+   ]
+  }
+ },
+ {
+  "id": "03-bangle-solid-sage",
+  "old": {
+   "gt": "#99ab85",
+   "app": "#99ab85"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#a1b38d",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 102133,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#a1b38d",
+      "ratio": 0.964,
+      "role": "primary"
+     }
+    ],
+    "pixels": 104825,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 145,
+  "oldMs": 35,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "03-bangle-solid-sage",
+   "garment": "bangle",
+   "pattern": "solid",
+   "cast": "none",
+   "background": "carpet",
+   "palette": [
+    {
+     "name": "sage",
+     "hex": "#9caf88",
+     "family": "그린",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "04-bangle-solid-purple",
+  "old": {
+   "gt": "#6a2a81",
+   "app": "#6a2a82"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#703188",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 88533,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#703088",
+      "ratio": 0.866,
+      "role": "primary"
+     }
+    ],
+    "pixels": 98103,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 153,
+  "oldMs": 17,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "04-bangle-solid-purple",
+   "garment": "bangle",
+   "pattern": "solid",
+   "cast": "warm",
+   "background": "rug",
+   "palette": [
+    {
+     "name": "purple",
+     "hex": "#6a2c91",
+     "family": "퍼플",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "05-blazer-solid-navy",
+  "old": {
+   "gt": "#1b2745",
+   "app": "#1b2745"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#1f2b49",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 313238,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#1f2b49",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 308943,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 112,
+  "oldMs": 24,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "05-blazer-solid-navy",
+   "garment": "blazer",
+   "pattern": "solid",
+   "cast": "cool",
+   "background": "sofa",
+   "palette": [
+    {
+     "name": "navy",
+     "hex": "#1f2a44",
+     "family": "블루",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "06-blazer-solid-ivory",
+  "old": {
+   "gt": "#f6f2e1",
+   "app": "#f6f2e1"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#f9f4e4",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 338396,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#f9f4e4",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 337421,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 95,
+  "oldMs": 25,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "06-blazer-solid-ivory",
+   "garment": "blazer",
+   "pattern": "solid",
+   "cast": "none",
+   "background": "concrete",
+   "palette": [
+    {
+     "name": "ivory",
+     "hex": "#f3eddc",
+     "family": "뉴트럴",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "07-blazer-stripes-red-white",
+  "old": {
+   "gt": "#d2102a",
+   "app": "#d2102a"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#d12432",
+      "ratio": 0.499,
+      "role": "primary"
+     },
+     {
+      "hex": "#fff9e8",
+      "ratio": 0.483,
+      "role": "secondary"
+     }
+    ],
+    "pixels": 465705,
+    "multicolor": true
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#fff8e8",
+      "ratio": 0.507,
+      "role": "primary"
+     },
+     {
+      "hex": "#d12332",
+      "ratio": 0.493,
+      "role": "secondary"
+     }
+    ],
+    "pixels": 459845,
+    "multicolor": true
+   }
+  },
+  "paletteMs": 87,
+  "oldMs": 29,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "07-blazer-stripes-red-white",
+   "garment": "blazer",
+   "pattern": "stripes",
+   "cast": "warm",
+   "background": "room",
+   "palette": [
+    {
+     "name": "white",
+     "hex": "#f6f6f4",
+     "family": "무채색",
+     "ratio": 0.502
+    },
+    {
+     "name": "red",
+     "hex": "#c8102e",
+     "family": "레드",
+     "ratio": 0.498
+    }
+   ]
+  }
+ },
+ {
+  "id": "08-bomber-solid-burgundy",
+  "old": {
+   "gt": "#6f1c34",
+   "app": "#6f1c34"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#79263c",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 190855,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#79253c",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 190311,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 153,
+  "oldMs": 27,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "08-bomber-solid-burgundy",
+   "garment": "bomber",
+   "pattern": "solid",
+   "cast": "cool",
+   "background": "studio",
+   "palette": [
+    {
+     "name": "burgundy",
+     "hex": "#7a1f35",
+     "family": "레드",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "09-bomber-solid-kelly_green",
+  "old": {
+   "gt": "#4dbe17",
+   "app": "#4dbe17"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#5ac331",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 199823,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#5ac331",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 198704,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 114,
+  "oldMs": 21,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "09-bomber-solid-kelly_green",
+   "garment": "bomber",
+   "pattern": "solid",
+   "cast": "none",
+   "background": "wood",
+   "palette": [
+    {
+     "name": "kelly green",
+     "hex": "#4cbb17",
+     "family": "그린",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "10-cardigan-solid-mustard",
+  "old": {
+   "gt": "#d79d13",
+   "app": "#d79d13"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#e3a92c",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 318479,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#e3a82c",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 316292,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 91,
+  "oldMs": 27,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "10-cardigan-solid-mustard",
+   "garment": "cardigan",
+   "pattern": "solid",
+   "cast": "warm",
+   "background": "bedding",
+   "palette": [
+    {
+     "name": "mustard",
+     "hex": "#d4a017",
+     "family": "옐로",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "11-cardigan-solid-sage",
+  "old": {
+   "gt": "#94ac8e",
+   "app": "#94ac8e"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#9ab394",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 279390,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#9ab394",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 279227,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 155,
+  "oldMs": 27,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "11-cardigan-solid-sage",
+   "garment": "cardigan",
+   "pattern": "solid",
+   "cast": "cool",
+   "background": "carpet",
+   "palette": [
+    {
+     "name": "sage",
+     "hex": "#9caf88",
+     "family": "그린",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "12-cardigan-stripes-kelly_green-ivory",
+  "old": {
+   "gt": "#4ab516",
+   "app": "#4ab516"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#5fc038",
+      "ratio": 0.54,
+      "role": "primary"
+     },
+     {
+      "hex": "#f9f5e4",
+      "ratio": 0.46,
+      "role": "secondary"
+     }
+    ],
+    "pixels": 232243,
+    "multicolor": true
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#5dc035",
+      "ratio": 0.527,
+      "role": "primary"
+     },
+     {
+      "hex": "#f8f5e3",
+      "ratio": 0.473,
+      "role": "secondary"
+     }
+    ],
+    "pixels": 230039,
+    "multicolor": true
+   }
+  },
+  "paletteMs": 135,
+  "oldMs": 30,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "12-cardigan-stripes-kelly_green-ivory",
+   "garment": "cardigan",
+   "pattern": "stripes",
+   "cast": "none",
+   "background": "rug",
+   "palette": [
+    {
+     "name": "kelly green",
+     "hex": "#4cbb17",
+     "family": "그린",
+     "ratio": 0.504
+    },
+    {
+     "name": "ivory",
+     "hex": "#f3eddc",
+     "family": "뉴트럴",
+     "ratio": 0.496
+    }
+   ]
+  }
+ },
+ {
+  "id": "13-dress-solid-chocolate",
+  "old": {
+   "gt": "#57341e",
+   "app": "#57341e"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#5e3a25",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 89239,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#5e3a25",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 85820,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 164,
+  "oldMs": 13,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "13-dress-solid-chocolate",
+   "garment": "dress",
+   "pattern": "solid",
+   "cast": "warm",
+   "background": "sofa",
+   "palette": [
+    {
+     "name": "chocolate",
+     "hex": "#5a3825",
+     "family": "브라운",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "14-dress-solid-navy",
+  "old": {
+   "gt": "#1b2744",
+   "app": "#1b2744"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#1f2c49",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 160654,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#1f2c49",
+      "ratio": 0.999,
+      "role": "primary"
+     }
+    ],
+    "pixels": 160058,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 168,
+  "oldMs": 25,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "14-dress-solid-navy",
+   "garment": "dress",
+   "pattern": "solid",
+   "cast": "cool",
+   "background": "concrete",
+   "palette": [
+    {
+     "name": "navy",
+     "hex": "#1f2a44",
+     "family": "블루",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "15-jeans-solid-charcoal",
+  "old": {
+   "gt": "#3d3e43",
+   "app": "#3d3e43"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#434449",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 392721,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#434449",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 388904,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 101,
+  "oldMs": 26,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "15-jeans-solid-charcoal",
+   "garment": "jeans",
+   "pattern": "solid",
+   "cast": "none",
+   "background": "room",
+   "palette": [
+    {
+     "name": "charcoal",
+     "hex": "#3e4044",
+     "family": "무채색",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "16-jeans-solid-burgundy",
+  "old": {
+   "gt": "#7a1d2e",
+   "app": "#7a1d2e"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#812534",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 318804,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#812434",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 316619,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 104,
+  "oldMs": 26,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "16-jeans-solid-burgundy",
+   "garment": "jeans",
+   "pattern": "solid",
+   "cast": "warm",
+   "background": "studio",
+   "palette": [
+    {
+     "name": "burgundy",
+     "hex": "#7a1f35",
+     "family": "레드",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "17-jeans-block-cobalt_blue-white",
+  "old": {
+   "gt": "#0147b6",
+   "app": "#0147b6"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#084cba",
+      "ratio": 0.517,
+      "role": "primary"
+     },
+     {
+      "hex": "#e4ecf4",
+      "ratio": 0.483,
+      "role": "secondary"
+     }
+    ],
+    "pixels": 273139,
+    "multicolor": true
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#074cba",
+      "ratio": 0.515,
+      "role": "primary"
+     },
+     {
+      "hex": "#e4ecf4",
+      "ratio": 0.485,
+      "role": "secondary"
+     }
+    ],
+    "pixels": 272338,
+    "multicolor": true
+   }
+  },
+  "paletteMs": 158,
+  "oldMs": 34,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "17-jeans-block-cobalt_blue-white",
+   "garment": "jeans",
+   "pattern": "block",
+   "cast": "cool",
+   "background": "wood",
+   "palette": [
+    {
+     "name": "cobalt blue",
+     "hex": "#0047ab",
+     "family": "블루",
+     "ratio": 0.516
+    },
+    {
+     "name": "white",
+     "hex": "#f6f6f4",
+     "family": "무채색",
+     "ratio": 0.484
+    }
+   ]
+  }
+ },
+ {
+  "id": "18-loafer-solid-bright_green",
+  "old": {
+   "gt": "#02cb44",
+   "app": "#01cb44"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#31c950",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 172026,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#31c950",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 170518,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 159,
+  "oldMs": 26,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "18-loafer-solid-bright_green",
+   "garment": "loafer",
+   "pattern": "solid",
+   "cast": "none",
+   "background": "bedding",
+   "palette": [
+    {
+     "name": "bright green",
+     "hex": "#00c040",
+     "family": "그린",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "19-loafer-solid-mustard",
+  "old": {
+   "gt": "#e9aa17",
+   "app": "#e9aa17"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#e5ab35",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 114496,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#e5ab35",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 113811,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 177,
+  "oldMs": 21,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "19-loafer-solid-mustard",
+   "garment": "loafer",
+   "pattern": "solid",
+   "cast": "warm",
+   "background": "carpet",
+   "palette": [
+    {
+     "name": "mustard",
+     "hex": "#d4a017",
+     "family": "옐로",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "20-merino-solid-royal_blue",
+  "old": {
+   "gt": "#3b64e4",
+   "app": "#3b64e4"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#406ae8",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 196021,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#406ae8",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 194877,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 84,
+  "oldMs": 25,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "20-merino-solid-royal_blue",
+   "garment": "merino",
+   "pattern": "solid",
+   "cast": "cool",
+   "background": "rug",
+   "palette": [
+    {
+     "name": "royal blue",
+     "hex": "#4169e1",
+     "family": "블루",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "21-merino-solid-chocolate",
+  "old": {
+   "gt": "#573623",
+   "app": "#573623"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#5c3a27",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 183239,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#5c3a27",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 179125,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 115,
+  "oldMs": 20,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "21-merino-solid-chocolate",
+   "garment": "merino",
+   "pattern": "solid",
+   "cast": "none",
+   "background": "sofa",
+   "palette": [
+    {
+     "name": "chocolate",
+     "hex": "#5a3825",
+     "family": "브라운",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "22-merino-block-black-camel",
+  "old": {
+   "gt": "#1c1b19",
+   "app": "#1c1b19"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#c39863",
+      "ratio": 0.52,
+      "role": "primary"
+     },
+     {
+      "hex": "#1e1d1b",
+      "ratio": 0.48,
+      "role": "secondary"
+     }
+    ],
+    "pixels": 283995,
+    "multicolor": true
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#c49863",
+      "ratio": 0.518,
+      "role": "primary"
+     },
+     {
+      "hex": "#1e1d1b",
+      "ratio": 0.482,
+      "role": "secondary"
+     }
+    ],
+    "pixels": 282058,
+    "multicolor": true
+   }
+  },
+  "paletteMs": 114,
+  "oldMs": 21,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "22-merino-block-black-camel",
+   "garment": "merino",
+   "pattern": "block",
+   "cast": "warm",
+   "background": "concrete",
+   "palette": [
+    {
+     "name": "camel",
+     "hex": "#c19a6b",
+     "family": "브라운",
+     "ratio": 0.521
+    },
+    {
+     "name": "black",
+     "hex": "#1b1b1d",
+     "family": "무채색",
+     "ratio": 0.479
+    }
+   ]
+  }
+ },
+ {
+  "id": "23-pleats-solid-teal",
+  "old": {
+   "gt": "#01727c",
+   "app": "#01727c"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#167f8a",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 181896,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#167f8a",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 180540,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 167,
+  "oldMs": 26,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "23-pleats-solid-teal",
+   "garment": "pleats",
+   "pattern": "solid",
+   "cast": "cool",
+   "background": "room",
+   "palette": [
+    {
+     "name": "teal",
+     "hex": "#007c80",
+     "family": "블루",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "24-pleats-solid-charcoal",
+  "old": {
+   "gt": "#3d3e43",
+   "app": "#3d3e43"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#424348",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 233677,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#424348",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 232303,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 89,
+  "oldMs": 20,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "24-pleats-solid-charcoal",
+   "garment": "pleats",
+   "pattern": "solid",
+   "cast": "none",
+   "background": "studio",
+   "palette": [
+    {
+     "name": "charcoal",
+     "hex": "#3e4044",
+     "family": "무채색",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "25-polo-solid-orange",
+  "old": {
+   "gt": "#f97616",
+   "app": "#f97616"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#fd7a20",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 167115,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#fd7a20",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 166198,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 139,
+  "oldMs": 22,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "25-polo-solid-orange",
+   "garment": "polo",
+   "pattern": "solid",
+   "cast": "warm",
+   "background": "wood",
+   "palette": [
+    {
+     "name": "orange",
+     "hex": "#ff7a1a",
+     "family": "오렌지",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "26-polo-solid-bright_green",
+  "old": {
+   "gt": "#01c144",
+   "app": "#01c144"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#1cc249",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 361008,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#1cc249",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 359159,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 115,
+  "oldMs": 41,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "26-polo-solid-bright_green",
+   "garment": "polo",
+   "pattern": "solid",
+   "cast": "cool",
+   "background": "bedding",
+   "palette": [
+    {
+     "name": "bright green",
+     "hex": "#00c040",
+     "family": "그린",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "27-polo-block-emerald-navy",
+  "old": {
+   "gt": "#019a76",
+   "app": "#019a76"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#19a07c",
+      "ratio": 0.598,
+      "role": "primary"
+     },
+     {
+      "hex": "#1f2943",
+      "ratio": 0.402,
+      "role": "secondary"
+     }
+    ],
+    "pixels": 308355,
+    "multicolor": true
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#19a07c",
+      "ratio": 0.599,
+      "role": "primary"
+     },
+     {
+      "hex": "#1f2943",
+      "ratio": 0.401,
+      "role": "secondary"
+     }
+    ],
+    "pixels": 307464,
+    "multicolor": true
+   }
+  },
+  "paletteMs": 135,
+  "oldMs": 36,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "27-polo-block-emerald-navy",
+   "garment": "polo",
+   "pattern": "block",
+   "cast": "none",
+   "background": "carpet",
+   "palette": [
+    {
+     "name": "emerald",
+     "hex": "#009b77",
+     "family": "그린",
+     "ratio": 0.597
+    },
+    {
+     "name": "navy",
+     "hex": "#1f2a44",
+     "family": "블루",
+     "ratio": 0.403
+    }
+   ]
+  }
+ },
+ {
+  "id": "28-scarf-solid-lilac",
+  "old": {
+   "gt": "#c59aaf",
+   "app": "#c59aaf"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#daaec4",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 271385,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#daaec4",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 269038,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 128,
+  "oldMs": 30,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "28-scarf-solid-lilac",
+   "garment": "scarf",
+   "pattern": "solid",
+   "cast": "warm",
+   "background": "rug",
+   "palette": [
+    {
+     "name": "lilac",
+     "hex": "#c8a2c8",
+     "family": "퍼플",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "29-scarf-solid-royal_blue",
+  "old": {
+   "gt": "#406cf4",
+   "app": "#406cf5"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#4570ec",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 322714,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#4570ed",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 317828,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 126,
+  "oldMs": 22,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "29-scarf-solid-royal_blue",
+   "garment": "scarf",
+   "pattern": "solid",
+   "cast": "cool",
+   "background": "sofa",
+   "palette": [
+    {
+     "name": "royal blue",
+     "hex": "#4169e1",
+     "family": "블루",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "30-shirt-solid-white",
+  "old": {
+   "gt": "#f1f0ee",
+   "app": "#f1f0ee"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#f4f4f2",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 281239,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#f4f4f2",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 281104,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 150,
+  "oldMs": 35,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "30-shirt-solid-white",
+   "garment": "shirt",
+   "pattern": "solid",
+   "cast": "none",
+   "background": "concrete",
+   "palette": [
+    {
+     "name": "white",
+     "hex": "#f6f6f4",
+     "family": "무채색",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "31-shirt-solid-teal",
+  "old": {
+   "gt": "#017873",
+   "app": "#017873"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#097a75",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 313675,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#097a75",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 312229,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 110,
+  "oldMs": 29,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "31-shirt-solid-teal",
+   "garment": "shirt",
+   "pattern": "solid",
+   "cast": "warm",
+   "background": "room",
+   "palette": [
+    {
+     "name": "teal",
+     "hex": "#007c80",
+     "family": "블루",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "32-shirt-check-red-black",
+  "old": {
+   "gt": "#18191e",
+   "app": "#18191e"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#bc1b34",
+      "ratio": 0.51,
+      "role": "primary"
+     },
+     {
+      "hex": "#1a1a1f",
+      "ratio": 0.466,
+      "role": "secondary"
+     }
+    ],
+    "pixels": 261485,
+    "multicolor": true
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#bc1b34",
+      "ratio": 0.51,
+      "role": "primary"
+     },
+     {
+      "hex": "#1a1a1f",
+      "ratio": 0.464,
+      "role": "secondary"
+     }
+    ],
+    "pixels": 260522,
+    "multicolor": true
+   }
+  },
+  "paletteMs": 46,
+  "oldMs": 21,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "32-shirt-check-red-black",
+   "garment": "shirt",
+   "pattern": "check",
+   "cast": "cool",
+   "background": "studio",
+   "palette": [
+    {
+     "name": "red",
+     "hex": "#c8102e",
+     "family": "레드",
+     "ratio": 0.5
+    },
+    {
+     "name": "black",
+     "hex": "#1b1b1d",
+     "family": "무채색",
+     "ratio": 0.5
+    }
+   ]
+  }
+ },
+ {
+  "id": "33-skirt-solid-emerald",
+  "old": {
+   "gt": "#019874",
+   "app": "#019874"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#1d9f7b",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 276309,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#1d9f7c",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 274318,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 91,
+  "oldMs": 34,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "33-skirt-solid-emerald",
+   "garment": "skirt",
+   "pattern": "solid",
+   "cast": "none",
+   "background": "wood",
+   "palette": [
+    {
+     "name": "emerald",
+     "hex": "#009b77",
+     "family": "그린",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "34-skirt-solid-orange",
+  "old": {
+   "gt": "#f87716",
+   "app": "#f87716"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#fd7d25",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 490634,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#fd7d25",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 487750,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 57,
+  "oldMs": 46,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "34-skirt-solid-orange",
+   "garment": "skirt",
+   "pattern": "solid",
+   "cast": "warm",
+   "background": "bedding",
+   "palette": [
+    {
+     "name": "orange",
+     "hex": "#ff7a1a",
+     "family": "오렌지",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "35-slingback-solid-mint",
+  "old": {
+   "gt": "#9bedcd",
+   "app": "#9bedcd"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#a2ebce",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 116725,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#a2ebce",
+      "ratio": 0.998,
+      "role": "primary"
+     }
+    ],
+    "pixels": 116353,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 96,
+  "oldMs": 20,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "35-slingback-solid-mint",
+   "garment": "slingback",
+   "pattern": "solid",
+   "cast": "cool",
+   "background": "carpet",
+   "palette": [
+    {
+     "name": "mint",
+     "hex": "#98e0b8",
+     "family": "그린",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "36-slingback-solid-lilac",
+  "old": {
+   "gt": "#d6add6",
+   "app": "#d6add6"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#d4afd4",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 163799,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#d5afd5",
+      "ratio": 0.998,
+      "role": "primary"
+     }
+    ],
+    "pixels": 162896,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 78,
+  "oldMs": 17,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "36-slingback-solid-lilac",
+   "garment": "slingback",
+   "pattern": "solid",
+   "cast": "none",
+   "background": "rug",
+   "palette": [
+    {
+     "name": "lilac",
+     "hex": "#c8a2c8",
+     "family": "퍼플",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "37-slingback-check-beige-chocolate",
+  "old": {
+   "gt": "#58351f",
+   "app": "#58351f"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#f0d6ac",
+      "ratio": 0.508,
+      "role": "primary"
+     },
+     {
+      "hex": "#623e28",
+      "ratio": 0.492,
+      "role": "secondary"
+     }
+    ],
+    "pixels": 119590,
+    "multicolor": true
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#f1d7ac",
+      "ratio": 0.514,
+      "role": "primary"
+     },
+     {
+      "hex": "#623e28",
+      "ratio": 0.486,
+      "role": "secondary"
+     }
+    ],
+    "pixels": 117149,
+    "multicolor": true
+   }
+  },
+  "paletteMs": 56,
+  "oldMs": 24,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "37-slingback-check-beige-chocolate",
+   "garment": "slingback",
+   "pattern": "check",
+   "cast": "warm",
+   "background": "sofa",
+   "palette": [
+    {
+     "name": "beige",
+     "hex": "#d9c7a7",
+     "family": "뉴트럴",
+     "ratio": 0.503
+    },
+    {
+     "name": "chocolate",
+     "hex": "#5a3825",
+     "family": "브라운",
+     "ratio": 0.497
+    }
+   ]
+  }
+ },
+ {
+  "id": "38-slingbag-solid-denim",
+  "old": {
+   "gt": "#43658b",
+   "app": "#43658b"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#4c6e94",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 250125,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#4c6d94",
+      "ratio": 0.994,
+      "role": "primary"
+     }
+    ],
+    "pixels": 243957,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 104,
+  "oldMs": 26,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "38-slingbag-solid-denim",
+   "garment": "slingbag",
+   "pattern": "solid",
+   "cast": "cool",
+   "background": "concrete",
+   "palette": [
+    {
+     "name": "denim",
+     "hex": "#4a6a8a",
+     "family": "블루",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "39-slingbag-solid-white",
+  "old": {
+   "gt": "#f6f6f5",
+   "app": "#f4f4f3"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#fcfcfa",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 183283,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#f7f6f6",
+      "ratio": 0.975,
+      "role": "primary"
+     }
+    ],
+    "pixels": 263784,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 57,
+  "oldMs": 18,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "39-slingbag-solid-white",
+   "garment": "slingbag",
+   "pattern": "solid",
+   "cast": "none",
+   "background": "room",
+   "palette": [
+    {
+     "name": "white",
+     "hex": "#f6f6f4",
+     "family": "무채색",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "40-sneaker-solid-hot_pink",
+  "old": {
+   "gt": "#e94571",
+   "app": "#e94571"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#ef4e77",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 129025,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#f04d77",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 127736,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 73,
+  "oldMs": 14,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "40-sneaker-solid-hot_pink",
+   "garment": "sneaker",
+   "pattern": "solid",
+   "cast": "warm",
+   "background": "studio",
+   "palette": [
+    {
+     "name": "hot pink",
+     "hex": "#e0457b",
+     "family": "핑크",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "41-sneaker-solid-emerald",
+  "old": {
+   "gt": "#01987b",
+   "app": "#01987b"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#1a9e81",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 106561,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#199e81",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 104952,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 64,
+  "oldMs": 13,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "41-sneaker-solid-emerald",
+   "garment": "sneaker",
+   "pattern": "solid",
+   "cast": "cool",
+   "background": "wood",
+   "palette": [
+    {
+     "name": "emerald",
+     "hex": "#009b77",
+     "family": "그린",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "42-sneaker-print-black-lemon",
+  "old": {
+   "gt": "#1a191b",
+   "app": "#19191b"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#1c1c1d",
+      "ratio": 0.841,
+      "role": "primary"
+     },
+     {
+      "hex": "#e8db6e",
+      "ratio": 0.109,
+      "role": "accent"
+     }
+    ],
+    "pixels": 184078,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#1b1b1d",
+      "ratio": 0.833,
+      "role": "primary"
+     },
+     {
+      "hex": "#e8db71",
+      "ratio": 0.112,
+      "role": "accent"
+     }
+    ],
+    "pixels": 182628,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 69,
+  "oldMs": 24,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "42-sneaker-print-black-lemon",
+   "garment": "sneaker",
+   "pattern": "print",
+   "cast": "none",
+   "background": "bedding",
+   "palette": [
+    {
+     "name": "black",
+     "hex": "#1b1b1d",
+     "family": "무채색",
+     "ratio": 0.901
+    },
+    {
+     "name": "lemon",
+     "hex": "#f4e04d",
+     "family": "옐로",
+     "ratio": 0.099
+    }
+   ]
+  }
+ },
+ {
+  "id": "43-tank-solid-lemon",
+  "old": {
+   "gt": "#f8de45",
+   "app": "#f8de45"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#fde34b",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 340400,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#fde34b",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 340459,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 64,
+  "oldMs": 29,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "43-tank-solid-lemon",
+   "garment": "tank",
+   "pattern": "solid",
+   "cast": "warm",
+   "background": "carpet",
+   "palette": [
+    {
+     "name": "lemon",
+     "hex": "#f4e04d",
+     "family": "옐로",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "44-tank-solid-mint",
+  "old": {
+   "gt": "#8edabc",
+   "app": "#8edabc"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#93dfc0",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 456931,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#93dfc0",
+      "ratio": 0.999,
+      "role": "primary"
+     }
+    ],
+    "pixels": 456768,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 51,
+  "oldMs": 27,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "44-tank-solid-mint",
+   "garment": "tank",
+   "pattern": "solid",
+   "cast": "cool",
+   "background": "rug",
+   "palette": [
+    {
+     "name": "mint",
+     "hex": "#98e0b8",
+     "family": "그린",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "45-trench-solid-beige",
+  "old": {
+   "gt": "#d7c5a5",
+   "app": "#d7c5a5"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#dbc9aa",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 214839,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#dbc9aa",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 213615,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 71,
+  "oldMs": 23,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "45-trench-solid-beige",
+   "garment": "trench",
+   "pattern": "solid",
+   "cast": "none",
+   "background": "sofa",
+   "palette": [
+    {
+     "name": "beige",
+     "hex": "#d9c7a7",
+     "family": "뉴트럴",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "46-trench-solid-denim",
+  "old": {
+   "gt": "#4a667b",
+   "app": "#4a667b"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#506c81",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 203040,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#506c81",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 201507,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 81,
+  "oldMs": 24,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "46-trench-solid-denim",
+   "garment": "trench",
+   "pattern": "solid",
+   "cast": "warm",
+   "background": "concrete",
+   "palette": [
+    {
+     "name": "denim",
+     "hex": "#4a6a8a",
+     "family": "블루",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "47-trench-print-ivory-royal_blue",
+  "old": {
+   "gt": "#ebeee9",
+   "app": "#ebeee9"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#eef1ed",
+      "ratio": 0.873,
+      "role": "primary"
+     },
+     {
+      "hex": "#7496f0",
+      "ratio": 0.127,
+      "role": "secondary"
+     }
+    ],
+    "pixels": 305375,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#eff1ed",
+      "ratio": 0.861,
+      "role": "primary"
+     },
+     {
+      "hex": "#5477df",
+      "ratio": 0.101,
+      "role": "accent"
+     }
+    ],
+    "pixels": 298147,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 68,
+  "oldMs": 34,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "47-trench-print-ivory-royal_blue",
+   "garment": "trench",
+   "pattern": "print",
+   "cast": "cool",
+   "background": "room",
+   "palette": [
+    {
+     "name": "ivory",
+     "hex": "#f3eddc",
+     "family": "뉴트럴",
+     "ratio": 0.9
+    },
+    {
+     "name": "royal blue",
+     "hex": "#4169e1",
+     "family": "블루",
+     "ratio": 0.1
+    }
+   ]
+  }
+ },
+ {
+  "id": "48-trouser-solid-mid_grey",
+  "old": {
+   "gt": "#87888b",
+   "app": "#87888b"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#909194",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 297816,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#909194",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 294365,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 57,
+  "oldMs": 23,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "48-trouser-solid-mid_grey",
+   "garment": "trouser",
+   "pattern": "solid",
+   "cast": "none",
+   "background": "studio",
+   "palette": [
+    {
+     "name": "mid grey",
+     "hex": "#8a8b8e",
+     "family": "무채색",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "49-trouser-solid-hot_pink",
+  "old": {
+   "gt": "#e74470",
+   "app": "#e74470"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#ef4e78",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 279335,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#f04e78",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 275511,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 71,
+  "oldMs": 23,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "49-trouser-solid-hot_pink",
+   "garment": "trouser",
+   "pattern": "solid",
+   "cast": "warm",
+   "background": "wood",
+   "palette": [
+    {
+     "name": "hot pink",
+     "hex": "#e0457b",
+     "family": "핑크",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "50-trucker-solid-olive",
+  "old": {
+   "gt": "#606429",
+   "app": "#606429"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#686c32",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 174260,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#686c31",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 173177,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 62,
+  "oldMs": 22,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "50-trucker-solid-olive",
+   "garment": "trucker",
+   "pattern": "solid",
+   "cast": "cool",
+   "background": "bedding",
+   "palette": [
+    {
+     "name": "olive",
+     "hex": "#6b6b2a",
+     "family": "그린",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "51-trucker-solid-lemon",
+  "old": {
+   "gt": "#f4e44f",
+   "app": "#f4e44f"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#f9e85d",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 353677,
+    "multicolor": false
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#f9e85d",
+      "ratio": 1,
+      "role": "primary"
+     }
+    ],
+    "pixels": 353696,
+    "multicolor": false
+   }
+  },
+  "paletteMs": 120,
+  "oldMs": 48,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "51-trucker-solid-lemon",
+   "garment": "trucker",
+   "pattern": "solid",
+   "cast": "none",
+   "background": "carpet",
+   "palette": [
+    {
+     "name": "lemon",
+     "hex": "#f4e04d",
+     "family": "옐로",
+     "ratio": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "id": "52-trucker-stripes-white-navy",
+  "old": {
+   "gt": "#f7f4e5",
+   "app": "#f7f4e5"
+  },
+  "palette": {
+   "gt": {
+    "colors": [
+     {
+      "hex": "#fdf9ea",
+      "ratio": 0.498,
+      "role": "primary"
+     },
+     {
+      "hex": "#232c3f",
+      "ratio": 0.45,
+      "role": "secondary"
+     }
+    ],
+    "pixels": 201681,
+    "multicolor": true
+   },
+   "app": {
+    "colors": [
+     {
+      "hex": "#fdf9ea",
+      "ratio": 0.506,
+      "role": "primary"
+     },
+     {
+      "hex": "#232c3f",
+      "ratio": 0.471,
+      "role": "secondary"
+     }
+    ],
+    "pixels": 201172,
+    "multicolor": true
+   }
+  },
+  "paletteMs": 39,
+  "oldMs": 18,
+  "width": 960,
+  "height": 1280,
+  "truth": {
+   "id": "52-trucker-stripes-white-navy",
+   "garment": "trucker",
+   "pattern": "stripes",
+   "cast": "warm",
+   "background": "rug",
+   "palette": [
+    {
+     "name": "white",
+     "hex": "#f6f6f4",
+     "family": "무채색",
+     "ratio": 0.508
+    },
+    {
+     "name": "navy",
+     "hex": "#1f2a44",
+     "family": "블루",
+     "ratio": 0.492
+    }
+   ]
+  }
+ }
+]
