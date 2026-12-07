@@ -2,16 +2,16 @@
 
 새 세션은 이 파일부터 읽는다. 작업이 끝날 때마다 **현재 상태** 표를 갱신하고 **작업 기록** 맨 위에 항목을 추가한다.
 
-## 현재 상태 · 2026-12-07 22:30 KST
+## 현재 상태 · 2026-12-07 23:00 KST
 
 | 항목 | 값 |
 | --- | --- |
 | 저장소 | [yeyiwon/personal-fashion-app](https://github.com/yeyiwon/personal-fashion-app) (public) |
 | 운영 | [personal-fashion-app.vercel.app](https://personal-fashion-app.vercel.app) · Vercel 프로젝트 `personal-fashion-app` (team `yeyiwons-projects`) · Vercel Authentication 켜짐(all) |
-| 운영 배포 | `dpl_HyCBpN8rT2X68dSgn5aQ57qTecKq` → `main` `f2509ad` (READY, alias `personal-fashion-app.vercel.app` 확인). 이 기록 커밋 이후 문서만 바뀐 재배포가 있을 수 있음 |
-| 롤백 지점 | `dpl_AJy9EUBALQhipUd3N2Jrv7pJG1iY` → `f62d389` (STEP 04 반영 직전 운영) |
-| main | `feature/personal-intelligence`와 같음 (wardrobe workspace → STEP 02 → STEP 03 → style engine → STEP 04) |
-| 운영 미반영 브랜치 | `feature/on-device-vision-runtime`(STEP 05, Preview 검수 대기·운영 승인 전), `poc/native-capacitor` `5d20747`(네이티브 PoC). `perf/on-device-vision`은 STEP 05 브랜치에 병합됨 |
+| 운영 배포 | `dpl_77RXdy2qRCoHEUZ6PVdSQfW616MP` → `main` `7afbe1a` (STEP 05, READY, alias `personal-fashion-app.vercel.app` 확인). 이후 문서만 바뀐 재배포가 있을 수 있음 |
+| 롤백 지점 | `dpl_3ekqM5wQBFGM5RLxc5SEH6J5yoCe` → `90c644e` (STEP 05 반영 직전 운영) |
+| main | `feature/on-device-vision-runtime`와 같음 (… → STEP 04 → STEP 05) |
+| 운영 미반영 브랜치 | `poc/native-capacitor` `5d20747`(네이티브 PoC). STEP 05 Preview 브랜치 `feature/on-device-vision-runtime`은 iPhone 검증용으로 유지 |
 | 미커밋 | `docs/qa/spatial-product/step06/destination.jpg`(사용자 결정 전까지 그대로), `ios/`(네이티브 PoC 빌드 산출물, 커밋하지 않음) |
 
 ## 미해결과 미검증
@@ -33,7 +33,8 @@
 
 ## 다음 작업
 
-1. **STEP 05 Preview 검수 → 운영 승인**: `feature/on-device-vision-runtime`. 실제 iPhone에서 Smart Capture 한 번(분리 시간·발열·`?debug=vision` 요약) 측정 권장.
+1. **STEP 06 Optical Precision & Living Material System** (진행 중).
+1-1. STEP 05 iPhone 실기기 검증(완료 아님): 촬영·등록, 배경 제거, 대표색·보조색, 저장, 재실행.
 2. 실사용 데이터로 취향 학습 가중치 보정과 개인화 품질 검증.
 3. Mac에서 실제 LLM eval(STEP 03 명령), 외부 모델 사용 여부 결정.
 4. STEP 09 성능: 작업 공간 열기 긴 프레임.
@@ -41,7 +42,10 @@
 
 ## 작업 기록
 
-### 2026-12-07 · STEP 05 On-device Vision & Inference Runtime (`feature/on-device-vision-runtime`)
+### 2026-12-07 · STEP 05 On-device Vision & Inference Runtime (`feature/on-device-vision-runtime`, 운영 반영)
+
+- 운영 반영: 사용자 승인(22:40). `90c644e` → `7afbe1a` fast-forward, `dpl_77RXdy2qRCoHEUZ6PVdSQfW616MP` READY, alias 일치. Smoke(사용자 Mac 내장 브라우저, 샘플 옷장): 번들 `index-DXMTXPmq.js`, `/matting/u2netp.onnx` 200, `/api/weather?city=seoul` 200, `/api/llm/models` → `{available:false}`, 비비드 그린 티 등록 → 상의·**비비드 그린**(STEP 04 오분류 해소), 캐시된 모델로 추론 1073ms·긴 프레임 0. 저장하지 않고 닫음. 롤백: `dpl_3ekqM5wQBFGM5RLxc5SEH6J5yoCe`.
+- **완료 아님**: iPhone 실기기 항목 전부.
 
 - 목적: 0.955 분리 품질을 유지하며 색 인식·런타임·실패 대응·Smart Capture를 제품 수준으로. 상세·수치·출처: `docs/ai/on-device-vision.md`.
 - 통합: `perf/on-device-vision`을 최신 main 위에 병합(`f943329`). 같은 42장·같은 방법으로 IoU 0.9549 재현.
