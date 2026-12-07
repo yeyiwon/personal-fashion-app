@@ -123,6 +123,8 @@ export type LookOptions = {
    * 'include': compete with owned pieces under a penalty. 'exclude': never, unless pinned.
    */
   candidates?: 'fallback' | 'include' | 'exclude';
+  /** Hard: pieces the person excluded for this request ("청바지 빼고"). Never used, even if it leaves a slot empty. */
+  exclude?: string[];
 };
 export type RecommendedLook<T> = { items: T[]; ids: string[]; score: number; reasons: Reason[] };
 
@@ -178,7 +180,8 @@ const total = (reasons: Reason[]) => reasons.reduce((sum, r) => sum + r.points, 
  */
 export function recommendLooks<T extends Item>(items: T[], conditions: Conditions, options: LookOptions = {}, count = 3): RecommendedLook<T>[] {
   const lockedIds = new Set(options.locked ?? []);
-  const available = items.filter((g) => g.condition !== '수선 필요' &&
+  const excluded = new Set((options.exclude ?? []).filter((id) => !lockedIds.has(id)));
+  const available = items.filter((g) => g.condition !== '수선 필요' && !excluded.has(g.id) &&
     (options.candidates !== 'exclude' || !g.ownership || g.ownership === 'owned' || lockedIds.has(g.id)));
   const locked = [...lockedIds].flatMap((id) => available.filter((g) => g.id === id));
   const memory = options.memory ?? {};
@@ -323,4 +326,28 @@ export function shuffleLook<T extends Item>(
     occupied.add(replacement.id);
     return replacement;
   });
+}
+
+/**
+ * Hard constraints that cannot all be met: which required parts of a look are missing and why.
+ * Used to explain instead of inventing a piece. Empty when a complete look exists.
+ */
+export function lookShortfall(items: readonly Item[], options: Pick<LookOptions, 'locked' | 'exclude' | 'candidates'> = {}) {
+  const locked = new Set(options.locked ?? []);
+  const excluded = new Set((options.exclude ?? []).filter((id) => !locked.has(id)));
+  const usable = items.filter((g) => g.condition !== '수선 필요' && !excluded.has(g.id) && (options.candidates !== 'exclude' || !g.ownership || g.ownership === 'owned' || locked.has(g.id)));
+  const has = (c: Category) => usable.some((g) => g.category === c);
+  const why = (c: Category) => {
+    const all = items.filter((g) => g.category === c);
+    if (!all.length) return `${c}가 옷장에 없어요`;
+    if (all.every((g) => g.condition === '수선 필요')) return `${c}가 모두 수선 필요 상태예요`;
+    if (!all.some((g) => g.condition !== '수선 필요' && (!g.ownership || g.ownership === 'owned'))) return `${c}는 위시리스트에만 있어요`;
+    return `남은 ${c}를 모두 제외했어요`;
+  };
+  const out: string[] = [];
+  if (!has('원피스') && !(has('상의') && has('하의'))) {
+    if (!has('상의')) out.push(why('상의'));
+    if (!has('하의')) out.push(why('하의'));
+  }
+  return out;
 }

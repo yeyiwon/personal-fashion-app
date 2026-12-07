@@ -29,5 +29,5 @@ export function buildStyleMemory(input: {
 export function recordSwap(list: Feedback[], look: string[], removed: string, added: string): Feedback[] {
   if (!removed || !added || removed === added) return list;
   const ids = look.map((id) => (id === removed ? added : id));
-  return [...list, { kind: 'swapped' as const, ids, removed, added }].slice(-FEEDBACK_LIMIT);
+  return [...list, { kind: 'swapped' as const, ids, removed, added, at: new Date().toISOString().slice(0, 10) }].slice(-FEEDBACK_LIMIT);
 }

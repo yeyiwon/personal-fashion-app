@@ -96,5 +96,6 @@ export async function importWardrobe(file: File) {
   }
   if (garments.some((g) => images.has(g.id) === (g.photoUnavailable === true)))
     invalid();
-  return mergeBackup(garments, outfits, images);
+  const merged = await mergeBackup(garments, outfits, images);
+  return { ...merged, personal: json.personal as unknown };
 }

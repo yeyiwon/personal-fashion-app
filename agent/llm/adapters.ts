@@ -139,6 +139,8 @@ export function plan(text: string, ctx: AgentContext): ToolCall[] {
       return [call('replace_garment', { target_id: target.id, ...(replacement ? { replacement_id: replacement.id } : {}) })];
     }
   }
+  if (/기억/.test(text) && /취향|좋아|싫어|핏|색|스타일|사이즈|입었/.test(text) && !/골라|짜|추천|코디해/.test(text)) return [call('recall_memory', { query: text.slice(0, 120) })];
+  if (/내\s*스타일|스타일\s*(분석|어때|프로필)|나는\s*어떤\s*스타일/.test(text) && !/골라|짜|추천/.test(text)) return [call('get_style_profile', {})];
   if (/취향|좋아하는|선호|스타일이 뭐/.test(text) && !/골라|짜|추천|코디/.test(text)) return [call('get_preferences', {})];
   if (/날씨|비\s*와|비와|눈\s*와/.test(text) && !/입|코디|골라|추천/.test(text)) return [call('get_weather', {})];
   const asksOutfit = /코디|입을까|입지|입을\s*옷|골라|추천|차림|룩|짜줘|입고|입혀|입어|어울/.test(text);
@@ -189,6 +191,8 @@ function summarize(results: ChatMessage[]) {
     case 'get_wishlist': return d.count ? `위시리스트에 ${d.count}개가 있어요. ${names(d.items)}` : '위시리스트가 비어 있어요.';
     case 'analyze_purchase': return `${josa((d.candidate as { name: string }).name, '은는')} 지금 옷으로 ${d.looks}가지 코디를 만들 수 있어요. 가격 정보는 없어요.`;
     case 'apply_outfit_to_trip': return `${d.applied}에 적용했어요.`;
+    case 'recall_memory': { const rows = (d.memories as { text: string; confirmed: boolean }[] | undefined) ?? []; return rows.length ? '기억하고 있는 내용이에요.\n' + rows.slice(0, 3).map(r => '· ' + (r.confirmed ? '' : '(추정) ') + r.text).join('\n') : '관련해서 기억하고 있는 내용이 없어요. 알려 주시면 기억할게요.'; }
+    case 'get_style_profile': { const lines = (d.lines as { section: string; text: string; enough: boolean }[] | undefined) ?? []; const sure = lines.filter(l => l.enough).slice(0, 4); return sure.length ? sure.map(l => `${l.section}: ${l.text}`).join('\n') : '아직 스타일을 판단할 기록이 부족해요. 코디를 저장하거나 착장을 기록하면 알려드릴게요.'; }
     case 'get_preferences': return `저장된 취향: ${[d.style, d.color, d.fit].filter(Boolean).join(' · ')}${Array.isArray(d.likes) && d.likes.length ? ' · ' + d.likes.join(', ') : ''}`;
   }
   return '처리했어요.';

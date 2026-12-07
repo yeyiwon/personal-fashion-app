@@ -484,7 +484,7 @@ async function dataUrl(blob: Blob): Promise<string> {
 }
 
 /** Take one consistent DB snapshot before encoding blobs; never hold a write lock while serializing. */
-export async function exportData(): Promise<Blob> {
+export async function exportData(personal?: Record<string, unknown>): Promise<Blob> {
   const [garments, outfits, images, profile] = await transaction(
     [...STORES],
     'readonly',
@@ -504,6 +504,7 @@ export async function exportData(): Promise<Blob> {
     profile: profile ?? null,
     garments,
     outfits,
+    ...(personal && Object.keys(personal).length ? { personal } : {}),
   });
   const parts: BlobPart[] = [metadata.slice(0, -1) + ',"images":['];
   for (const [i, image] of images.entries()) {

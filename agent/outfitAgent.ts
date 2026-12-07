@@ -1,7 +1,7 @@
 import type { StyleMemory } from '../outfitHarmony';
 import type { Garment } from '../domain';
 import { matchesGarment, namedOutfitColor, swatches } from '../fashionColors';
-import { arrange, lab, type Conditions } from '../lookEngine';
+import { arrange, lab, lookShortfall, type Conditions } from '../lookEngine';
 
 export type ToolCall = {
   name: 'search_wardrobe' | 'recommend_outfit' | 'verify_outfit';
@@ -174,11 +174,10 @@ export function executeOutfit(
   calls.push({ name: 'recommend_outfit', count: ids.length });
   const valid = wardrobeTools.verify_outfit(ids, pool, locked);
   calls.push({ name: 'verify_outfit', count: valid ? ids.length : 0 });
-  return valid
-    ? { ids, calls, message: '' }
-    : miss(
-        '이 조건으로 완성할 수 있는 조합이 없어요. 옷 종류나 포함 조건을 확인해 주세요.',
-      );
+  if (valid) return { ids, calls, message: '' };
+  // Say which required part is missing instead of inventing a piece.
+  const short = lookShortfall(inventory, { locked, exclude: inventory.filter(g => !pool.includes(g)).map(g => g.id) });
+  return miss(short.length ? `코디를 완성할 수 없어요. ${short.join(', ')}.` : '이 조건으로 완성할 수 있는 조합이 없어요. 옷 종류나 포함 조건을 확인해 주세요.');
 }
 
 // Contextual edits keep untouched garment IDs. A response is emitted only after the inventory has been checked.

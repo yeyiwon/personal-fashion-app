@@ -195,3 +195,7 @@
 }
 
 .dock-palette-slot{flex:none;overflow:clip;align-self:center}
+/* STEP 04: inferred taste rows — statement first, basis as a caption, one compact action */
+.memory-space .memory-taste{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.memory-taste>div{min-width:0}.memory-taste p{margin:0 0 2px}.memory-taste small{display:block;color:var(--secondary);font:var(--type-caption)}
+.memory-taste button{flex:none;white-space:nowrap}

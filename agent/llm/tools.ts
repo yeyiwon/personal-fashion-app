@@ -1,6 +1,7 @@
 import type { Garment } from '../../domain';
 import { fashionColor } from '../../fashionColors';
-import { arrange, matchesOccasion, occasions, climates, type Conditions } from '../../lookEngine';
+import { matchesOccasion, occasions, climates, type Conditions } from '../../lookEngine';
+import { analyzeShopping, purchaseFit } from '../../shoppingIntelligence';
 import { executeOutfit, garmentTerms, match, wardrobeTools, type OutfitMemory } from '../outfitAgent';
 import type { FieldSchema, ToolCall, ToolKind, ToolSchema, ToolSpec } from './contract';
 
@@ -34,6 +35,16 @@ export interface AgentContext {
   applyToTrip?: (date: string, period: 'day' | 'night', ids: string[]) => { ok: boolean; message: string };
   /** steps the work on screen back once; supplied by screens with an undo history */
   undo?: () => { ok: boolean; message: string };
+  // ---- STEP 04: personal intelligence (tasteModel, styleProfile, memoryRecords)
+  today?: string;
+  /** inferred lean (-1..1) for a garment's color and style; null without enough evidence */
+  leanOf?: (garmentId: string) => number | null;
+  /** profile lines with their basis (stated / inferred / record) and whether there is enough evidence */
+  profile?: () => { section: string; text: string; basis: string; enough: boolean }[];
+  /** relevant memories only; muted or deleted ones never appear */
+  /** up to three memories relevant to this request, for the model brief */
+  briefMemories?: string[];
+  recall?: (query: string) => { type: string; text: string; confirmed: boolean; confidence: number; source: string }[];
 }
 
 export type ToolResult =
@@ -200,6 +211,18 @@ export const toolSpecs: ToolSpec[] = [
     kind: 'write',
     description: '지금 화면의 마지막 코디 변경을 한 번 되돌린다.',
     parameters: { type: 'object', properties: {} },
+  },
+  {
+    name: 'get_style_profile',
+    kind: 'read',
+    description: '사용자의 스타일 프로필(직접 말한 취향, 행동에서 추정한 취향, 착용 기록, 상황·계절별 경향). 근거와 데이터 충분 여부가 함께 온다. 추정은 사실처럼 말하지 말 것.',
+    parameters: { type: 'object', properties: {} },
+  },
+  {
+    name: 'recall_memory',
+    kind: 'read',
+    description: '이 요청과 관련된 기억만 찾는다(취향, 핏, 착장, 구매, 여행, 기억한 코디). 사용자가 지우거나 제외한 기억은 나오지 않는다.',
+    parameters: { type: 'object', required: ['query'], properties: { query: { type: 'string', maxLength: 120 } } },
   },
   {
     name: 'save_outfit',
@@ -423,16 +446,16 @@ export class ToolRegistry {
         const cand = this.byId.get(String(a.candidate_id));
         if (!cand) return this.reject('unknown_garment', `옷장에 없는 id: ${a.candidate_id}`);
         if (cand.ownership !== 'candidate') return this.reject('invalid_arguments', '위시리스트 상품이 아닙니다.');
-        const owned = c.garments.filter(g => (g.ownership ?? 'owned') === 'owned' && g.condition !== '수선 필요');
-        const looks: string[][] = [];
-        for (const v of [0, 1, 2, 3]) {
-          const ids = arrange([...owned, cand], c.conditions, { locked: [cand.id], variation: v, useWeather: false }).map(g => g.id);
-          if (ids.length > 1 && !looks.some(l => l.join() === ids.join())) looks.push(ids);
-          if (looks.length >= 3) break;
-        }
-        const similar = owned.filter(g => g.category === cand.category).slice(0, 5);
-        this.blocks.push({ type: 'purchase-fit', candidateId: cand.id, looks, pairs: owned.filter(g => g.category !== cand.category).length, categories: [...new Set(looks.flat().filter(x => x !== cand.id).map(x => this.byId.get(x)!.category))] });
-        return { ok: true, data: { candidate: brief(cand), looks: looks.length, similar_owned: similar.map(brief), note: '가격·재고·할인 정보는 없음. 지어내지 말 것.' } };
+        // The same analysis the wishlist uses (shoppingIntelligence.ts); a candidate is never treated as owned.
+        const fit = purchaseFit(cand, c.garments, { conditions: c.conditions, notes: c.tastes, outfits: (c.outfits ?? []) as never, wear: (c.wear ?? []) as never,
+          today: c.today, inferredLean: c.leanOf?.(cand.id) ?? null });
+        const looks = fit.expectedLooks ? analyzeShopping(cand, c.garments, { conditions: c.conditions }).simulations.slice(0, 3).map(l => l.ids) : [];
+        this.blocks.push({ type: 'purchase-fit', candidateId: cand.id, looks, pairs: c.garments.filter(g => (g.ownership ?? 'owned') === 'owned' && g.category !== cand.category).length,
+          categories: [...new Set(looks.flat().filter(x => x !== cand.id).map(x => this.byId.get(x)?.category ?? ''))].filter(Boolean), notes: fit.notes });
+        return { ok: true, data: { candidate: brief(cand), same_category_owned: fit.sameCategory, fills_gap: fit.fillsGap, duplicates: fit.duplicates.map(x => brief(this.byId.get(x)!)),
+          similar: fit.similar.map(x => brief(this.byId.get(x)!)), season: fit.season, stated_taste: fit.stated, inferred_lean: fit.inferred, expected_looks: fit.expectedLooks,
+          expected_note: '예상 활용도이며 실제 착용 기록이 아님', verdict: fit.verdict, price: fit.price ?? null, notes: fit.notes,
+          note: fit.price ? '가격은 상품 페이지에서 확인된 값만 사용' : '가격·할인 정보 없음. 지어내지 말 것.' } };
       }
       case 'apply_outfit_to_trip': {
         if (!c.trip || !c.applyToTrip) return this.reject('not_allowed', '여행 화면에서만 적용할 수 있습니다.');
@@ -453,6 +476,14 @@ export class ToolRegistry {
         if (!c.undo) return this.reject('not_allowed', '이 화면에는 되돌릴 기록이 없습니다.');
         const r = c.undo();
         return r.ok ? { ok: true, data: { undone: true } } : this.reject('no_result', r.message);
+      }
+      case 'get_style_profile': {
+        const lines = c.profile?.() ?? [];
+        return { ok: true, data: { lines, note: lines.some(l => !l.enough) ? '데이터가 부족한 항목은 추정하지 말 것' : undefined } };
+      }
+      case 'recall_memory': {
+        const rows = c.recall?.(String(a.query)) ?? [];
+        return { ok: true, data: { count: rows.length, memories: rows } };
       }
       case 'save_outfit': {
         const list = a.garment_ids as string[];

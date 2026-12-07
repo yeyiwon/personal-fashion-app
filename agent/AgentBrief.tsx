@@ -15,7 +15,7 @@ import {fashionColor,matchesGarment,namedOutfitColor,swatches} from '../fashionC
 import {harmony,methods,matchLook} from '../paletteHarmony';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useScopedState, useStudio, testWardrobe } from '../studio';
-import { affinity, localDate, shiftDate, firstConditions, matchesOccasion, type Conditions } from '../lookEngine';
+import { localDate, shiftDate, firstConditions, matchesOccasion, type Conditions } from '../lookEngine';
 import { Icon, Sheet, message, usePhoto } from '../presentation';
 import { WardrobeGrid } from '../WardrobeGrid';
 import type { Reading } from '../HomeWeather';
@@ -32,6 +32,8 @@ import { deviceStylistAvailable } from '../stylistActions';
 import { matchReference } from '../atelierData';
 import './agentHome.css';
 import Composer from './Composer';
+import {usePersonalContext} from './usePersonalContext';
+import {useTasteModel} from '../useStyleMemory';
 import {useVoiceInput} from './useVoiceInput';
 
 import {homeClimate} from '../homeWeatherData';
@@ -57,8 +59,10 @@ export default function AgentBrief({ directSlot,expanded,setExpanded:setChatOpen
   const [pending,setPending]=useState(''),[partial,setPartial]=useState('');
   const journal=useOutfitHistory();
   const returnToCanvas=useRef(false);
-  const [omitted,setOmitted]=useScopedState<string[]>('agent.omittedMemories',[]);
-  const [notes,setNotes]=useScopedState<string[]>('agent.notes',[]);
+  const [omitted]=useScopedState<string[]>('agent.omittedMemories',[]);
+  const [notes]=useScopedState<string[]>('agent.notes',[]);
+  const {memoryCommand,personalize:personalizing}=usePersonalContext();
+  const {points:tastePoints}=useTasteModel(personalizing);
   const [plans,setPlans]=useScopedState<OutfitPlan[]>('look.plans',[]);
   const [explicitPrefs]=useScopedState<{color?:string;style?:string}>('look.preferences',{});
   const [body]=useScopedState<{fit?:string}>('body.fitProfile',{});
@@ -70,7 +74,6 @@ export default function AgentBrief({ directSlot,expanded,setExpanded:setChatOpen
   const [favorites, setFavorites] = useScopedState<string[][]>('agent.favorites', []);
   const [personalize]=useScopedState('agent.personalize',true);
   const [learn] = useScopedState('agent.learnEdits', false);
-  const [manual] = useScopedState<Record<string,number>>('agent.manual', {});
   const [anchorId, setAnchor] = useScopedState('agent.anchor', '');
   const [proposal, setProposal] = useScopedState<Proposal | null>('agent.homeProposal', null);
   const occasion = conditions.occasion;
@@ -211,20 +214,10 @@ export default function AgentBrief({ directSlot,expanded,setExpanded:setChatOpen
       if(/짐\s*싸|패킹|여행\s*(준비|계획|일정|가방)|\d+\s*박|\d+\s*일.*여행|여행.*\d+\s*일/.test(question)){
         setTripRequest(question);respond(question,'여행 일정에 맞춰 날짜별 코디와 챙길 옷을 정리할 수 있어요.');navigate('travel');return;
       }
-      if(/기억/.test(question) && /지워|삭제|잊어/.test(question)){
-        const target=notes.filter(n=>question.includes(n));
-        if(target.length===1){setOmitted(prev=>[...new Set([...prev,target[0]])]);setNotes(prev=>prev.filter(n=>n!==target[0]));respond(question,'요청한 기억을 지웠어요.');}
-        else respond(question,'지울 내용을 그대로 적어 주세요. MY의 BELLO AI 기억에서도 고를 수 있어요.');return;
-      }
-      const remember=question.match(/^(.+?)\s*(?:라고|이라고)?\s*기억해\s*(?:줘|주세요)?[.!]?$/);
-      if(remember){const note=remember[1].trim();setNotes(prev=>[...new Set([...prev,note])]);respond(question,'“'+note+'”를 기억했어요.');return;}
-      const declarations=declaredTastes(question);
-      if(personalize&&declarations.length){
-        setNotes(prev=>[...new Set([...prev,...declarations])]);
-        if(declarations.join(' ')===question.trim().replace(/[.!。！]$/,'')){
-          respond(question,'알려준 취향을 기억했어요.');return;
-        }
-      }
+      // Shared memory commands (agent/usePersonalContext.ts): sensitive text is refused, notes get metadata.
+      const declarations=personalize?declaredTastes(question):[];
+      const command=memoryCommand(question);
+      if(command.handled){respond(question,command.answer);return;}
       if(/기억|취향/.test(question)&&/알려|보여|뭐|확인/.test(question)&&!/코디/.test(question)){
         if(!personalize){respond(question,'개인화를 꺼 두었어요. MY에서 기억을 관리할 수 있어요.',{followup:'memory'});return;}
         const details=[explicitPrefs.style,explicitPrefs.color?fashionColor(explicitPrefs.color).name:'',...notes.filter(n=>!omitted.includes(n))].filter(Boolean);
@@ -310,8 +303,8 @@ export default function AgentBrief({ directSlot,expanded,setExpanded:setChatOpen
         respond(question,'입을 상황이나 함께 입고 싶은 옷을 알려주세요.'); return;
       }
       const stated = /비\s*오|비가|눈\s*오|눈이|장마|춥|추운|한파|쌀쌀|덥|더운|폭염|따뜻|선선/.test(question);
-      const signals = personalize&&learn?affinity([...outfits,...favorites.filter(ids=>!omitted.includes("look:"+ids.join("/"))).map(garmentIds => ({garmentIds}))],history):{};
-      if (personalize&&learn) for (const [id,count] of Object.entries(manual)) signals[id] = (signals[id] ?? 0) + count;
+      // Inferred taste: weighted, decaying taste model (tasteModel.ts), same as every other screen.
+      const signals: Record<string, number> = personalize&&learn?{...tastePoints}:{};
       const positiveNotes = [...(personalize?notes:[]),...declarations].filter(note=>!omitted.includes(note) && /좋아|선호|즐겨/.test(note) && !/않|안\s*좋|싫|제외/.test(note));
       const rememberedStyle = positiveNotes.map(n=>n.match(/미니멀|캐주얼|클래식/)?.[0]).filter(Boolean).at(-1);
       const rememberedColor = positiveNotes.map(n=>swatches.find(s=>n.includes(s.name))?.hex).filter(Boolean).at(-1);

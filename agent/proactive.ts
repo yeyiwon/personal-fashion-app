@@ -59,6 +59,8 @@ interface Signals {
   trips:Journey[]; wear:WearEntry[]; weather:Reading|null; prior:Reading|null; quotes:Quotes;
 }
 
+// Local particle helper: this module is loaded by node-native tests, so it avoids app imports.
+const josa=(w:string,pair:'를을'|'가이')=>{const c=w.trim().slice(-1).charCodeAt(0)-0xac00;return w+(c>=0&&c<=11171&&c%28?pair[1]:pair[0]);};
 export function fashionSuggestions(s:Signals):Suggestion[] {
   const rows:Suggestion[]=[];
   const owned=s.garments.filter(g=>(g.ownership??'owned')==='owned'&&g.condition==='착용 중');
@@ -87,5 +89,14 @@ export function fashionSuggestions(s:Signals):Suggestion[] {
   const worn=new Set(s.wear.flatMap(row=>row.garmentIds));
   const base=owned.find(g=>!worn.has(g.id)&&((g.category==='상의'&&owned.some(v=>v.category==='하의'))||(g.category==='하의'&&owned.some(v=>v.category==='상의'))));
   if(base)rows.push({key:'garment/'+base.id,text:'착장 기록이 없는 '+base.name+'로 코디해 볼까요?',action:'garment',id:base.id,date:s.today});
+  // STEP 04: a piece worn before but not for 45 days or more (only one, the longest gap).
+  const day=(d:string)=>Date.parse(d+'T12:00:00Z')/86400000;
+  const last=new Map<string,string>();
+  for(const row of s.wear)for(const id of row.garmentIds)if(!last.has(id)||last.get(id)!<row.date)last.set(id,row.date);
+  const resting=owned.filter(g=>last.has(g.id)&&day(s.today)-day(last.get(g.id)!)>=45).sort((a,b)=>last.get(a.id)!.localeCompare(last.get(b.id)!))[0];
+  if(resting&&!base)rows.push({key:'resting/'+resting.id+'/'+last.get(resting.id),text:josa(resting.name,'를을')+' '+Math.round(day(s.today)-day(last.get(resting.id)!))+'일 동안 입지 않았어요. 오늘 코디에 넣어 볼까요?',action:'garment',id:resting.id,date:s.today});
+  // A wishlist piece added in the last three days: offer to check it against owned clothes (no purchase prompt).
+  const fresh=s.garments.filter(g=>g.ownership==='candidate'&&g.createdAt&&day(s.today)-day(g.createdAt.slice(0,10))<=3&&day(s.today)>=day(g.createdAt.slice(0,10))).at(-1);
+  if(fresh&&owned.length)rows.push({key:'wish/'+fresh.id,text:'위시리스트의 '+josa(fresh.name,'가이')+' 내 옷과 어울리는지 볼까요?',action:'garment',id:fresh.id,date:s.today});
   return rows;
 }

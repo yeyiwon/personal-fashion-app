@@ -394,3 +394,44 @@ export function analyzeShopping(candidate:Garment,inventory:readonly Garment[],c
   const verdict=decide(candidate,wardrobe,matches,sim.best,alt.best,otherColors);
   return {matches,simulated:sim.best,alternative:alt.best,simulations:sim.all,alternatives:alt.all,verdict,price,costPerWear,otherColors,formula,declared,styleReasons,gaps};
 }
+
+// ---------------------------------------------------------------- STEP 04: purchase fit summary for the agent and answer blocks
+export interface PurchaseFit {
+  /** owned pieces of the same category */
+  sameCategory: number;
+  /** no owned piece of this category yet */
+  fillsGap: boolean;
+  duplicates: string[];
+  similar: string[];
+  season: string | null;
+  /** stated taste that mentions the candidate (likes / avoids) */
+  stated: { likes: string[]; avoids: string[] };
+  /** inferred color/style lean for the candidate; null without enough evidence */
+  inferred: number | null;
+  /** looks verified with owned pieces: an estimate of use, not a record */
+  expectedLooks: number;
+  verdict: Verdict;
+  /** only a price confirmed on the product page */
+  price?: Money & { source: string };
+  notes: string[];
+}
+export function purchaseFit(candidate:Garment,inventory:readonly Garment[],context:ShoppingContext&{inferredLean?:number|null}={}):PurchaseFit{
+  const a=analyzeShopping(candidate,inventory,context);
+  const ownedSame=inventory.filter(g=>owned(g)&&g.id!==candidate.id&&g.category===candidate.category);
+  const name=(id:string)=>inventory.find(g=>g.id===id)?.name??'';
+  const stated=stylingMemories((context.notes??[]).filter(n=>!(context.omitted??[]).includes(n)));
+  const hay=[candidate.name,candidate.material??'',candidate.style??'',fashionColor(candidate.color,candidate).name].join(' ');
+  const likes=stated.filter(r=>!r.avoid&&r.terms.some(t=>hay.includes(t))).flatMap(r=>r.terms);
+  const avoids=stated.filter(r=>r.avoid&&r.terms.some(t=>hay.includes(t))).flatMap(r=>r.terms);
+  const expectedLooks=a.simulations.length;
+  const notes=[
+    ownedSame.length?`같은 ${candidate.category}를 ${ownedSame.length}벌 갖고 있어요`:`보유한 ${candidate.category}가 없어 빈 자리를 채워요`,
+    ...(a.matches.filter(m=>m.kind==='duplicate').length?[`${a.matches.filter(m=>m.kind==='duplicate').map(m=>name(m.id)).join(', ')}와 거의 같아요`]:[]),
+    ...(avoids.length?[`${[...new Set(avoids)].join(', ')}는 피하고 싶다고 하셨어요`]:likes.length?[`${[...new Set(likes)].join(', ')}를 좋아한다고 하셨어요`]:[]),
+    expectedLooks?`지금 옷과 확인한 코디 ${expectedLooks}개 · 예상 활용도예요(착용 기록 아님)`:'함께 입을 코디를 아직 만들지 못했어요',
+    ...(candidate.season?[`${candidate.season}용`]:[]),
+    ...(a.price?[]:['가격은 확인되지 않았어요']),
+  ];
+  return {sameCategory:ownedSame.length,fillsGap:!ownedSame.length,duplicates:a.matches.filter(m=>m.kind==='duplicate').map(m=>m.id),similar:a.matches.filter(m=>m.kind==='similar').map(m=>m.id),
+    season:candidate.season??null,stated:{likes:[...new Set(likes)],avoids:[...new Set(avoids)]},inferred:context.inferredLean??null,expectedLooks,verdict:a.verdict,price:a.price,notes};
+}

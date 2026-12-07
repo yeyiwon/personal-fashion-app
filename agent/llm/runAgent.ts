@@ -45,6 +45,7 @@ export const SYSTEM_PROMPT = `너는 bello다. 사용자의 옷장을 함께 보
 - 옷 id는 도구 결과에 나온 것만 쓴다. "이 옷", "이거"는 get_current_outfit의 selected나 현재 코디를 가리킨다.
 - 고정한 옷은 바꾸거나 빼지 않는다. 코디에서 빼는 것(remove_garment_from_outfit)은 옷장에서 지우는 것이 아니다. 옷장 삭제는 할 수 없다고 말한다.
 - 저장(save_outfit)과 여행 적용(apply_outfit_to_trip)은 사용자가 화면에서 승인해야 한다. needs_approval이 오면 화면의 버튼으로 확인해 달라고 말하고, 했다고 말하지 않는다.
+- 취향·기억은 brief와 get_style_profile·recall_memory로 확인한다. (추정)은 "~해 보여요"처럼 말하고, 사용자가 말한 취향이 추정보다 우선한다.
 - 이미 대화에 나온 정보는 다시 묻지 않는다. 필요한 정보가 정말 없을 때만 한 가지를 묻는다.`;
 
 /** Context builder: a short always-on brief. Everything else is retrieved through read tools on demand. */
@@ -59,6 +60,7 @@ export function contextBrief(ctx: AgentContext) {
     `고정한 옷: ${pins.join(', ') || '없음'}`,
     ctx.trip ? `여행: ${ctx.trip.destination} ${ctx.trip.start}~${ctx.trip.end}, 보고 있는 날짜 ${ctx.trip.date}` : '',
     `상황: ${ctx.conditions.occasion} · 날씨 ${ctx.weather ? ctx.weather.label : '확인 안 됨'}`,
+    ctx.briefMemories?.length ? '관련 기억 (추정 표시는 사실로 말하지 말 것):\n' + ctx.briefMemories.join('\n') : '',
   ];
   return lines.filter(Boolean).join('\n');
 }

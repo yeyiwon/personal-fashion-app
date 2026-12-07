@@ -8,7 +8,7 @@ import {fashionColor} from '../fashionColors';
 import type {UIBlock} from './uiBlocks';
 import type {WorkContext,ApplyResult} from './workContext';
 
-type Props={block:UIBlock;work:WorkContext|null;applied:(result:ApplyResult)=>void};
+type Props={block:UIBlock;work:WorkContext|null;applied:(result:ApplyResult,ids?:string[])=>void};
 const pieces=(ids:string[],all:StudioGarment[])=>ids.flatMap(id=>all.find(g=>g.id===id)??[]);
 
 function Apply({label,block,work,ids,applied}:{label:string;block:{revision:string;date?:string;period?:'day'|'night'};work:WorkContext|null;ids:string[];applied:Props['applied']}){
@@ -18,7 +18,7 @@ function Apply({label,block,work,ids,applied}:{label:string;block:{revision:stri
   const stale=can&&!toTrip&&work!.revision!==block.revision;
   return <div className="block-actions">
     {stale&&<small>화면의 코디가 바뀌었어요. 다시 요청해 주세요.</small>}
-    <button type="button" disabled={!can||stale} onClick={()=>applied(toTrip?work!.actions!.applyToTrip!(block.date!,block.period??'day',ids):work!.actions!.applyOutfit!(ids,block.revision))}>{can?label:'이 화면에서는 적용할 수 없어요'}</button>
+    <button type="button" disabled={!can||stale} onClick={()=>applied(toTrip?work!.actions!.applyToTrip!(block.date!,block.period??'day',ids):work!.actions!.applyOutfit!(ids,block.revision),ids)}>{can?label:'이 화면에서는 적용할 수 없어요'}</button>
   </div>;
 }
 
@@ -61,6 +61,7 @@ function PurchaseBlock({block,work,applied}:Props&{block:Extract<UIBlock,{type:'
   const {stylingGarments}=useStudio();
   return <div className="answer-block block-purchase">
     <p>함께 입을 수 있는 내 옷 {block.pairs}벌{block.categories.length?' · '+block.categories.join(', '):''}</p>
+    {!!block.notes?.length&&<details className="block-why"><summary>구매 분석 근거</summary><ul>{block.notes.map(n=><li key={n}>{n}</li>)}</ul></details>}
     {block.looks.map((ids,i)=><figure key={i}><LookThumbnail items={pieces(ids,stylingGarments)}/>
       {work?.actions?.applyOutfit&&<button type="button" onClick={()=>applied(work.actions!.applyOutfit!(ids,work.revision))}>입어 보기</button>}</figure>)}
   </div>;

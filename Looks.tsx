@@ -17,7 +17,6 @@ import {
 } from './studio';
 import { GarmentPhoto, Icon } from './presentation';
 import {
-  affinity,
   arrange,
   harmonyNotes,
   shuffleLook,
@@ -40,7 +39,7 @@ import {
 } from './stylistActions';
 import { interpret } from './agent/modelRouter';
 import { executeOutfit } from './agent/outfitAgent';
-import { useStyleMemory } from './useStyleMemory';
+import { useStyleMemory, useTasteModel } from './useStyleMemory';
 import { tryOnHome } from './agent/homeSelection';
 import './looks.css';
 import StylingGallery from './StylingGallery';
@@ -188,7 +187,6 @@ function LookBoard({
 function OutfitComposer({ page, go }: PageProps) {
   const {
     garments,
-    outfits,
     selectedIds,
     setSelectedIds,
     setEditLookId,
@@ -202,11 +200,6 @@ function OutfitComposer({ page, go }: PageProps) {
   const [personalize]=useScopedState('agent.personalize',true);
   const [pref] = useScopedState('look.preferences', firstPreferences);
   const [color, setColor] = useScopedState('look.color', paletteChoices[0].hex);
-  const [wearRows] = useScopedState<{ garmentIds: string[] }[]>(
-    'look.wear',
-    [],
-  );
-  const signals = useMemo(() => affinity(outfits, wearRows), [outfits, wearRows]);
   const [harmony, setHarmony] = useScopedState<Harmony>(
     'look.harmony',
     '톤온톤',
@@ -231,7 +224,7 @@ function OutfitComposer({ page, go }: PageProps) {
   const fromColor = inColor || (result && source === 'colors');
   const paletteName =
     paletteChoices.find((p) => p.hex === color)?.name ?? '내가 고른 색';
-  const { memory: styleMemory, swapped } = useStyleMemory(personalize && !fromColor, signals);
+  const { memory: styleMemory, swapped } = useStyleMemory(personalize && !fromColor);
   // The look engine searches whole outfits; recompute only when its inputs change.
   const choices = useMemo(() => suggestions(garments, conditions, {
     locked: pinned,
@@ -683,7 +676,7 @@ const quickQuestions = [
   '사고 싶은 옷과 내 옷의 조합은?',
 ];
 function Stylist({ go }: Pick<PageProps, 'go'>) {
-  const { garments, outfits, mode, notify, setSelectedIds, setEditLookId } =
+  const { garments, mode, notify, setSelectedIds, setEditLookId } =
     useStudio();
   const [tools, setTools] = useState<StyleTool[]>([]);
   const [question, setQuestion] = useState(''),
@@ -699,10 +692,6 @@ function Stylist({ go }: Pick<PageProps, 'go'>) {
   );
   const [personalize]=useScopedState('agent.personalize',true);
   const [prefs] = useScopedState('look.preferences', firstPreferences);
-  const [wearRows] = useScopedState<{ garmentIds: string[] }[]>(
-    'look.wear',
-    [],
-  );
   const [color, setColor] = useScopedState('look.color', paletteChoices[0].hex);
   const [contextColor, changeColor] = useState(color);
   useEffect(() => {
@@ -718,15 +707,12 @@ function Stylist({ go }: Pick<PageProps, 'go'>) {
   }, []);
   const [submitted,setSubmitted] = useState('');
   const [learnEdits,setLearnEdits] = useScopedState('agent.learnEdits',false);
-  const [manual,setManual] = useScopedState<Record<string,number>>('agent.manual', {});
+  const [,setManual] = useScopedState<Record<string,number>>('agent.manual', {});
   const [favorites,setFavorites] = useScopedState<string[][]>('agent.favorites', []);
-  const learned = useMemo(() => {
-    if(!personalize)return undefined;
-    const signals = affinity([...outfits, ...favorites.map(garmentIds=>({garmentIds}))],wearRows);
-    if (learnEdits) for (const [id,count] of Object.entries(manual)) signals[id]=(signals[id]??0)+count;
-    return signals;
-  },[personalize,outfits,favorites,wearRows,learnEdits,manual]);
-  const { memory: styleMemory } = useStyleMemory(personalize, learned);
+  // Inferred taste: weighted, decaying taste model (tasteModel.ts), not raw save/wear counts.
+  const { points: tastePoints } = useTasteModel(personalize);
+  const learned = personalize ? tastePoints : undefined;
+  const { memory: styleMemory } = useStyleMemory(personalize);
   const memory = useMemo(() => {
     if(!personalize)return {style:'',color:tools.includes('palette')?contextColor:'',signals:{}};
     return {style:prefs.style,color:tools.includes('palette') ? contextColor : prefs.color,signals:learned??{},memory:styleMemory};

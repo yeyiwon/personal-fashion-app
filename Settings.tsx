@@ -13,10 +13,14 @@ import {PiBellSimple,PiCamera,PiCaretDown,PiDatabase,PiFingerprint,PiPlugsConnec
 import { Button, TextField } from "./ui/controls";
 import { ProfileHeader, SegmentedControl } from './ui/controls';
 import { testWardrobe, wardrobePrefix } from './studio';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useTasteModel } from './useStyleMemory';
+import { styleProfile } from './styleProfile';
+import { useJourneys } from './journeys';
 import { useStudio, useScopedState, type PageProps } from './studio';
 import { exportData, clearData } from './storage';
 import { importWardrobe } from './backup';
+import { collectPersonal, restorePersonal } from './personalBackup';
 import { Icon } from './presentation';
 import './settings.css';
 import { smallPhoto } from './photoTools';
@@ -125,6 +129,12 @@ function Account({go}:Pick<PageProps,'go'>){
   }
   const repeatedStyles=[...styleFrequency].filter(([,count])=>count>=2)
     .sort((a,b)=>b[1]-a[1]).slice(0,2);
+  const {model:taste}=useTasteModel(personalize);
+  const [profileNotes]=useScopedState<string[]>('agent.notes',[]);
+  const [profileMuted]=useScopedState<string[]>('agent.omittedMemories',[]);
+  const {rows:journeys}=useJourneys();
+  const profile=useMemo(()=>styleProfile({garments,wear:entries,notes:profileNotes,muted:profileMuted,taste:personalize?taste:undefined,trips:journeys,today:localDate()}),
+    [garments,entries,profileNotes,profileMuted,taste,personalize,journeys]);
   const [name,setName]=useScopedState('display-name','');
   const [deviceModel,setDeviceModel]=useState<boolean|null>(null);
   const [portrait,setPortrait]=useScopedState('profile.portrait','');
@@ -170,6 +180,12 @@ function Account({go}:Pick<PageProps,'go'>){
         <p>{colorSummary}</p>
         {repeatedStyles.map(([style,count])=><p key={style}>{style} 스타일의 옷을 착장 {count}건에서 입었어요.</p>)}
         {chosen&&<p>코디를 바꿀 때 {chosen.name}을 {edits[chosen.id]}번 골랐어요.</p>}
+        {profile.early?<p className="my-profile-note">착장 기록이 {entries.length}건이라 상황별 경향은 아직 판단하지 않아요.</p>:<>
+          {Object.entries(profile.byOccasion).filter(([,l])=>l!.enough).map(([o,l])=><p key={o}>{l!.text}</p>)}
+          {profile.recent&&<p>{profile.recent.text}</p>}
+          {profile.utilization&&<p>{profile.utilization.text}</p>}
+        </>}
+        {profile.inferred.slice(0,2).map(l=><p key={l.text}>{l.text} <small>추정</small></p>)}
         <button type="button" className="my-inline-action" onClick={()=>go('preferences')}>내 취향 설정</button>
       </section></Reveal>
       <Reveal id="my-fit-panel" open={area==='fit'}><section className="my-panel">
@@ -311,7 +327,7 @@ function DataSettings({ inline = false }: { inline?: boolean }) {
       <div className="settings-data-block">
         <h2>옷장 백업</h2>
         <p>
-          등록한 옷, 코디, 원본 사진을 JSON으로 보관해요. 원본 사진에는 촬영
+          등록한 옷, 코디, 원본 사진과 취향·기억·착장 기록을 JSON으로 보관해요. 신체 치수는 포함하지 않아요. 원본 사진에는 촬영
           위치 등 메타데이터가 포함될 수 있어요.
         </p>
         {mode === 'personal' ? (
@@ -321,7 +337,7 @@ function DataSettings({ inline = false }: { inline?: boolean }) {
               className="action"
               onClick={() =>
                 void run(async () => {
-                  download(await exportData(), '개인-옷장');
+                  download(await exportData(collectPersonal(wardrobePrefix, mode)), '개인-옷장');
                   return '옷장 백업 파일을 만들었어요.';
                 })
               }
@@ -347,13 +363,15 @@ function DataSettings({ inline = false }: { inline?: boolean }) {
                 if (file)
                   void run(async () => {
                     const result = await importWardrobe(file);
+                    const personal = restorePersonal(result.personal, wardrobePrefix, mode);
+                    if (personal.length) window.dispatchEvent(new Event('studio-scope-change'));
                     await refresh();
                     return (
                       '의류 ' +
                       result.addedGarments +
                       '벌과 코디 ' +
                       result.addedOutfits +
-                      '개를 추가했어요.'
+                      '개를 추가했어요.' + (personal.length ? ' 취향과 기억도 합쳤어요.' : '')
                     );
                   });
               }}

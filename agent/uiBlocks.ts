@@ -14,7 +14,7 @@ export type UIBlock=
   |{type:'palette';base:string;method:string;colors:string[];matches:string[]}
   |{type:'trip-day';tripId:string;date:string;period:Period;ids:string[];revision:string}
   /** wishlist piece checked against owned clothes */
-  |{type:'purchase-fit';candidateId:string;looks:string[][];pairs:number;categories:string[]}
+  |{type:'purchase-fit';candidateId:string;looks:string[][];pairs:number;categories:string[];notes?:string[]}
   /** saved looks found by a search */
   |{type:'saved-looks';outfitIds:string[]}
   /** most worn pieces from the wear records */
@@ -69,7 +69,8 @@ export function validateBlock(block:unknown,garments:readonly Pick<Garment,'id'|
       if(!id||known.get(id)?.ownership!=='candidate'||!Array.isArray(b.looks)||!Array.isArray(b.categories))return null;
       const looks=b.looks.flatMap(l=>{const v=ids(l);return v&&v.includes(id)?[v]:[];}).slice(0,3);
       const pairs=typeof b.pairs==='number'&&b.pairs>=0&&b.pairs<1000?Math.floor(b.pairs):0;
-      return {type:'purchase-fit',candidateId:id,looks,pairs,categories:b.categories.filter((c):c is string=>typeof c==='string').slice(0,7)};
+      return {type:'purchase-fit',candidateId:id,looks,pairs,categories:b.categories.filter((c):c is string=>typeof c==='string').slice(0,7),
+        ...(Array.isArray(b.notes)?{notes:b.notes.filter((n):n is string=>typeof n==='string'&&n.length<=120).slice(0,6)}:{})};
     }
     case 'saved-looks':{
       const known_=new Set(outfits.map(o=>o.id));

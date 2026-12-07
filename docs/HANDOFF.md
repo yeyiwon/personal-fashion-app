@@ -31,6 +31,32 @@
 
 ## 작업 기록
 
+### 2026-12-07 · STEP 04 Personal Intelligence (`feature/personal-intelligence`, 검수 대기)
+
+- 기반: STEP 03 + `feature/style-memory-engine` 병합(전체 코디 빔 탐색·제약·취향 분리는 재개발하지 않음).
+- 변경:
+  - `tasteModel.ts`: 행동별 가중·45일 감쇠·상한·신뢰도·억제.
+  - `memoryRecords.ts`: 기억 레코드·관련 기억 검색·민감 정보 거부.
+  - `styleProfile.ts`: 상황·계절별, 데이터 부족 표시.
+  - `shoppingIntelligence.purchaseFit`: 예상 활용도와 착용 기록 구분, 확인 가격만.
+  - `lookEngine` exclude·lookShortfall.
+  - `personalBackup.ts`: 백업에 개인화 포함, 합치기만.
+  - `visionContract.ts`: STEP 05 계약.
+  - 에이전트 도구 `get_style_profile`·`recall_memory`, Context Builder 관련 기억 3줄.
+  - MY 기억 화면 "행동에서 추정한 취향"(근거·내 취향 아님), 취향 분석 패널 상황별 경향.
+  - 홈·대화 기억 명령 공통화, 프로액티브 2종(오래 안 입은 옷·새 위시리스트).
+- 테스트:
+  - `personal-intelligence-check` 16개, npm test 전체, eval 54/54·50/50·10/20(변화 없음), lint·typecheck·build:alpha.
+  - 브라우저 기억·프로필·STEP 01~03 회귀.
+  - 6배 CPU 제한 성능은 STEP 04 전과 같은 수준.
+- 비교:
+  - 엔진 전후(색 충돌 348→49 등).
+  - 시뮬레이션 21~30일 수락률: 학습 없음 23%, 기존 63%, 새 모델 71%. 싫은 습관 코트 9.2%→1.7%.
+  - 시뮬레이션이라 실제 효과는 미검증. 상세 `docs/ai/personal-intelligence.md`.
+- 색: OKLCH·CIEDE2000 비교 결과 일관된 우위가 없어 CIELAB 유지. 선명한 원색 이름 오류는 견본 부족 탓이라 견본 추가는 결정 필요.
+- 미검증: 실사용 학습 효과·수락률·만족도, 실기기, 실제 LLM 설명.
+- 다음: 실사용 데이터로 가중치 보정, STEP 05(팔레트·임베딩), 색 견본 결정.
+
 ### 2026-12-07 · STEP 03 LLM & Intelligent Agent (`feature/llm-agent-step03`, 검수 대기)
 
 - 기반: STEP 02 `feature/continuous-conversation`.

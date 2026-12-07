@@ -90,9 +90,9 @@ export function seasonMismatch(g: Piece, climate: ClimateName) {
 
 export type WearRow = { date?: string; garmentIds: string[] };
 export type Feedback =
-  | { kind: 'rejected'; ids: string[] }            // the whole look was dismissed
-  | { kind: 'accepted'; ids: string[] }            // saved or worn as suggested
-  | { kind: 'swapped'; ids: string[]; removed: string; added: string }; // the user replaced one piece
+  | { kind: 'rejected'; ids: string[]; at?: string }            // the whole look was dismissed
+  | { kind: 'accepted'; ids: string[]; at?: string }            // saved or worn as suggested
+  | { kind: 'swapped'; ids: string[]; removed: string; added: string; at?: string }; // the user replaced one piece
 export type StyleMemory = {
   /** What the user said ("오버핏은 싫어요"). Terms match name, material, style or color name. */
   explicit?: { terms: string[]; avoid: boolean }[];
@@ -116,9 +116,12 @@ export function pieceMemory(g: Piece, memory: StyleMemory): Reason[] {
       ? { kind: 'explicit', text: `${josa(hit,'를을')} 피하고 싶다고 하셨어요`, ids: [g.id], points: -40 }
       : { kind: 'explicit', text: `${josa(hit,'를을')} 좋아한다고 하셨어요`, ids: [g.id], points: 12 });
   }
-  const learned = Math.min(24, memory.inferred?.[g.id] ?? 0);
-  if (learned >= 6) out.push({ kind: 'inferred', text: `${josa(g.name,'를을')} 저장하거나 자주 입었어요`, ids: [g.id], points: learned });
-  else if (learned > 0) out.push({ kind: 'inferred', text: '', ids: [g.id], points: learned });
+  // What the person said outranks what was inferred: a stated rule on this piece silences inference.
+  const stated = out.length > 0;
+  const learned = stated ? 0 : Math.max(-12, Math.min(24, memory.inferred?.[g.id] ?? 0));
+  if (learned >= 6) out.push({ kind: 'inferred', text: `${josa(g.name,'를을')} 자주 고르셨어요`, ids: [g.id], points: learned });
+  else if (learned <= -4) out.push({ kind: 'inferred', text: `${josa(g.name,'를을')} 자주 바꾸거나 빼셨어요`, ids: [g.id], points: learned });
+  else if (learned) out.push({ kind: 'inferred', text: '', ids: [g.id], points: learned });
   if (memory.today && memory.wear?.length) {
     const dated = memory.wear.filter(w => w.date && w.garmentIds.includes(g.id)).map(w => day(memory.today!) - day(w.date!)).filter(d => d >= 0);
     const recent = dated.length ? Math.min(...dated) : Infinity;

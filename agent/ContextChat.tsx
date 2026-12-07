@@ -24,6 +24,7 @@ import {browserRouter,type LocalModelSetting} from './llm/runtimes';
 import {buildAgentContext,historyFrom} from './llm/contextBuilder';
 import {modelTurn,type TurnStatus} from './llm/agentTurn';
 import {AgentError} from './llm/contract';
+import {usePersonalContext} from './usePersonalContext';
 import {plan,ruleAdapter,asksDeletion,DELETION_REPLY} from './llm/adapters';
 import {runAgent,type AgentRun} from './llm/runAgent';
 import './contextChat.css';
@@ -77,6 +78,7 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
   const [includeWork,setIncludeWork]=useState(true);
   const [pending,setPending]=useState(''),[busy,setBusy]=useState(false),[status,setStatus]=useState<TurnStatus|''>('');
   const [partial,setPartial]=useState('');
+  const {personal,memoryCommand,log:logTaste}=usePersonalContext();
   const [localModel]=useScopedState<LocalModelSetting>('agent.localModel',null);
   const [externalConsent]=useScopedState('agent.externalConsent',false);
   const router=useMemo(()=>browserRouter({localModel,externalConsent}),[localModel,externalConsent]);
@@ -113,6 +115,11 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
     const snapshot:ContextSnapshot={scope,work:shared?visibleWork as ContextSnapshot['work']:null,
       preferences:personalize?{style:prefs.style,color:prefs.color,stated:stylingMemories(notes.filter(n=>!omitted.includes(n)))}:null,
       conversation:{id:'agent.conversation',turns:exchanges.slice(-3).flatMap(e=>[{role:'user' as const,text:e.question},{role:'assistant' as const,text:e.answer}])}};
+    // Memory requests are answered here and never sent anywhere; sensitive text is refused, not stored.
+    const command=memoryCommand(question);
+    if(command.handled){change({text:''});setExchanges(prev=>[...prev.slice(-59),{id:crypto.randomUUID(),question,answer:command.answer,source:'bello 기억',scope}]);return;}
+    // A plain "not this" about the look on screen is a rejection signal (weak; one look, not a style).
+    if(work?.outfit?.ids.length&&/별로|마음에\s*안|맘에\s*안|싫어/.test(question)&&!/좋아|선호/.test(question))logTaste({kind:'rejected',ids:work.outfit.ids,occasion:conditions.occasion});
     const controller=new AbortController();run.current=controller;
     const requestId=crypto.randomUUID();let revision=shared?.revision;let target=shared;
     change({text:''});setPending(question);setBusy(true);setPartial('');setStatus('');
@@ -122,7 +129,7 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
     const finishRow=(row:Omit<Exchange,'id'|'question'|'scope'|'context'>)=>setExchanges(prev=>[...prev.slice(-59),{id:requestId,question,scope,
       context:shared?{kind:shared.kind,label:shared.label}:undefined,...row}]);
     try{
-      const ctx=buildAgentContext({work:shared,garments:usable,outfits,wear,conditions,approvals:new Set(),
+      const ctx=buildAgentContext({work:shared,garments:usable,outfits,wear,conditions,approvals:new Set(),request:question,personal,
         preferences:personalize?{style:prefs.style,color:prefs.color,tastes:notes.filter(n=>!omitted.includes(n))}:null});
       const settle=(r:AgentRun,source:string,streamed:boolean)=>{
         let blocks=validateBlocks(r.blocks,usable,outfits);
@@ -134,6 +141,7 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
           else{
             const pinsChanged=proposal.pins.join()!==(current.outfit?.pinned??[]).join();
             const r2=current.actions.applyOutfit(proposal.ids,revision!,pinsChanged?proposal.pins:undefined);
+            if(r2.ok&&pinsChanged){const added=proposal.pins.filter(id=>!(current.outfit?.pinned??[]).includes(id));if(added.length)logTaste({kind:'pinned',ids:added});}
             // Applied in place: the screen is the result, so the same look is not offered again below.
             if(r2.ok)blocks=blocks.filter(b=>b.type!=='outfit');else answer+='\n\n'+r2.message;
           }
@@ -154,7 +162,7 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
         // The planner recognized a wardrobe task, so the screen's work applies even if the turn read as talk.
         const taskWork=includeWork?work:null;
         target=taskWork;revision=taskWork?.revision;
-        const ruleCtx=taskWork===shared?ctx:buildAgentContext({work:taskWork,garments:usable,outfits,wear,conditions,approvals:new Set(),
+        const ruleCtx=taskWork===shared?ctx:buildAgentContext({work:taskWork,garments:usable,outfits,wear,conditions,approvals:new Set(),request:question,personal,
           preferences:personalize?{style:prefs.style,color:prefs.color,tastes:notes.filter(n=>!omitted.includes(n))}:null});
         const r=await runAgent({adapter:ruleAdapter(ruleCtx),ctx:ruleCtx,request:question,signal:controller.signal});
         settle({...r,text:(turn&&'failed' in turn?`${turn.failed} 응답에 실패해서 규칙으로 답했어요.\n`:'')+r.text},RULE_SOURCE,false);return;
@@ -176,7 +184,7 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
     }
   }
   function cancel(){run.current?.abort();}
-  const applied=(r:{ok:boolean;message:string})=>{notify(r.message);if(r.ok)setStage('idle');};
+  const applied=(r:{ok:boolean;message:string},ids?:string[])=>{notify(r.message);if(r.ok){setStage('idle');if(ids?.length)logTaste({kind:'accepted',ids,occasion:conditions.occasion});}};
 
   const hidden=!!work?.ownsChat;
   const composer=<Composer field={field} text={draft.text} change={text=>change({text})} expanded={stage==='full'} open={()=>{}} busy={busy} reading={false}
