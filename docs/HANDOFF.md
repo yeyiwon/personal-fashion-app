@@ -31,6 +31,13 @@
 
 ## 작업 기록
 
+### 2026-12-07 · Personal Style & Memory Engine (`feature/style-memory-engine`, 운영 미반영)
+
+- `lookEngine.recommendLooks`: 슬롯별 상위 10개 후보를 빔 32개로 조합해 코디 전체를 평가(색·스타일 궁합, 선명한 색 과다, 계절, 보유/후보, 착용 주기, 말한 취향/추론 취향 분리, 교체·거절 피드백), 서로 다른 코디 최대 3개와 근거·의류 ID 반환. `arrange`·`suggestions` 호출 형태 유지.
+- 새 파일 `outfitHarmony.ts`, `colorScience.ts`, `styleMemory.ts`, `useStyleMemory.ts`. 코디 결과·스타일리스트·홈·여행에 연결, 교체 피드백 `look.feedback` 기록.
+- 생성 옷장 300개 비교: 색 충돌 348→49, 계절 불일치 629→81, 보유 옷 있는데 위시리스트 497→0, 호출 0.76ms. 상세 `docs/ai/style-memory-engine.md`.
+- 테스트: `scripts/style-engine-check.mjs`(npm test 등록), 기존 21개 스위트, 여행·코디 저장·홈 화면 회귀 통과. 근거 화면 표시와 실사용 보정은 미완.
+
 ### 2026-12-05 · Alpha Polish 1단계 (`polish/optical-coherence`)
 
 - 목적: 사용자 검수 지시서 3건(Alpha UI Polish, UX Regression & Travel, Optical Coherence)의 시각 정리 범위. 제스처·성능은 2단계로 분리(사용자 결정).

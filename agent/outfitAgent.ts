@@ -1,3 +1,4 @@
+import type { StyleMemory } from '../outfitHarmony';
 import type { Garment } from '../domain';
 import { matchesGarment, namedOutfitColor, swatches } from '../fashionColors';
 import { arrange, lab, type Conditions } from '../lookEngine';
@@ -11,6 +12,8 @@ export type OutfitMemory = {
   style: string;
   color: string;
   signals: Record<string, number>;
+  /** Stated taste, wear dates and corrections for the look engine (lookEngine.StyleMemory). */
+  memory?: StyleMemory;
 };
 const vocabulary = [
   ['셔츠', '셔츠'],
