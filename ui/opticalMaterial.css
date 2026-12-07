@@ -1,0 +1,94 @@
+/* STEP 06 · Optical Precision & Living Material (approved direction: B + part of C)
+   B — the garment makes the space: no grey slab behind clothes. Each piece stands on a ground
+       of light with a contact shadow, lit from the upper left, so depth comes from the garment.
+   C — the Ink lens that moves between options gets optical thickness (edge light, lower shade,
+       a thin iridescent rim) instead of a flat black fill. Shape and motion stay as approved.
+   Loaded last so it overrides earlier layers without editing them; delete this file to roll back. */
+
+:root{
+  /* One light for the whole wardrobe: upper left, slightly warm. */
+  --optic-light-x:-.35;           /* shadow offset follows the light: shadows fall right and down */
+  --optic-contact:#2c283024;      /* contact shadow under a garment */
+  --optic-cast:#3a344018;         /* soft cast shadow of the garment silhouette */
+  --optic-ground:radial-gradient(60% 46% at 50% 52%,#ffffffc4,#ffffff52 58%,transparent 76%);
+  --optic-rim:inset 1px 1px 0 #ffffffd0,inset -1px -1px 0 #d9d5de52;
+  --optic-iris:linear-gradient(115deg,#f2ecf5 0%,#dfe7ef 38%,#e9e1ee 70%,#f4f1ea 100%);
+}
+
+/* ── B: collections without slabs ─────────────────────────────────────────── */
+/* The frame stays (it carries the semantic-zoom morph) but becomes an optical edge, not a fill. */
+#root .living-wardrobe .category-frame{
+  border-radius:var(--collection-frame-radius);
+  background:linear-gradient(150deg,#ffffff5c,#ffffff14 46%,#efecf21f);
+  box-shadow:var(--optic-rim);
+}
+/* A ground of light under each stack, and a contact shadow where the garment meets it. */
+#root .wardrobe-map>button>.collection-stack::before,
+#root .wardrobe-map>button>.collection-stack::after{content:"";position:absolute;pointer-events:none;z-index:-1}
+#root .wardrobe-map>button>.collection-stack::before{inset:-4% 0 -6%;background:var(--optic-ground)}
+/* In the overview the frame dissolves: only a catch of light on its upper-left edge remains.
+   It regains its edge while it morphs into the gallery (the frame is the zoom's shared element). */
+#root .living-wardrobe .wardrobe-map .category-frame{background:none;box-shadow:inset 1px 1px 0 #ffffffb0,inset -1px -1px 0 #dcd8e02e}
+#root .wardrobe-map>button>.collection-stack::after{
+  left:20%;right:16%;bottom:1%;height:9%;border-radius:50%;
+  background:radial-gradient(closest-side,var(--optic-contact),transparent);filter:blur(2px);
+  transition:scale .22s var(--soft-easing),opacity .22s var(--soft-easing);
+}
+#root .wardrobe-map .collection-photo img,
+#root .space[data-agent-home] [data-garment-category][aria-pressed=true] img{
+  filter:drop-shadow(calc(-6px * var(--optic-light-x)) 6px 6px var(--optic-cast));
+}
+/* Press: the garment lifts a little off its ground; the contact shadow widens and fades. */
+#root .living-wardrobe .wardrobe-map>button:active{scale:1}
+#root .wardrobe-map>button .collection-stack>div{transition:translate .22s var(--soft-easing)}
+#root .wardrobe-map>button:active .collection-stack>div{translate:0 -3px}
+#root .wardrobe-map>button:active .collection-stack::after{scale:1.08 1.2;opacity:.7}
+
+/* Gallery (zoomed into a category): same light, garments on individual grounds. */
+#root .density-grid .wc-piece-photo{position:relative;isolation:isolate}
+#root .density-grid .wc-piece-photo::after{
+  content:"";position:absolute;z-index:-1;pointer-events:none;left:22%;right:18%;bottom:4%;height:7%;border-radius:50%;
+  background:radial-gradient(closest-side,var(--optic-contact),transparent);filter:blur(2px);
+}
+#root .density-grid .wc-piece-photo img{filter:drop-shadow(calc(-6px * var(--optic-light-x)) 7px 7px var(--optic-cast))}
+
+/* ── C: the Ink lens has thickness ────────────────────────────────────────── */
+:is(#root.bello-app-shell,.ui-dialog) .morphing-control .organic-selection,
+#root .living-wardrobe .density-row .organic-selection,
+#root.bello-app-shell .adaptive-dock .organic-selection{
+  background:
+    linear-gradient(180deg,#ffffff1f 0,#ffffff00 42%),
+    linear-gradient(110deg,#34303a,#201e23 64%,#2a2730);
+  box-shadow:
+    inset 0 1px 0 #ffffff3d,          /* top edge catches the light */
+    inset 0 -1.5px 2px #00000045,     /* lower edge is in shade */
+    0 0 0 .5px #ffffff4d,             /* hairline where glass meets the rail */
+    0 3px 7px -3px #201c2463;
+}
+/* The Dock keeps its approved charcoal; it only gains the same edge light and shade. */
+#root.bello-app-shell .adaptive-dock .organic-selection{
+  background:linear-gradient(180deg,#ffffff1c 0,#ffffff00 45%),var(--pearl-charcoal);
+}
+/* A thin iridescent rim on the upper edge, the brand's Iris/Opal, never Aqua. */
+:is(#root.bello-app-shell,.ui-dialog) .morphing-control .organic-selection::after,
+#root .living-wardrobe .density-row .organic-selection::after,
+#root.bello-app-shell .adaptive-dock .organic-selection::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;padding:1px;
+  background:linear-gradient(100deg,#e8d9f259,#c9dbe866 40%,transparent 62%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+}
+/* Pressing an option compresses it slightly; the lens itself keeps its approved spring. */
+:is(#root.bello-app-shell,.ui-dialog) .morphing-control button{transition:scale .16s var(--soft-easing)}
+:is(#root.bello-app-shell,.ui-dialog) .morphing-control button:active{scale:.97}
+
+@media (prefers-reduced-motion:reduce){
+  #root .wardrobe-map>button .collection-stack>div,#root .wardrobe-map>button>.collection-stack::after,
+  :is(#root.bello-app-shell,.ui-dialog) .morphing-control button{transition:none}
+  #root .wardrobe-map>button:active .collection-stack>div{translate:none}
+}
+@media (prefers-contrast:more),(prefers-reduced-transparency:reduce){
+  #root .living-wardrobe .category-frame{background:#fbfbf9;box-shadow:inset 0 0 0 1px #c9c5cc}
+  :is(#root.bello-app-shell,.ui-dialog) .morphing-control .organic-selection::after,
+  #root.bello-app-shell .adaptive-dock .organic-selection::after{display:none}
+}
