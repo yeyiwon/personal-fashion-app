@@ -8,7 +8,7 @@
 | --- | --- |
 | 저장소 | [yeyiwon/personal-fashion-app](https://github.com/yeyiwon/personal-fashion-app) (public) |
 | 운영 | [personal-fashion-app.vercel.app](https://personal-fashion-app.vercel.app) · Vercel 프로젝트 `personal-fashion-app` (team `yeyiwons-projects`) · Vercel Authentication 켜짐(all) |
-| 운영 배포 | STEP 04 승인(2026-12-07) → `main` fast-forward. 배포 ID는 아래 작업 기록의 배포 항목 참고 |
+| 운영 배포 | `dpl_HyCBpN8rT2X68dSgn5aQ57qTecKq` → `main` `f2509ad` (READY, alias `personal-fashion-app.vercel.app` 확인). 이 기록 커밋 이후 문서만 바뀐 재배포가 있을 수 있음 |
 | 롤백 지점 | `dpl_AJy9EUBALQhipUd3N2Jrv7pJG1iY` → `f62d389` (STEP 04 반영 직전 운영) |
 | main | `feature/personal-intelligence`와 같음 (wardrobe workspace → STEP 02 → STEP 03 → style engine → STEP 04) |
 | 운영 미반영 브랜치 | `perf/on-device-vision` `35b2637`(STEP 05에서 이어감), `poc/native-capacitor` `5d20747`(네이티브 PoC) |
@@ -35,6 +35,7 @@
 ### 2026-12-07 · STEP 04 Personal Intelligence (`feature/personal-intelligence`, 운영 반영 승인)
 
 - 운영 반영: 사용자 승인(21:08). Preview `dpl_Fd8rd62uZkwSbWEQfxNvXYBKm36R` 검수 — 375·390·430·데스크톱, 기억 명령(신체 치수 거부)·저장 코디 블록·규칙 모드 표시·추정 취향 "내 취향 아님"·취향 분석 패널, 콘솔 오류는 Preview 전용 Vercel 툴바 CSP 차단뿐.
+- 운영: `f62d389` → `f2509ad` fast-forward, `dpl_HyCBpN8rT2X68dSgn5aQ57qTecKq` READY, alias 일치. Smoke: 번들 `index-DWhRsLkt.js`(검수한 Preview와 동일), `/api/llm/models` → `{available:false}`, `/api/weather` 응답 정상. 운영 화면 조작 확인은 컴퓨터 연결이 끊겨 서버 측 확인으로 대신함. 롤백: `dpl_AJy9EUBALQhipUd3N2Jrv7pJG1iY`.
 
 - 기반: STEP 03 + `feature/style-memory-engine` 병합(전체 코디 빔 탐색·제약·취향 분리는 재개발하지 않음).
 - 변경:
