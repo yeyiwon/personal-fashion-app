@@ -1,0 +1,220 @@
+{
+ "model": "silueta",
+ "loadS": 0.1,
+ "meanIou": 0.9371,
+ "under90": 4,
+ "worst": 0.5397,
+ "medianMs": 1303.5,
+ "rows": [
+  {
+   "id": "00-bag-studio",
+   "iou": 0.9233,
+   "ms": 1449
+  },
+  {
+   "id": "01-bag-sofa",
+   "iou": 0.5397,
+   "ms": 1405
+  },
+  {
+   "id": "02-bangle-wood",
+   "iou": 0.9235,
+   "ms": 1234
+  },
+  {
+   "id": "03-bangle-studio",
+   "iou": 0.5454,
+   "ms": 1262
+  },
+  {
+   "id": "04-blazer-bedding",
+   "iou": 0.9811,
+   "ms": 1270
+  },
+  {
+   "id": "05-blazer-sofa",
+   "iou": 0.9883,
+   "ms": 1307
+  },
+  {
+   "id": "06-bomber-carpet",
+   "iou": 0.9846,
+   "ms": 1261
+  },
+  {
+   "id": "07-bomber-sofa",
+   "iou": 0.9909,
+   "ms": 1324
+  },
+  {
+   "id": "08-cardigan-rug",
+   "iou": 0.991,
+   "ms": 1355
+  },
+  {
+   "id": "09-cardigan-wood",
+   "iou": 0.9938,
+   "ms": 1296
+  },
+  {
+   "id": "10-dress-sofa",
+   "iou": 0.9628,
+   "ms": 1390
+  },
+  {
+   "id": "11-dress-bedding",
+   "iou": 0.9808,
+   "ms": 1459
+  },
+  {
+   "id": "12-jeans-concrete",
+   "iou": 0.9832,
+   "ms": 1300
+  },
+  {
+   "id": "13-jeans-sofa",
+   "iou": 0.9561,
+   "ms": 1258
+  },
+  {
+   "id": "14-loafer-room",
+   "iou": 0.9801,
+   "ms": 1255
+  },
+  {
+   "id": "15-loafer-sofa",
+   "iou": 0.9907,
+   "ms": 1327
+  },
+  {
+   "id": "16-merino-studio",
+   "iou": 0.9862,
+   "ms": 1316
+  },
+  {
+   "id": "17-merino-bedding",
+   "iou": 0.9865,
+   "ms": 1367
+  },
+  {
+   "id": "18-pleats-wood",
+   "iou": 0.9894,
+   "ms": 1357
+  },
+  {
+   "id": "19-pleats-bedding",
+   "iou": 0.9728,
+   "ms": 1377
+  },
+  {
+   "id": "20-polo-bedding",
+   "iou": 0.9893,
+   "ms": 1259
+  },
+  {
+   "id": "21-polo-carpet",
+   "iou": 0.9912,
+   "ms": 1280
+  },
+  {
+   "id": "22-scarf-carpet",
+   "iou": 0.9052,
+   "ms": 1209
+  },
+  {
+   "id": "23-scarf-concrete",
+   "iou": 0.9065,
+   "ms": 1357
+  },
+  {
+   "id": "24-shirt-rug",
+   "iou": 0.9923,
+   "ms": 1388
+  },
+  {
+   "id": "25-shirt-bedding",
+   "iou": 0.9926,
+   "ms": 1253
+  },
+  {
+   "id": "26-skirt-sofa",
+   "iou": 0.9502,
+   "ms": 1286
+  },
+  {
+   "id": "27-skirt-bedding",
+   "iou": 0.9828,
+   "ms": 1373
+  },
+  {
+   "id": "28-slingback-concrete",
+   "iou": 0.9826,
+   "ms": 1239
+  },
+  {
+   "id": "29-slingback-room",
+   "iou": 0.9598,
+   "ms": 1269
+  },
+  {
+   "id": "30-slingbag-room",
+   "iou": 0.6124,
+   "ms": 1258
+  },
+  {
+   "id": "31-slingbag-bedding",
+   "iou": 0.6062,
+   "ms": 1261
+  },
+  {
+   "id": "32-sneaker-studio",
+   "iou": 0.9596,
+   "ms": 1249
+  },
+  {
+   "id": "33-sneaker-sofa",
+   "iou": 0.9906,
+   "ms": 1247
+  },
+  {
+   "id": "34-tank-wood",
+   "iou": 0.9973,
+   "ms": 1249
+  },
+  {
+   "id": "35-tank-bedding",
+   "iou": 0.993,
+   "ms": 1289
+  },
+  {
+   "id": "36-trench-bedding",
+   "iou": 0.977,
+   "ms": 1431
+  },
+  {
+   "id": "37-trench-carpet",
+   "iou": 0.9902,
+   "ms": 1328
+  },
+  {
+   "id": "38-trouser-carpet",
+   "iou": 0.9758,
+   "ms": 1371
+  },
+  {
+   "id": "39-trouser-sofa",
+   "iou": 0.9768,
+   "ms": 1418
+  },
+  {
+   "id": "40-trucker-rug",
+   "iou": 0.982,
+   "ms": 1458
+  },
+  {
+   "id": "41-trucker-sofa",
+   "iou": 0.993,
+   "ms": 1428
+  }
+ ]
+}

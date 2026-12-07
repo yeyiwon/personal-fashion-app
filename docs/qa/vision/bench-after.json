@@ -1,0 +1,1210 @@
+{
+ "summary": {
+  "e2e": {
+   "errors": 0,
+   "needsReview": 31,
+   "medianMs": 1556.5,
+   "maxMs": 1772
+  },
+  "cases": 42,
+  "policies": [
+   {
+    "policy": "current",
+    "errors": 0,
+    "meanIou": 0.8562,
+    "under90": 12,
+    "worst": 0.091,
+    "medianDeltaE": 0.5,
+    "colorOver10": 1
+   },
+   {
+    "policy": "guided",
+    "errors": 0,
+    "meanIou": 0.9549,
+    "under90": 4,
+    "worst": 0.556,
+    "medianDeltaE": 0.5,
+    "colorOver10": 0
+   },
+   {
+    "policy": "crosscheck@0.7",
+    "errors": 0,
+    "meanIou": 0.9409,
+    "under90": 6,
+    "worst": 0.539,
+    "medianDeltaE": 0.4,
+    "colorOver10": 0
+   },
+   {
+    "policy": "crosscheck@0.8",
+    "errors": 0,
+    "meanIou": 0.9409,
+    "under90": 6,
+    "worst": 0.539,
+    "medianDeltaE": 0.4,
+    "colorOver10": 0
+   },
+   {
+    "policy": "crosscheck@0.85",
+    "errors": 0,
+    "meanIou": 0.9447,
+    "under90": 5,
+    "worst": 0.539,
+    "medianDeltaE": 0.4,
+    "colorOver10": 0
+   },
+   {
+    "policy": "crosscheck@0.9",
+    "errors": 0,
+    "meanIou": 0.9447,
+    "under90": 5,
+    "worst": 0.539,
+    "medianDeltaE": 0.4,
+    "colorOver10": 0
+   }
+  ],
+  "modelErrors": 0,
+  "meanGuideIou": 0.9534,
+  "firstModelMs": 2344,
+  "medianLaterModelMs": 1409,
+  "p90LaterModelMs": 1528,
+  "medianRefineMs": 62.5,
+  "info": {
+   "last": {
+    "backend": "wasm-simd",
+    "cached": false,
+    "loadMs": 806,
+    "runMs": 1390
+   },
+   "env": {
+    "worker": true,
+    "wasm": true,
+    "webgpu": true,
+    "cores": 2,
+    "memoryGB": 8
+   }
+  },
+  "reloadAfterReleaseMs": 2485,
+  "reloadInfo": {
+   "last": {
+    "backend": "wasm-simd",
+    "cached": true,
+    "loadMs": 642,
+    "runMs": 1613
+   },
+   "env": {
+    "worker": true,
+    "wasm": true,
+    "webgpu": true,
+    "cores": 2,
+    "memoryGB": 8
+   }
+  },
+  "offlineAfterRelease": false,
+  "peakRendererMB": 539,
+  "pageErrors": [],
+  "throttle": 1
+ },
+ "rows": [
+  {
+   "id": "00-bag-studio",
+   "trueColor": "#342422",
+   "modelError": "",
+   "heurMs": 6,
+   "modelMs": 2344,
+   "refineMs": 109,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.9591,
+    "mae": 0.0081,
+    "color": "#332321",
+    "deltaE": 0.5
+   },
+   "guideIou": 0.9567,
+   "agreement": null
+  },
+  {
+   "id": "01-bag-sofa",
+   "trueColor": "#332321",
+   "modelError": "",
+   "heurMs": 100,
+   "modelMs": 1528,
+   "refineMs": 105,
+   "heuristic": {
+    "iou": 0.5389,
+    "mae": 0.1347,
+    "color": "#322b2d",
+    "deltaE": 6.4
+   },
+   "guided": {
+    "iou": 0.5561,
+    "mae": 0.1322,
+    "color": "#322b2d",
+    "deltaE": 6.4
+   },
+   "guideIou": 0.5635,
+   "agreement": 0.971
+  },
+  {
+   "id": "02-bangle-wood",
+   "trueColor": "#dcdad7",
+   "modelError": "",
+   "heurMs": 100,
+   "modelMs": 1409,
+   "refineMs": 62,
+   "heuristic": {
+    "iou": 0.6707,
+    "mae": 0.0215,
+    "color": "#dcdad6",
+    "deltaE": 0.5
+   },
+   "guided": {
+    "iou": 0.9629,
+    "mae": 0.0028,
+    "color": "#dddbd8",
+    "deltaE": 0.4
+   },
+   "guideIou": 0.9383,
+   "agreement": 0.699
+  },
+  {
+   "id": "03-bangle-studio",
+   "trueColor": "#dddbd9",
+   "modelError": "",
+   "heurMs": 4,
+   "modelMs": 1470,
+   "refineMs": 47,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.572,
+    "mae": 0.034,
+    "color": "#dcdad7",
+    "deltaE": 0.6
+   },
+   "guideIou": 0.5681,
+   "agreement": null
+  },
+  {
+   "id": "04-blazer-bedding",
+   "trueColor": "#383839",
+   "modelError": "",
+   "heurMs": 4,
+   "modelMs": 1494,
+   "refineMs": 105,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.9938,
+    "mae": 0.0028,
+    "color": "#383839",
+    "deltaE": 0
+   },
+   "guideIou": 0.991,
+   "agreement": null
+  },
+  {
+   "id": "05-blazer-sofa",
+   "trueColor": "#383838",
+   "modelError": "",
+   "heurMs": 179,
+   "modelMs": 1371,
+   "refineMs": 262,
+   "heuristic": {
+    "iou": 0.2096,
+    "mae": 0.2844,
+    "color": "#464646",
+    "deltaE": 6.2
+   },
+   "guided": {
+    "iou": 0.9923,
+    "mae": 0.0052,
+    "color": "#383838",
+    "deltaE": 0
+   },
+   "guideIou": 0.9932,
+   "agreement": 0.2072
+  },
+  {
+   "id": "06-bomber-carpet",
+   "trueColor": "#787b65",
+   "modelError": "",
+   "heurMs": 5,
+   "modelMs": 1387,
+   "refineMs": 45,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.9892,
+    "mae": 0.0052,
+    "color": "#787c65",
+    "deltaE": 0.8
+   },
+   "guideIou": 0.989,
+   "agreement": null
+  },
+  {
+   "id": "07-bomber-sofa",
+   "trueColor": "#747861",
+   "modelError": "",
+   "heurMs": 119,
+   "modelMs": 1325,
+   "refineMs": 154,
+   "heuristic": {
+    "iou": 0.9686,
+    "mae": 0.0083,
+    "color": "#747861",
+    "deltaE": 0
+   },
+   "guided": {
+    "iou": 0.9954,
+    "mae": 0.0029,
+    "color": "#747861",
+    "deltaE": 0
+   },
+   "guideIou": 0.9947,
+   "agreement": 0.9666
+  },
+  {
+   "id": "08-cardigan-rug",
+   "trueColor": "#c99598",
+   "modelError": "",
+   "heurMs": 119,
+   "modelMs": 1344,
+   "refineMs": 65,
+   "heuristic": {
+    "iou": 0.9667,
+    "mae": 0.0097,
+    "color": "#c99598",
+    "deltaE": 0
+   },
+   "guided": {
+    "iou": 0.9952,
+    "mae": 0.002,
+    "color": "#c99597",
+    "deltaE": 0.5
+   },
+   "guideIou": 0.9926,
+   "agreement": 0.964
+  },
+  {
+   "id": "09-cardigan-wood",
+   "trueColor": "#ca9598",
+   "modelError": "",
+   "heurMs": 106,
+   "modelMs": 1473,
+   "refineMs": 96,
+   "heuristic": {
+    "iou": 0.9449,
+    "mae": 0.0139,
+    "color": "#ca9598",
+    "deltaE": 0
+   },
+   "guided": {
+    "iou": 0.9978,
+    "mae": 0.0012,
+    "color": "#ca9598",
+    "deltaE": 0
+   },
+   "guideIou": 0.9915,
+   "agreement": 0.9463
+  },
+  {
+   "id": "10-dress-sofa",
+   "trueColor": "#42151c",
+   "modelError": "",
+   "heurMs": 173,
+   "modelMs": 1352,
+   "refineMs": 108,
+   "heuristic": {
+    "iou": 0.9392,
+    "mae": 0.0053,
+    "color": "#42151c",
+    "deltaE": 0
+   },
+   "guided": {
+    "iou": 0.9803,
+    "mae": 0.0029,
+    "color": "#42151c",
+    "deltaE": 0
+   },
+   "guideIou": 0.9844,
+   "agreement": 0.945
+  },
+  {
+   "id": "11-dress-bedding",
+   "trueColor": "#42151c",
+   "modelError": "",
+   "heurMs": 7,
+   "modelMs": 1427,
+   "refineMs": 35,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.9972,
+    "mae": 0.0008,
+    "color": "#41151b",
+    "deltaE": 0.7
+   },
+   "guideIou": 0.9906,
+   "agreement": null
+  },
+  {
+   "id": "12-jeans-concrete",
+   "trueColor": "#292e38",
+   "modelError": "",
+   "heurMs": 4,
+   "modelMs": 1435,
+   "refineMs": 48,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.9922,
+    "mae": 0.0041,
+    "color": "#282d38",
+    "deltaE": 0.8
+   },
+   "guideIou": 0.9906,
+   "agreement": null
+  },
+  {
+   "id": "13-jeans-sofa",
+   "trueColor": "#282d37",
+   "modelError": "",
+   "heurMs": 33,
+   "modelMs": 1374,
+   "refineMs": 98,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.9715,
+    "mae": 0.0078,
+    "color": "#282c37",
+    "deltaE": 0.9
+   },
+   "guideIou": 0.9734,
+   "agreement": null
+  },
+  {
+   "id": "14-loafer-room",
+   "trueColor": "#3a3a39",
+   "modelError": "",
+   "heurMs": 4,
+   "modelMs": 1527,
+   "refineMs": 44,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.985,
+    "mae": 0.0043,
+    "color": "#393939",
+    "deltaE": 0.8
+   },
+   "guideIou": 0.9857,
+   "agreement": null
+  },
+  {
+   "id": "15-loafer-sofa",
+   "trueColor": "#3a3a3a",
+   "modelError": "",
+   "heurMs": 100,
+   "modelMs": 1409,
+   "refineMs": 83,
+   "heuristic": {
+    "iou": 0.826,
+    "mae": 0.0266,
+    "color": "#3a3a39",
+    "deltaE": 0.7
+   },
+   "guided": {
+    "iou": 0.9841,
+    "mae": 0.0037,
+    "color": "#3a3a39",
+    "deltaE": 0.7
+   },
+   "guideIou": 0.9873,
+   "agreement": 0.8258
+  },
+  {
+   "id": "16-merino-studio",
+   "trueColor": "#1c1d27",
+   "modelError": "",
+   "heurMs": 5,
+   "modelMs": 1439,
+   "refineMs": 36,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.9995,
+    "mae": 0.0009,
+    "color": "#1b1d27",
+    "deltaE": 0.5
+   },
+   "guideIou": 0.9957,
+   "agreement": null
+  },
+  {
+   "id": "17-merino-bedding",
+   "trueColor": "#1b1c27",
+   "modelError": "",
+   "heurMs": 4,
+   "modelMs": 1384,
+   "refineMs": 41,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.9994,
+    "mae": 0.0009,
+    "color": "#1b1c27",
+    "deltaE": 0
+   },
+   "guideIou": 0.9961,
+   "agreement": null
+  },
+  {
+   "id": "18-pleats-wood",
+   "trueColor": "#8595a8",
+   "modelError": "",
+   "heurMs": 108,
+   "modelMs": 1338,
+   "refineMs": 97,
+   "heuristic": {
+    "iou": 0.9339,
+    "mae": 0.0171,
+    "color": "#8595a8",
+    "deltaE": 0
+   },
+   "guided": {
+    "iou": 0.9953,
+    "mae": 0.0025,
+    "color": "#8595a9",
+    "deltaE": 0.6
+   },
+   "guideIou": 0.992,
+   "agreement": 0.9333
+  },
+  {
+   "id": "19-pleats-bedding",
+   "trueColor": "#8595a8",
+   "modelError": "",
+   "heurMs": 7,
+   "modelMs": 1573,
+   "refineMs": 53,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.9926,
+    "mae": 0.0046,
+    "color": "#8494a8",
+    "deltaE": 0.7
+   },
+   "guideIou": 0.9906,
+   "agreement": null
+  },
+  {
+   "id": "20-polo-bedding",
+   "trueColor": "#ead5a4",
+   "modelError": "",
+   "heurMs": 4,
+   "modelMs": 1318,
+   "refineMs": 39,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.9972,
+    "mae": 0.0025,
+    "color": "#ead5a4",
+    "deltaE": 0
+   },
+   "guideIou": 0.9939,
+   "agreement": null
+  },
+  {
+   "id": "21-polo-carpet",
+   "trueColor": "#ebd6a5",
+   "modelError": "",
+   "heurMs": 4,
+   "modelMs": 1309,
+   "refineMs": 30,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.995,
+    "mae": 0.0015,
+    "color": "#ebd6a5",
+    "deltaE": 0
+   },
+   "guideIou": 0.9903,
+   "agreement": null
+  },
+  {
+   "id": "22-scarf-carpet",
+   "trueColor": "#cab4ce",
+   "modelError": "",
+   "heurMs": 4,
+   "modelMs": 1314,
+   "refineMs": 63,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.9117,
+    "mae": 0.0326,
+    "color": "#cab4cf",
+    "deltaE": 0.5
+   },
+   "guideIou": 0.9104,
+   "agreement": null
+  },
+  {
+   "id": "23-scarf-concrete",
+   "trueColor": "#cbb6cf",
+   "modelError": "",
+   "heurMs": 145,
+   "modelMs": 1339,
+   "refineMs": 91,
+   "heuristic": {
+    "iou": 0.5771,
+    "mae": 0.1288,
+    "color": "#8d8b89",
+    "deltaE": 24.5
+   },
+   "guided": {
+    "iou": 0.9829,
+    "mae": 0.0057,
+    "color": "#cbb5cf",
+    "deltaE": 0.7
+   },
+   "guideIou": 0.9881,
+   "agreement": 0.5799
+  },
+  {
+   "id": "24-shirt-rug",
+   "trueColor": "#dcd7ce",
+   "modelError": "",
+   "heurMs": 93,
+   "modelMs": 1396,
+   "refineMs": 51,
+   "heuristic": {
+    "iou": 0.9665,
+    "mae": 0.0099,
+    "color": "#dcd7ce",
+    "deltaE": 0
+   },
+   "guided": {
+    "iou": 0.9979,
+    "mae": 0.001,
+    "color": "#dcd7ce",
+    "deltaE": 0
+   },
+   "guideIou": 0.9939,
+   "agreement": 0.9648
+  },
+  {
+   "id": "25-shirt-bedding",
+   "trueColor": "#dcd7ce",
+   "modelError": "",
+   "heurMs": 5,
+   "modelMs": 1491,
+   "refineMs": 63,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.9957,
+    "mae": 0.0027,
+    "color": "#dcd7ce",
+    "deltaE": 0
+   },
+   "guideIou": 0.9935,
+   "agreement": null
+  },
+  {
+   "id": "26-skirt-sofa",
+   "trueColor": "#1a1a1b",
+   "modelError": "",
+   "heurMs": 105,
+   "modelMs": 1409,
+   "refineMs": 90,
+   "heuristic": {
+    "iou": 0.8914,
+    "mae": 0.0219,
+    "color": "#191919",
+    "deltaE": 0.9
+   },
+   "guided": {
+    "iou": 0.9713,
+    "mae": 0.008,
+    "color": "#1a1a1a",
+    "deltaE": 0.7
+   },
+   "guideIou": 0.971,
+   "agreement": 0.9052
+  },
+  {
+   "id": "27-skirt-bedding",
+   "trueColor": "#1a1a1b",
+   "modelError": "",
+   "heurMs": 6,
+   "modelMs": 1577,
+   "refineMs": 31,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.9994,
+    "mae": 0.0008,
+    "color": "#1a1a1a",
+    "deltaE": 0.7
+   },
+   "guideIou": 0.9955,
+   "agreement": null
+  },
+  {
+   "id": "28-slingback-concrete",
+   "trueColor": "#3b3b39",
+   "modelError": "",
+   "heurMs": 182,
+   "modelMs": 1337,
+   "refineMs": 173,
+   "heuristic": {
+    "iou": 0.5994,
+    "mae": 0.1128,
+    "color": "#3d3c3b",
+    "deltaE": 1
+   },
+   "guided": {
+    "iou": 0.9809,
+    "mae": 0.0074,
+    "color": "#3b3a39",
+    "deltaE": 0.9
+   },
+   "guideIou": 0.9894,
+   "agreement": 0.5999
+  },
+  {
+   "id": "29-slingback-room",
+   "trueColor": "#3b3a39",
+   "modelError": "",
+   "heurMs": 6,
+   "modelMs": 1334,
+   "refineMs": 55,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.8619,
+    "mae": 0.0221,
+    "color": "#3a3a38",
+    "deltaE": 0.8
+   },
+   "guideIou": 0.8704,
+   "agreement": null
+  },
+  {
+   "id": "30-slingbag-room",
+   "trueColor": "#56324c",
+   "modelError": "",
+   "heurMs": 4,
+   "modelMs": 1404,
+   "refineMs": 107,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.6293,
+    "mae": 0.1395,
+    "color": "#56324c",
+    "deltaE": 0
+   },
+   "guideIou": 0.6296,
+   "agreement": null
+  },
+  {
+   "id": "31-slingbag-bedding",
+   "trueColor": "#54314a",
+   "modelError": "",
+   "heurMs": 5,
+   "modelMs": 1703,
+   "refineMs": 43,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.9702,
+    "mae": 0.0055,
+    "color": "#54314a",
+    "deltaE": 0
+   },
+   "guideIou": 0.9683,
+   "agreement": null
+  },
+  {
+   "id": "32-sneaker-studio",
+   "trueColor": "#d7d2c6",
+   "modelError": "",
+   "heurMs": 5,
+   "modelMs": 1364,
+   "refineMs": 31,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.9777,
+    "mae": 0.0044,
+    "color": "#d4d0c3",
+    "deltaE": 1
+   },
+   "guideIou": 0.979,
+   "agreement": null
+  },
+  {
+   "id": "33-sneaker-sofa",
+   "trueColor": "#d3cfc2",
+   "modelError": "",
+   "heurMs": 83,
+   "modelMs": 1313,
+   "refineMs": 88,
+   "heuristic": {
+    "iou": 0.988,
+    "mae": 0.0017,
+    "color": "#d4cfc2",
+    "deltaE": 0.4
+   },
+   "guided": {
+    "iou": 0.9978,
+    "mae": 0.0012,
+    "color": "#d4cfc3",
+    "deltaE": 0.7
+   },
+   "guideIou": 0.99,
+   "agreement": 0.9784
+  },
+  {
+   "id": "34-tank-wood",
+   "trueColor": "#e6e1d5",
+   "modelError": "",
+   "heurMs": 68,
+   "modelMs": 1416,
+   "refineMs": 57,
+   "heuristic": {
+    "iou": 0.962,
+    "mae": 0.0121,
+    "color": "#e6e1d5",
+    "deltaE": 0
+   },
+   "guided": {
+    "iou": 0.9996,
+    "mae": 0.0004,
+    "color": "#e6e1d5",
+    "deltaE": 0
+   },
+   "guideIou": 0.9949,
+   "agreement": 0.9631
+  },
+  {
+   "id": "35-tank-bedding",
+   "trueColor": "#e5e1d4",
+   "modelError": "",
+   "heurMs": 4,
+   "modelMs": 1528,
+   "refineMs": 33,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.9965,
+    "mae": 0.0015,
+    "color": "#e5e1d4",
+    "deltaE": 0
+   },
+   "guideIou": 0.9904,
+   "agreement": null
+  },
+  {
+   "id": "36-trench-bedding",
+   "trueColor": "#b0a28e",
+   "modelError": "",
+   "heurMs": 4,
+   "modelMs": 2075,
+   "refineMs": 64,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.9892,
+    "mae": 0.005,
+    "color": "#b0a28d",
+    "deltaE": 0.5
+   },
+   "guideIou": 0.9888,
+   "agreement": null
+  },
+  {
+   "id": "37-trench-carpet",
+   "trueColor": "#b0a28e",
+   "modelError": "",
+   "heurMs": 4,
+   "modelMs": 1439,
+   "refineMs": 40,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.996,
+    "mae": 0.0022,
+    "color": "#b1a28e",
+    "deltaE": 0.4
+   },
+   "guideIou": 0.9925,
+   "agreement": null
+  },
+  {
+   "id": "38-trouser-carpet",
+   "trueColor": "#383838",
+   "modelError": "",
+   "heurMs": 4,
+   "modelMs": 1510,
+   "refineMs": 49,
+   "heuristic": null,
+   "guided": {
+    "iou": 0.9864,
+    "mae": 0.005,
+    "color": "#383838",
+    "deltaE": 0
+   },
+   "guideIou": 0.9864,
+   "agreement": null
+  },
+  {
+   "id": "39-trouser-sofa",
+   "trueColor": "#393939",
+   "modelError": "",
+   "heurMs": 138,
+   "modelMs": 1418,
+   "refineMs": 100,
+   "heuristic": {
+    "iou": 0.091,
+    "mae": 0.1907,
+    "color": "#444444",
+    "deltaE": 4.9
+   },
+   "guided": {
+    "iou": 0.9844,
+    "mae": 0.0062,
+    "color": "#393939",
+    "deltaE": 0
+   },
+   "guideIou": 0.9845,
+   "agreement": 0.0902
+  },
+  {
+   "id": "40-trucker-rug",
+   "trueColor": "#3d3d3e",
+   "modelError": "",
+   "heurMs": 70,
+   "modelMs": 1362,
+   "refineMs": 35,
+   "heuristic": {
+    "iou": 0.9383,
+    "mae": 0.0104,
+    "color": "#3d3d3e",
+    "deltaE": 0
+   },
+   "guided": {
+    "iou": 0.9823,
+    "mae": 0.0041,
+    "color": "#3d3d3e",
+    "deltaE": 0
+   },
+   "guideIou": 0.9832,
+   "agreement": 0.9423
+  },
+  {
+   "id": "41-trucker-sofa",
+   "trueColor": "#3c3c3d",
+   "modelError": "",
+   "heurMs": 199,
+   "modelMs": 1423,
+   "refineMs": 102,
+   "heuristic": {
+    "iou": 0.1907,
+    "mae": 0.1881,
+    "color": "#4b4b4c",
+    "deltaE": 6.6
+   },
+   "guided": {
+    "iou": 0.9933,
+    "mae": 0.004,
+    "color": "#3c3c3d",
+    "deltaE": 0
+   },
+   "guideIou": 0.9937,
+   "agreement": 0.1898
+  }
+ ],
+ "e2e": [
+  {
+   "id": "00-bag-studio",
+   "ms": 1772,
+   "needsReview": true,
+   "color": "#332321",
+   "error": ""
+  },
+  {
+   "id": "01-bag-sofa",
+   "ms": 1730,
+   "needsReview": false,
+   "color": "#322b2d",
+   "error": ""
+  },
+  {
+   "id": "02-bangle-wood",
+   "ms": 1558,
+   "needsReview": true,
+   "color": "#dddbd8",
+   "error": ""
+  },
+  {
+   "id": "03-bangle-studio",
+   "ms": 1539,
+   "needsReview": true,
+   "color": "#dcdad7",
+   "error": ""
+  },
+  {
+   "id": "04-blazer-bedding",
+   "ms": 1761,
+   "needsReview": true,
+   "color": "#383839",
+   "error": ""
+  },
+  {
+   "id": "05-blazer-sofa",
+   "ms": 1717,
+   "needsReview": true,
+   "color": "#383838",
+   "error": ""
+  },
+  {
+   "id": "06-bomber-carpet",
+   "ms": 1471,
+   "needsReview": true,
+   "color": "#787c65",
+   "error": ""
+  },
+  {
+   "id": "07-bomber-sofa",
+   "ms": 1606,
+   "needsReview": false,
+   "color": "#747861",
+   "error": ""
+  },
+  {
+   "id": "08-cardigan-rug",
+   "ms": 1677,
+   "needsReview": false,
+   "color": "#c99597",
+   "error": ""
+  },
+  {
+   "id": "09-cardigan-wood",
+   "ms": 1664,
+   "needsReview": false,
+   "color": "#ca9598",
+   "error": ""
+  },
+  {
+   "id": "10-dress-sofa",
+   "ms": 1711,
+   "needsReview": false,
+   "color": "#42151c",
+   "error": ""
+  },
+  {
+   "id": "11-dress-bedding",
+   "ms": 1538,
+   "needsReview": true,
+   "color": "#41151b",
+   "error": ""
+  },
+  {
+   "id": "12-jeans-concrete",
+   "ms": 1528,
+   "needsReview": true,
+   "color": "#282d38",
+   "error": ""
+  },
+  {
+   "id": "13-jeans-sofa",
+   "ms": 1530,
+   "needsReview": true,
+   "color": "#282c37",
+   "error": ""
+  },
+  {
+   "id": "14-loafer-room",
+   "ms": 1460,
+   "needsReview": true,
+   "color": "#393939",
+   "error": ""
+  },
+  {
+   "id": "15-loafer-sofa",
+   "ms": 1708,
+   "needsReview": true,
+   "color": "#3a3a39",
+   "error": ""
+  },
+  {
+   "id": "16-merino-studio",
+   "ms": 1563,
+   "needsReview": true,
+   "color": "#1b1d27",
+   "error": ""
+  },
+  {
+   "id": "17-merino-bedding",
+   "ms": 1548,
+   "needsReview": true,
+   "color": "#1b1c27",
+   "error": ""
+  },
+  {
+   "id": "18-pleats-wood",
+   "ms": 1668,
+   "needsReview": false,
+   "color": "#8595a9",
+   "error": ""
+  },
+  {
+   "id": "19-pleats-bedding",
+   "ms": 1716,
+   "needsReview": true,
+   "color": "#8494a8",
+   "error": ""
+  },
+  {
+   "id": "20-polo-bedding",
+   "ms": 1626,
+   "needsReview": true,
+   "color": "#ead5a4",
+   "error": ""
+  },
+  {
+   "id": "21-polo-carpet",
+   "ms": 1540,
+   "needsReview": true,
+   "color": "#ebd6a5",
+   "error": ""
+  },
+  {
+   "id": "22-scarf-carpet",
+   "ms": 1533,
+   "needsReview": true,
+   "color": "#cab4cf",
+   "error": ""
+  },
+  {
+   "id": "23-scarf-concrete",
+   "ms": 1626,
+   "needsReview": true,
+   "color": "#cbb5cf",
+   "error": ""
+  },
+  {
+   "id": "24-shirt-rug",
+   "ms": 1536,
+   "needsReview": false,
+   "color": "#dcd7ce",
+   "error": ""
+  },
+  {
+   "id": "25-shirt-bedding",
+   "ms": 1531,
+   "needsReview": true,
+   "color": "#dcd7ce",
+   "error": ""
+  },
+  {
+   "id": "26-skirt-sofa",
+   "ms": 1650,
+   "needsReview": false,
+   "color": "#1a1a1a",
+   "error": ""
+  },
+  {
+   "id": "27-skirt-bedding",
+   "ms": 1455,
+   "needsReview": true,
+   "color": "#1a1a1a",
+   "error": ""
+  },
+  {
+   "id": "28-slingback-concrete",
+   "ms": 1675,
+   "needsReview": true,
+   "color": "#3b3a39",
+   "error": ""
+  },
+  {
+   "id": "29-slingback-room",
+   "ms": 1555,
+   "needsReview": true,
+   "color": "#3a3a38",
+   "error": ""
+  },
+  {
+   "id": "30-slingbag-room",
+   "ms": 1549,
+   "needsReview": true,
+   "color": "#56324c",
+   "error": ""
+  },
+  {
+   "id": "31-slingbag-bedding",
+   "ms": 1573,
+   "needsReview": true,
+   "color": "#54314a",
+   "error": ""
+  },
+  {
+   "id": "32-sneaker-studio",
+   "ms": 1414,
+   "needsReview": true,
+   "color": "#d4d0c3",
+   "error": ""
+  },
+  {
+   "id": "33-sneaker-sofa",
+   "ms": 1554,
+   "needsReview": false,
+   "color": "#d4cfc3",
+   "error": ""
+  },
+  {
+   "id": "34-tank-wood",
+   "ms": 1495,
+   "needsReview": false,
+   "color": "#e6e1d5",
+   "error": ""
+  },
+  {
+   "id": "35-tank-bedding",
+   "ms": 1447,
+   "needsReview": true,
+   "color": "#e5e1d4",
+   "error": ""
+  },
+  {
+   "id": "36-trench-bedding",
+   "ms": 1503,
+   "needsReview": true,
+   "color": "#b0a28d",
+   "error": ""
+  },
+  {
+   "id": "37-trench-carpet",
+   "ms": 1472,
+   "needsReview": true,
+   "color": "#b1a28e",
+   "error": ""
+  },
+  {
+   "id": "38-trouser-carpet",
+   "ms": 1576,
+   "needsReview": true,
+   "color": "#383838",
+   "error": ""
+  },
+  {
+   "id": "39-trouser-sofa",
+   "ms": 1640,
+   "needsReview": true,
+   "color": "#393939",
+   "error": ""
+  },
+  {
+   "id": "40-trucker-rug",
+   "ms": 1493,
+   "needsReview": false,
+   "color": "#3d3d3e",
+   "error": ""
+  },
+  {
+   "id": "41-trucker-sofa",
+   "ms": 1750,
+   "needsReview": true,
+   "color": "#3c3c3d",
+   "error": ""
+  }
+ ]
+}
