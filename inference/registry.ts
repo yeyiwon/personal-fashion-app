@@ -58,6 +58,10 @@ export const MODELS: ModelEntry[] = [
     license: 'Apache-2.0', source: 'github.com/onnx/models', decision: 'ImageNet 라벨로 의류 분류를 답한 경우 정확도 66–74% — 자동 분류로 쓰기엔 부족. 기존 실루엣 규칙 유지.' },
   { id: 'mobilenetv2-embedding', task: 'garment-embedding', version: 'onnx/models mobilenetv2-12 (pool)', status: 'candidate', files: [], backends: ['wasm'], quantization: 'int8',
     license: 'Apache-2.0', source: 'github.com/onnx/models', decision: 'fp32 14MB / int8 3.6MB. 같은 사진 recall@1 1.0이지만 시험이 쉬움. 실루엣이 같고 색만 다른 쌍 9/43(int8 4/43)이 중복 기준을 넘어 색 게이트 필수. 실사진 쌍 확보 전까지 출시 안 함.' },
+  { id: 'tesseract-eng-kor', task: 'ocr', version: 'tesseract.js 6 · LSTM eng+kor', status: 'adopted',
+    files: [{ url: '/ocr/core.wasm.js', bytes: 3954181, sha256: 'npm lock' }, { url: '/ocr/eng.traineddata.gz', bytes: 2952873, sha256: 'npm lock' }, { url: '/ocr/kor.traineddata.gz', bytes: 1572336, sha256: 'npm lock' }],
+    backends: ['wasm'], quantization: 'n/a', license: 'Apache-2.0', source: 'readLabel.ts (자체 호스팅, 구매 내역·라벨 읽기)',
+    decision: '기존 구현 유지. Mac에서는 Apple Vision(/api/room-vision)을 먼저 쓰고, 그 외에는 기기 안 Tesseract. 사용할 때만 동적 로드, 45초 제한, 취소 가능. 런타임 라우터와 프로파일러 연결은 다음 단계.' },
   { id: 'fashion-siglip', task: 'garment-embedding', version: 'Marqo-FashionSigLIP', status: 'rejected', files: [], backends: [], quantization: 'fp32',
     license: 'Apache-2.0', source: 'Hugging Face (이 환경에서 차단)', decision: '약 813MB(203M 파라미터). 모바일 웹 기기 안 실행 불가. Mac 로컬 일괄 처리 후보.' },
 ];

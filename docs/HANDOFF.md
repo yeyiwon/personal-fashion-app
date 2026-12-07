@@ -2,7 +2,7 @@
 
 새 세션은 이 파일부터 읽는다. 작업이 끝날 때마다 **현재 상태** 표를 갱신하고 **작업 기록** 맨 위에 항목을 추가한다.
 
-## 현재 상태 · 2026-12-07 21:30 KST
+## 현재 상태 · 2026-12-07 22:30 KST
 
 | 항목 | 값 |
 | --- | --- |
@@ -11,7 +11,7 @@
 | 운영 배포 | `dpl_HyCBpN8rT2X68dSgn5aQ57qTecKq` → `main` `f2509ad` (READY, alias `personal-fashion-app.vercel.app` 확인). 이 기록 커밋 이후 문서만 바뀐 재배포가 있을 수 있음 |
 | 롤백 지점 | `dpl_AJy9EUBALQhipUd3N2Jrv7pJG1iY` → `f62d389` (STEP 04 반영 직전 운영) |
 | main | `feature/personal-intelligence`와 같음 (wardrobe workspace → STEP 02 → STEP 03 → style engine → STEP 04) |
-| 운영 미반영 브랜치 | `perf/on-device-vision` `35b2637`(STEP 05에서 이어감), `poc/native-capacitor` `5d20747`(네이티브 PoC) |
+| 운영 미반영 브랜치 | `feature/on-device-vision-runtime`(STEP 05, Preview 검수 대기·운영 승인 전), `poc/native-capacitor` `5d20747`(네이티브 PoC). `perf/on-device-vision`은 STEP 05 브랜치에 병합됨 |
 | 미커밋 | `docs/qa/spatial-product/step06/destination.jpg`(사용자 결정 전까지 그대로), `ios/`(네이티브 PoC 빌드 산출물, 커밋하지 않음) |
 
 ## 미해결과 미검증
@@ -19,18 +19,31 @@
 - **미검증**: 실제 iPhone Safari·실기기, 실제 LLM(Mac 미연결), 개인 옷장 실데이터.
 - **학습 효과**: 취향 학습·개인화 추천 품질은 시뮬레이션으로만 확인. 사용 데이터(수락·교체·저장·착장, `taste.events`, `bello.ai.usage`)가 쌓이면 실제 수락률·수정 횟수·만족도로 검증하고 가중치를 보정한다.
 - **성능 (STEP 09로 이관)**: 작업 공간을 열 때 긴 프레임. 6배 CPU 제한에서 50ms 초과 프레임 7~10개(작업 공간 열기+AI 추천+스크롤, 약 300프레임). STEP 04 이전 커밋과 같은 수준이라 기존 문제다. STEP 09에서 shared-element FLIP·코디 계산 분리(Worker)·레이어 수를 집중 최적화한다. 심각한 저하가 보이면 즉시 수정한다.
-- **색 견본 (STEP 05로 이관)**: 선명한 초록·파랑 등 견본 보완. 단순히 이름만 추가하지 않고, 마스크 픽셀 기반 대표색·보조색 추출과 색 분류 정확도 개선과 함께 진행한다(`visionContract.ts`, `scripts/color/*` 비교 기준선).
+- **STEP 05 미검증**: 실제 iPhone Safari(속도·메모리·열·WebGPU), 실제 옷 사진(정답 세트는 합성), 따뜻한 조명 색 정확도 88.9%, 워커 해제 후 오프라인 재사용, 임베딩 중복 판정. 상세 `docs/ai/on-device-vision.md` §10.
 - `destination.jpg`의 처리 방향(커밋 또는 `git restore`)을 사용자가 결정해야 한다.
 - Vercel 프로젝트 설정 Node 26.x, `package.json` engines 22.x. 현재 빌드는 정상이며 변경하지 않았다.
 
 ## 다음 작업
 
-1. **STEP 05 On-device Vision & Runtime**: `perf/on-device-vision` 결과(U2NETP 워커·캐시, IoU 0.856→0.955) 위에 대표색·보조색 추출, 색 견본 보완, 색 분류 정확도, `visionContract` 저장 스키마.
+1. **STEP 05 Preview 검수 → 운영 승인**: `feature/on-device-vision-runtime`. 실제 iPhone에서 Smart Capture 한 번(분리 시간·발열·`?debug=vision` 요약) 측정 권장.
 2. 실사용 데이터로 취향 학습 가중치 보정과 개인화 품질 검증.
 3. Mac에서 실제 LLM eval(STEP 03 명령), 외부 모델 사용 여부 결정.
 4. STEP 09 성능: 작업 공간 열기 긴 프레임.
+5. 비전 후속: 실사진 정답 세트, WebGPU 실기기 측정, Mac 로컬 FashionSigLIP 일괄 임베딩, OCR을 런타임 라우터·프로파일러에 연결.
 
 ## 작업 기록
+
+### 2026-12-07 · STEP 05 On-device Vision & Inference Runtime (`feature/on-device-vision-runtime`)
+
+- 목적: 0.955 분리 품질을 유지하며 색 인식·런타임·실패 대응·Smart Capture를 제품 수준으로. 상세·수치·출처: `docs/ai/on-device-vision.md`.
+- 통합: `perf/on-device-vision`을 최신 main 위에 병합(`f943329`). 같은 42장·같은 방법으로 IoU 0.9549 재현.
+- 색: `colorAnalysis.ts`(OKLab k-means 팔레트), 견본 11개, CIEDE2000 이름. 53장 정답 세트 대표색 계열 66%→94.3%, 거짓 보조색 0/42. 엔진 `paletteEcho`·`patternLoad`·tasteModel 연결.
+- 런타임: `inference/`(runtimeRouter·capabilities·registry·profiler·vision). STEP 03 `ModelRouter`가 공통 라우터를 상속. 워커: 실제 바이트 진행률, 손상 캐시 재다운로드, 오류 코드. 스케줄러: 우선순위·오래된 요청 대체·동시 1건.
+- 실험: FP16·INT8 3종·256/384 → 전부 미채택(레지스트리에 수치). MobileNetV2 분류 미채택, 임베딩 후보(색 게이트 필요). FashionSigLIP 다운로드 불가(HF 차단).
+- Smart Capture: 보조색 칩(삭제 가능), 중복 후보 안내, 실제 바이트일 때만 %, 모델 실패 시 휴리스틱 + 확인 필수 + 안내 문구, "원본만 보관하기"는 분리 결과의 보조색 삭제.
+- 검증: lint·typecheck·test(신규 `inference-runtime-check` 6, `vision-color-check` 6, worker check 포함)·build:alpha 통과. 브라우저: 정상 경로(분리·팔레트 저장·프로파일러), 모델 요청 차단 경로(확인 전 저장 비활성 → 확인 후 저장, 원본만 보관 저장). 데스크톱 Chromium 콜드 추론 2.2초 동안 긴 프레임 2개.
+- 미검증: 실제 iPhone, 실사진, WebGPU. AWS는 계약 문서만, 리소스 생성 없음.
+- 커밋: `33121ee`(색) · `65a3909`(런타임) · 이 문서 커밋.
 
 ### 2026-12-07 · STEP 04 Personal Intelligence (`feature/personal-intelligence`, 운영 반영 승인)
 
