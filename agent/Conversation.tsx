@@ -9,7 +9,8 @@ import {BelloSymbol} from '../ui/BelloSymbol';
 import {LivingSignature} from '../ui/LivingSignature';
 import {GarmentTools} from '../ui/GarmentTools';
 import {productLinkDetails} from '../purchaseReview';
-import {useRef,useState} from 'react';
+import {useEffect,useId,useRef,useState} from 'react';
+import {endActivity,setActivity} from '../ui/intelligence';
 import {motion,useReducedMotion} from 'motion/react';
 import {PiPushPin,PiSunHorizon,PiPalette,PiArrowsClockwise,PiInfo} from 'react-icons/pi';
 import type {Garment} from '../domain';
@@ -85,6 +86,12 @@ function OutfitResult({row,items,update,apply,close,busy,navigate}:Actions & {ro
   </div>;
 }
 export function Conversation({rows,pending,partial,status,close,update,apply,ask,busy,navigate,openShoppingCanvas}:Actions & {rows:Exchange[];pending:string;partial:string;status?:string}) {
+  const activity='chat:'+useId();
+  const working=!!pending&&(busy||!!partial);
+  const phase=!working?null:partial?'responding':'thinking';
+  useEffect(()=>{if(phase)setActivity(activity,phase);},[phase,activity]);
+  useEffect(()=>{if(!working)endActivity(activity,'done');},[working,activity]);
+  useEffect(()=>()=>endActivity(activity,'cancelled'),[activity]);
   const {stylingGarments:garments}=useStudio();const reduced=useReducedMotion();
   const last=rows.at(-1)?.id;
   const historyOnEntry=useRef(new Set(rows.map(row=>row.id)));

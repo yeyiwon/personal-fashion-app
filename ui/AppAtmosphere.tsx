@@ -7,7 +7,11 @@ export function AppAtmosphere() {
   const {selectedIds,stylingGarments}=useStudio();
   const [palette]=useScopedState('look.color','');
   const last=selectedIds.at(-1);
-  const tone=stylingGarments.find(item=>item.id===last)?.color;
+  const piece=stylingGarments.find(item=>item.id===last);
+  const tone=piece?.color;
+  // STEP 05 palette: a second light from the piece's own secondary colour, else from the piece chosen before it.
+  const before=stylingGarments.find(item=>item.id===selectedIds.at(-2));
+  const second=piece?.palette?.find(c=>c.role!=='primary'&&c.ratio>=.15)?.hex??(before?.color!==tone?before?.color:undefined);
   const field=useRef<HTMLDivElement>(null);
   const reflection=useRef<HTMLElement>(null);
   useEffect(()=>{
@@ -69,5 +73,6 @@ export function AppAtmosphere() {
     };
   },[]);
   return <div ref={field} className="app-atmosphere" aria-hidden="true"
-    style={{'--context-tone':tone||'var(--brand-opal)','--palette-tone':palette||tone||'var(--brand-opal)'} as CSSProperties}><PearlField/><i ref={reflection}/></div>;
+    style={{'--context-tone':tone||'var(--brand-opal)','--context-tone-2':second||tone||'var(--brand-iris)','--palette-tone':palette||tone||'var(--brand-opal)'} as CSSProperties}
+    data-tones={second?2:tone?1:0}><PearlField/><i ref={reflection}/><b className="atmosphere-second"/></div>;
 }

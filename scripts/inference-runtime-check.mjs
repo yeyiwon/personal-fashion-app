@@ -84,5 +84,19 @@ try{
     assert.equal(s.medianLoadMs,null,'cached runs have no load time');
     const stop=P.watchFrames();assert.deepEqual(stop(),{longFrames:null,worstFrameMs:null});
   });
+  await ok('intelligence atmosphere: only real work, highest phase wins, done once, no redundant writes',async()=>{
+    const writes=[];const dataset=new Proxy({},{set(t,k,v){writes.push(v);t[k]=v;return true;},deleteProperty(t,k){writes.push('idle');delete t[k];return true;}});
+    globalThis.document={documentElement:{dataset}};
+    const I=await vite.ssrLoadModule('/ui/intelligence.ts');
+    I.setActivity('vision:1','thinking');I.setActivity('vision:download','preparing');
+    assert.equal(dataset.intelligence,'thinking','thinking outranks preparing');
+    I.setActivity('vision:download','preparing');I.setActivity('vision:download','preparing');
+    assert.equal(writes.length,1,'same phase is not written again');
+    I.endActivity('vision:1','done');assert.equal(dataset.intelligence,'preparing','another activity still runs');
+    I.endActivity('vision:download','done');assert.equal(dataset.intelligence,'done');
+    await new Promise(r=>setTimeout(r,950));assert.equal(dataset.intelligence,undefined,'done clears itself');
+    I.endActivity('never-started','done');assert.equal(dataset.intelligence,undefined,'unknown ids change nothing');
+    delete globalThis.document;
+  });
   console.log(`inference runtime checks: ${passed} passed`);
 }finally{await vite.close();}

@@ -350,6 +350,7 @@ import './ui/productJournal.css';
 
 
 installGlassSurfaces();
+installLivingOptics();
 installVisionConsole();
 createRoot(document.getElementById('root')!).render(
   <StudioProvider>
@@ -365,3 +366,4 @@ import {PiCalendarBlank,PiBookmarkSimple,PiSuitcaseRolling} from 'react-icons/pi
 import './ui/wardrobeSpace.css';
 import './ui/fieldMaterial.css';
 import './ui/opticalMaterial.css';
+import {installLivingOptics} from './ui/livingOptics';

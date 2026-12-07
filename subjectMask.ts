@@ -6,6 +6,7 @@
  * rejects it at once; the worker skips it if it has not started and drops the result if it has.
  */
 import {heapMB,recordInference,watchFrames} from './inference/profiler';
+import {endActivity,setActivity} from './ui/intelligence';
 const SIZE=320;
 const IDLE_MS=45000;
 // The first request may include the 15 MB download; later ones only inference.
@@ -67,9 +68,10 @@ function connect(){
       downloads.set(data.url,{loaded:data.loaded,total:data.total});
       const sum=[...downloads.values()].reduce((a,b)=>({loaded:a.loaded+b.loaded,total:a.total+b.total}),{loaded:0,total:0});
       for(const l of progressListeners)l(sum);
+      if(sum.total&&sum.loaded<sum.total)setActivity('vision:download','preparing');else endActivity('vision:download');
       return;
     }
-    if(data?.type==='ready'){if(!data.error){loaded=true;lastInfo=data.info;}settleIdle();return;}
+    if(data?.type==='ready'){endActivity('vision:download',data.error?'error':'done');if(!data.error){loaded=true;lastInfo=data.info;}settleIdle();return;}
     const request=pending.get(data?.id);
     if(!request)return;
     pending.delete(data.id);request.stop();
@@ -132,6 +134,9 @@ export async function subjectMask(canvas:HTMLCanvasElement,signal:AbortSignal,op
   if(!ctx)throw Error('사진을 읽을 수 없어요.');
   ctx.drawImage(canvas,0,0,SIZE,SIZE);
   const prepared=performance.now();
+  // Only work the person is waiting for lights the interface; background repairs stay quiet.
+  const visible=(options.priority??'interactive')==='interactive';
+  if(visible)setActivity('vision:'+job,'thinking');
   let result:{mask:Uint8ClampedArray;info?:VisionInfo};
   try{result=await schedule(ctx.getImageData(0,0,SIZE,SIZE).data,signal,options.priority??'interactive',options.key);}
   catch(error){
@@ -139,6 +144,7 @@ export async function subjectMask(canvas:HTMLCanvasElement,signal:AbortSignal,op
     recordInference({job,at:Date.now(),task:'subject-mask',model:'u2netp',modelVersion:lastInfo?.version??'u2netp-ort1.17.3',modelBytes:lastInfo?.modelBytes??null,backend:lastInfo?.backend??'wasm',
       quantization:'fp32',cached:null,loadMs:null,preMs:Math.round(prepared-t0),inferMs:null,postMs:null,totalMs:Math.round(performance.now()-t0),heapMB:heapMB(),...f,
       outcome:aborted?((error as Error)?.message?.includes('새로운')?'superseded':'cancelled'):'error',error:error instanceof VisionError?error.code:String((error as Error)?.message??error),externalCalls:0});
+    if(visible)endActivity('vision:'+job,aborted?'cancelled':'error');
     throw error;
   }
   const t1=performance.now();
@@ -153,5 +159,6 @@ export async function subjectMask(canvas:HTMLCanvasElement,signal:AbortSignal,op
   recordInference({job,at:Date.now(),task:'subject-mask',model:info?.model??'u2netp',modelVersion:info?.version??'u2netp-ort1.17.3',modelBytes:info?.modelBytes??null,backend:info?.backend??'wasm',
     quantization:info?.quantization??'fp32',cached:info?.cached??null,loadMs:info?.loadMs??null,preMs:Math.round(prepared-t0)+(info?.preMs??0),inferMs:info?.inferMs??null,
     postMs:Math.round(done-t1)+(info?.postMs??0),totalMs:Math.round(done-t0),heapMB:heapMB(),...f,outcome:'ok',externalCalls:0});
+  if(visible)endActivity('vision:'+job,'done');
   return data;
 }

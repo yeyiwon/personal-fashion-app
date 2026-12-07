@@ -33,7 +33,7 @@
 
 ## 다음 작업
 
-1. **STEP 06 Optical Precision & Living Material System** (진행 중).
+1. **STEP 06 Optical Precision & Living Material** (진행 중, `feature/optical-material`, Preview 검수 대기). 기록 `docs/product/optical-material.md`.
 1-1. STEP 05 iPhone 실기기 검증(완료 아님): 촬영·등록, 배경 제거, 대표색·보조색, 저장, 재실행.
 2. 실사용 데이터로 취향 학습 가중치 보정과 개인화 품질 검증.
 3. Mac에서 실제 LLM eval(STEP 03 명령), 외부 모델 사용 여부 결정.
@@ -41,6 +41,16 @@
 5. 비전 후속: 실사진 정답 세트, WebGPU 실기기 측정, Mac 로컬 FashionSigLIP 일괄 임베딩, OCR을 런타임 라우터·프로파일러에 연결.
 
 ## 작업 기록
+
+### 2026-12-08 · STEP 06 Optical Precision & Living Material (`feature/optical-material`, 진행 중)
+
+- 방향: 사용자 선택 B 기본 + C 일부. 기존 CSS는 그대로 두고 `ui/opticalMaterial.css`(마지막 로드)에만 추가 → 삭제로 롤백.
+- 감사: 기존 `glassSurfaces`의 실제 SVG 굴절(Chromium 전용)을 Dock·Composer·도구가 덮어써 쓰지 않음, `DockLens.tsx` 죽은 코드, 포털 의류 도구 때문에 맥락 광원이 켜지지 않던 문제 발견(수정).
+- 대표 비교(Dock, `?optics=a|b|c`): b(CSS 광학 근사) 채택. c(실제 굴절)는 Chromium 전용이고 뒤 글자가 선명히 읽혀 내비와 경쟁 → 미채택. WebGL 셰이더는 DOM 배경을 굴절시킬 수 없어 구현 안 함.
+- 적용: 옷장(회색 판 제거·접지 그림자·한 방향 광원), 선택 렌즈 두께(Ink, Dock은 승인 차콜 유지), Dock·의류 도구 Clear Optical(투과·Fresnel 링·두께·터치 하이라이트·압축), Composer Soft Opal, Responsive Atmosphere(팔레트 보조색 두 번째 광원), Intelligence Atmosphere(실제 다운로드·추론·응답만, 루프 없음).
+- 검증: lint·typecheck·test(신규 intelligence 점검 포함 runtime 7)·build. 390 전후 스크린샷, 조작 영상 2개. 데스크톱 headless에서 a/b/c 스크롤 프레임 차이 없음(실기기 대표성 없음).
+- 미검증: iPhone Safari 실기기 전부. 남은 확장: 저장 코디·여행 조작부, Optical Pocket, Focus Chat, 기본 스타일 버튼, 팝업.
+- 발견(기존 문제): 사진 등록 시 ProductCapture와 GarmentForm이 같은 사진을 두 번 분리(첫 요청 취소) → STEP 07에서 결과 인계로 정리.
 
 ### 2026-12-07 · STEP 05 On-device Vision & Inference Runtime (`feature/on-device-vision-runtime`, 운영 반영)
 
