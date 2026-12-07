@@ -4,7 +4,8 @@
 // results, never from model text.
 
 /** Where a model runs. Only `device` and `rules` may see personal wardrobe data. */
-export type ModelLocality = 'rules' | 'device';
+/** `external` exists only behind the person's consent and BELLO's server proxy (api/llm.js). */
+export type ModelLocality = 'rules' | 'device' | 'external';
 
 export type ChatRole = 'system' | 'user' | 'assistant' | 'tool';
 export interface ChatMessage {

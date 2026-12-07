@@ -25,7 +25,7 @@
 /* With the workspace in compose the navigation is hidden: sit at the bottom edge instead. */
 #root:has(.route-layer:not([hidden]) .wardrobe-workspace[data-stage=compose]) .context-dock { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
 .context-peek {
-  max-height: min(46dvh, 380px); overflow: hidden auto; overscroll-behavior: contain; border-radius: 24px;
+  display: flex; flex-direction: column; overflow: hidden; border-radius: 26px;
   color: var(--brand-ink, #242628);
   /* Text sits over photos: keep the card nearly opaque so answers stay readable. */
   background-color: rgb(250 251 252 / .95);
@@ -40,9 +40,13 @@ button.context-chip::before { content: ''; flex: none; width: 7px; height: 7px; 
 button.context-chip[aria-pressed=true]::before { background: linear-gradient(135deg, #e1dfe6, #dcd1df 50%, #bfc5d0); box-shadow: 0 0 0 2px rgb(36 38 40 / .5); }
 .context-icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 19px; }
 .context-icon:active { background: rgb(36 38 40 / .06); }
-.context-latest { padding: 0 16px 14px; display: grid; gap: 10px; font: var(--type-body, 15px/1.5 sans-serif); }
+.context-latest { max-height: min(40dvh, 330px); overflow: hidden auto; overscroll-behavior: contain; padding: 0 16px 12px; display: grid; gap: 10px; font: var(--type-body, 15px/1.5 sans-serif); }
 .context-pending { margin: 0; color: rgb(36 38 40 / .6); min-height: 1.5em; }
-.context-dock .composer-anchor { width: 100%; }
+.context-dock .composer-anchor { width: 100%; flex: none; }
+.context-peek[data-has-answer] .composer-anchor { box-shadow: inset 0 .6px 0 rgb(36 38 40 / .08); }
+/* The composer is the card's bottom edge here, not a second floating bar. */
+#root .route-layer:has(.context-chat[data-stage=peek]) > .focus-layer[data-open=false] .agent-composer.agent-composer {
+  background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0 0 26px 26px; }
 
 .answer-source { display: block; margin-top: 4px; color: rgb(36 38 40 / .5); font: var(--type-caption, 11px/1.3 sans-serif); }
 .context-shift { margin: 18px 0 6px; text-align: center; color: rgb(36 38 40 / .5); font: var(--type-caption, 12px/1.3 sans-serif); }
@@ -76,3 +80,13 @@ button.context-chip[aria-pressed=true]::before { background: linear-gradient(135
 /* Over the wardrobe workspace (z 40) the conversation stays on top: peek card, composer and thread. */
 #root .route-layer:has(.wardrobe-workspace) .context-dock { z-index: 46; }
 #root .route-layer:has(.wardrobe-workspace) > .focus-layer { z-index: 47; }
+
+/* Without an attach button the text should not touch the rounded edge. */
+#root.bello-app-shell .agent-composer .brief-input:not(:has(.composer-photo)) .ask-line { padding-left: 14px; }
+.block-saved { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.block-saved figure { flex: 0 0 150px; margin: 0; display: grid; gap: 4px; }
+.block-saved .look-thumbnail { height: 110px; }
+.block-saved figcaption { font: var(--type-caption, 12px/1.3 sans-serif); color: rgb(36 38 40 / .7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.block-saved button { min-height: 36px; border: 0; border-radius: 12px; background: rgb(36 38 40 / .08); font: var(--type-button, 600 12px/1 sans-serif); color: inherit; }
+.block-wear p { margin: 0 0 6px; font: var(--type-caption, 12px/1.4 sans-serif); color: rgb(36 38 40 / .7); }
+.block-wear small { color: rgb(36 38 40 / .55); }

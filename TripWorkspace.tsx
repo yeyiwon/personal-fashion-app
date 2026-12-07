@@ -171,6 +171,7 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
  const ids=outfitAt(trip,date,period),items=idsToItems(ids,garments),bag=idsToItems(packingIds(trip),garments);
  const saved=items.length>0&&outfits.some(o=>o.garmentIds.length===items.length&&items.every(g=>o.garmentIds.includes(g.id)));
  // Context for the shared conversation (agent/workContext.ts): this day, its look and pins.
+ const tripDays=(t:Journey)=>Array.from({length:tripLength(t.start,t.end)},(_,i)=>shiftDate(t.start,i));
  const [detailHost,setDetailHost]=useState<HTMLElement|null>(null);
  const dayRevision=revisionOf(ids,pins);
  useWorkContext('trip-day',active?{kind:'travel',label:trip.destination+' · '+shortDate(date)+(period==='night'?' 밤':''),
@@ -181,7 +182,12 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
      if(rev!==dayRevision)return {ok:false,message:'이 날짜의 코디가 바뀌었어요. 다시 요청해 주세요.'};
      if(changeDayLook(trip,date,next,period)===trip)return {ok:false,message:dayLocked?'이 날짜는 잠겨 있어요.':'고정하거나 제외한 옷 때문에 적용할 수 없어요.'};
      patch(t=>changeDayLook(t,date,next,period));return {ok:true,message:shortDate(date)+' 코디에 적용했어요.'};
-   }}}:null,detailHost);
+   },
+   applyToTrip:(day,when,next)=>{
+     if(changeDayLook(trip,day,next,when)===trip)return {ok:false,message:trip.lockedDays?.includes(day)?'그 날짜는 잠겨 있어요.':'고정하거나 제외한 옷 때문에 적용할 수 없어요.'};
+     patch(t=>changeDayLook(t,day,next,when));return {ok:true,message:shortDate(day)+' 코디에 적용했어요.'};
+   },
+   trip:{start:trip.start,end:trip.end,days:tripDays(trip),locked:trip.lockedDays??[],lookOn:(day,when)=>outfitAt(trip,day,when)}}}:null,detailHost);
  function chooseOutfit(climate?:Climate,locked:string[]=[],variation=0,at=date,when=period){
    const forecast=trip.forecast?.[at],fixed=pinsAt(trip,at,when);
    return arrange(garments.filter(g=>!trip.excluded.includes(g.id)),{occasion:'여행',weather:climate??(forecast?tripClimate(forecast,when):'선선함')},{...prefs.options,variation,useWeather:!!forecast?.[when]||!!climate,locked:[...fixed,...locked]}).map(g=>g.id);

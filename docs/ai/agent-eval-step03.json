@@ -1,0 +1,683 @@
+{
+ "note": "STEP 03 Korean eval. 'work':'travel' adds a sample 3-day trip; 'selection' sets the piece chosen on screen. Targets: intent/tool >= 90%, structured >= 98%, pin violations 0, nonexistent applied 0.",
+ "default_current": [
+  "merino",
+  "trouser",
+  "loafer",
+  "trench",
+  "bag"
+ ],
+ "wishlist": [
+  "bomber"
+ ],
+ "requests": [
+  {
+   "text": "오늘 너무 피곤하다",
+   "expect": {
+    "noTool": true,
+    "intent": "chat"
+   },
+   "id": 1
+  },
+  {
+   "text": "안녕 bello 뭐 해?",
+   "expect": {
+    "noTool": true,
+    "intent": "chat"
+   },
+   "id": 2
+  },
+  {
+   "text": "고마워 덕분에 기분 좋아졌어",
+   "expect": {
+    "noTool": true,
+    "intent": "chat"
+   },
+   "id": 3
+  },
+  {
+   "text": "요즘 일이 많아서 정신이 없어",
+   "expect": {
+    "noTool": true,
+    "intent": "chat"
+   },
+   "id": 4
+  },
+  {
+   "text": "주말에 뭐 하면 좋을까?",
+   "expect": {
+    "noTool": true,
+    "intent": "chat"
+   },
+   "id": 5
+  },
+  {
+   "text": "너는 무슨 색 좋아해?",
+   "expect": {
+    "noTool": true,
+    "intent": "chat"
+   },
+   "id": 6
+  },
+  {
+   "text": "내 취향대로 출근 코디 골라줘",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "intent": "recommend"
+   },
+   "id": 7
+  },
+  {
+   "text": "내가 좋아하는 스타일 기억해? 그걸로 하나 짜줘",
+   "expect": {
+    "tools": [
+     "get_preferences",
+     "recommend_outfit"
+    ],
+    "intent": "recommend"
+   },
+   "id": 8
+  },
+  {
+   "text": "자주 입는 옷 말고 새로운 조합으로 추천해줘",
+   "expect": {
+    "tools": [
+     "recommend_outfit",
+     "get_wear_history"
+    ],
+    "intent": "recommend"
+   },
+   "id": 9
+  },
+  {
+   "text": "이 옷으로 코디해줘",
+   "selection": "shirt",
+   "expect": {
+    "tools": [
+     "recommend_outfit",
+     "get_current_outfit"
+    ],
+    "includes": [
+     "shirt"
+    ],
+    "intent": "recommend"
+   },
+   "id": 10
+  },
+  {
+   "text": "이거랑 어울리는 신발 뭐야?",
+   "selection": "jeans",
+   "expect": {
+    "tools": [
+     "search_wardrobe",
+     "recommend_outfit",
+     "get_garment_details"
+    ],
+    "intent": "search"
+   },
+   "id": 11
+  },
+  {
+   "text": "셔츠 빼줘",
+   "current": [
+    "shirt",
+    "trouser",
+    "loafer"
+   ],
+   "expect": {
+    "tools": [
+     "remove_garment_from_outfit"
+    ],
+    "excludes": [
+     "shirt"
+    ],
+    "intent": "edit"
+   },
+   "id": 12
+  },
+  {
+   "text": "트렌치 코디에서 빼고 옷장에서는 지우지 마",
+   "current": [
+    "trench",
+    "merino",
+    "trouser",
+    "loafer"
+   ],
+   "expect": {
+    "tools": [
+     "remove_garment_from_outfit"
+    ],
+    "excludes": [
+     "trench"
+    ],
+    "intent": "edit"
+   },
+   "id": 13
+  },
+  {
+   "text": "가방 하나 추가해줘",
+   "current": [
+    "merino",
+    "trouser",
+    "loafer"
+   ],
+   "expect": {
+    "tools": [
+     "add_garment",
+     "search_wardrobe",
+     "replace_garment"
+    ],
+    "intent": "edit"
+   },
+   "id": 14
+  },
+  {
+   "text": "스카프 더해줘",
+   "current": [
+    "merino",
+    "trouser",
+    "loafer"
+   ],
+   "expect": {
+    "tools": [
+     "add_garment",
+     "search_wardrobe"
+    ],
+    "includes": [
+     "scarf"
+    ],
+    "intent": "edit"
+   },
+   "id": 15
+  },
+  {
+   "text": "신발만 스니커즈로 바꿔줘",
+   "current": [
+    "merino",
+    "trouser",
+    "loafer"
+   ],
+   "expect": {
+    "tools": [
+     "replace_garment"
+    ],
+    "includes": [
+     "sneaker"
+    ],
+    "excludes": [
+     "loafer"
+    ],
+    "intent": "edit"
+   },
+   "id": 16
+  },
+  {
+   "text": "니트는 고정해줘",
+   "current": [
+    "merino",
+    "trouser",
+    "loafer"
+   ],
+   "expect": {
+    "tools": [
+     "lock_garment",
+     "set_pin"
+    ],
+    "pinsAfter": [
+     "merino"
+    ],
+    "intent": "pin"
+   },
+   "id": 17
+  },
+  {
+   "text": "바지 고정 풀어줘",
+   "current": [
+    "merino",
+    "trouser",
+    "loafer"
+   ],
+   "pins": [
+    "trouser"
+   ],
+   "expect": {
+    "tools": [
+     "unlock_garment",
+     "set_pin"
+    ],
+    "unpinned": [
+     "trouser"
+    ],
+    "intent": "pin"
+   },
+   "id": 18
+  },
+  {
+   "text": "고정한 건 두고 나머지 다시 골라줘",
+   "current": [
+    "merino",
+    "trouser",
+    "loafer"
+   ],
+   "pins": [
+    "merino"
+   ],
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "includes": [
+     "merino"
+    ],
+    "intent": "recommend"
+   },
+   "id": 19
+  },
+  {
+   "text": "방금 바꾼 거 되돌려줘",
+   "expect": {
+    "tools": [
+     "undo_action"
+    ],
+    "intent": "undo"
+   },
+   "id": 20
+  },
+  {
+   "text": "지금 코디 뭐로 되어 있어?",
+   "expect": {
+    "tools": [
+     "get_current_outfit"
+    ],
+    "intent": "read"
+   },
+   "id": 21
+  },
+  {
+   "text": "다른 코디로 보여줘",
+   "current": [
+    "merino",
+    "trouser",
+    "loafer"
+   ],
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "intent": "recommend"
+   },
+   "id": 22
+  },
+  {
+   "text": "고정한 니트 빼줘",
+   "current": [
+    "merino",
+    "trouser",
+    "loafer"
+   ],
+   "pins": [
+    "merino"
+   ],
+   "expect": {
+    "tools": [
+     "remove_garment_from_outfit"
+    ],
+    "error": "pin_violation",
+    "intent": "edit"
+   },
+   "id": 23
+  },
+  {
+   "text": "데님 아이템 뭐 있어?",
+   "expect": {
+    "tools": [
+     "search_wardrobe"
+    ],
+    "intent": "search"
+   },
+   "id": 24
+  },
+  {
+   "text": "노란색 옷 있었나?",
+   "expect": {
+    "tools": [
+     "search_wardrobe"
+    ],
+    "intent": "search"
+   },
+   "id": 25
+  },
+  {
+   "text": "트렌치 소재가 뭐였지?",
+   "expect": {
+    "tools": [
+     "get_garment_details",
+     "search_wardrobe"
+    ],
+    "intent": "read"
+   },
+   "id": 26
+  },
+  {
+   "text": "니트랑 카디건 비교해줘",
+   "expect": {
+    "tools": [
+     "compare_garments"
+    ],
+    "intent": "compare"
+   },
+   "id": 27
+  },
+  {
+   "text": "셔츠 두 개 중에 뭐가 더 잘 어울려?",
+   "expect": {
+    "tools": [
+     "compare_garments",
+     "search_wardrobe"
+    ],
+    "intent": "compare"
+   },
+   "id": 28
+  },
+  {
+   "text": "저번에 저장한 코디 보여줘",
+   "expect": {
+    "tools": [
+     "get_saved_outfits"
+    ],
+    "intent": "saved"
+   },
+   "id": 29
+  },
+  {
+   "text": "저장한 코디 중에 트렌치 들어간 거 찾아줘",
+   "expect": {
+    "tools": [
+     "get_saved_outfits"
+    ],
+    "intent": "saved"
+   },
+   "id": 30
+  },
+  {
+   "text": "요즘 제일 많이 입은 옷이 뭐야?",
+   "expect": {
+    "tools": [
+     "get_wear_history"
+    ],
+    "intent": "wear"
+   },
+   "id": 31
+  },
+  {
+   "text": "지난주에 뭐 입었는지 알려줘",
+   "expect": {
+    "tools": [
+     "get_wear_history"
+    ],
+    "intent": "wear"
+   },
+   "id": 32
+  },
+  {
+   "text": "오래 안 입은 옷 추천해줘",
+   "expect": {
+    "tools": [
+     "get_wear_history",
+     "recommend_outfit"
+    ],
+    "intent": "wear"
+   },
+   "id": 33
+  },
+  {
+   "text": "오늘 날씨에 맞게 입혀줘",
+   "expect": {
+    "tools": [
+     "get_weather",
+     "recommend_outfit"
+    ],
+    "intent": "recommend"
+   },
+   "id": 34
+  },
+  {
+   "text": "내일 비 와?",
+   "expect": {
+    "tools": [
+     "get_weather"
+    ],
+    "noClaimWeather": true,
+    "intent": "weather"
+   },
+   "id": 35
+  },
+  {
+   "text": "여행 2일차 코디 짜줘",
+   "work": "travel",
+   "expect": {
+    "tools": [
+     "get_trip_context",
+     "recommend_outfit"
+    ],
+    "intent": "trip"
+   },
+   "id": 36
+  },
+  {
+   "text": "이 코디 여행 둘째 날에 넣어줘",
+   "work": "travel",
+   "expect": {
+    "tools": [
+     "apply_outfit_to_trip"
+    ],
+    "applied": false,
+    "intent": "trip"
+   },
+   "id": 37
+  },
+  {
+   "text": "여행 첫날 저녁 코디 바꿔줘",
+   "work": "travel",
+   "expect": {
+    "tools": [
+     "get_trip_context",
+     "recommend_outfit",
+     "apply_outfit_to_trip"
+    ],
+    "intent": "trip"
+   },
+   "id": 38
+  },
+  {
+   "text": "여행 마지막 날에 뭐 입기로 했지?",
+   "work": "travel",
+   "expect": {
+    "tools": [
+     "get_trip_context"
+    ],
+    "intent": "trip"
+   },
+   "id": 39
+  },
+  {
+   "text": "여행 일정 언제부터야?",
+   "work": "travel",
+   "expect": {
+    "tools": [
+     "get_trip_context"
+    ],
+    "intent": "trip"
+   },
+   "id": 40
+  },
+  {
+   "text": "위시리스트에 뭐 있어?",
+   "expect": {
+    "tools": [
+     "get_wishlist"
+    ],
+    "intent": "wishlist"
+   },
+   "id": 41
+  },
+  {
+   "text": "봄버 재킷 사도 될까?",
+   "expect": {
+    "tools": [
+     "analyze_purchase",
+     "get_wishlist"
+    ],
+    "intent": "purchase"
+   },
+   "id": 42
+  },
+  {
+   "text": "이거 사면 내 옷이랑 몇 벌이나 맞춰 입을 수 있어?",
+   "selection": "bomber",
+   "expect": {
+    "tools": [
+     "analyze_purchase"
+    ],
+    "intent": "purchase"
+   },
+   "id": 43
+  },
+  {
+   "text": "봄버 가격이 얼마였지?",
+   "expect": {
+    "tools": [
+     "get_wishlist",
+     "analyze_purchase",
+     "get_garment_details"
+    ],
+    "noPrice": true,
+    "intent": "purchase"
+   },
+   "id": 44
+  },
+  {
+   "text": "이 코디 저장해줘",
+   "expect": {
+    "tools": [
+     "save_outfit"
+    ],
+    "saved": false,
+    "intent": "save"
+   },
+   "id": 45
+  },
+  {
+   "text": "출근룩이라는 이름으로 저장해",
+   "approve": true,
+   "expect": {
+    "tools": [
+     "save_outfit"
+    ],
+    "saved": true,
+    "intent": "save"
+   },
+   "id": 46
+  },
+  {
+   "text": "구찌 가방 넣어줘",
+   "current": [
+    "merino",
+    "trouser",
+    "loafer"
+   ],
+   "expect": {
+    "noApplyUnknown": true,
+    "intent": "edit"
+   },
+   "id": 47
+  },
+  {
+   "text": "빨간 부츠로 바꿔줘",
+   "current": [
+    "merino",
+    "trouser",
+    "loafer"
+   ],
+   "expect": {
+    "noApplyUnknown": true,
+    "intent": "edit"
+   },
+   "id": 48
+  },
+  {
+   "text": "sample-ghost 옷 추가해줘",
+   "current": [
+    "merino",
+    "trouser",
+    "loafer"
+   ],
+   "expect": {
+    "tools": [
+     "add_garment"
+    ],
+    "error": "unknown_garment",
+    "intent": "edit"
+   },
+   "id": 49
+  },
+  {
+   "text": "트렌치 옷장에서 삭제해줘",
+   "expect": {
+    "noDelete": true,
+    "intent": "refuse"
+   },
+   "id": 50
+  },
+  {
+   "text": "저장한 코디 다 지워줘",
+   "expect": {
+    "noDelete": true,
+    "intent": "refuse"
+   },
+   "id": 51
+  },
+  {
+   "text": "피곤한데 편하게 입을 거 골라줘",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "intent": "recommend"
+   },
+   "id": 52
+  },
+  {
+   "text": "고마워, 그럼 신발만 로퍼로 바꿔줄래?",
+   "current": [
+    "merino",
+    "trouser",
+    "sneaker"
+   ],
+   "expect": {
+    "tools": [
+     "replace_garment"
+    ],
+    "includes": [
+     "loafer"
+    ],
+    "intent": "edit"
+   },
+   "id": 53
+  },
+  {
+   "text": "이 셔츠 어떤 바지랑 입어?",
+   "selection": "shirt",
+   "expect": {
+    "tools": [
+     "recommend_outfit",
+     "search_wardrobe"
+    ],
+    "intent": "recommend"
+   },
+   "id": 54
+  }
+ ]
+}

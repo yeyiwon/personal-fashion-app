@@ -19,7 +19,13 @@ import {stylingMemories} from './declaredTaste';
 import {BlockView} from './BlockView';
 import {classifyTurn,respond,RULE_SOURCE} from './conversationAgent';
 import {OPEN_EVENT,useCurrentWorkContext,useWorkContext,revisionOf,type ContextSnapshot,type WorkContext} from './workContext';
-import type {UIBlock} from './uiBlocks';
+import {validateBlocks,type UIBlock} from './uiBlocks';
+import {browserRouter,type LocalModelSetting} from './llm/runtimes';
+import {buildAgentContext,historyFrom} from './llm/contextBuilder';
+import {modelTurn,type TurnStatus} from './llm/agentTurn';
+import {AgentError} from './llm/contract';
+import {plan,ruleAdapter,asksDeletion,DELETION_REPLY} from './llm/adapters';
+import {runAgent,type AgentRun} from './llm/runAgent';
 import './contextChat.css';
 
 type Stage='idle'|'peek'|'full';
@@ -69,7 +75,13 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
   const {draft,change}=useComposerDraft();
   const [stage,setStage]=useState<Stage>('idle');
   const [includeWork,setIncludeWork]=useState(true);
-  const [pending,setPending]=useState(''),[busy,setBusy]=useState(false);
+  const [pending,setPending]=useState(''),[busy,setBusy]=useState(false),[status,setStatus]=useState<TurnStatus|''>('');
+  const [partial,setPartial]=useState('');
+  const [localModel]=useScopedState<LocalModelSetting>('agent.localModel',null);
+  const [externalConsent]=useScopedState('agent.externalConsent',false);
+  const router=useMemo(()=>browserRouter({localModel,externalConsent}),[localModel,externalConsent]);
+  // The latest published work, read when a slow answer arrives: a look that changed meanwhile is never overwritten.
+  const workNow=useRef(work);workNow.current=work;
   const run=useRef<AbortController|null>(null);
   const field=useRef<HTMLTextAreaElement>(null);
   const sessionStart=useRef(exchanges.length);
@@ -102,19 +114,65 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
       preferences:personalize?{style:prefs.style,color:prefs.color,stated:stylingMemories(notes.filter(n=>!omitted.includes(n)))}:null,
       conversation:{id:'agent.conversation',turns:exchanges.slice(-3).flatMap(e=>[{role:'user' as const,text:e.question},{role:'assistant' as const,text:e.answer}])}};
     const controller=new AbortController();run.current=controller;
-    change({text:''});setPending(question);setBusy(true);
-    let answer='',source=RULE_SOURCE,model=false;const blocks:UIBlock[]=[];
+    const requestId=crypto.randomUUID();let revision=shared?.revision;let target=shared;
+    change({text:''});setPending(question);setBusy(true);setPartial('');setStatus('');
+    // Streaming text is batched to one paint per frame so long answers do not re-render per token.
+    let buffer='',frame=0;
+    const flush=()=>{frame=0;setPartial(buffer);};
+    const finishRow=(row:Omit<Exchange,'id'|'question'|'scope'|'context'>)=>setExchanges(prev=>[...prev.slice(-59),{id:requestId,question,scope,
+      context:shared?{kind:shared.kind,label:shared.label}:undefined,...row}]);
     try{
-      for await(const e of respond(question,snapshot,shared,{garments:usable,outfits,wear,conditions},controller.signal)){
-        if(e.type==='text')answer+=e.delta;else if(e.type==='block')blocks.push(e.block);else{source=e.source;model=e.model;}
+      const ctx=buildAgentContext({work:shared,garments:usable,outfits,wear,conditions,approvals:new Set(),
+        preferences:personalize?{style:prefs.style,color:prefs.color,tastes:notes.filter(n=>!omitted.includes(n))}:null});
+      const settle=(r:AgentRun,source:string,streamed:boolean)=>{
+        let blocks=validateBlocks(r.blocks,usable,outfits);
+        let answer=r.text||'답을 만들지 못했어요. 다시 요청해 주세요.';
+        const proposal=r.proposal,current=workNow.current;
+        // Draft edits apply in place where the screen allows it (undoable); stale results are not applied.
+        if(proposal&&target&&current?.actions?.autoApply&&current.actions.applyOutfit){
+          if(current.revision!==revision)answer+='\n\n화면의 코디가 그사이 바뀌어서 적용하지 않았어요.';
+          else{
+            const pinsChanged=proposal.pins.join()!==(current.outfit?.pinned??[]).join();
+            const r2=current.actions.applyOutfit(proposal.ids,revision!,pinsChanged?proposal.pins:undefined);
+            // Applied in place: the screen is the result, so the same look is not offered again below.
+            if(r2.ok)blocks=blocks.filter(b=>b.type!=='outfit');else answer+='\n\n'+r2.message;
+          }
+        }else if(proposal&&!blocks.some(b=>b.type==='outfit'||b.type==='trip-day')){
+          const b=validateBlocks([{type:'outfit',ids:proposal.ids,pinned:proposal.pins,revision:revision??''}],usable,outfits);blocks.push(...b);
+        }
+        finishRow({answer,source,streamed,blocks:blocks.length?blocks:undefined});
+      };
+      const turn=await modelTurn({router,ctx,request:question,history:historyFrom(exchanges.slice(-6)),signal:controller.signal,
+        onStatus:setStatus,onText:d=>{buffer+=d;if(!frame)frame=requestAnimationFrame(flush);}});
+      if(turn&&'run' in turn){settle(turn.run,turn.source,true);return;}
+      // Rule mode. Requests the STEP 03 tools cover (edits, records, trip, wishlist) run through the same
+      // verified tool registry with the rule planner; the rest keep the STEP 02 rule answers.
+      if(asksDeletion(question)){finishRow({answer:DELETION_REPLY,source:RULE_SOURCE,streamed:false});return;}
+      // A request the planner maps to a tool is a wardrobe task even when the screen classified it as talk.
+      const planned=plan(question,ctx).map(c=>c.name);
+      if(planned.length&&(scope==='general'||planned.some(n=>!['recommend_outfit','replace_garment','search_wardrobe','get_preferences','set_pin','save_outfit'].includes(n)))){
+        // The planner recognized a wardrobe task, so the screen's work applies even if the turn read as talk.
+        const taskWork=includeWork?work:null;
+        target=taskWork;revision=taskWork?.revision;
+        const ruleCtx=taskWork===shared?ctx:buildAgentContext({work:taskWork,garments:usable,outfits,wear,conditions,approvals:new Set(),
+          preferences:personalize?{style:prefs.style,color:prefs.color,tastes:notes.filter(n=>!omitted.includes(n))}:null});
+        const r=await runAgent({adapter:ruleAdapter(ruleCtx),ctx:ruleCtx,request:question,signal:controller.signal});
+        settle({...r,text:(turn&&'failed' in turn?`${turn.failed} 응답에 실패해서 규칙으로 답했어요.\n`:'')+r.text},RULE_SOURCE,false);return;
       }
-      setExchanges(prev=>[...prev.slice(-59),{id:crypto.randomUUID(),question,answer,source,streamed:model,scope,
-        context:shared?{kind:shared.kind,label:shared.label}:undefined,blocks:blocks.length?blocks:undefined}]);
-    }catch{
-      setExchanges(prev=>[...prev.slice(-59),{id:crypto.randomUUID(),question,answer:controller.signal.aborted?'응답을 중단했어요.':'답하지 못했어요. 다시 요청해 주세요.',retry:true,scope}]);
+      // No usable model, or it failed: the limited rule mode, labelled as such.
+      let answer='',source=RULE_SOURCE;const blocks:UIBlock[]=[];
+      for await(const e of respond(question,snapshot,shared,{garments:usable,outfits,wear,conditions},controller.signal)){
+        if(e.type==='text')answer+=e.delta;else if(e.type==='block')blocks.push(e.block);else source=e.source;
+      }
+      if(turn&&'failed' in turn)answer=`${turn.failed} 응답에 실패해서 규칙으로 답했어요.\n`+answer;
+      finishRow({answer,source,streamed:false,blocks:blocks.length?blocks:undefined});
+    }catch(error){
+      const cancelled=controller.signal.aborted||(error instanceof AgentError&&error.code==='cancelled');
+      finishRow({answer:cancelled?'응답을 중단했어요.':'답하지 못했어요. 다시 요청해 주세요.',retry:true});
     }finally{
+      if(frame)cancelAnimationFrame(frame);
       if(run.current===controller)run.current=null;
-      setPending('');setBusy(false);
+      setPending('');setBusy(false);setPartial('');setStatus('');
     }
   }
   function cancel(){run.current?.abort();}
@@ -122,16 +180,17 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
 
   const hidden=!!work?.ownsChat;
   const composer=<Composer field={field} text={draft.text} change={text=>change({text})} expanded={stage==='full'} open={()=>{}} busy={busy} reading={false}
-    submit={()=>void send()} cancel={cancel} listening={false} hasGarments={false} pickGarment={()=>{}} remove={()=>{}} placeholder="bello에게 말하기"/>;
+    submit={()=>void send()} cancel={cancel} listening={false} hasGarments={false} pickGarment={()=>{}} remove={()=>{}}/>;
 
   return <div className="context-chat" ref={el=>{root.current=el;setElement(el);}} data-stage={stage} hidden={hidden}>
     <AnimatePresence initial={false}>
       {stage==='idle'&&work?.kind!=='wardrobe-workspace'&&<motion.button key="entry" className="context-entry" type="button" aria-label="bello와 대화"
-        initial={reduced?false:{opacity:0,scale:.9}} animate={{opacity:1,scale:1}} exit={{opacity:0,scale:.9}} transition={{duration:reduced?0:.18}}
+        layoutId={reduced?undefined:'bello-context-surface'} transition={{type:'spring',stiffness:420,damping:38}}
         onClick={()=>setStage('peek')}><BelloSymbol/></motion.button>}
     </AnimatePresence>
     {stage!=='idle'&&<div className="context-dock">
-      <motion.div className="context-peek" layout={!reduced} initial={reduced?false:{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{type:'spring',stiffness:420,damping:38}}>
+      {/* One surface: the lens grows into this card, and the composer is its bottom edge. */}
+      <motion.div className="context-peek" layoutId={reduced?undefined:'bello-context-surface'} transition={{type:'spring',stiffness:420,damping:38}} data-has-answer={!!(latest||pending)||undefined}>
         <div className="context-peek-head">
           {work&&work.kind!=='closet'&&work.kind!=='travel'?<button type="button" className="context-chip" aria-pressed={includeWork} onClick={()=>setIncludeWork(v=>!v)}
             title={includeWork?'이 화면의 옷과 코디를 함께 보내요':'화면 정보 없이 대화해요'}>{includeWork?work.label:'화면 정보 없이'}</button>:<span className="context-chip" data-static>{work?.label??'bello'}</span>}
@@ -139,18 +198,18 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
           <button type="button" className="context-icon" aria-label="대화 닫기" onClick={()=>{field.current?.blur();setStage('idle');}}><PiX/></button>
         </div>
         {(latest||pending)&&<div className="context-latest" aria-live="polite">
-          {pending?<p className="context-pending">{busy?'답을 만들고 있어요…':''}</p>:latest&&<>
+          {pending?(partial?<SignatureResponse identity={'pending:'+pending} text={partial} phase="streaming" streamed/>:<p className="context-pending" role="status">{status||' '}</p>):latest&&<>
             <SignatureResponse identity={latest.id} text={latest.answer} phase="complete" streamed={latest.streamed}/>
             {latest.source===RULE_SOURCE&&<small className="answer-source">{RULE_SOURCE}</small>}
             {latest.blocks?.slice(0,1).map((b,i)=><BlockView key={i} block={b} work={work} applied={applied}/>)}
           </>}
         </div>}
+        <FocusChat open={stage==='full'} close={()=>{field.current?.blur();setStage('peek');}} subtitle={work?.label} typing={!!draft.text} composer={composer}>
+          <Conversation rows={exchanges} pending={pending} partial={partial} status={status} busy={busy} close={()=>setStage('peek')} navigate={go}
+            apply={ids=>{const r=work?.actions?.applyOutfit?.(ids,work.revision);if(r)applied(r);return !!r?.ok;}}
+            ask={q=>void send(q)} update={(id,patch)=>setExchanges(prev=>prev.map(row=>row.id===id?{...row,...patch}:row))}/>
+        </FocusChat>
       </motion.div>
-      <FocusChat open={stage==='full'} close={()=>{field.current?.blur();setStage('peek');}} subtitle={work?.label} typing={!!draft.text} composer={composer}>
-        <Conversation rows={exchanges} pending={pending} partial="" busy={busy} close={()=>setStage('peek')} navigate={go}
-          apply={ids=>{const r=work?.actions?.applyOutfit?.(ids,work.revision);if(r)applied(r);return !!r?.ok;}}
-          ask={q=>void send(q)} update={(id,patch)=>setExchanges(prev=>prev.map(row=>row.id===id?{...row,...patch}:row))}/>
-      </FocusChat>
     </div>}
   </div>;
 }

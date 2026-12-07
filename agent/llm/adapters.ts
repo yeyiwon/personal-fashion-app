@@ -35,7 +35,7 @@ export function ruleAdapter(ctx: AgentContext): ModelAdapter {
       }
       const calls = plan(lastUser, ctx);
       if (!calls.length) {
-        yield { type: 'text', delta: '옷 찾기, 코디 추천, 옷 교체·고정, 코디 저장을 도와드릴 수 있어요. 어떤 걸 할까요?' };
+        yield { type: 'text', delta: ruleReply(lastUser, ctx) ?? '옷 찾기, 코디 추천·수정, 저장한 코디와 기록 보기, 여행 코디를 도와드릴 수 있어요. 어떤 걸 할까요?' };
         yield { type: 'done', finish: 'stop' };
         return;
       }
@@ -45,20 +45,87 @@ export function ruleAdapter(ctx: AgentContext): ModelAdapter {
   };
 }
 
-function named(text: string, ctx: AgentContext, pool: string[]) {
+function named(text: string, ctx: AgentContext, pool: string[], withExcluded = false) {
   const items = pool.flatMap(id => ctx.garments.find(g => g.id === id) ?? []);
-  const terms = garmentTerms(text, items).filter(t => !t.exclude);
+  const terms = garmentTerms(text, items).filter(t => withExcluded || !t.exclude);
   return items.filter(g => terms.some(t => match(g, t)));
+}
+
+/** Requests the rule planner answers without tools: small talk and things it must not do. */
+export const asksDeletion = (text: string) => /(옷장|위시리스트|저장한|코디|기록|옷).*(삭제|지워|버려)|(삭제|지워)\s*(줘|주세요|해)/.test(text) && !/코디에서|빼/.test(text);
+export const DELETION_REPLY = '옷장이나 저장한 코디 삭제는 대화로 하지 않아요. 지우고 싶으면 해당 화면에서 직접 삭제해 주세요.';
+export function ruleReply(text: string, ctx: AgentContext): string | null {
+  const t = text.replace(/\s+/g, ' ').trim();
+  if (asksDeletion(t)) return DELETION_REPLY;
+  if (garmentTerms(t, ctx.garments).length || /코디|입|옷|날씨|여행|저장|고정|추천|골라|짜|스타일|취향|선호|바꿔|빼|추가|위시|사도|살까|되돌|아이템|비\s*와|눈\s*와|추워|더워/.test(t)) return null;
+  if (/피곤|힘들|지쳐|정신이 없|바빠|우울/.test(t)) return '고생 많았어요. 오늘은 조금 느슨하게 쉬어도 괜찮아요. 내일 입을 옷이 필요하면 편한 쪽으로 같이 골라 볼게요.';
+  if (/고마|감사|덕분/.test(t)) return '도움이 됐다니 좋아요. 또 필요한 거 있으면 말해 주세요.';
+  if (/안녕|하이|반가/.test(t)) return '안녕하세요. 옷 고르기든 그냥 이야기든 편하게 말 걸어 주세요.';
+  if (/좋아해|취미|뭐 하면|주말/.test(t)) return '저는 대화로만 함께해서 직접 고를 순 없지만, 이야기는 언제든 좋아요. 요즘 하고 싶은 게 있어요?';
+  return '그렇군요. 더 이야기해 주세요. 옷이나 코디가 필요하면 바로 같이 볼게요.';
 }
 
 export function plan(text: string, ctx: AgentContext): ToolCall[] {
   const call = (name: string, args: object): ToolCall => ({ id: callId(), name, arguments: JSON.stringify(args) });
   const current = ctx.current;
+  const all = ctx.garments.map(g => g.id);
+  const selected = ctx.work?.selectionId && ctx.garments.some(g => g.id === ctx.work!.selectionId) ? ctx.work.selectionId : undefined;
+  const deictic = /이\s*옷|이거|이걸|이\s*셔츠|이\s*바지|이\s*니트/.test(text);
+  const day = (): string | undefined => {
+    const m = text.match(/(\d+)\s*일\s*차/); if (m) return m[1];
+    if (/첫\s*날|첫째/.test(text)) return '1';
+    if (/둘째|이튿/.test(text)) return '2';
+    if (/셋째|사흘/.test(text)) return '3';
+    if (/마지막/.test(text) && ctx.trip) return String(ctx.trip.days.length);
+    return undefined;
+  };
+  if (ruleReply(text, ctx) !== null) return [];
+  if (/되돌|원래대로|실행\s*취소|방금.*(취소|되돌)/.test(text)) return [call('undo_action', {})];
   if (/저장/.test(text) && !/저장한|저장된/.test(text)) {
-    return current.length ? [call('save_outfit', { name: '대화로 고른 코디', garment_ids: current })] : [];
+    const name = text.match(/(.+?)(?:이라는|라는)\s*이름/)?.[1]?.trim().slice(-20) || '대화로 고른 코디';
+    return current.length ? [call('save_outfit', { name, garment_ids: current })] : [];
+  }
+  if (/저장한|저장된/.test(text)) {
+    const [g] = named(text, ctx, all);
+    return [call('get_saved_outfits', g ? { query: g.name.split(' ').at(-1) } : {})];
+  }
+  if (ctx.trip && /여행|일\s*차|첫\s*날|둘째|셋째|마지막\s*날/.test(text)) {
+    const n = day();
+    const period = /저녁|밤/.test(text) ? 'night' : 'day';
+    if (/넣어|적용|담아/.test(text)) return [call('apply_outfit_to_trip', { ...(n ? { day_number: n } : {}), period })];
+    if (/짜|골라|추천|바꿔|코디해/.test(text)) return [call('recommend_outfit', { request: text.slice(0, 280) })];
+    return [call('get_trip_context', {})];
+  }
+  if (/위시리스트/.test(text) && !/사도|살까|사면/.test(text)) return [call('get_wishlist', {})];
+  if (/사도|살까|사면|구매/.test(text)) {
+    const wish = ctx.garments.filter(g => g.ownership === 'candidate');
+    const [cand] = named(text, ctx, wish.map(g => g.id));
+    const pick = cand?.id ?? (selected && wish.some(g => g.id === selected) ? selected : undefined);
+    return pick ? [call('analyze_purchase', { candidate_id: pick })] : [call('get_wishlist', {})];
+  }
+  if (/가격|얼마/.test(text)) {
+    const [g] = named(text, ctx, all);
+    return g ? [call('get_garment_details', { garment_id: g.id })] : [call('get_wishlist', {})];
+  }
+  if (/지금\s*코디|현재\s*코디|뭐로\s*되어/.test(text)) return [call('get_current_outfit', {})];
+  if (/비교|중에\s*(뭐|어느)|어느\s*게/.test(text)) {
+    const pieces = named(text, ctx, all);
+    return pieces.length >= 2 ? [call('compare_garments', { garment_ids: pieces.slice(0, 3).map(g => g.id) })] : [call('search_wardrobe', { query: text.slice(0, 120) })];
+  }
+  if (/많이\s*입은|자주\s*입|입었는지|안\s*입은|뭐\s*입었/.test(text)) return [call('get_wear_history', {})];
+  const raw = text.match(/sample-[a-z0-9-]+|g-[a-z0-9-]+/)?.[0];
+  if (/빼/.test(text) && !/빼고\s*(추천|골라|코디|짜)/.test(text) && current.length) {
+    const [target] = named(text, ctx, current, true);
+    if (target) return [call('remove_garment_from_outfit', { garment_id: target.id })];
+  }
+  if (/추가|더해|하나\s*더|넣어/.test(text) && current.length) {
+    if (raw) return [call('add_garment', { garment_id: raw })];
+    const [g] = named(text, ctx, all.filter(id => !current.includes(id)));
+    if (g) return [call('add_garment', { garment_id: g.id })];
+    return [call('search_wardrobe', { query: text.slice(0, 120) })];
   }
   // "keep the pinned ones, change the rest" is a new recommendation that keeps the pins.
-  if (/그대로|유지/.test(text) && /나머지|다른|바꿔|바꾸/.test(text) && current.length && !named(text, ctx, current).length)
+  if (/그대로|유지|두고/.test(text) && /나머지|다른|바꿔|바꾸|골라/.test(text) && current.length && !named(text, ctx, current).filter(g => !/고정/.test(text) || !ctx.pins.includes(g.id)).length)
     return [call('recommend_outfit', { request: text.slice(0, 280) })];
   if (/고정/.test(text) && current.length) {
     const unpin = /해제|풀어|풀기/.test(text);
@@ -67,30 +134,61 @@ export function plan(text: string, ctx: AgentContext): ToolCall[] {
   }
   if (/바꿔|바꾸|교체|다른\s*걸로/.test(text) && current.length) {
     const [target] = named(text, ctx, current);
-    if (target) return [call('replace_garment', { target_id: target.id })];
+    if (target) {
+      const [replacement] = named(text.replace(/^.*?만\s*/, ''), ctx, all.filter(id => !current.includes(id) && ctx.garments.find(g => g.id === id)?.category === target.category));
+      return [call('replace_garment', { target_id: target.id, ...(replacement ? { replacement_id: replacement.id } : {}) })];
+    }
   }
-  if (/취향|좋아하는|선호|스타일이 뭐/.test(text)) return [call('get_preferences', {})];
-  const asksOutfit = /코디|입을까|입지|입을\s*옷|골라|추천|차림|룩|짜줘|입고/.test(text);
-  if (!asksOutfit && /있어|찾아|보여|몇\s*벌|어디/.test(text) && garmentTerms(text, ctx.garments).length) return [call('search_wardrobe', { query: text.slice(0, 120) })];
+  if (/취향|좋아하는|선호|스타일이 뭐/.test(text) && !/골라|짜|추천|코디/.test(text)) return [call('get_preferences', {})];
+  if (/날씨|비\s*와|비와|눈\s*와/.test(text) && !/입|코디|골라|추천/.test(text)) return [call('get_weather', {})];
+  const asksOutfit = /코디|입을까|입지|입을\s*옷|골라|추천|차림|룩|짜줘|입고|입혀|입어|어울/.test(text);
+  if (asksOutfit && deictic && selected) return [call('recommend_outfit', { request: text.slice(0, 280), keep_ids: [selected] })];
+  if (!asksOutfit && /있어|있었|찾아|보여|몇\s*벌|어디|뭐\s*있/.test(text) && (garmentTerms(text, ctx.garments).length || /옷|아이템/.test(text))) return [call('search_wardrobe', { query: text.slice(0, 120) })];
+  if (/소재|브랜드|언제\s*샀/.test(text)) { const [g] = named(text, ctx, all); if (g) return [call('get_garment_details', { garment_id: g.id })]; }
   const tools = readLocalIntent(text);
-  if (tools.includes('outfit') || /코디|입을까|입지|입을\s*옷|골라|추천|차림|룩/.test(text)) return [call('recommend_outfit', { request: text.slice(0, 280) })];
+  if (tools.includes('outfit') || asksOutfit) return [call('recommend_outfit', { request: text.slice(0, 280), ...(selected && deictic ? { keep_ids: [selected] } : {}) })];
   if (/있어|찾아|보여|몇\s*벌|어디/.test(text) && garmentTerms(text, ctx.garments).length) return [call('search_wardrobe', { query: text.slice(0, 120) })];
   return [];
 }
+
+/** 을/를 · 이/가 · 은/는 by the last syllable's final consonant. */
+function josa(word: string, pair: '을를' | '이가' | '은는') {
+  const c = word.trim().at(-1)?.charCodeAt(0) ?? 0;
+  const batchim = c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0;
+  return word + (batchim ? pair[0] : pair[1]);
+}
+
+const copula = (word: string) => { const c = word.trim().at(-1)?.charCodeAt(0) ?? 0; return word + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0 ? '이에요' : '예요'); };
 
 function summarize(results: ChatMessage[]) {
   const last = results.at(-1)!;
   let r: { ok: boolean; error?: string; code?: string; data?: Record<string, unknown> };
   try { r = JSON.parse(last.content); } catch { return '결과를 읽지 못했어요.'; }
-  if (!r.ok) return r.code === 'needs_approval' ? '저장은 화면에서 승인해 주셔야 해요. 저장 버튼을 눌러 주세요.' : (r.error ?? '요청을 처리하지 못했어요.');
+  if (!r.ok) return r.code === 'needs_approval' ? (last.name === 'apply_outfit_to_trip' ? '아래 코디를 확인하고 "이 날짜에 적용"을 눌러 주세요. 아직 적용하지 않았어요.' : '저장은 화면에서 승인해 주셔야 해요. 저장 버튼을 눌러 주세요.')
+    : r.code === 'pin_violation' ? '고정한 옷이라 바꾸거나 뺄 수 없어요. 먼저 고정을 풀어 주세요.'
+    : r.code === 'unknown_garment' ? '옷장에서 그 옷을 찾지 못했어요.' : (r.error ?? '요청을 처리하지 못했어요.');
   const d = r.data ?? {};
   const names = (list: unknown) => (Array.isArray(list) ? list.map(g => (g as { name: string }).name).join(' · ') : '');
   switch (last.name) {
     case 'recommend_outfit': return '이렇게 골랐어요. ' + names(d.garments);
     case 'replace_garment': return `${(d.replaced as { name: string }).name} 대신 ${(d.with as { name: string }).name}로 바꿨어요.`;
-    case 'set_pin': return `${(d.garment as { name: string }).name}${d.pinned ? '을(를) 고정했어요.' : '의 고정을 풀었어요.'}`;
+    case 'set_pin': return d.pinned ? `${josa((d.garment as { name: string }).name, '을를')} 고정했어요.` : `${(d.garment as { name: string }).name}의 고정을 풀었어요.`;
     case 'save_outfit': return '코디를 저장했어요.';
     case 'search_wardrobe': return d.count ? `${d.count}벌 찾았어요. ${names(d.garments)}` : '옷장에서 찾지 못했어요.';
+    case 'remove_garment_from_outfit': return `${josa((d.removed_from_outfit as { name: string }).name, '을를')} 코디에서 뺐어요. 옷장에는 그대로 있어요.`;
+    case 'add_garment': return d.unchanged ? '이미 코디에 있어요.' : `${josa((d.added as { name: string }).name, '을를')} 더했어요.${d.replaced ? ` ${(d.replaced as { name: string }).name} 자리를 대신해요.` : ''}`;
+    case 'lock_garment': case 'unlock_garment': return d.pinned ? `${josa((d.garment as { name: string }).name, '을를')} 고정했어요.` : `${(d.garment as { name: string }).name}의 고정을 풀었어요.`;
+    case 'undo_action': return '이전 코디로 되돌렸어요.';
+    case 'get_current_outfit': return Array.isArray(d.garments) && d.garments.length ? '지금 코디는 ' + copula(names(d.garments)) + '.' : '지금 화면에 코디가 없어요.';
+    case 'get_garment_details': { const g = d as { name: string; material?: string | null; worn_count?: number }; return `${g.name}${g.material ? ` · 소재 ${g.material}` : ' · 소재 정보 없음'} · ${g.worn_count ?? 0}번 입었어요. 가격 정보는 없어요.`; }
+    case 'compare_garments': return '나란히 놓고 봤어요. ' + names(d.garments);
+    case 'get_saved_outfits': return d.count ? `저장한 코디 ${d.count}개를 찾았어요.` : '조건에 맞는 저장한 코디가 없어요.';
+    case 'get_wear_history': return Array.isArray(d.most_worn) && d.most_worn.length ? '가장 자주 입은 옷은 ' + copula(names(d.most_worn)) + '.' : '아직 착용 기록이 없어요.';
+    case 'get_weather': return d.known ? `${d.label} 기준으로 볼게요.` : '확인한 날씨 정보가 없어요. 날씨를 알려 주시면 맞춰 볼게요.';
+    case 'get_trip_context': return `${d.destination} 여행은 ${d.start}부터 ${d.end}까지예요.`;
+    case 'get_wishlist': return d.count ? `위시리스트에 ${d.count}개가 있어요. ${names(d.items)}` : '위시리스트가 비어 있어요.';
+    case 'analyze_purchase': return `${josa((d.candidate as { name: string }).name, '은는')} 지금 옷으로 ${d.looks}가지 코디를 만들 수 있어요. 가격 정보는 없어요.`;
+    case 'apply_outfit_to_trip': return `${d.applied}에 적용했어요.`;
     case 'get_preferences': return `저장된 취향: ${[d.style, d.color, d.fit].filter(Boolean).join(' · ')}${Array.isArray(d.likes) && d.likes.length ? ' · ' + d.likes.join(', ') : ''}`;
   }
   return '처리했어요.';
@@ -98,16 +196,22 @@ function summarize(results: ChatMessage[]) {
 
 // ---------------------------------------------------------------- local OpenAI-compatible (Ollama, llama.cpp, LM Studio)
 /** Qwen and other open models served on this machine through an OpenAI-compatible endpoint. */
-export function openAICompatibleAdapter(options: { base: string; model: string; label?: string; fetch?: typeof fetch }): ModelAdapter {
-  assertLocal(options.base);
+export function openAICompatibleAdapter(options: { base: string; model: string; label?: string; fetch?: typeof fetch;
+  /** the consented external route: only BELLO's own server proxy, never a provider URL in the client */
+  consentedProxy?: boolean }): ModelAdapter {
+  if (options.consentedProxy) { if (!/^\/api\/llm(\/|$)/.test(options.base)) throw new AgentError('not_local', '외부 모델은 BELLO 서버를 거쳐서만 사용할 수 있어요.'); }
+  else assertLocal(options.base);
   const f = options.fetch ?? fetch;
   const base = options.base.replace(/\/$/, '');
   return {
-    id: 'openai-compatible:' + options.model,
+    id: (options.consentedProxy ? 'external:' : 'openai-compatible:') + options.model,
     label: options.label ?? `기기 언어 모델 · ${options.model}`,
-    locality: 'device',
+    locality: options.consentedProxy ? 'external' : 'device',
     async available(signal) {
-      try { const r = await f(base + '/models', { signal: AbortSignal.any([signal, AbortSignal.timeout(2500)]) }); return r.ok; } catch { return false; }
+      try {
+        const r = await f(base + '/models', { signal: AbortSignal.any([signal, AbortSignal.timeout(2500)]), headers: options.consentedProxy ? { 'X-Bello-Consent': 'external' } : undefined });
+        return r.ok && (!options.consentedProxy || (await r.json()).available === true);
+      } catch { return false; }
     },
     async *run(req, signal) {
       const messages = [{ role: 'system', content: req.system }, ...req.messages.map(m =>
@@ -115,8 +219,8 @@ export function openAICompatibleAdapter(options: { base: string; model: string; 
           : m.toolCalls?.length ? { role: 'assistant', content: m.content || null, tool_calls: m.toolCalls.map(c => ({ id: c.id, type: 'function', function: { name: c.name, arguments: c.arguments } })) }
           : { role: m.role, content: m.content })];
       const response = await f(base + '/chat/completions', {
-        method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: options.model, stream: true, temperature: 0.2, messages,
+        method: 'POST', signal, headers: { 'Content-Type': 'application/json', ...(options.consentedProxy ? { 'X-Bello-Consent': 'external' } : {}) },
+        body: JSON.stringify({ model: options.model, stream: true, stream_options: { include_usage: true }, temperature: 0.2, messages,
           tools: req.tools.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } })) }),
       });
       if (!response.ok || !response.body) throw new AgentError('unavailable', `모델 서버 응답 ${response.status}`);

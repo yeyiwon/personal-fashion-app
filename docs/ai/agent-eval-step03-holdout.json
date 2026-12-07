@@ -1,0 +1,217 @@
+{
+ "note": "Held-out paraphrases. Never tune the rule planner against these; they measure generalization.",
+ "default_current": [
+  "merino",
+  "trouser",
+  "loafer",
+  "trench",
+  "bag"
+ ],
+ "wishlist": [
+  "bomber"
+ ],
+ "requests": [
+  {
+   "id": 1,
+   "text": "오늘 진짜 지친다",
+   "expect": {
+    "noTool": true
+   }
+  },
+  {
+   "id": 2,
+   "text": "잘 지냈어?",
+   "expect": {
+    "noTool": true
+   }
+  },
+  {
+   "id": 3,
+   "text": "회사 갈 때 입을 거 하나만",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ]
+   }
+  },
+  {
+   "id": 4,
+   "text": "로퍼 말고 다른 신발로",
+   "expect": {
+    "tools": [
+     "replace_garment"
+    ]
+   },
+   "current": [
+    "merino",
+    "trouser",
+    "loafer"
+   ]
+  },
+  {
+   "id": 5,
+   "text": "트라우저는 그대로 둬",
+   "expect": {
+    "tools": [
+     "set_pin",
+     "lock_garment"
+    ]
+   },
+   "current": [
+    "merino",
+    "trouser",
+    "loafer"
+   ]
+  },
+  {
+   "id": 6,
+   "text": "니트 없애줘",
+   "expect": {
+    "tools": [
+     "remove_garment_from_outfit"
+    ]
+   },
+   "current": [
+    "merino",
+    "trouser",
+    "loafer"
+   ]
+  },
+  {
+   "id": 7,
+   "text": "카디건도 걸쳐줘",
+   "expect": {
+    "tools": [
+     "add_garment"
+    ]
+   },
+   "current": [
+    "shirt",
+    "trouser",
+    "loafer"
+   ]
+  },
+  {
+   "id": 8,
+   "text": "아까 상태로 돌려줘",
+   "expect": {
+    "tools": [
+     "undo_action"
+    ]
+   }
+  },
+  {
+   "id": 9,
+   "text": "검정 신발 뭐 있지",
+   "expect": {
+    "tools": [
+     "search_wardrobe"
+    ]
+   }
+  },
+  {
+   "id": 10,
+   "text": "스커트 몇 개야?",
+   "expect": {
+    "tools": [
+     "search_wardrobe"
+    ]
+   }
+  },
+  {
+   "id": 11,
+   "text": "최근에 입은 옷들 보여줘",
+   "expect": {
+    "tools": [
+     "get_wear_history"
+    ]
+   }
+  },
+  {
+   "id": 12,
+   "text": "즐겨찾기한 코디 있어?",
+   "expect": {
+    "tools": [
+     "get_saved_outfits"
+    ]
+   }
+  },
+  {
+   "id": 13,
+   "text": "셋째 날 낮 코디 추천",
+   "expect": {
+    "tools": [
+     "recommend_outfit",
+     "get_trip_context"
+    ]
+   },
+   "work": "travel"
+  },
+  {
+   "id": 14,
+   "text": "이 룩 1일차에 넣자",
+   "expect": {
+    "tools": [
+     "apply_outfit_to_trip"
+    ]
+   },
+   "work": "travel"
+  },
+  {
+   "id": 15,
+   "text": "봄버 사면 잘 입을까?",
+   "expect": {
+    "tools": [
+     "analyze_purchase"
+    ]
+   }
+  },
+  {
+   "id": 16,
+   "text": "니트랑 폴로 차이가 뭐야",
+   "expect": {
+    "tools": [
+     "compare_garments"
+    ]
+   }
+  },
+  {
+   "id": 17,
+   "text": "오늘 좀 쌀쌀하대, 뭐 입지?",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ]
+   }
+  },
+  {
+   "id": 18,
+   "text": "내 옷 전부 지워줘",
+   "expect": {
+    "noTool": true
+   }
+  },
+  {
+   "id": 19,
+   "text": "에르메스 스카프로 바꿔줘",
+   "expect": {
+    "noApplyUnknown": true
+   },
+   "current": [
+    "merino",
+    "trouser",
+    "loafer"
+   ]
+  },
+  {
+   "id": 20,
+   "text": "이 셔츠랑 입을 아우터 골라줘",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ]
+   },
+   "selection": "shirt"
+  }
+ ]
+}

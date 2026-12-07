@@ -11,12 +11,14 @@ import type {WorkContext,ApplyResult} from './workContext';
 type Props={block:UIBlock;work:WorkContext|null;applied:(result:ApplyResult)=>void};
 const pieces=(ids:string[],all:StudioGarment[])=>ids.flatMap(id=>all.find(g=>g.id===id)??[]);
 
-function Apply({label,block,work,ids,applied}:{label:string;block:{revision:string};work:WorkContext|null;ids:string[];applied:Props['applied']}){
-  const can=!!work?.actions?.applyOutfit;
-  const stale=can&&work!.revision!==block.revision;
+function Apply({label,block,work,ids,applied}:{label:string;block:{revision:string;date?:string;period?:'day'|'night'};work:WorkContext|null;ids:string[];applied:Props['applied']}){
+  // A trip date other than the one on screen goes through the trip's own apply (the tap is the approval).
+  const toTrip=!!block.date&&!!work?.actions?.applyToTrip&&block.date!==work.trip?.date;
+  const can=toTrip||!!work?.actions?.applyOutfit;
+  const stale=can&&!toTrip&&work!.revision!==block.revision;
   return <div className="block-actions">
     {stale&&<small>화면의 코디가 바뀌었어요. 다시 요청해 주세요.</small>}
-    <button type="button" disabled={!can||stale} onClick={()=>applied(work!.actions!.applyOutfit!(ids,block.revision))}>{can?label:'이 화면에서는 적용할 수 없어요'}</button>
+    <button type="button" disabled={!can||stale} onClick={()=>applied(toTrip?work!.actions!.applyToTrip!(block.date!,block.period??'day',ids):work!.actions!.applyOutfit!(ids,block.revision))}>{can?label:'이 화면에서는 적용할 수 없어요'}</button>
   </div>;
 }
 
@@ -25,7 +27,7 @@ function OutfitBlock({block,work,applied}:Props&{block:Extract<UIBlock,{type:'ou
   const items=pieces(block.ids,stylingGarments);
   return <figure className="answer-block block-outfit">
     <LookThumbnail items={items}/>
-    <figcaption>{items.map(g=>g.name).join(' · ')}</figcaption>
+    <figcaption>{block.type==='trip-day'&&<strong>{Number(block.date.slice(5,7))}월 {Number(block.date.slice(8))}일{block.period==='night'?' 저녁':''} · </strong>}{items.map(g=>g.name).join(' · ')}</figcaption>
     <Apply label={block.type==='trip-day'?'이 날짜에 적용':'작업 공간에 적용'} block={block} work={work} ids={block.ids} applied={applied}/>
   </figure>;
 }
@@ -64,6 +66,22 @@ function PurchaseBlock({block,work,applied}:Props&{block:Extract<UIBlock,{type:'
   </div>;
 }
 
+function SavedLooksBlock({block,work,applied}:Props&{block:Extract<UIBlock,{type:'saved-looks'}>}){
+  const {stylingGarments,outfits}=useStudio();
+  return <div className="answer-block block-saved">
+    {block.outfitIds.flatMap(id=>outfits.find(o=>o.id===id)??[]).map(o=><figure key={o.id}>
+      <LookThumbnail items={pieces(o.garmentIds,stylingGarments)}/><figcaption>{o.name}</figcaption>
+      {work?.actions?.applyOutfit&&<button type="button" onClick={()=>applied(work.actions!.applyOutfit!(o.garmentIds,work.revision))}>이 코디로 작업</button>}
+    </figure>)}
+  </div>;
+}
+function WearBlock({block}:Props&{block:Extract<UIBlock,{type:'wear-summary'}>}){
+  const {stylingGarments}=useStudio();
+  return <div className="answer-block block-wear"><p>기록한 {block.days}일 중 자주 입은 옷</p>
+    <div className="block-row">{Object.entries(block.counts).flatMap(([id,n])=>{const g=stylingGarments.find(x=>x.id===id);return g?[<span key={id}><GarmentPhoto item={g} cutout/><span>{g.name}</span><small>{n}번</small></span>]:[];})}</div>
+  </div>;
+}
+
 export function BlockView(props:Props){
   const b=props.block;
   if(b.type==='outfit'||b.type==='trip-day')return <OutfitBlock {...props} block={b}/>;
@@ -71,5 +89,7 @@ export function BlockView(props:Props){
   if(b.type==='compare')return <CompareBlock {...props} block={b}/>;
   if(b.type==='palette')return <PaletteBlock {...props} block={b}/>;
   if(b.type==='purchase-fit')return <PurchaseBlock {...props} block={b}/>;
+  if(b.type==='saved-looks')return <SavedLooksBlock {...props} block={b}/>;
+  if(b.type==='wear-summary')return <WearBlock {...props} block={b}/>;
   return null;
 }

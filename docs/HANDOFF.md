@@ -31,6 +31,23 @@
 
 ## 작업 기록
 
+### 2026-12-07 · STEP 03 LLM & Intelligent Agent (`feature/llm-agent-step03`, 검수 대기)
+
+- 기반: STEP 02 `feature/continuous-conversation`.
+- 변경:
+  - `agent/llm/router.ts`: Hybrid Model Router(우선순위·가용성 캐시·동의·유료 차단·기록 예산·사용 기록).
+  - `agent/llm/runtimes.ts`: Mac FM → Mac 로컬 OpenAI 호환(Ollama/MLX/llama.cpp) → 동의한 외부 프록시. 없으면 규칙 모드.
+  - `agent/llm/agentTurn.ts`·`contextBuilder.ts`: 실제 상태 라벨, 요청 ID·revision, 짧은 브리프 + 도구 검색.
+  - `agent/llm/tools.ts`: 도구 20개(코디에서 빼기≠삭제, 날씨 비추측, 가격 없음, 여행 적용 승인).
+  - `agent/llm/adapters.ts`: 규칙 플래너 확장, 일상 대화·삭제 거부 답.
+  - `api/llm/[...route].js`: 서버 키·동의 헤더·서버가 모델 결정·재시도/유료 폴백 없음. 환경변수 없으면 꺼짐.
+  - `agent/ContextChat.tsx`: 라우터 → runAgent, 프레임 단위 스트리밍, 작업 공간 자동 적용(되돌리기), 오래된 결과 미적용, "제한된 규칙 모드 · AI 미연결" 표시.
+  - 채팅 UI: 카드와 입력창을 한 표면으로 합치고 입력 여백 정리(사용자 피드백).
+  - 저장 코디 검색·착용 분석 블록, 여행 다른 날짜 적용 버튼.
+- 테스트: `llm-step03-check` 15개, eval step03 54/54·기본 50/50·holdout 20개 중 10개(규칙, 불변식 위반 0), npm test·lint·typecheck·build:alpha 통과. 상세 `docs/ai/llm-step03.md`.
+- 미검증: 실제 LLM 품질(Mac 미연결·가중치 차단), iPhone 실기기, 외부 모델(키·동의 UI 없음).
+- 다음: Mac에서 Qwen/Foundation Models eval → 외부 모델 사용 여부 결정 → 네이티브 Foundation Models 대화 메서드.
+
 ### 2026-12-07 · STEP 02 Continuous Conversation (`feature/continuous-conversation`, 검수 대기)
 
 - 기반: STEP 01 `ux/wardrobe-workspace` + `feature/llm-agent-contract` 병합(Model Adapter·Tool Registry).

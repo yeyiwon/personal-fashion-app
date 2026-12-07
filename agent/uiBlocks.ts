@@ -14,14 +14,18 @@ export type UIBlock=
   |{type:'palette';base:string;method:string;colors:string[];matches:string[]}
   |{type:'trip-day';tripId:string;date:string;period:Period;ids:string[];revision:string}
   /** wishlist piece checked against owned clothes */
-  |{type:'purchase-fit';candidateId:string;looks:string[][];pairs:number;categories:string[]};
+  |{type:'purchase-fit';candidateId:string;looks:string[][];pairs:number;categories:string[]}
+  /** saved looks found by a search */
+  |{type:'saved-looks';outfitIds:string[]}
+  /** most worn pieces from the wear records */
+  |{type:'wear-summary';counts:Record<string,number>;days:number};
 
-export const BLOCK_TYPES=['outfit','candidates','compare','palette','trip-day','purchase-fit'] as const;
+export const BLOCK_TYPES=['outfit','candidates','compare','palette','trip-day','purchase-fit','saved-looks','wear-summary'] as const;
 const HEX=/^#[0-9a-f]{6}$/i,DATE=/^\d{4}-\d{2}-\d{2}$/;
 const MAX=12;
 
 /** Returns the block if every ID exists and every field has the expected shape; otherwise null. */
-export function validateBlock(block:unknown,garments:readonly Pick<Garment,'id'|'category'|'ownership'>[]):UIBlock|null{
+export function validateBlock(block:unknown,garments:readonly Pick<Garment,'id'|'category'|'ownership'>[],outfits:readonly {id:string;garmentIds:string[]}[]=[]):UIBlock|null{
   if(!block||typeof block!=='object')return null;
   const b=block as Record<string,unknown>;
   const known=new Map(garments.map(g=>[g.id,g]));
@@ -67,8 +71,18 @@ export function validateBlock(block:unknown,garments:readonly Pick<Garment,'id'|
       const pairs=typeof b.pairs==='number'&&b.pairs>=0&&b.pairs<1000?Math.floor(b.pairs):0;
       return {type:'purchase-fit',candidateId:id,looks,pairs,categories:b.categories.filter((c):c is string=>typeof c==='string').slice(0,7)};
     }
+    case 'saved-looks':{
+      const known_=new Set(outfits.map(o=>o.id));
+      const list=Array.isArray(b.outfitIds)?b.outfitIds.filter((x):x is string=>typeof x==='string'&&known_.has(x)).slice(0,6):[];
+      return list.length?{type:'saved-looks',outfitIds:[...new Set(list)]}:null;
+    }
+    case 'wear-summary':{
+      if(!b.counts||typeof b.counts!=='object'||typeof b.days!=='number')return null;
+      const counts=Object.fromEntries(Object.entries(b.counts as Record<string,unknown>).filter(([k,v])=>known.has(k)&&typeof v==='number'&&v>0&&v<10000).slice(0,6)) as Record<string,number>;
+      return Object.keys(counts).length?{type:'wear-summary',counts,days:Math.max(0,Math.floor(b.days))}:null;
+    }
     default:return null;
   }
 }
-export const validateBlocks=(blocks:unknown,garments:Parameters<typeof validateBlock>[1])=>
-  Array.isArray(blocks)?blocks.slice(0,3).flatMap(b=>validateBlock(b,garments)??[]):[];
+export const validateBlocks=(blocks:unknown,garments:Parameters<typeof validateBlock>[1],outfits:Parameters<typeof validateBlock>[2]=[])=>
+  Array.isArray(blocks)?blocks.slice(0,3).flatMap(b=>validateBlock(b,garments,outfits)??[]):[];

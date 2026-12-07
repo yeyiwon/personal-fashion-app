@@ -1,6 +1,6 @@
 import type { Garment } from '../../domain';
 import { fashionColor } from '../../fashionColors';
-import { occasions, climates, type Conditions } from '../../lookEngine';
+import { arrange, matchesOccasion, occasions, climates, type Conditions } from '../../lookEngine';
 import { executeOutfit, garmentTerms, match, wardrobeTools, type OutfitMemory } from '../outfitAgent';
 import type { FieldSchema, ToolCall, ToolKind, ToolSchema, ToolSpec } from './contract';
 
@@ -19,6 +19,21 @@ export interface AgentContext {
   approvals: ReadonlySet<string>;
   /** persists a saved look; supplied only by the UI */
   saveOutfit?: (name: string, ids: string[]) => Promise<{ id: string }>;
+  // ---- STEP 03: data the read tools retrieve on demand (never sent to the model wholesale)
+  /** saved looks */
+  outfits?: { id: string; name: string; garmentIds: string[] }[];
+  /** dated wear records */
+  wear?: { date: string; garmentIds: string[] }[];
+  /** the work on screen (agent/workContext.ts) */
+  work?: { kind: string; label: string; selectionId?: string; revision: string };
+  trip?: { id: string; destination: string; start: string; end: string; date: string; period: 'day' | 'night'; days: string[]; locked: string[];
+    /** the look planned for a date */
+    lookOn: (date: string, period: 'day' | 'night') => string[] };
+  weather?: { label: string; climate: Conditions['weather'] } | null;
+  /** applies a verified look to a trip date; supplied by the travel screen */
+  applyToTrip?: (date: string, period: 'day' | 'night', ids: string[]) => { ok: boolean; message: string };
+  /** steps the work on screen back once; supplied by screens with an undo history */
+  undo?: () => { ok: boolean; message: string };
 }
 
 export type ToolResult =
@@ -31,6 +46,8 @@ export interface Proposal {
   pins: string[];
   source: string;
 }
+/** Display data a tool result may carry; validated again by agent/uiBlocks.ts before it is shown. */
+export type ToolBlock = Record<string, unknown> & { type: string };
 
 export interface Executed {
   call: ToolCall;
@@ -87,6 +104,104 @@ export const toolSpecs: ToolSpec[] = [
     } },
   },
   {
+    name: 'get_garment_details',
+    kind: 'read',
+    description: '옷 한 벌의 정보(분류, 색, 소재, 시즌, 보유 상태, 착용 횟수, 마지막 착용일, 저장 코디 수)를 읽는다.',
+    parameters: { type: 'object', required: ['garment_id'], properties: { garment_id: id('옷 id') } },
+  },
+  {
+    name: 'get_current_outfit',
+    kind: 'read',
+    description: '지금 화면의 작업 공간, 선택한 옷, 현재 코디와 고정한 옷을 읽는다.',
+    parameters: { type: 'object', properties: {} },
+  },
+  {
+    name: 'get_saved_outfits',
+    kind: 'read',
+    description: '저장한 코디를 찾는다. 검색어는 코디 이름이나 옷 이름에 맞춘다. 여행·출근 같은 상황은 occasion으로 거른다.',
+    parameters: { type: 'object', properties: {
+      query: { type: 'string', maxLength: 80 },
+      occasion: { type: 'string', enum: occasions },
+    } },
+  },
+  {
+    name: 'get_wear_history',
+    kind: 'read',
+    description: '착장 기록을 읽는다. garment_id를 주면 그 옷의 기록만, 없으면 최근 기록과 자주 입은 옷을 돌려준다.',
+    parameters: { type: 'object', properties: { garment_id: id('옷 id'), limit: { type: 'string', enum: ['5', '10', '30'] } } },
+  },
+  {
+    name: 'get_weather',
+    kind: 'read',
+    description: '앱이 이미 확인한 날씨를 읽는다. 확인한 날씨가 없으면 unknown을 돌려준다. 날씨를 지어내지 않는다.',
+    parameters: { type: 'object', properties: {} },
+  },
+  {
+    name: 'get_trip_context',
+    kind: 'read',
+    description: '지금 보고 있는 여행의 목적지, 기간, 날짜별 코디, 선택한 날짜와 잠긴 날짜를 읽는다.',
+    parameters: { type: 'object', properties: {} },
+  },
+  {
+    name: 'get_wishlist',
+    kind: 'read',
+    description: '위시리스트(아직 사지 않은 구매 후보) 상품을 읽는다. 보유한 옷과 구분된다.',
+    parameters: { type: 'object', properties: {} },
+  },
+  {
+    name: 'add_garment',
+    kind: 'propose',
+    description: '현재 코디에 옷 한 벌을 더한다. 같은 분류의 옷이 있으면 고정되지 않은 쪽과 바꾼다.',
+    parameters: { type: 'object', required: ['garment_id'], properties: { garment_id: id('더할 옷 id') } },
+  },
+  {
+    name: 'remove_garment_from_outfit',
+    kind: 'propose',
+    description: '현재 코디에서 옷 한 벌을 뺀다. 옷장에서 지우는 것이 아니다. 고정한 옷은 뺄 수 없다.',
+    parameters: { type: 'object', required: ['garment_id'], properties: { garment_id: id('뺄 옷 id') } },
+  },
+  {
+    name: 'lock_garment',
+    kind: 'propose',
+    description: '현재 코디의 옷을 고정한다. 고정한 옷은 추천과 교체에서 바뀌지 않는다.',
+    parameters: { type: 'object', required: ['garment_id'], properties: { garment_id: id('고정할 옷 id') } },
+  },
+  {
+    name: 'unlock_garment',
+    kind: 'propose',
+    description: '옷의 고정을 푼다.',
+    parameters: { type: 'object', required: ['garment_id'], properties: { garment_id: id('고정을 풀 옷 id') } },
+  },
+  {
+    name: 'compare_garments',
+    kind: 'read',
+    description: '옷 2~3벌을 나란히 비교한다(색, 소재, 착용 횟수, 보유 상태).',
+    parameters: { type: 'object', required: ['garment_ids'], properties: { garment_ids: ids('비교할 옷 id', 3) } },
+  },
+  {
+    name: 'analyze_purchase',
+    kind: 'read',
+    description: '위시리스트 상품이 내 옷과 얼마나 어울리는지 본다: 함께 만들 수 있는 코디, 비슷한 보유 옷. 가격이나 재고는 다루지 않는다.',
+    parameters: { type: 'object', required: ['candidate_id'], properties: { candidate_id: id('위시리스트 상품 id') } },
+  },
+  {
+    name: 'apply_outfit_to_trip',
+    kind: 'write',
+    description: '코디를 여행의 한 날짜에 적용한다. 사용자가 화면에서 승인해야 한다. 날짜는 YYYY-MM-DD 또는 여행 n일차(day_number).',
+    parameters: { type: 'object', properties: {
+      date: { type: 'string', maxLength: 10 },
+      day_number: { type: 'string', enum: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'] },
+      period: { type: 'string', enum: ['day', 'night'] },
+      garment_ids: ids('적용할 옷 id(생략하면 현재 코디)', 8),
+    } },
+  },
+  {
+    name: 'undo_action',
+    kind: 'write',
+    description: '지금 화면의 마지막 코디 변경을 한 번 되돌린다.',
+    parameters: { type: 'object', properties: {} },
+  },
+  {
     name: 'save_outfit',
     kind: 'write',
     description: '코디를 저장한다. 사용자가 화면에서 저장을 승인한 경우에만 실행된다.',
@@ -99,7 +214,7 @@ export const toolSpecs: ToolSpec[] = [
 const specs = new Map(toolSpecs.map(s => [s.name, s]));
 
 /** Approval keys bind a write to its exact payload, so an approval cannot be reused for other garments. */
-export const approvalKey = (tool: 'save_outfit', garmentIds: string[]) => tool + ':' + [...garmentIds].sort().join(',');
+export const approvalKey = (tool: 'save_outfit' | 'apply_outfit_to_trip', garmentIds: string[], target = '') => tool + ':' + (target ? target + ':' : '') + [...garmentIds].sort().join(',');
 
 function validate(schema: ToolSchema, raw: string): { ok: true; value: Record<string, unknown> } | { ok: false; error: string } {
   if (raw.length > 4000) return { ok: false, error: '인자가 너무 깁니다.' };
@@ -131,6 +246,8 @@ const brief = (g: Garment) => ({ id: g.id, name: g.name, category: g.category, c
 /** Validated tool execution against one context. Keeps the latest verified proposal for the UI. */
 export class ToolRegistry {
   proposal: Proposal | null = null;
+  /** display blocks from successful tools, in call order */
+  readonly blocks: ToolBlock[] = [];
   readonly log: Executed[] = [];
   private byId: Map<string, Garment>;
   constructor(private ctx: AgentContext) {
@@ -145,6 +262,13 @@ export class ToolRegistry {
     const spec = specs.get(call.name);
     const result = spec ? await this.run(spec, call) : this.reject('unknown_tool', `없는 도구: ${call.name}`);
     this.log.push({ call, kind: spec?.kind ?? 'unknown', result });
+    if (result.ok && spec?.kind === 'propose' && this.proposal) {
+      // One look block per run: the latest verified proposal replaces earlier ones.
+      const at = this.blocks.findIndex(b => b.type === 'outfit');
+      const block = { type: 'outfit', ids: this.proposal.ids, pinned: this.proposal.pins.filter(x => this.proposal!.ids.includes(x)), revision: this.ctx.work?.revision ?? '' };
+      if (at >= 0) this.blocks.splice(at, 1);
+      this.blocks.push(block);
+    }
     return result;
   }
 
@@ -160,6 +284,11 @@ export class ToolRegistry {
         let found = wardrobeTools.search_wardrobe(c.garments, terms);
         const wanted = terms.filter(t => !t.exclude);
         if (wanted.length) found = found.filter(g => wanted.some(t => match(g, t) || (!t.color && g.category === t.value)));
+        // Words the vocabulary does not know (데님, 울, a brand) still narrow the result; nothing matching means none.
+        if (!wanted.length && query.trim()) {
+          const words = query.split(/[\s,·]+/).map(w => w.replace(/(이|가|은|는|을|를|도|만|랑|하고)$/, '')).filter(w => w.length >= 2 && !/^(아이템|옷|뭐|있어|있었나|있어\?|찾아줘|보여줘|어떤|무슨|내|전부|다)$/.test(w.replace(/[?!.]/g, '')));
+          if (words.length) found = found.filter(g => words.some(w => [g.name, g.material, g.category, g.brand].some(f => f?.includes(w.replace(/[?!.]/g, '')))));
+        }
         if (a.category) found = found.filter(g => g.category === a.category);
         return { ok: true, data: { count: found.length, garments: found.slice(0, 20).map(brief) } };
       }
@@ -202,6 +331,128 @@ export class ToolRegistry {
         const pins = a.pinned ? [...new Set([...this.pins(), gid])] : this.pins().filter(x => x !== gid);
         this.proposal = { ids: look, pins, source: 'set_pin' };
         return { ok: true, data: { garment: brief(this.byId.get(gid)!), pinned: a.pinned, pins } };
+      }
+      case 'get_garment_details': {
+        const g = this.byId.get(String(a.garment_id));
+        if (!g) return this.reject('unknown_garment', `옷장에 없는 id: ${a.garment_id}`);
+        const worn = (c.wear ?? []).filter(w => w.garmentIds.includes(g.id)).map(w => w.date).sort();
+        return { ok: true, data: { ...brief(g), material: g.material ?? null, season: g.season ?? null, brand: g.brand ?? null,
+          owned: (g.ownership ?? 'owned') === 'owned', wishlist: g.ownership === 'candidate', worn_count: worn.length, last_worn: worn.at(-1) ?? null,
+          saved_looks: (c.outfits ?? []).filter(o => o.garmentIds.includes(g.id)).length } };
+      }
+      case 'get_current_outfit': {
+        const look = this.look();
+        return { ok: true, data: { workspace: c.work ? { kind: c.work.kind, label: c.work.label } : null,
+          selected: c.work?.selectionId && this.byId.get(c.work.selectionId) ? brief(this.byId.get(c.work.selectionId)!) : null,
+          garments: look.flatMap(x => this.byId.get(x) ? [brief(this.byId.get(x)!)] : []), pinned: this.pins() } };
+      }
+      case 'get_saved_outfits': {
+        const query = String(a.query ?? '').trim();
+        const occasion = a.occasion as Conditions['occasion'] | undefined;
+        let found = (c.outfits ?? []).filter(o => o.garmentIds.every(x => this.byId.has(x)));
+        if (query) found = found.filter(o => o.name.includes(query) || o.garmentIds.some(x => this.byId.get(x)!.name.includes(query)));
+        if (occasion) found = found.filter(o => o.name.includes(occasion) || o.garmentIds.filter(x => matchesOccasion(this.byId.get(x)!, occasion)).length >= 2);
+        const top = found.slice(0, 6);
+        if (top.length) this.blocks.push({ type: 'saved-looks', outfitIds: top.map(o => o.id) });
+        return { ok: true, data: { count: found.length, outfits: top.map(o => ({ id: o.id, name: o.name, garments: o.garmentIds.map(x => this.byId.get(x)!.name) })) } };
+      }
+      case 'get_wear_history': {
+        const limit = Number(a.limit ?? '10');
+        const rows = [...(c.wear ?? [])].filter(w => !a.garment_id || w.garmentIds.includes(String(a.garment_id))).sort((x, y) => y.date.localeCompare(x.date));
+        if (a.garment_id && !this.byId.has(String(a.garment_id))) return this.reject('unknown_garment', `옷장에 없는 id: ${a.garment_id}`);
+        const counts = new Map<string, number>();
+        for (const w of c.wear ?? []) for (const x of w.garmentIds) if (this.byId.has(x)) counts.set(x, (counts.get(x) ?? 0) + 1);
+        const often = [...counts].sort((x, y) => y[1] - x[1]).slice(0, 5);
+        if (often.length) this.blocks.push({ type: 'wear-summary', counts: Object.fromEntries(often), days: (c.wear ?? []).length });
+        return { ok: true, data: { total_days: (c.wear ?? []).length,
+          recent: rows.slice(0, limit).map(w => ({ date: w.date, garments: w.garmentIds.flatMap(x => this.byId.get(x)?.name ?? []) })),
+          most_worn: often.map(([x, n]) => ({ ...brief(this.byId.get(x)!), times: n })) } };
+      }
+      case 'get_weather':
+        return { ok: true, data: c.weather ? { known: true, label: c.weather.label, climate: c.weather.climate } : { known: false, note: '확인한 날씨가 없다. 날씨를 추측하지 말 것.' } };
+      case 'get_trip_context': {
+        if (!c.trip) return this.reject('not_allowed', '지금 보고 있는 여행이 없습니다.');
+        const t = c.trip;
+        return { ok: true, data: { destination: t.destination, start: t.start, end: t.end, selected: { date: t.date, period: t.period },
+          locked_dates: t.locked, days: t.days.map((d, i) => ({ day: i + 1, date: d, garments: t.lookOn(d, 'day').flatMap(x => this.byId.get(x)?.name ?? []) })) } };
+      }
+      case 'get_wishlist': {
+        const list = c.garments.filter(g => g.ownership === 'candidate');
+        return { ok: true, data: { count: list.length, items: list.slice(0, 20).map(brief) } };
+      }
+      case 'add_garment': {
+        const g = this.byId.get(String(a.garment_id));
+        if (!g) return this.reject('unknown_garment', `옷장에 없는 id: ${a.garment_id}`);
+        const look = this.look(), pins = this.pins();
+        if (look.includes(g.id)) return { ok: true, data: { unchanged: true, garments: look.map(x => brief(this.byId.get(x)!)) } };
+        const same = look.find(x => this.byId.get(x)?.category === g.category && g.category !== '기타');
+        if (same && pins.includes(same)) return this.reject('pin_violation', `같은 분류의 ${this.byId.get(same)!.name}이(가) 고정되어 있습니다.`);
+        const next = same ? look.map(x => (x === same ? g.id : x)) : [...look, g.id];
+        this.proposal = { ids: next, pins, source: 'add_garment' };
+        return { ok: true, data: { added: brief(g), replaced: same ? brief(this.byId.get(same)!) : null, garments: next.map(x => brief(this.byId.get(x)!)) } };
+      }
+      case 'remove_garment_from_outfit': {
+        const gid = String(a.garment_id), look = this.look(), pins = this.pins();
+        if (!this.byId.has(gid)) return this.reject('unknown_garment', `옷장에 없는 id: ${gid}`);
+        if (!look.includes(gid)) return this.reject('invalid_arguments', '현재 코디에 없는 옷입니다.');
+        if (pins.includes(gid)) return this.reject('pin_violation', '고정한 옷은 뺄 수 없습니다. 먼저 고정을 풀어야 합니다.');
+        const next = look.filter(x => x !== gid);
+        this.proposal = { ids: next, pins, source: 'remove_garment_from_outfit' };
+        return { ok: true, data: { removed_from_outfit: brief(this.byId.get(gid)!), still_in_wardrobe: true, garments: next.map(x => brief(this.byId.get(x)!)) } };
+      }
+      case 'lock_garment':
+      case 'unlock_garment': {
+        const gid = String(a.garment_id), look = this.look();
+        if (!this.byId.has(gid)) return this.reject('unknown_garment', `옷장에 없는 id: ${gid}`);
+        if (spec.name === 'lock_garment' && !look.includes(gid)) return this.reject('invalid_arguments', '현재 코디에 있는 옷만 고정할 수 있습니다.');
+        const pins = spec.name === 'lock_garment' ? [...new Set([...this.pins(), gid])] : this.pins().filter(x => x !== gid);
+        this.proposal = { ids: look, pins, source: spec.name };
+        return { ok: true, data: { garment: brief(this.byId.get(gid)!), pinned: spec.name === 'lock_garment', pins } };
+      }
+      case 'compare_garments': {
+        const list = a.garment_ids as string[];
+        const unknown = this.missing(list);
+        if (unknown.length) return this.reject('unknown_garment', `옷장에 없는 id: ${unknown.join(', ')}`);
+        if (new Set(list).size < 2) return this.reject('invalid_arguments', '서로 다른 옷 두 벌 이상이 필요합니다.');
+        const rows = list.map(x => { const g = this.byId.get(x)!; const worn = (c.wear ?? []).filter(w => w.garmentIds.includes(x)).length;
+          return { ...brief(g), material: g.material ?? null, owned: (g.ownership ?? 'owned') === 'owned', worn }; });
+        this.blocks.push({ type: 'compare', ids: list, notes: Object.fromEntries(rows.map(r => [r.id, [r.color, r.material, r.owned ? r.worn + '번 착용' : '위시리스트'].filter(Boolean).join(' · ')])) });
+        return { ok: true, data: { garments: rows } };
+      }
+      case 'analyze_purchase': {
+        const cand = this.byId.get(String(a.candidate_id));
+        if (!cand) return this.reject('unknown_garment', `옷장에 없는 id: ${a.candidate_id}`);
+        if (cand.ownership !== 'candidate') return this.reject('invalid_arguments', '위시리스트 상품이 아닙니다.');
+        const owned = c.garments.filter(g => (g.ownership ?? 'owned') === 'owned' && g.condition !== '수선 필요');
+        const looks: string[][] = [];
+        for (const v of [0, 1, 2, 3]) {
+          const ids = arrange([...owned, cand], c.conditions, { locked: [cand.id], variation: v, useWeather: false }).map(g => g.id);
+          if (ids.length > 1 && !looks.some(l => l.join() === ids.join())) looks.push(ids);
+          if (looks.length >= 3) break;
+        }
+        const similar = owned.filter(g => g.category === cand.category).slice(0, 5);
+        this.blocks.push({ type: 'purchase-fit', candidateId: cand.id, looks, pairs: owned.filter(g => g.category !== cand.category).length, categories: [...new Set(looks.flat().filter(x => x !== cand.id).map(x => this.byId.get(x)!.category))] });
+        return { ok: true, data: { candidate: brief(cand), looks: looks.length, similar_owned: similar.map(brief), note: '가격·재고·할인 정보는 없음. 지어내지 말 것.' } };
+      }
+      case 'apply_outfit_to_trip': {
+        if (!c.trip || !c.applyToTrip) return this.reject('not_allowed', '여행 화면에서만 적용할 수 있습니다.');
+        const t = c.trip;
+        const date = a.day_number ? t.days[Number(a.day_number) - 1] : a.date ? String(a.date) : t.date;
+        if (!date || !t.days.includes(date)) return this.reject('invalid_arguments', '여행 기간에 없는 날짜입니다.');
+        const period = (a.period as 'day' | 'night' | undefined) ?? 'day';
+        const list = (a.garment_ids as string[] | undefined) ?? this.look();
+        const unknown = this.missing(list);
+        if (unknown.length) return this.reject('unknown_garment', `옷장에 없는 id: ${unknown.join(', ')}`);
+        if (t.locked.includes(date)) return this.reject('pin_violation', '그 날짜는 잠겨 있습니다.');
+        this.blocks.push({ type: 'trip-day', tripId: t.id, date, period, ids: list, revision: c.work?.revision ?? '' });
+        if (!c.approvals.has(approvalKey('apply_outfit_to_trip', list, date))) return this.reject('needs_approval', `${date} 적용은 사용자가 화면에서 승인해야 합니다. 적용했다고 말하지 말 것.`);
+        const r = c.applyToTrip(date, period, list);
+        return r.ok ? { ok: true, data: { applied: date, period } } : this.reject('not_allowed', r.message);
+      }
+      case 'undo_action': {
+        if (!c.undo) return this.reject('not_allowed', '이 화면에는 되돌릴 기록이 없습니다.');
+        const r = c.undo();
+        return r.ok ? { ok: true, data: { undone: true } } : this.reject('no_result', r.message);
       }
       case 'save_outfit': {
         const list = a.garment_ids as string[];

@@ -24,7 +24,7 @@ export interface ConversationDeps{
   /** a connected model for wording only; blocks always come from the engines */
   adapter?:ModelAdapter|null;
 }
-export const RULE_SOURCE='규칙 응답 · AI 미연결';
+export const RULE_SOURCE='제한된 규칙 모드 · AI 미연결';
 
 const fashion=/옷|코디|입[을고기어었는혀]|어울|매치|같이|추천|색|컬러|배색|팔레트|바꿔|교체|대신|다른|비교|나아|살까|사도|구매|살지|소재|정보|몇 번|언제|저장|다시 입|신발|바지|하의|상의|아우터|가방|니트|셔츠|코트|재킷|원피스|스커트|여행|이날|날짜|날씨/;
 const words:Record<string,RegExp>={상의:/상의|셔츠|니트|티셔츠|블라우스|탑/,하의:/하의|바지|팬츠|진|스커트|치마|슬랙스/,아우터:/아우터|코트|재킷|자켓|트렌치|패딩|겉옷/,원피스:/원피스|드레스/,신발:/신발|구두|스니커|로퍼|부츠|샌들/,가방:/가방|백|토트|숄더/};

@@ -11,8 +11,15 @@ export type Period='day'|'night';
 /** What a screen can do with an answer. Each handler validates again and reports what happened. */
 export type ApplyResult={ok:true;message:string}|{ok:false;message:string};
 export interface WorkActions{
-  /** replace the look on screen (keeps the person's pins) */
-  applyOutfit?:(ids:string[],revision:string)=>ApplyResult;
+  /** replace the look on screen (keeps the person's pins); `pins` replaces them when given */
+  applyOutfit?:(ids:string[],revision:string,pins?:string[])=>ApplyResult;
+  /** a model's draft edits may be applied directly here (undoable); elsewhere the person taps apply */
+  autoApply?:boolean;
+  /** step the look on screen back once */
+  undo?:()=>ApplyResult;
+  /** travel screen: apply a look to any date of the trip */
+  applyToTrip?:(date:string,period:Period,ids:string[])=>ApplyResult;
+  trip?:{start:string;end:string;days:string[];locked:string[];lookOn:(date:string,period:Period)=>string[]};
 }
 
 export interface WorkContext{

@@ -85,13 +85,18 @@ export function WardrobeWorkspace({item,anchor,stage,setStage,close,go}:{
   const revision=revisionOf(look,lookPins);
   useWorkContext('wardrobe-workspace',{kind:'wardrobe-workspace',label:'옷장 · '+item.name,selection:{garmentId:item.id},
     outfit:look.length?{ids:look,pinned:lookPins,origin:'draft'}:undefined,revision,
-    actions:{applyOutfit:(ids,rev)=>{
-      if(rev!==revision)return {ok:false,message:'코디가 바뀌었어요. 다시 요청해 주세요.'};
-      if(lookPins.some(id=>!ids.includes(id))||ids.some(id=>!stylingGarments.some(g=>g.id===id)))return {ok:false,message:'고정한 옷이나 옷장이 달라 적용할 수 없어요.'};
-      if(selectedIds.length)history.checkpoint('bello 제안 적용');
-      setEditLookId(null);setSelectedIds(ids);setFocusPiece(ids.includes(item.id)?item.id:ids[0]!);setStage('compose');
-      return {ok:true,message:'작업 공간에 적용했어요. 되돌리기로 이전 코디로 돌아갈 수 있어요.'};
-    }}},surface.current);
+    actions:{autoApply:true,
+      applyOutfit:(ids,rev,nextPins)=>{
+        if(rev!==revision)return {ok:false,message:'코디가 바뀌었어요. 다시 요청해 주세요.'};
+        // Pins may change only through an explicit lock/unlock the model asked for; otherwise they must stay.
+        if((!nextPins&&lookPins.some(id=>!ids.includes(id)))||ids.some(id=>!stylingGarments.some(g=>g.id===id)))return {ok:false,message:'고정한 옷이나 옷장이 달라 적용할 수 없어요.'};
+        if(selectedIds.length)history.checkpoint('bello 제안 적용');
+        setEditLookId(null);setSelectedIds(ids);if(nextPins)setPins(nextPins.filter(id=>ids.includes(id)));
+        setFocusPiece(ids.includes(item.id)?item.id:ids[0]!);setStage('compose');
+        return {ok:true,message:'작업 공간에 적용했어요. 되돌리기로 이전 코디로 돌아갈 수 있어요.'};
+      },
+      undo:()=>history.undo?(history.restore('past'),{ok:true,message:'되돌렸어요.'}):{ok:false,message:'되돌릴 변경이 없어요.'},
+    }},surface.current);
 
   // Pull the top edge down to fold the workspace back to the piece.
   function down(e:PointerEvent<HTMLElement>){if(stage==='focus'||(e.target as HTMLElement).closest('button'))return;drag.current={y:e.clientY,dy:0};e.currentTarget.setPointerCapture(e.pointerId);}

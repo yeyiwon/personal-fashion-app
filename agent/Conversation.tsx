@@ -84,7 +84,7 @@ function OutfitResult({row,items,update,apply,close,busy,navigate}:Actions & {ro
       <IconButton aria-label={saved?'저장됨':'코디 저장'} aria-pressed={saved} disabled={saved||saving||!complete} onClick={()=>void save()}><Icon name={saved?'saved-mark':'save'}/></IconButton></div>
   </div>;
 }
-export function Conversation({rows,pending,partial,close,update,apply,ask,busy,navigate,openShoppingCanvas}:Actions & {rows:Exchange[];pending:string;partial:string}) {
+export function Conversation({rows,pending,partial,status,close,update,apply,ask,busy,navigate,openShoppingCanvas}:Actions & {rows:Exchange[];pending:string;partial:string;status?:string}) {
   const {stylingGarments:garments}=useStudio();const reduced=useReducedMotion();
   const last=rows.at(-1)?.id;
   const historyOnEntry=useRef(new Set(rows.map(row=>row.id)));
@@ -109,5 +109,5 @@ export function Conversation({rows,pending,partial,close,update,apply,ask,busy,n
       {row.blocks?.map((block,i)=><BlockView key={i} block={block} work={work} applied={result=>{notify(result.message);if(result.ok)close();}}/>)}
       {row.kind==='wardrobe'&&items.length>0 && <div className="dialogue-found">{items.map(g=><figure key={g.id}><GarmentPhoto item={g}/><figcaption>{g.name}</figcaption></figure>)}</div>}
     </motion.article>;})}
-    {pending && <article data-turn><UserMessage text={pending}/><div className="dialogue-answer" aria-busy={busy}><LivingSignature moment="thinking" small/><SignatureResponse identity={'pending:'+rows.length+pending} phase={partial?'streaming':busy?'thinking':'idle'} text={partial||'옷장을 확인하고 있어요…'}/></div></article>}</>;
+    {pending && <article data-turn><UserMessage text={pending}/><div className="dialogue-answer" aria-busy={busy}><LivingSignature moment="thinking" small/><SignatureResponse identity={'pending:'+rows.length+pending} phase={partial?'streaming':busy?'thinking':'idle'} text={partial||status||'옷장을 확인하고 있어요…'}/></div></article>}</>;
 }
