@@ -63,7 +63,7 @@ export const MODELS: ModelEntry[] = [
     backends: ['wasm'], quantization: 'n/a', license: 'Apache-2.0', source: 'readLabel.ts (자체 호스팅, 구매 내역·라벨 읽기)',
     decision: '기존 구현 유지. Mac에서는 Apple Vision(/api/room-vision)을 먼저 쓰고, 그 외에는 기기 안 Tesseract. 사용할 때만 동적 로드, 45초 제한, 취소 가능. 런타임 라우터와 프로파일러 연결은 다음 단계.' },
   { id: 'fashion-siglip', task: 'garment-embedding', version: 'Marqo-FashionSigLIP', status: 'rejected', files: [], backends: [], quantization: 'fp32',
-    license: 'Apache-2.0', source: 'Hugging Face (이 환경에서 차단)', decision: '약 813MB(203M 파라미터). 모바일 웹 기기 안 실행 불가. Mac 로컬 일괄 처리 후보.' },
+    license: 'Apache-2.0', source: 'Hugging Face (이 환경에서 차단)', decision: '환경 제약으로 미검증(Hugging Face 다운로드 차단) — 부적합 판정 아님. 크기상 모바일 웹 실행은 어렵고 Mac 로컬 일괄 처리 후보로 재검증.' },
 ];
 
 export const modelById = (id: string) => MODELS.find(m => m.id === id);
