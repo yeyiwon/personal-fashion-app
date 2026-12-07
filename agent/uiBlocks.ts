@@ -1,0 +1,74 @@
+// Generative UI contract. An answer may carry typed blocks; each type maps to an existing BELLO
+// component in BlockView. Blocks are data only: no HTML, no code, no free-form layout. Every
+// block is validated against the wardrobe before it is shown, and unknown types are dropped.
+import type {Garment} from '../domain';
+import type {Period} from './workContext';
+
+export type UIBlock=
+  /** a look the person can apply to the work on screen */
+  |{type:'outfit';ids:string[];pinned:string[];revision:string;title?:string}
+  /** same-category pieces that could replace `targetId` */
+  |{type:'candidates';targetId:string;ids:string[];revision:string}
+  /** pieces side by side with one fact each */
+  |{type:'compare';ids:string[];notes:Record<string,string>}
+  |{type:'palette';base:string;method:string;colors:string[];matches:string[]}
+  |{type:'trip-day';tripId:string;date:string;period:Period;ids:string[];revision:string}
+  /** wishlist piece checked against owned clothes */
+  |{type:'purchase-fit';candidateId:string;looks:string[][];pairs:number;categories:string[]};
+
+export const BLOCK_TYPES=['outfit','candidates','compare','palette','trip-day','purchase-fit'] as const;
+const HEX=/^#[0-9a-f]{6}$/i,DATE=/^\d{4}-\d{2}-\d{2}$/;
+const MAX=12;
+
+/** Returns the block if every ID exists and every field has the expected shape; otherwise null. */
+export function validateBlock(block:unknown,garments:readonly Pick<Garment,'id'|'category'|'ownership'>[]):UIBlock|null{
+  if(!block||typeof block!=='object')return null;
+  const b=block as Record<string,unknown>;
+  const known=new Map(garments.map(g=>[g.id,g]));
+  const ids=(v:unknown,max=MAX)=>Array.isArray(v)&&v.length>0&&v.length<=max&&v.every(x=>typeof x==='string'&&known.has(x))&&new Set(v).size===v.length?v as string[]:null;
+  const str=(v:unknown,max=120)=>typeof v==='string'&&v.length<=max?v:null;
+  switch(b.type){
+    case 'outfit':{
+      const list=ids(b.ids),pins=Array.isArray(b.pinned)?b.pinned:null,rev=str(b.revision,4000);
+      if(!list||!pins||rev===null||!pins.every(p=>list.includes(p as string)))return null;
+      const cats=list.map(id=>known.get(id)!.category);
+      if(cats.filter(c=>c!=='기타').length!==new Set(cats.filter(c=>c!=='기타')).size)return null;
+      return {type:'outfit',ids:list,pinned:pins as string[],revision:rev,title:str(b.title,40)??undefined};
+    }
+    case 'candidates':{
+      const target=str(b.targetId,80),list=ids(b.ids,8),rev=str(b.revision,4000);
+      if(!target||!known.has(target)||!list||rev===null||list.includes(target))return null;
+      const cat=known.get(target)!.category;
+      if(!list.every(id=>known.get(id)!.category===cat))return null;
+      return {type:'candidates',targetId:target,ids:list,revision:rev};
+    }
+    case 'compare':{
+      const list=ids(b.ids,3);
+      if(!list||list.length<2||!b.notes||typeof b.notes!=='object')return null;
+      const notes:Record<string,string>={};
+      for(const id of list){const n=str((b.notes as Record<string,unknown>)[id],80);if(n)notes[id]=n;}
+      return {type:'compare',ids:list,notes};
+    }
+    case 'palette':{
+      const base=str(b.base,7),method=str(b.method,20),colors=Array.isArray(b.colors)?b.colors:null;
+      if(!base||!HEX.test(base)||!method||!colors||colors.length<2||colors.length>6||!colors.every(c=>typeof c==='string'&&HEX.test(c)))return null;
+      const matches=Array.isArray(b.matches)?b.matches.filter((x):x is string=>typeof x==='string'&&known.has(x)).slice(0,MAX):[];
+      return {type:'palette',base,method,colors:colors as string[],matches};
+    }
+    case 'trip-day':{
+      const trip=str(b.tripId,200),date=str(b.date,10),list=ids(b.ids),rev=str(b.revision,4000);
+      if(!trip||!date||!DATE.test(date)||(b.period!=='day'&&b.period!=='night')||!list||rev===null)return null;
+      return {type:'trip-day',tripId:trip,date,period:b.period,ids:list,revision:rev};
+    }
+    case 'purchase-fit':{
+      const id=str(b.candidateId,80);
+      if(!id||known.get(id)?.ownership!=='candidate'||!Array.isArray(b.looks)||!Array.isArray(b.categories))return null;
+      const looks=b.looks.flatMap(l=>{const v=ids(l);return v&&v.includes(id)?[v]:[];}).slice(0,3);
+      const pairs=typeof b.pairs==='number'&&b.pairs>=0&&b.pairs<1000?Math.floor(b.pairs):0;
+      return {type:'purchase-fit',candidateId:id,looks,pairs,categories:b.categories.filter((c):c is string=>typeof c==='string').slice(0,7)};
+    }
+    default:return null;
+  }
+}
+export const validateBlocks=(blocks:unknown,garments:Parameters<typeof validateBlock>[1])=>
+  Array.isArray(blocks)?blocks.slice(0,3).flatMap(b=>validateBlock(b,garments)??[]):[];

@@ -12,6 +12,7 @@ import { GarmentPhoto, Icon } from './presentation';
 import { useStudio,useScopedState, testWardrobe, type PageProps } from './studio';
 import OutfitCanvas, { SavedOutfits } from './OutfitCanvas';
 import { WardrobeWorkspace, type WorkspaceStage } from './ui/WardrobeWorkspace';
+import { useWorkContext, revisionOf } from './agent/workContext';
 
 import './closet.css';
 
@@ -96,7 +97,7 @@ function Recognition({ page, go }: PageProps) {
 import {GarmentActions} from './ui/GarmentActions';
 import type {StudioGarment} from './studio';
 function Shelf({ page, go }: PageProps) {
-  const { garments, mode, setMode,setSelectedIds,setEditLookId,notify } = useStudio();
+  const { garments, stylingGarments, mode, setMode,setSelectedIds,setEditLookId,notify } = useStudio();
   const wishlist=useWishlistCollection();
   const [picked,setPicked]=useScopedState<string[]|null>('closet.composeSelection',null);
   const [tools,setTools]=useState<{item:StudioGarment;anchor:HTMLButtonElement}|null>(null);
@@ -114,10 +115,27 @@ function Shelf({ page, go }: PageProps) {
     } catch { return; }
     setArrival(id);
   },[register,deepLink,garments]);
+  const wish = page === 'candidates';
   // Owned pieces open the wardrobe workspace in place; wishlist keeps its floating tools.
   const [workspace,setWorkspace]=useState<{item:StudioGarment;anchor:HTMLElement;stage:WorkspaceStage}|null>(null);
   useEffect(()=>setWorkspace(null),[mode]);
   const current=workspace&&(garments.find(g=>g.id===workspace.item.id)??null);
+  // Context for the shared conversation. From the wardrobe, an applied look opens the workspace;
+  // on the wishlist, the chosen product is the selection and a look opens in direct styling.
+  const [shelf,setShelf]=useState<HTMLDivElement|null>(null);
+  const [,setPins]=useScopedState<string[]>('look.pinned',[]);
+  const chosen=wish&&tools?tools.item:null;
+  useWorkContext('closet-shelf',wish?{kind:'wishlist',label:chosen?'위시리스트 · '+chosen.name:'위시리스트',
+      selection:chosen?{garmentId:chosen.id}:undefined,wishlist:{ids:stylingGarments.filter(g=>g.ownership==='candidate').map(g=>g.id).slice(0,24)},revision:revisionOf([]),
+      actions:{applyOutfit:ids=>{setTools(null);setEditLookId(null);setPins([]);setSelectedIds(ids);go('direct');return {ok:true,message:'직접 코디에서 입어 볼 수 있어요. 위시리스트 상품은 구매 후보로 표시돼요.'};}}}
+    :{kind:'closet',label:'내 옷장',revision:revisionOf([]),
+      actions:{applyOutfit:ids=>{
+        const first=garments.find(g=>g.id===ids[0]);
+        if(!first||ids.some(id=>!garments.some(g=>g.id===id)))return {ok:false,message:'옷장에 없는 옷이 있어 적용할 수 없어요.'};
+        setEditLookId(null);setPins([]);setSelectedIds(ids);
+        setWorkspace({item:first,anchor:shelf?.querySelector<HTMLElement>('[data-piece-id="'+CSS.escape(first.id)+'"]')?.closest('button')??shelf??document.body,stage:'compose'});
+        return {ok:true,message:'작업 공간에 담았어요.'};
+      }}},shelf);
   function pick(item:StudioGarment,anchor:HTMLButtonElement){
     if(!picked&&page!=='candidates'&&(!item.ownership||item.ownership==='owned')){
       setTools(null);
@@ -128,10 +146,9 @@ function Shelf({ page, go }: PageProps) {
     if(picked.includes(item.id)){setPicked(picked.filter(id=>id!==item.id));return;}
     if(picked.length<32)setPicked([...picked,item.id]);else notify('32벌까지 선택할 수 있어요.');
   }
-  const wish = page === 'candidates';
   const empty = page === 'closet-empty' || !garments.length;
   return (
-    <div className="wc">
+    <div className="wc" ref={setShelf}>
       <div className="wc-title">
         <div>
           <h1>{wish?'위시리스트':'내 옷장'}</h1>

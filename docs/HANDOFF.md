@@ -31,6 +31,18 @@
 
 ## 작업 기록
 
+### 2026-12-07 · STEP 02 Continuous Conversation (`feature/continuous-conversation`, 검수 대기)
+
+- 기반: STEP 01 `ux/wardrobe-workspace` + `feature/llm-agent-contract` 병합(Model Adapter·Tool Registry).
+- 변경:
+  - `agent/ContextChat.tsx`: 렌즈 → 대화 카드 → 전체 스레드. 기존 Composer·FocusChat·Conversation 재사용.
+  - `agent/workContext.ts`: Context Contract, 게시 저장소, revision, 모델 직렬화.
+  - `agent/conversationAgent.ts`: 일반/과업 분리, 엔진 기반 답, adapter 문장화와 폴백.
+  - `agent/uiBlocks.ts`·`agent/BlockView.tsx`: 6종 블록 registry와 검증.
+  - 게시: 작업 공간·옷장·위시리스트·여행 날짜·저장 코디·기록.
+- 검증: conversation-check, 브라우저 시나리오(옷장·작업 공간 고정·여행 날짜·전환·초안·IME·프레임), 회귀, npm test 23개·build 통과. 상세 `docs/ai/conversation-contract.md`.
+- 미검증: 실기기 키보드·safe-area·VoiceOver, 위시리스트 화면 데이터, 실제 LLM.
+
 ### 2026-12-07 · Continuous Workspace: Wardrobe First (`ux/wardrobe-workspace`, 검수 대기)
 
 - 기존: 옷장 → 직접 코디가 `go('direct')`로 옷장 레이어를 교체해 스크롤·선택이 사라지고, 기존 홈 코디에 옷이 더해졌다.

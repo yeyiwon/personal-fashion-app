@@ -23,7 +23,7 @@
 .ws-veil[data-active=true] { pointer-events: auto; }
 .route-layer[hidden] :is(.wardrobe-workspace,.ws-veil) { display: none; }
 
-.ws-head { position: relative; display: grid; grid-template-columns: auto minmax(0,1fr) 44px; align-items: center; gap: 12px;
+.ws-head { position: relative; display: grid; grid-template-columns: auto minmax(0,1fr) 44px 44px; align-items: center; gap: 12px;
   padding: 10px 10px 10px 12px; touch-action: none; }
 .wardrobe-workspace[data-stage=focus] .ws-head { touch-action: auto; }
 .ws-grabber { position: absolute; top: 6px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 4px; background: rgb(36 38 40 / .16); }
@@ -86,3 +86,5 @@ body:has(.route-layer:not([hidden]) .wardrobe-workspace) .toast { z-index: 45; t
 /* Keep the last row of the wardrobe reachable above the floating surface. */
 main.page-closet:has(.wardrobe-workspace[data-stage=focus]) .living-wardrobe { padding-bottom: 150px; }
 main.page-closet:has(.wardrobe-workspace[data-stage=detail]) .living-wardrobe { padding-bottom: 320px; }
+
+.ws-ask svg { width: 24px; height: auto; }

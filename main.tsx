@@ -1,3 +1,4 @@
+import {ContextChat} from './agent/ContextChat';
 import {ProfilePortrait} from './ui/BelloSymbol';
 import {AppAtmosphere} from './ui/AppAtmosphere';
 import {IconContext} from 'react-icons';
@@ -86,6 +87,8 @@ function route() {
   return path;
 }
 const recordPages=['wear','saved','travel'];
+// Screens without their own conversation surface get the shared one (agent/ContextChat).
+const contextChatPages=['closet','candidates','saved','wear','travel'];
 const profilePages=new Set(['account','preferences','memory','data','privacy','model']);
 function App() {
   const { mode, editLookId, selectedIds, stylingGarments,outfits } = useStudio();
@@ -334,6 +337,7 @@ function App() {
       </main>
       {recordPages.includes(page)&&<div id="travel-composer-slot" hidden={page!=='travel'}/>}
       {['direct','edit-look'].includes(page)&&<div id="direct-composer-slot" ref={setDirectSlot}/>}
+      {contextChatPages.includes(page)&&<ContextChat page={page} go={go}/>}
       </>}
     </>);
   }

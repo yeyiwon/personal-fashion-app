@@ -1,0 +1,78 @@
+/* Conversation outside home. The lens and the peek card share the optical tokens of the
+   wardrobe workspace; the full thread is the existing Frosted Focus Chat. */
+.context-chat[hidden] { display: none; }
+.route-layer[hidden] .context-chat { display: none; }
+.context-entry {
+  position: fixed; z-index: 30; right: max(16px, calc(50% - 280px));
+  bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%; padding: 0;
+  color: var(--brand-ink, #242628);
+  background: radial-gradient(circle at 32% 26%, rgb(255 255 255 / .95), rgb(250 250 248 / .7) 55%, rgb(220 209 223 / .55));
+  -webkit-backdrop-filter: var(--soft-back) saturate(1.2); backdrop-filter: var(--soft-back) saturate(1.2);
+  box-shadow: var(--glass-outline), 0 10px 22px -12px rgb(28 32 40 / .35);
+}
+.context-entry svg { width: 26px; height: auto; }
+.context-entry:active { transform: scale(.97); }
+/* Inside the wardrobe workspace the surface itself offers the entry. */
+#root:has(.route-layer:not([hidden]) .wardrobe-workspace) .context-entry { display: none; }
+
+.context-dock {
+  position: fixed; z-index: 30; left: max(12px, calc(50% - 280px)); right: max(12px, calc(50% - 280px));
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+}
+.context-dock > * { pointer-events: auto; }
+/* With the workspace in compose the navigation is hidden: sit at the bottom edge instead. */
+#root:has(.route-layer:not([hidden]) .wardrobe-workspace[data-stage=compose]) .context-dock { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+.context-peek {
+  max-height: min(46dvh, 380px); overflow: hidden auto; overscroll-behavior: contain; border-radius: 24px;
+  color: var(--brand-ink, #242628);
+  /* Text sits over photos: keep the card nearly opaque so answers stay readable. */
+  background-color: rgb(250 251 252 / .95);
+  background-image: radial-gradient(110% 70% at 14% 0%, rgb(255 255 255 / .9), transparent 60%);
+  -webkit-backdrop-filter: var(--soft-back) saturate(1.2); backdrop-filter: var(--soft-back) saturate(1.2);
+  box-shadow: var(--glass-outline), 0 18px 40px -22px rgb(28 32 40 / .32);
+}
+.context-peek-head { display: flex; align-items: center; gap: 2px; padding: 6px 6px 6px 10px; }
+.context-chip { flex: 1; min-width: 0; min-height: 36px; display: inline-flex; align-items: center; gap: 6px; border: 0; padding: 0 10px; border-radius: 12px;
+  background: transparent; color: rgb(36 38 40 / .7); font: var(--type-caption, 12px/1.3 sans-serif); text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+button.context-chip::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: rgb(36 38 40 / .28); box-shadow: inset 0 0 0 .6px rgb(0 0 0 / .1); }
+button.context-chip[aria-pressed=true]::before { background: linear-gradient(135deg, #e1dfe6, #dcd1df 50%, #bfc5d0); box-shadow: 0 0 0 2px rgb(36 38 40 / .5); }
+.context-icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 19px; }
+.context-icon:active { background: rgb(36 38 40 / .06); }
+.context-latest { padding: 0 16px 14px; display: grid; gap: 10px; font: var(--type-body, 15px/1.5 sans-serif); }
+.context-pending { margin: 0; color: rgb(36 38 40 / .6); min-height: 1.5em; }
+.context-dock .composer-anchor { width: 100%; }
+
+.answer-source { display: block; margin-top: 4px; color: rgb(36 38 40 / .5); font: var(--type-caption, 11px/1.3 sans-serif); }
+.context-shift { margin: 18px 0 6px; text-align: center; color: rgb(36 38 40 / .5); font: var(--type-caption, 12px/1.3 sans-serif); }
+
+/* Answer blocks: existing pieces on thin optical cards. */
+.answer-block { margin: 8px 0 0; padding: 10px; border-radius: 18px; background: rgb(255 255 255 / .55); box-shadow: inset 0 0 0 .6px rgb(39 47 54 / .08); }
+.block-outfit .look-thumbnail, .block-purchase .look-thumbnail { height: 128px; }
+.block-outfit figcaption { margin: 6px 2px 0; font: var(--type-caption, 12px/1.4 sans-serif); color: rgb(36 38 40 / .65); }
+.block-row { display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.block-row > * { flex: 0 0 84px; display: grid; justify-items: center; gap: 4px; padding: 6px 4px; border: 0; border-radius: 14px; background: transparent; color: inherit; font: var(--type-caption, 11px/1.3 sans-serif); }
+.block-row > * img { width: 60px; height: 60px; object-fit: contain; }
+.block-row > * span { max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.block-row [aria-checked=true] { background: rgb(255 255 255 / .9); box-shadow: inset 0 0 0 1.5px rgb(36 38 40 / .55); }
+.block-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
+.block-compare > div { display: grid; gap: 3px; justify-items: center; text-align: center; }
+.block-compare img { width: 72px; height: 72px; object-fit: contain; }
+.block-compare b { font: var(--type-button, 600 13px/1.3 sans-serif); }
+.block-compare small { color: rgb(36 38 40 / .6); font: var(--type-caption, 11px/1.3 sans-serif); }
+.palette-strip { display: flex; height: 34px; border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 .6px rgb(0 0 0 / .08); }
+.palette-strip i { flex: 1; }
+.block-palette .block-row { margin-top: 8px; }
+.block-purchase p { margin: 0 0 6px; font: var(--type-caption, 12px/1.4 sans-serif); color: rgb(36 38 40 / .7); }
+.block-purchase figure { margin: 0; display: grid; gap: 4px; }
+.block-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.block-actions small { flex: 1; color: rgb(36 38 40 / .6); font: var(--type-caption, 11px/1.3 sans-serif); }
+.block-actions button, .block-purchase figure button {
+  min-height: 40px; padding: 0 14px; border: 0; border-radius: 14px; font: var(--type-button, 600 13px/1 sans-serif); color: var(--brand-pearl, #fafaf8); background: var(--brand-ink, #242628);
+}
+.block-actions button:disabled { background: rgb(36 38 40 / .12); color: rgb(36 38 40 / .5); }
+@media (prefers-reduced-motion: reduce) { .context-entry:active { transform: none; } }
+/* Over the wardrobe workspace (z 40) the conversation stays on top: peek card, composer and thread. */
+#root .route-layer:has(.wardrobe-workspace) .context-dock { z-index: 46; }
+#root .route-layer:has(.wardrobe-workspace) > .focus-layer { z-index: 47; }

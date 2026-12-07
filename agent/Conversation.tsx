@@ -23,8 +23,16 @@ import {GarmentPhoto,Icon,message} from '../presentation';
 import {fashionColor} from '../fashionColors';
 import {harmony,matchLook,methods,type Method} from '../paletteHarmony';
 import {wardrobeTools} from './outfitAgent';
+import type {UIBlock} from './uiBlocks';
+import {BlockView} from './BlockView';
+import {useCurrentWorkContext} from './workContext';
+import {RULE_SOURCE} from './conversationAgent';
 
-export type Exchange = {reference?:ReferenceSession;shopping?:ShoppingSubject;shoppingWeather?:Conditions['weather'];id:string;question:string;answer:string;retry?:boolean;streamed?:boolean;source?:string;ids?:string[];reason?:string;weather?:string;method?:Method;colors?:string[];kind?:'outfit'|'wardrobe';followup?:'memory'|'register'|'candidates';products?:{title:string;url:string}[]};
+export type Exchange = {reference?:ReferenceSession;shopping?:ShoppingSubject;shoppingWeather?:Conditions['weather'];id:string;question:string;answer:string;retry?:boolean;streamed?:boolean;source?:string;ids?:string[];reason?:string;weather?:string;method?:Method;colors?:string[];kind?:'outfit'|'wardrobe';followup?:'memory'|'register'|'candidates';products?:{title:string;url:string}[];
+  /** where the person was when asking (STEP 02 context contract) */
+  context?:{kind:string;label:string};scope?:'task'|'general';
+  /** verified generative UI blocks (agent/uiBlocks.ts) */
+  blocks?:UIBlock[]};
 const followups={memory:'기억 관리',register:'옷 등록하기',candidates:'위시리스트에서 보기'} as const;
 type Actions={openShoppingCanvas?:()=>void;navigate:(page:string)=>void;update:(id:string,patch:Partial<Exchange>)=>void;apply:(ids:string[])=>boolean;close:()=>void;ask:(q:string)=>void;busy:boolean};
 function OutfitResult({row,items,update,apply,close,busy,navigate}:Actions & {row:Exchange;items:Garment[]}) {
@@ -80,9 +88,15 @@ export function Conversation({rows,pending,partial,close,update,apply,ask,busy,n
   const {stylingGarments:garments}=useStudio();const reduced=useReducedMotion();
   const last=rows.at(-1)?.id;
   const historyOnEntry=useRef(new Set(rows.map(row=>row.id)));
+  const work=useCurrentWorkContext();
+  const {notify}=useStudio();
   return <>
     {rows.at(-1)?.source==='옷장 추천 엔진'&&<small className="focus-status">AI에 연결되지 않아 내 옷장 정보로 추천했어요.</small>}
-    {rows.map(row=>{const items=(row.ids??[]).flatMap(id=>garments.find(g=>g.id===id)??[]);return <motion.article key={row.id} data-turn initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}}>
+    {rows.map((row,index)=>{const items=(row.ids??[]).flatMap(id=>garments.find(g=>g.id===id)??[]);
+      // Mark only real moves: the previous turn that carried a screen context was elsewhere.
+      const moved=row.context&&rows.slice(0,index).reverse().find(r=>r.context)?.context?.label!==row.context.label;
+      return <motion.article key={row.id} data-turn initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}}>
+      {moved&&row.scope==='task'&&<p className="context-shift">{row.context!.label}</p>}
       <UserMessage text={row.question} shopping={row.shopping} photoKey={row.reference?.photoKey}/><div className="dialogue-answer">{row.kind==='outfit'&&row.id===last&&!historyOnEntry.current.has(row.id)&&wardrobeTools.verify_outfit(row.ids??[],items,[])?<LivingSignature moment="outfit" small/>:<BelloSymbol/>}<div><SignatureResponse identity={row.id} text={row.answer} historical={historyOnEntry.current.has(row.id)} streamed={row.streamed} phase={row.id===last?'complete':'idle'}/></div></div>
       {row.reference&&<ReferenceStyling session={row.reference} question={row.question} change={reference=>update(row.id,{reference})} openCanvas={openShoppingCanvas??(()=>navigate('direct'))}/>}
       {row.shopping&&<ShoppingReview subject={row.shopping} question={row.question} weather={row.shoppingWeather} change={shopping=>update(row.id,{shopping})} openCanvas={openShoppingCanvas??(()=>navigate('direct'))}/>}
@@ -91,6 +105,8 @@ export function Conversation({rows,pending,partial,close,update,apply,ask,busy,n
       {row.retry && <Button disabled={busy} onClick={()=>ask(row.question)}>다시 요청</Button>}
       {row.weather && <p className="dialogue-weather"><PiSunHorizon/>{row.weather}</p>}
       {row.kind==='outfit'&&items.length>0 && <OutfitResult row={row} items={items} {...{close,update,apply,ask,busy,navigate}}/>}
+      {row.source===RULE_SOURCE&&<small className="answer-source">{RULE_SOURCE}</small>}
+      {row.blocks?.map((block,i)=><BlockView key={i} block={block} work={work} applied={result=>{notify(result.message);if(result.ok)close();}}/>)}
       {row.kind==='wardrobe'&&items.length>0 && <div className="dialogue-found">{items.map(g=><figure key={g.id}><GarmentPhoto item={g}/><figcaption>{g.name}</figcaption></figure>)}</div>}
     </motion.article>;})}
     {pending && <article data-turn><UserMessage text={pending}/><div className="dialogue-answer" aria-busy={busy}><LivingSignature moment="thinking" small/><SignatureResponse identity={'pending:'+rows.length+pending} phase={partial?'streaming':busy?'thinking':'idle'} text={partial||'옷장을 확인하고 있어요…'}/></div></article>}</>;
