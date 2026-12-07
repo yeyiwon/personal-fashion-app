@@ -21,7 +21,9 @@ import {
 import HomeCommandsView from './HomeCommandsView';
 import SearchField from './ui/SearchField';
 import { matchesGarment } from './fashionColors';
-import { firstConditions, arrange, suggestions, shuffleLook,localDate } from './lookEngine';
+import { firstConditions, arrange, suggestions, shuffleLook,localDate,type Feedback } from './lookEngine';
+import { recordSwap } from './styleMemory';
+import { useStyleMemory } from './useStyleMemory';
 import { requestGarmentChat, takeHomeSelection } from './agent/homeSelection';
 import {homeClimate} from './homeWeatherData';
 import HomeWeather, { type Reading } from './HomeWeather';
@@ -94,6 +96,8 @@ export default function SpaceHome({ go, paletteOpen=false, active=true, directSl
   const [personalize]=useScopedState('agent.personalize',true);
   const [learnEdits] = useScopedState('agent.learnEdits',false);
   const [,setManual] = useScopedState<Record<string,number>>('agent.manual',{});
+  const [,setFeedback] = useScopedState<Feedback[]>('look.feedback',[]);
+  const { memory: homeMemory } = useStyleMemory(personalize);
   const recordChoice = useRef<(id:string)=>void>(()=>{});
   recordChoice.current = id => {
     automatic.current=null;
@@ -101,7 +105,12 @@ export default function SpaceHome({ go, paletteOpen=false, active=true, directSl
       const category=items.find(g=>g.id===id)?.category;
       if(category)setPins(prev=>[...prev.filter(pin=>items.some(g=>g.id===pin && g.category!==category)),id]);
     }
-    if (personalize && learnEdits && !inFrame) setManual(counts=>({...counts,[id]:Math.min(20,(counts[id]??0)+1)}));
+    if (personalize && learnEdits && !inFrame) {
+      setManual(counts=>({...counts,[id]:Math.min(20,(counts[id]??0)+1)}));
+      // The piece it replaced, with the rest of the outfit, becomes pair feedback for the look engine.
+      const chosen=items.find(g=>g.id===id),before=worn.find(w=>w!==id&&items.find(g=>g.id===w)?.category===chosen?.category);
+      if(before)setFeedback(list=>recordSwap(list,worn,before,id));
+    }
   };
   const root = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
@@ -303,7 +312,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true, directSl
     if(shouldRecommend){
       const climate=weather?homeClimate(weather):undefined;
       const eligible=items.filter(g=>!g.ownership || g.ownership==='owned' || pins.includes(g.id));
-      ids=eligible.length===1 ? [eligible[0].id] : arrange(eligible,{...conditions,weather:climate??conditions.weather},{...(personalize?preferences:{}),fit:personalize?fitProfile.fit:undefined,locked:pins,useWeather:!!climate}).map(g=>g.id);
+      ids=eligible.length===1 ? [eligible[0].id] : arrange(eligible,{...conditions,weather:climate??conditions.weather},{...(personalize?preferences:{}),fit:personalize?fitProfile.fit:undefined,locked:pins,useWeather:!!climate,memory:homeMemory}).map(g=>g.id);
       automatic.current=[...ids].sort().join('|');
     }else if(incoming)automatic.current=null;
     engine.current?.setItems(items, nodes.current, ids??[],productHome);

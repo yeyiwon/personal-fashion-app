@@ -73,6 +73,12 @@
 - 테스트: 계약 검사 통과, 한국어 50개 규칙 기반 50/50(같은 세트로 수정해 과대평가), 불변식 위반 0, npm test 22개·lint·typecheck·build:alpha 통과.
 - 미검증: Mac Foundation Models 실행과 Swift 컴파일, Qwen 양자화 모델 비교(Mac 연결 끊김·가중치 다운로드 차단). 실행 방법은 docs/ai/agent-contract.md.
 - 다음: Mac에서 실측 → 채팅 UI에 `runAgent` 연결.
+### 2026-12-07 · Personal Style & Memory Engine (`feature/style-memory-engine`, 운영 미반영)
+
+- `lookEngine.recommendLooks`: 슬롯별 상위 10개 후보를 빔 32개로 조합해 코디 전체를 평가(색·스타일 궁합, 선명한 색 과다, 계절, 보유/후보, 착용 주기, 말한 취향/추론 취향 분리, 교체·거절 피드백), 서로 다른 코디 최대 3개와 근거·의류 ID 반환. `arrange`·`suggestions` 호출 형태 유지.
+- 새 파일 `outfitHarmony.ts`, `colorScience.ts`, `styleMemory.ts`, `useStyleMemory.ts`. 코디 결과·스타일리스트·홈·여행에 연결, 교체 피드백 `look.feedback` 기록.
+- 생성 옷장 300개 비교: 색 충돌 348→49, 계절 불일치 629→81, 보유 옷 있는데 위시리스트 497→0, 호출 0.76ms. 상세 `docs/ai/style-memory-engine.md`.
+- 테스트: `scripts/style-engine-check.mjs`(npm test 등록), 기존 21개 스위트, 여행·코디 저장·홈 화면 회귀 통과. 근거 화면 표시와 실사용 보정은 미완.
 
 ### 2026-12-05 · Alpha Polish 1단계 (`polish/optical-coherence`)
 

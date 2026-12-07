@@ -1,4 +1,7 @@
 import type { Garment, Category } from './domain';
+import { lab } from './colorScience.ts';
+import { colorPair, feedbackPair, josa, lookKey, pieceMemory, saturationLoad, seasonMismatch, stylePair, type Reason, type StyleMemory } from './outfitHarmony.ts';
+export type { Reason, StyleMemory, Feedback } from './outfitHarmony.ts';
 
 export const occasions = ['일상', '출근', '데이트', '여행'] as const;
 export const climates = ['선선함', '따뜻함', '추움', '비·눈'] as const;
@@ -20,29 +23,7 @@ export const firstConditions: Conditions = {
 };
 export const firstPreferences = { style: '미니멀', color: '#839aad' };
 
-function labCurve(value: number) {
-  return value > 0.008856 ? Math.cbrt(value) : 7.787 * value + 16 / 116;
-}
-
-// Convert sRGB into CIELAB (D65) so hue and lightness can be weighted separately.
-export function lab(hex: string) {
-  const [r, g, b] = [1, 3, 5].map((start) => {
-    const value = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  const x = labCurve((r * 0.4124564 + g * 0.3575761 + b * 0.1804375) / 0.95047);
-  const y = labCurve(r * 0.2126729 + g * 0.7151522 + b * 0.072175);
-  const z = labCurve((r * 0.0193339 + g * 0.119192 + b * 0.9503041) / 1.08883);
-  const a = 500 * (x - y),
-    blue = 200 * (y - z);
-  return {
-    light: 116 * y - 16,
-    a,
-    b: blue,
-    chroma: Math.hypot(a, blue),
-    hue: Math.atan2(blue, a),
-  };
-}
+export {lab} from './colorScience.ts';
 
 function colorScore(
   hex: string,
@@ -126,29 +107,29 @@ export function colorFamily(hex: string) {
 }
 
 type Item = Garment & { material?: string };
-export function arrange<T extends Item>(
-  items: T[],
-  conditions: Conditions,
-  options: {
-    locked?: string[];
-    variation?: number;
-    useWeather?: boolean;
-    color?: string;
-    harmony?: Harmony;
-    style?: string;
-    fit?:string;
-    signals?: Record<string, number>;
-  } = {},
-): T[] {
-  const available = items.filter((g) => g.condition !== '수선 필요');
-  const locked = (options.locked ?? []).flatMap((id) =>
-    available.filter((g) => g.id === id),
-  );
+export type LookOptions = {
+  locked?: string[];
+  variation?: number;
+  useWeather?: boolean;
+  color?: string;
+  harmony?: Harmony;
+  style?: string;
+  fit?: string;
+  /** Learned affinity (saved and worn looks). Treated as inferred taste. */
+  signals?: Record<string, number>;
+  memory?: StyleMemory;
+  /**
+   * Wishlist and temporary pieces. 'fallback' (default): only for a slot with no owned piece.
+   * 'include': compete with owned pieces under a penalty. 'exclude': never, unless pinned.
+   */
+  candidates?: 'fallback' | 'include' | 'exclude';
+};
+export type RecommendedLook<T> = { items: T[]; ids: string[]; score: number; reasons: Reason[] };
+
+function slotsFor(available: Item[], locked: Item[], conditions: Conditions, options: LookOptions) {
   const slots: Category[] = [];
-  const has = (category: Category) =>
-    available.some((g) => g.category === category);
-  const pinned = (category: Category) =>
-    locked.some((g) => g.category === category);
+  const has = (category: Category) => available.some((g) => g.category === category);
+  const pinned = (category: Category) => locked.some((g) => g.category === category);
   const dress =
     pinned('원피스') ||
     (!pinned('상의') &&
@@ -160,34 +141,118 @@ export function arrange<T extends Item>(
   if (options.useWeather === false || conditions.weather !== '따뜻함' || pinned('아우터')) slots.push('아우터');
   slots.push('신발', '가방');
   if (pinned('기타') || (!slots.some(has) && has('기타'))) slots.push('기타');
-  const offset = Math.max(0, options.variation ?? 0);
-  return slots.flatMap((category, index) => {
+  return slots;
+}
+
+// One piece on its own: occasion, weather, season, stated and learned taste, rotation, ownership.
+function pieceReasons(g: Item, index: number, conditions: Conditions, options: LookOptions, pinned: boolean): Reason[] {
+  const out: Reason[] = [];
+  const text = g.name + ' ' + (g.material ?? '');
+  if (pinned) out.push({ kind: 'pin', text: `${josa(g.name,'를을')} 고정했어요`, ids: [g.id], points: 0 });
+  if (matchesOccasion(g, conditions.occasion)) out.push({ kind: 'occasion', text: `${josa(g.name,'는은')} ${conditions.occasion}에 맞아요`, ids: [g.id], points: 15 });
+  if (options.useWeather !== false) {
+    if (weatherTerms[conditions.weather].test(text)) out.push({ kind: 'weather', text: `${josa(g.name,'는은')} ${conditions.weather} 날씨에 맞아요`, ids: [g.id], points: 18 });
+    if (seasonMismatch(g, conditions.weather)) out.push({ kind: 'season', text: `${josa(g.name,'는은')} ${g.season}용이라 ${conditions.weather} 날씨와 맞지 않아요`, ids: [g.id], points: -30 });
+  }
+  if (options.fit && (g.style + ' ' + text).includes(options.fit)) out.push({ kind: 'explicit', text: `원하는 ${options.fit} 핏이에요`, ids: [g.id], points: 9 });
+  if (options.style?.includes('캐주얼') && /데님|스니커|티셔츠/.test(text)) out.push({ kind: 'explicit', text: '', ids: [g.id], points: 9 });
+  if (options.style?.includes('미니멀') && lab(g.color).chroma < 24) out.push({ kind: 'explicit', text: '', ids: [g.id], points: 6 });
+  if (options.style?.includes('클래식') && /코트|셔츠|슬랙스|로퍼/.test(text)) out.push({ kind: 'explicit', text: '', ids: [g.id], points: 9 });
+  if (options.color) {
+    const points = colorScore(g.color, options.color, options.harmony, index) * (options.harmony ? 1 : 0.17);
+    out.push({ kind: 'color', text: options.harmony && points > 70 ? `${josa(g.name,'가이')} 고른 색과 ${josa(options.harmony,'로으로')} 이어져요` : '', ids: [g.id], points });
+  }
+  const inferred = { ...options.memory?.inferred };
+  for (const [id, value] of Object.entries(options.signals ?? {})) inferred[id] = Math.max(inferred[id] ?? 0, value);
+  out.push(...pieceMemory(g, { ...options.memory, inferred }));
+  if (!pinned && g.ownership && g.ownership !== 'owned')
+    out.push({ kind: 'candidate', text: `${josa(g.name,'는은')} 아직 보유하지 않은 구매 후보예요`, ids: [g.id], points: -20 });
+  return out;
+}
+const total = (reasons: Reason[]) => reasons.reduce((sum, r) => sum + r.points, 0);
+
+/**
+ * Whole-outfit recommendation. Each slot keeps its best candidates, then a beam search scores
+ * the outfit together (color and style pairs, saturation, feedback on pairs) instead of picking
+ * every slot on its own. Returns distinct looks with their garment IDs and reasons. No model calls.
+ */
+export function recommendLooks<T extends Item>(items: T[], conditions: Conditions, options: LookOptions = {}, count = 3): RecommendedLook<T>[] {
+  const lockedIds = new Set(options.locked ?? []);
+  const available = items.filter((g) => g.condition !== '수선 필요' &&
+    (options.candidates !== 'exclude' || !g.ownership || g.ownership === 'owned' || lockedIds.has(g.id)));
+  const locked = [...lockedIds].flatMap((id) => available.filter((g) => g.id === id));
+  const memory = options.memory ?? {};
+  type State = { items: T[]; score: number; reasons: Reason[] };
+  let beam: State[] = [{ items: [], score: 0, reasons: [] }];
+  slotsFor(available, locked, conditions, options).forEach((category, index) => {
     const fixed = locked.find((g) => g.category === category);
-    if (fixed) return [fixed];
-    const candidates = available.filter((g) => g.category === category);
-    const score = (g: T) => {
-      const text = g.name + ' ' + (g.material ?? '');
-      let value = matchesOccasion(g, conditions.occasion) ? 15 : 0;
-      if (options.useWeather !== false && weatherTerms[conditions.weather].test(text)) value += 18;
-      if (options.fit && (g.style+' '+text).includes(options.fit)) value+=9;
-      if (options.style?.includes('캐주얼') && /데님|스니커|티셔츠/.test(text))
-        value += 9;
-      if (options.style?.includes('미니멀') && lab(g.color).chroma < 24)
-        value += 6;
-      if (
-        options.style?.includes('클래식') &&
-        /코트|셔츠|슬랙스|로퍼/.test(text)
-      )
-        value += 9;
-      if (options.color)
-        value +=
-          colorScore(g.color, options.color, options.harmony, index) *
-          (options.harmony ? 1 : 0.17);
-      return value + Math.min(24, options.signals?.[g.id] ?? 0);
-    };
-    candidates.sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id));
-    return candidates.length ? [candidates[offset % candidates.length]] : [];
+    const owned = (g: T) => !g.ownership || g.ownership === 'owned';
+    let choices = fixed ? [fixed as T] : available.filter((g) => g.category === category);
+    if (!fixed && (options.candidates ?? 'fallback') === 'fallback' && choices.some(owned)) choices = choices.filter(owned);
+    let scored = choices.map((g) => ({ g, reasons: pieceReasons(g, index, conditions, options, g === fixed) }));
+    // Hard constraints when the slot has another option: a piece the user said to avoid, or one
+    // tagged only for another season. Pinned pieces are always kept.
+    const blocked = (r: Reason[]) => r.some((x) => (x.kind === 'explicit' && x.points <= -40) || x.kind === 'season');
+    if (!fixed && scored.some((s) => !blocked(s.reasons))) scored = scored.filter((s) => !blocked(s.reasons));
+    const pool = scored
+      .sort((a, b) => total(b.reasons) - total(a.reasons) || a.g.id.localeCompare(b.g.id))
+      .slice(0, 10);
+    if (!pool.length) return;
+    // Outerwear, bags and accessories are optional: leave the slot empty rather than add a piece
+    // that only fits badly (a winter coat on a mild day).
+    if (!fixed && ['아우터', '가방', '기타'].includes(category) && total(pool[0]!.reasons) < -15) return;
+    const next: State[] = [];
+    for (const state of beam) for (const { g, reasons } of pool) {
+      if (state.items.some((o) => o.id === g.id)) continue;
+      const pairs = state.items.flatMap((o) => [colorPair(o, g), stylePair(o, g), feedbackPair(o, g, memory)].filter((r): r is Reason => !!r));
+      const added = [...reasons, ...pairs];
+      next.push({ items: [...state.items, g], score: state.score + total(added), reasons: [...state.reasons, ...added] });
+    }
+    next.sort((a, b) => b.score - a.score || lookKey(a.items.map((g) => g.id)).localeCompare(lookKey(b.items.map((g) => g.id))));
+    if (next.length) beam = next.slice(0, 32);
   });
+  const rejected = new Set((memory.feedback ?? []).filter((f) => f.kind === 'rejected').map((f) => lookKey(f.ids)));
+  let looks = beam.filter((s) => s.items.length).map((s) => {
+    const load = saturationLoad(s.items);
+    return load ? { ...s, score: s.score + load.points, reasons: [...s.reasons, load] } : s;
+  });
+  const kept = looks.filter((s) => !rejected.has(lookKey(s.items.map((g) => g.id))));
+  if (kept.length) looks = kept;
+  looks.sort((a, b) => b.score - a.score);
+  // Diversity: each further look is ranked down by how many unpinned pieces it shares with those already chosen.
+  const chosen: State[] = [];
+  while (chosen.length < count && looks.length) {
+    let best = 0, bestValue = -Infinity;
+    looks.forEach((s, i) => {
+      const overlap = Math.max(0, ...chosen.map((c) => s.items.filter((g) => !lockedIds.has(g.id) && c.items.includes(g)).length));
+      const value = s.score - 8 * overlap;
+      if (value > bestValue) { bestValue = value; best = i; }
+    });
+    chosen.push(looks.splice(best, 1)[0]!);
+  }
+  return chosen.map((s) => ({
+    items: s.items,
+    ids: s.items.map((g) => g.id),
+    score: Math.round(s.score * 10) / 10,
+    reasons: summarize(s.reasons),
+  }));
+}
+// Merge per-piece duplicates and keep the reasons that moved the score most, strongest first.
+function summarize(reasons: Reason[]) {
+  const seen = new Map<string, Reason>();
+  for (const r of reasons) {
+    if (!r.text && r.kind !== 'pin') continue;
+    const key = r.kind + ':' + r.text;
+    const prev = seen.get(key);
+    seen.set(key, prev ? { ...prev, points: prev.points + r.points } : { ...r, points: Math.round(r.points * 10) / 10 });
+  }
+  return [...seen.values()].sort((a, b) => Number(b.kind === 'pin') - Number(a.kind === 'pin') || Math.abs(b.points) - Math.abs(a.points)).slice(0, 8);
+}
+
+export function arrange<T extends Item>(items: T[], conditions: Conditions, options: LookOptions = {}): T[] {
+  const variation = Math.max(0, options.variation ?? 0);
+  const looks = recommendLooks(items, conditions, options, Math.max(3, variation + 1));
+  return looks.length ? looks[variation % looks.length]!.items : [];
 }
 
 export const localDate = (d = new Date()) =>
@@ -225,36 +290,9 @@ export function affinity(
   return counts;
 }
 
-// Alternate one eligible slot at a time to keep outfit suggestions distinct on small wardrobes.
-export function suggestions<T extends Item>(
-  items: T[],
-  conditions: Conditions,
-  options: NonNullable<Parameters<typeof arrange>[2]>,
-) {
-  const best = arrange(items, conditions, { ...options, variation: 0 });
-  if (!best.length) return [];
-  const looks = [best],
-    keys = new Set([best.map((g) => g.id).join('|')]);
-  for (
-    let distance = 1;
-    distance < items.length && looks.length < 3;
-    distance++
-  ) {
-    const variant = arrange(items, conditions, {
-      ...options,
-      variation: distance,
-    });
-    for (let slot = 0; slot < variant.length && looks.length < 3; slot++) {
-      if (variant[slot].id === best[slot].id) continue;
-      const choice = best.map((g, i) => (i === slot ? variant[slot] : g));
-      const key = choice.map((g) => g.id).join('|');
-      if (!keys.has(key)) {
-        looks.push(choice);
-        keys.add(key);
-      }
-    }
-  }
-  return looks;
+// Up to three distinct whole-outfit looks, best first.
+export function suggestions<T extends Item>(items: T[], conditions: Conditions, options: LookOptions) {
+  return recommendLooks(items, conditions, { ...options, variation: 0 }, 3).map((look) => look.items);
 }
 
 export function shuffleLook<T extends Item>(

@@ -40,6 +40,7 @@ import {
 } from './stylistActions';
 import { interpret } from './agent/modelRouter';
 import { executeOutfit } from './agent/outfitAgent';
+import { useStyleMemory } from './useStyleMemory';
 import { tryOnHome } from './agent/homeSelection';
 import './looks.css';
 import StylingGallery from './StylingGallery';
@@ -205,7 +206,7 @@ function OutfitComposer({ page, go }: PageProps) {
     'look.wear',
     [],
   );
-  const signals = affinity(outfits, wearRows);
+  const signals = useMemo(() => affinity(outfits, wearRows), [outfits, wearRows]);
   const [harmony, setHarmony] = useScopedState<Harmony>(
     'look.harmony',
     '톤온톤',
@@ -230,13 +231,15 @@ function OutfitComposer({ page, go }: PageProps) {
   const fromColor = inColor || (result && source === 'colors');
   const paletteName =
     paletteChoices.find((p) => p.hex === color)?.name ?? '내가 고른 색';
-  const choices = suggestions(garments, conditions, {
+  const { memory: styleMemory, swapped } = useStyleMemory(personalize && !fromColor, signals);
+  // The look engine searches whole outfits; recompute only when its inputs change.
+  const choices = useMemo(() => suggestions(garments, conditions, {
     locked: pinned,
     color: fromColor ? color : personalize?pref.color:undefined,
     style: personalize?pref.style:undefined,
     harmony: fromColor ? harmony : undefined,
-    signals: fromColor||!personalize ? undefined : signals,
-  });
+    memory: styleMemory,
+  }), [garments, conditions, pinned, fromColor, color, personalize, pref, harmony, styleMemory]);
   const currentChoice = choices[variation] ?? choices[0] ?? [];
   const generated = currentChoice.map((g) =>
     pinned.includes(g.id)
@@ -271,6 +274,7 @@ function OutfitComposer({ page, go }: PageProps) {
   }
   function swap(id: string) {
     if (!selected) return;
+    swapped(items.map((g) => g.id), selected.id, id);
     setOverride({ ...override, [selected.category]: id });
     setActive(id);
     if (result)
@@ -716,15 +720,21 @@ function Stylist({ go }: Pick<PageProps, 'go'>) {
   const [learnEdits,setLearnEdits] = useScopedState('agent.learnEdits',false);
   const [manual,setManual] = useScopedState<Record<string,number>>('agent.manual', {});
   const [favorites,setFavorites] = useScopedState<string[][]>('agent.favorites', []);
-  const memory = useMemo(() => {
-    if(!personalize)return {style:'',color:tools.includes('palette')?contextColor:'',signals:{}};
+  const learned = useMemo(() => {
+    if(!personalize)return undefined;
     const signals = affinity([...outfits, ...favorites.map(garmentIds=>({garmentIds}))],wearRows);
     if (learnEdits) for (const [id,count] of Object.entries(manual)) signals[id]=(signals[id]??0)+count;
-    return {style:prefs.style,color:tools.includes('palette') ? contextColor : prefs.color,signals};
-  },[personalize,outfits,favorites,wearRows,learnEdits,manual,prefs,tools,contextColor]);
+    return signals;
+  },[personalize,outfits,favorites,wearRows,learnEdits,manual]);
+  const { memory: styleMemory } = useStyleMemory(personalize, learned);
+  const memory = useMemo(() => {
+    if(!personalize)return {style:'',color:tools.includes('palette')?contextColor:'',signals:{}};
+    return {style:prefs.style,color:tools.includes('palette') ? contextColor : prefs.color,signals:learned??{},memory:styleMemory};
+  },[personalize,learned,styleMemory,prefs,tools,contextColor]);
   const result = useMemo(() => submitted && tools.includes('outfit')
     ? executeOutfit(submitted,garments,conditions,memory) : null,[submitted,tools,garments,conditions,memory]);
-  const items = result ? idsToItems(result.ids,garments) : asked ? [] : arrange(garments,conditions,memory);
+  const fallback = useMemo(() => arrange(garments,conditions,memory),[garments,conditions,memory]);
+  const items = result ? idsToItems(result.ids,garments) : asked ? [] : fallback;
   const sameLook = (ids:string[])=>!!result && ids.length===result.ids.length && ids.every(id=>result.ids.includes(id));
   const remembered = favorites.some(sameLook);
   async function run(value: string) {

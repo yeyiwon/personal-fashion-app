@@ -4,12 +4,12 @@ import {tripSuggestions} from './agent/contextualSuggestions';
 import {ChatSuggestions} from './agent/ChatSuggestions';
 import {Spinner} from './ui/Spinner';
 import {GarmentTools} from './ui/GarmentTools';
-import {fashionColor} from './fashionColors';
-import {declaredTastes,stylingMemories} from './agent/declaredTaste';
+import {declaredTastes} from './agent/declaredTaste';
+import {buildStyleMemory} from './styleMemory';
 import {PlaceSearch} from './ui/PlaceSearch';
 import {FocusChat,useFocusHistory} from './agent/FocusChat';
 import {createPortal} from 'react-dom';
-import {useLayoutEffect,useEffect,useRef,useState,type FormEvent} from 'react';
+import {useLayoutEffect,useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
 import {motion,useReducedMotion} from 'motion/react';
 import {PiPlus,PiDotsThree,PiArrowsClockwise,PiBookmarkSimple,PiCheck,PiLockSimple,PiLockSimpleOpen} from 'react-icons/pi';
 import {useStudio,useScopedState,type StudioGarment} from './studio';
@@ -48,20 +48,16 @@ function tripClimate(f:TripForecastDay,period:'day'|'night'):Climate{
  if((r.windKph??0)>=25&&(r.feels??r.degrees)<17)return '추움';
  return period==='day'&&f.high>=26&&f.low>=16?'따뜻함':base;
 }
-function useTravelPreferences(garments:StudioGarment[]){
+function useTravelPreferences(){
  const [enabled]=useScopedState('agent.personalize',true);
  const [prefs]=useScopedState('look.preferences',{style:'',color:''});
  const [fit]=useScopedState<{fit?:string}>('body.fitProfile',{});
  const [notes]=useScopedState<string[]>('agent.notes',[]),[omitted]=useScopedState<string[]>('agent.omittedMemories',[]);
  const active=enabled?notes.filter(n=>!omitted.includes(n)):[];
- const signals:Record<string,number>={};
- for(const memory of stylingMemories(active)){
-   for(const g of garments){
-     const label=[g.name,g.style,fashionColor(g.color,g).name].join(' ');
-     if(memory.terms.some(term=>label.includes(term)))signals[g.id]=(signals[g.id]??0)+(memory.avoid?-18:8);
-   }
- }
- return {options:enabled?{...prefs,fit:fit.fit,signals}:{},avoidRepeats:active.some(n=>/(같은 옷|옷.*반복|여러 날.*같은).*(싫|피하|않|안 입)/.test(n))};
+ // What the user said stays explicit taste in the look engine, apart from learned affinity.
+ const key=active.join('\n');
+ const memory=useMemo(()=>buildStyleMemory({notes:key?key.split('\n'):[]}),[key]);
+ return {options:enabled?{...prefs,fit:fit.fit,memory}:{},avoidRepeats:active.some(n=>/(같은 옷|옷.*반복|여러 날.*같은).*(싫|피하|않|안 입)/.test(n))};
 }
 const reusable=(items:StudioGarment[],avoid:boolean)=>avoid?[]:items.filter(g=>['아우터','신발','가방'].includes(g.category)).map(g=>g.id);
 const shortDate=(s:string)=>Number(s.slice(5,7))+'월 '+Number(s.slice(-2))+'일';
@@ -83,7 +79,7 @@ export default function TripWorkspace({active=true,go}:{active?:boolean;go:(page
  const [request,setRequest]=useScopedState('look.tripRequest',''),[prompt]=useState(request);
  const [form,setForm]=useState<'add'|'edit'|null>(request?'add':null),[confirm,setConfirm]=useState(false);
  const {garments,notify}=useStudio();
- const prefs=useTravelPreferences(garments);
+ const prefs=useTravelPreferences();
  const current=rows.find(t=>t.id===focus)??rows[0];
  useEffect(()=>{if(request)setRequest('');},[request,setRequest]);
  function save(name:string,start:string,end:string,place?:ForecastPlace){
@@ -114,7 +110,7 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
  const [personalize]=useScopedState('agent.personalize',true);
  const {mode,garments,stylingGarments,saveLook,notify,outfits,selectedIds,setSelectedIds,setEditLookId}=useStudio();
  const journal=useOutfitHistory(),[,setDraftPins]=useScopedState<string[]>('look.pinned',[]),[,setLayouts]=useScopedState<Layouts>('look-layouts',{});
- const prefs=useTravelPreferences(garments);
+ const prefs=useTravelPreferences();
  const [tool,setTool]=useState<{id:string;el:HTMLElement}|null>(null),[swap,setSwap]=useState('');
  const [preferredPeriod,setPeriod]=useState<'day'|'night'>('day');
  const weather=trip.forecast?.[date];
