@@ -77,7 +77,7 @@ export interface PaletteResult { colors: PaletteColor[]; pixels: number; multico
 
 /** Pixels whose alpha is at least `alphaMin` are garment; everything else is ignored. */
 export function garmentPalette(data: Uint8ClampedArray, width: number, height: number, options: { alphaMin?: number; maxSamples?: number; seed?: number } = {}): PaletteResult {
-  const alphaMin = options.alphaMin ?? 224, maxSamples = options.maxSamples ?? 24000;
+  const alphaMin = options.alphaMin ?? 224, maxSamples = options.maxSamples ?? 12000;
   let count = 0;
   for (let i = 3; i < data.length; i += 4) if (data[i]! >= alphaMin) count++;
   if (!count) return { colors: [], pixels: 0, multicolor: false };

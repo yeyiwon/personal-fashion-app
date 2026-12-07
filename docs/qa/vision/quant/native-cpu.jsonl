@@ -1,0 +1,7 @@
+{"model": "u2netp", "loadS": 0.1, "meanIou": 0.9529, "under90": 4, "worst": 0.5627, "medianMs": 459.5}
+{"model": "u2netp-fp16", "loadS": 0.1, "meanIou": 0.9529, "under90": 4, "worst": 0.5626, "medianMs": 475.5}
+{"model": "u2netp-int8-dynamic", "loadS": 0.1, "meanIou": 0.2135, "under90": 42, "worst": 0.0459, "medianMs": 806.5}
+{"model": "u2netp-int8-dynamic-pc", "loadS": 0.1, "meanIou": 0.0, "under90": 42, "worst": 0.0, "medianMs": 2792.5}
+{"model": "u2netp-int8-static", "loadS": 0.1, "meanIou": 0.8677, "under90": 16, "worst": 0.3342, "medianMs": 228.0}
+{"model": "u2netp@256", "loadS": 0.1, "meanIou": 0.9442, "under90": 6, "worst": 0.5487, "medianMs": 283.5}
+{"model": "u2netp@384", "loadS": 0.1, "meanIou": 0.9556, "under90": 4, "worst": 0.5573, "medianMs": 647.0}

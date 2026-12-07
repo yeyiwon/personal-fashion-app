@@ -3,59 +3,22 @@
 // priority order and otherwise returns null, which the UI shows as the limited rule mode.
 import type { ChatMessage, ModelAdapter } from './contract';
 
-export type RuntimeKind = 'device-native' | 'mac-local' | 'browser' | 'external' | 'rules';
-export interface ModelProfile {
-  kind: RuntimeKind;
-  adapter: ModelAdapter;
+import { RuntimeRouter, type RouterOptions, type RuntimeKind, type RuntimeProfile } from '../../inference/runtimeRouter';
+export type { RouterOptions, RuntimeKind };
+export interface ModelProfile extends RuntimeProfile<ModelAdapter> {
   /** what the runtime can do; the router skips profiles that cannot serve a request */
   capabilities: { tools: boolean; streaming: boolean; contextTokens: number };
-  /** free runs only; metered runtimes are never chosen without a separate approval */
-  cost: 'free' | 'metered';
-  /** personal data leaves the device: only with the person's explicit consent */
-  external: boolean;
-  priority: number;
-}
-export interface RouterOptions {
-  /** the person allowed sending the minimum wardrobe context to an external model */
-  externalConsent: boolean;
-  /** never set by default; there is no automatic paid fallback */
-  allowMetered?: boolean;
-  now?: () => number;
 }
 export interface Selection { profile: ModelProfile; probeMs: number }
 
-const OK_TTL = 60_000, FAIL_TTL = 15_000;
-
-export class ModelRouter {
-  private cache = new Map<string, { ok: boolean; at: number }>();
-  constructor(readonly profiles: ModelProfile[], private options: RouterOptions) {}
-  private now() { return (this.options.now ?? Date.now)(); }
+/** Language-model routing on the shared runtime policy (inference/runtimeRouter.ts). */
+export class ModelRouter extends RuntimeRouter<ModelProfile> {
   eligible(need: { tools: boolean } = { tools: true }) {
-    return [...this.profiles].sort((a, b) => a.priority - b.priority).filter(p =>
-      p.kind !== 'rules' && (!p.external || this.options.externalConsent) && (p.cost === 'free' || this.options.allowMetered === true)
-      && (!need.tools || p.capabilities.tools));
+    return this.allowed(p => !need.tools || p.capabilities.tools);
   }
   /** Checks availability (cached) and returns the first usable runtime, or null for rule mode. */
-  async select(signal: AbortSignal, need: { tools: boolean } = { tools: true }): Promise<Selection | null> {
-    const started = this.now();
-    for (const p of this.eligible(need)) {
-      signal.throwIfAborted();
-      const hit = this.cache.get(p.adapter.id);
-      let ok = hit && this.now() - hit.at < (hit.ok ? OK_TTL : FAIL_TTL) ? hit.ok : undefined;
-      if (ok === undefined) {
-        try { ok = await p.adapter.available(AbortSignal.any([signal, AbortSignal.timeout(4000)])); } catch { ok = false; }
-        signal.throwIfAborted();
-        this.cache.set(p.adapter.id, { ok, at: this.now() });
-      }
-      if (ok) return { profile: p, probeMs: this.now() - started };
-    }
-    return null;
-  }
-  /** A runtime failed mid-request: skip it until its cache entry expires. */
-  markFailed(id: string) { this.cache.set(id, { ok: false, at: this.now() }); }
-  status() {
-    return this.profiles.map(p => ({ id: p.adapter.id, label: p.adapter.label, kind: p.kind, external: p.external, cost: p.cost,
-      eligible: this.eligible({ tools: false }).includes(p), available: this.cache.get(p.adapter.id)?.ok ?? null }));
+  select(signal: AbortSignal, need: { tools: boolean } = { tools: true }): Promise<Selection | null> {
+    return this.pick(signal, p => !need.tools || p.capabilities.tools);
   }
 }
 

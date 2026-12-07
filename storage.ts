@@ -197,7 +197,7 @@ export async function getImage(
     const {separatePhoto,hasDisplayAlpha}=await import('./photoTools');
     const transparent=await hasDisplayAlpha(image.preview).catch(()=>false);
     const keepPreview=image.maskStatus==='ready' && transparent;
-    const resultMask=keepPreview ? null : await separatePhoto(transparent?image.preview:image.original,new AbortController().signal).catch(()=>null);
+    const resultMask=keepPreview ? null : await separatePhoto(transparent?image.preview:image.original,new AbortController().signal,false,{priority:'background'}).catch(()=>null);
     return transaction(['garments','images'],'readwrite',async tx=>{
       const images=tx.objectStore('images'),garments=tx.objectStore('garments');
       const old=await result<ImageRecord|undefined>(images.get(id));

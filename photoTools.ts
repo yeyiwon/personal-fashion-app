@@ -1,5 +1,7 @@
 import {garmentPalette} from './colorAnalysis';
-import {subjectMask} from './subjectMask';
+import {subjectMask,VisionError} from './subjectMask';
+import {maskBackend,reportMaskFailure} from './inference/vision';
+import {recordInference} from './inference/profiler';
 import { analyseGarment, visionAvailable } from './localVision';
 import { refineMatte,cleanTransparentMatte } from './alphaMatte';
 import { representativeColor } from './images';
@@ -64,7 +66,7 @@ function agreement(a:Uint8ClampedArray,b:Uint8ClampedArray){
   for(let i=3;i<a.length;i+=4){const A=a[i]!>127,B=b[i]!>127;if(A&&B)inter++;if(A||B)union++;}
   return union?inter/union:0;
 }
-export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false) {
+export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false, schedule:{priority?:'interactive'|'background';key?:string}={}) {
   const {canvas,ctx}=await canvasFor(blob,1280);
   const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
   signal.throwIfAborted();
@@ -73,7 +75,7 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false) 
   signal.throwIfAborted();
   const category=native?.category;
   const openings=bag || category==='가방';
-  let needsReview=false;
+  let needsReview=false,usedFallback=false;
   let clear=0;
   for(let i=3;i<pixels.data.length;i+=4)if(pixels.data[i]!<8)clear++;
   if(clear>canvas.width*canvas.height*.04){
@@ -106,14 +108,24 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false) 
       const budget=new AbortController(),follow=()=>budget.abort(signal.reason);
       signal.addEventListener('abort',follow,{once:true});
       const timer=plainOk?setTimeout(()=>budget.abort(Error('model budget')),MODEL_BUDGET_MS):undefined;
-      guide=await subjectMask(canvas,budget.signal)
-        .catch(error=>{if(signal.aborted||!plainOk)throw error;return undefined;})
-        .finally(()=>{clearTimeout(timer);signal.removeEventListener('abort',follow);});
+      // Inference router: skip the model while it is known to be failing on this device.
+      const backend=await maskBackend(signal).catch(()=>null);
+      guide=backend?await subjectMask(canvas,budget.signal,schedule)
+        .catch(error=>{
+          if(error instanceof VisionError)reportMaskFailure(backend,error.code);
+          if(signal.aborted||!plainOk)throw error;return undefined;})
+        .finally(()=>{clearTimeout(timer);signal.removeEventListener('abort',follow);})
+        :(clearTimeout(timer),signal.removeEventListener('abort',follow),undefined);
+      if(!backend&&!plainOk)throw Error('이 기기에서는 지금 사진 분리 모델을 쓸 수 없어요. 원본만 보관하고 나중에 다시 시도해 주세요.');
     }
     if(guide && refineMatte(pixels,guide,openings) && usable(pixels.data)){
       needsReview=!(plainOk && agreement(plain.data,guide)>=.9);
     }else if(plainOk){
-      pixels.data.set(plain.data);
+      // The backdrop heuristic alone was wrong on dark-on-dark and textured floors (docs/qa/on-device-vision),
+      // so without the model the person confirms the cutout before it is used.
+      pixels.data.set(plain.data);needsReview=true;usedFallback=true;
+      recordInference({job:'fallback-'+Date.now(),at:Date.now(),task:'subject-mask',model:'heuristic',modelVersion:'alphaMatte',modelBytes:null,backend:'main-thread',quantization:'n/a',
+        cached:null,loadMs:null,preMs:null,inferMs:null,postMs:null,totalMs:0,heapMB:null,longFrames:null,worstFrameMs:null,outcome:'fallback',error:guide===undefined?'model unavailable':'model result rejected',externalCalls:0});
     }else throw Error('옷의 경계를 확인할 수 없어요.');
   }
   signal.throwIfAborted();
@@ -139,7 +151,7 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false) 
     ),
   );
   return {
-    preview,needsReview,
+    preview,needsReview,fallback:usedFallback,
     color,palette,
     category,
   };

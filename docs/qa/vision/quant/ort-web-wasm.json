@@ -1,0 +1,51 @@
+{
+ "fp32": {
+  "meanIou": 0.9549,
+  "under90": 4,
+  "worst": 0.556,
+  "modelErrors": 0,
+  "firstModelMs": 3317,
+  "medianLaterModelMs": 2022,
+  "p90LaterModelMs": 2263,
+  "peakRendererMB": 527,
+  "info": {
+   "backend": "wasm-simd",
+   "cached": true,
+   "loadMs": 0,
+   "model": "u2netp",
+   "version": "u2netp-ort1.17.3",
+   "modelBytes": 4574861,
+   "quantization": "fp32",
+   "runMs": 2498,
+   "preMs": 3,
+   "inferMs": 2487,
+   "postMs": 8
+  }
+ },
+ "fp16": {
+  "meanIou": 0.9546,
+  "under90": 4,
+  "worst": 0.556,
+  "modelErrors": 0,
+  "firstModelMs": 4477,
+  "medianLaterModelMs": 2352,
+  "p90LaterModelMs": 3027,
+  "peakRendererMB": 579,
+  "info": {
+   "backend": "wasm-simd",
+   "cached": true,
+   "loadMs": 0,
+   "model": "u2netp",
+   "version": "u2netp-fp16-exp",
+   "modelBytes": 2373690,
+   "quantization": "fp32",
+   "runMs": 1962,
+   "preMs": 4,
+   "inferMs": 1944,
+   "postMs": 15
+  }
+ },
+ "int8-static": {
+  "error": "ORT Web 1.17.3 WASM: session create fails (C++ exception 12478840) on opset-13 per-channel QDQ graph"
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "u2netp-fp16.onnx": {
+  "bytes": 2373690,
+  "sha256": "fba1be32d377adf1eff4192d1c83e150e11d009b79a622b8f2a47812065267cf"
+ },
+ "u2netp-int8-dynamic-pc.onnx": {
+  "bytes": 1297212,
+  "sha256": "ece8c610c94aade8d3f44ce33309f9c032a63c5bf71a5e5a53fc35aa093d921a"
+ },
+ "u2netp-int8-dynamic.onnx": {
+  "bytes": 1297292,
+  "sha256": "f67f8499601c202f93ce4f9fa5120502ab630cb5589452c085d4d7f86460e136"
+ },
+ "u2netp-int8-static.onnx": {
+  "bytes": 1368808,
+  "sha256": "55a352d2cf0c72ab96539b665c4702bbad145abd8b3af3ad4881e0f1428ef313"
+ },
+ "u2netp.onnx": {
+  "bytes": 4574861,
+  "sha256": "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8"
+ }
+}

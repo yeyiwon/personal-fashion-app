@@ -1,4 +1,6 @@
 import type {GarmentPaletteColor} from './domain';
+import {onModelProgress} from './subjectMask';
+import {analyzeShopping} from './shoppingIntelligence';
 import {destinations,type Ownership} from './productEvidence';
 import {PhotoPicker} from './ui/PhotoPicker';
 import { Select } from "./ui/choices";
@@ -42,6 +44,9 @@ export function GarmentForm({
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
   const [duplicate, setDuplicate] = useState<Garment>();
+  // Owned pieces that look alike (category + measured color + name traits). A hint, never a block:
+  // likeness is not identity (shoppingIntelligence.ts says "duplicate" only on product-page or SKU evidence).
+  const [lookalikes,setLookalikes]=useState<Garment[]>([]);
   const [draft, setDraft] = useState<GarmentDraft>(() =>
       edit ? { ...edit } : { name: '', ownership:destination, ...initial, category: initial?.category??'기타' },
     ),
@@ -52,6 +57,10 @@ export function GarmentForm({
 
   const masking = useRef<AbortController | null>(null);
   const [separating, setSeparating] = useState(false);
+  // Real bytes of the first model download; inference itself has no measurable progress.
+  const [download,setDownload]=useState<{loaded:number;total:number}|null>(null);
+  useEffect(()=>onModelProgress(p=>setDownload(p)),[]);
+  const preCutoutColor = useRef<string|undefined>(undefined);
   const [cutout, setCutout] = useState<{ preview: Blob; color: string; needsReview:boolean; palette?:GarmentPaletteColor[] } | null>(
     null,
   );
@@ -69,7 +78,7 @@ export function GarmentForm({
 
     setSeparating(true);setMaskFailed(false);setApproved(false);setCutout(null);setUseCutout(false);
     try {
-      const result = await separatePhoto(source.original, request.signal, /가방|핸드백|bag|tote|purse/i.test(file?.name??edit?.name??"") || draft.category==="가방");
+      const result = await separatePhoto(source.original, request.signal, /가방|핸드백|bag|tote|purse/i.test(file?.name??edit?.name??"") || draft.category==="가방", {key:'garment-form'});
       if (request.signal.aborted) return;
       setCutout(result);
       setUseCutout(true);
@@ -77,10 +86,10 @@ export function GarmentForm({
       const inferred=named??result.category??(autoAnalyze?await suggestCategory(source.preview,request.signal).catch(()=>null):null);
       if(request.signal.aborted)return;
       if(inferred&&!touchedCategory.current)confirmCategory(true);
-      setDraft(d=>({...d,color:touchedColor.current || d.product?.match==='reference'?d.color:result.color,
+      setDraft(d=>{preCutoutColor.current=d.color;return {...d,color:touchedColor.current || d.product?.match==='reference'?d.color:result.color,
         ...(result.palette?.length&&d.product?.match!=='reference'?{palette:result.palette}:{}),
-        category:inferred&&!touchedCategory.current?inferred:d.category}));
-      setAnalysis((named?'이름에서 분류를, 분리한 옷 사진에서 색을 읽었어요.':'옷 사진에서 분류와 색을 읽었어요.')+((result.palette?.length??0)>1?' 여러 색이 보여 보조색도 함께 저장해요.':'')+' 저장 전에 확인해 주세요.');
+        category:inferred&&!touchedCategory.current?inferred:d.category};});
+      setAnalysis((result.fallback?'이 기기에서 분리 모델을 쓸 수 없어 단순한 방식으로 배경을 지웠어요. 경계와 색이 틀릴 수 있으니 확인하고, 이상하면 원본만 보관해 주세요. ':'')+(named?'이름에서 분류를, 분리한 옷 사진에서 색을 읽었어요.':'옷 사진에서 분류와 색을 읽었어요.')+((result.palette?.length??0)>1?' 여러 색이 보여 보조색도 함께 저장해요.':'')+' 저장 전에 확인해 주세요.');
     } catch (err) {
       if (!request.signal.aborted){setMaskFailed(true);setAnalysis(message(err)+' 원본만 보관하면 코디에는 사진이 표시되지 않아요.');}
     } finally {
@@ -90,6 +99,19 @@ export function GarmentForm({
       }
     }
   }
+  useEffect(()=>{
+    if(edit||!draft.color||!draft.category){setLookalikes([]);return;}
+    let live=true;
+    const timer=setTimeout(()=>{void listGarments().then(items=>{
+      if(!live)return;
+      const now=new Date().toISOString();
+      const probe={...draft,id:'draft',condition:draft.condition??'착용 중',price:draft.price??null,color:draft.color!,createdAt:now,updatedAt:now} as Garment;
+      const owned=items.filter(g=>(g.ownership??'owned')==='owned');
+      const ids=analyzeShopping(probe,owned).matches.filter(m=>m.kind==='duplicate'||m.kind==='similar').slice(0,2).map(m=>m.id);
+      setLookalikes(owned.filter(g=>ids.includes(g.id)));
+    }).catch(()=>setLookalikes([]));},300);
+    return ()=>{live=false;clearTimeout(timer);};
+  },[edit,draft]);
   useEffect(() => {
     let live = true;
     touchedCategory.current = !!edit||!!initial?.category;touchedColor.current=!!edit||!!initial?.color;
@@ -325,13 +347,15 @@ export function GarmentForm({
                 busy={separating}
                 onClick={() => {void removeBackground();}}
               >
-                {separating ? '배경 분리 중…' : edit?'사진·이름으로 다시 분석':cutout?'배경 다시 분리':'배경 분리'}
+                {separating ? (download&&download.loaded<download.total?`분리 모델 받는 중 ${Math.round(download.loaded/download.total*100)}%`:'배경 분리 중…') : edit?'사진·이름으로 다시 분석':cutout?'배경 다시 분리':'배경 분리'}
               </Button>
           </div>
         )}
         {needsReferenceColor && <p className="wc-form-note">내 옷의 실제 대표색을 골라 주세요.</p>}
         {cutout?.needsReview && <label className="mask-confirm"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/>사람이나 주변 물체 없이 옷만 남았어요</label>}
-        {cutout?.needsReview && <Button type="button" onClick={()=>{setCutout(null);setUseCutout(false);setMaskFailed(true);setAnalysis('원본만 보관해요. 코디에 사용할 사진은 나중에 다시 선택할 수 있어요.');}}>원본만 보관하기</Button>}
+        {cutout?.needsReview && <Button type="button" onClick={()=>{setCutout(null);setUseCutout(false);setMaskFailed(true);if(!touchedColor.current)setDraft(d=>{const {palette:_drop,...rest}=d;return {...rest,color:preCutoutColor.current??d.color};});
+setAnalysis(touchedColor.current?'원본만 보관해요. 코디에 사용할 사진은 나중에 다시 선택할 수 있어요.':'원본만 보관해요. 분리 결과에서 읽은 색은 지웠으니 대표색을 직접 골라 주세요.');}}>원본만 보관하기</Button>}
+        {!duplicate&&!edit&&lookalikes.length>0&&<p className="wc-form-note" role="status">비슷한 옷이 이미 있어요: {lookalikes.map(g=>g.name).join(', ')}. 같은 옷이면 새로 등록하지 않아도 돼요.</p>}
         {duplicate && (
           <div className="wc-duplicate">
             <GarmentPhoto item={duplicate} />

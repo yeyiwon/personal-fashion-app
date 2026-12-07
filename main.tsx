@@ -15,6 +15,7 @@ import {
   type MouseEvent,
 } from 'react';
 import { createRoot } from 'react-dom/client';
+import { installVisionConsole } from './inference/vision';
 import { flushSync } from 'react-dom';
 import './style.css';
 import NavigationRail from './NavigationRail';
@@ -349,6 +350,7 @@ import './ui/productJournal.css';
 
 
 installGlassSurfaces();
+installVisionConsole();
 createRoot(document.getElementById('root')!).render(
   <StudioProvider>
     <IconContext.Provider value={{className:"soft-icon"}}><MotionConfig reducedMotion="user"><AppAtmosphere/><App /></MotionConfig></IconContext.Provider>

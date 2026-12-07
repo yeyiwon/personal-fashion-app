@@ -4,6 +4,12 @@ from PIL import Image
 C = sys.argv[2] if len(sys.argv) > 2 else 'cases'; ids = [m['id'] for m in json.load(open(C + '/cases.json'))]
 SPECS = {
   'u2netp': ('u2netp.onnx', 320, (.485, .456, .406), (.229, .224, .225), False),
+  'u2netp@256': ('u2netp-dyn.onnx', 256, (.485, .456, .406), (.229, .224, .225), False),
+  'u2netp@384': ('u2netp-dyn.onnx', 384, (.485, .456, .406), (.229, .224, .225), False),
+  'u2netp-fp16': ('u2netp-fp16.onnx', 320, (.485, .456, .406), (.229, .224, .225), False),
+  'u2netp-int8-dynamic': ('u2netp-int8-dynamic.onnx', 320, (.485, .456, .406), (.229, .224, .225), False),
+  'u2netp-int8-dynamic-pc': ('u2netp-int8-dynamic-pc.onnx', 320, (.485, .456, .406), (.229, .224, .225), False),
+  'u2netp-int8-static': ('u2netp-int8-static.onnx', 320, (.485, .456, .406), (.229, .224, .225), False),
   'silueta': ('silueta.onnx', 320, (.485, .456, .406), (.229, .224, .225), False),
   'isnet-general': ('isnet-general-use.onnx', 1024, (.5, .5, .5), (1, 1, 1), False),
   'isnet-int8': ('isnet-int8.onnx', 1024, (.5, .5, .5), (1, 1, 1), False),
