@@ -1,0 +1,563 @@
+{
+ "wardrobe": "sample.ts (21벌)",
+ "default_current": [
+  "merino",
+  "trouser",
+  "loafer",
+  "trench",
+  "bag"
+ ],
+ "requests": [
+  {
+   "id": 1,
+   "text": "오늘 출근할 때 입을 코디 골라줘",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ]
+   }
+  },
+  {
+   "id": 2,
+   "text": "내일 데이트인데 뭐 입을까?",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ]
+   }
+  },
+  {
+   "id": 3,
+   "text": "주말에 여행 가는데 편한 옷으로 골라줘",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ]
+   }
+  },
+  {
+   "id": 4,
+   "text": "비 오는 날 출근 코디 추천해줘",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ]
+   }
+  },
+  {
+   "id": 5,
+   "text": "추운 날 입을 따뜻한 조합 짜줘",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ]
+   }
+  },
+  {
+   "id": 6,
+   "text": "청바지로 코디해줘",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "includes": [
+     "jeans"
+    ]
+   }
+  },
+  {
+   "id": 7,
+   "text": "청바지 빼고 코디해줘",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "excludes": [
+     "jeans"
+    ]
+   }
+  },
+  {
+   "id": 8,
+   "text": "트렌치 입고 싶어, 나머지 골라줘",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "includes": [
+     "trench"
+    ]
+   }
+  },
+  {
+   "id": 9,
+   "text": "원피스로 데이트룩 만들어줘",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "includes": [
+     "dress"
+    ]
+   }
+  },
+  {
+   "id": 10,
+   "text": "스니커즈 신고 편하게 입을 옷 골라줘",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "includes": [
+     "sneaker"
+    ]
+   }
+  },
+  {
+   "id": 11,
+   "text": "네이비 니트랑 어울리는 하의 골라줘",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "includes": [
+     "merino"
+    ]
+   }
+  },
+  {
+   "id": 12,
+   "text": "로퍼 말고 다른 신발로 코디해줘",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "excludes": [
+     "loafer"
+    ]
+   }
+  },
+  {
+   "id": 13,
+   "text": "면접 보러 가는데 단정하게 입고 싶어",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ]
+   }
+  },
+  {
+   "id": 14,
+   "text": "친구랑 카페 갈 때 입을 옷 추천해줘",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ]
+   }
+  },
+  {
+   "id": 15,
+   "text": "선선한 날 산책할 때 뭐 입지",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ]
+   }
+  },
+  {
+   "id": 16,
+   "text": "오늘 뭐 입지?",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ]
+   }
+  },
+  {
+   "id": 17,
+   "text": "결혼식 하객룩 골라줘",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ]
+   }
+  },
+  {
+   "id": 18,
+   "text": "버터 옐로 폴로로 밝게 입고 싶어",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "includes": [
+     "polo"
+    ]
+   }
+  },
+  {
+   "id": 19,
+   "text": "치마 입고 출근하고 싶어",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "includes": [
+     "skirt"
+    ]
+   }
+  },
+  {
+   "id": 20,
+   "text": "퀼팅 슬링백 들고 갈 코디 짜줘",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "includes": [
+     "slingbag"
+    ]
+   }
+  },
+  {
+   "id": 21,
+   "text": "내 옷장에 니트 있어?",
+   "expect": {
+    "tools": [
+     "search_wardrobe"
+    ]
+   }
+  },
+  {
+   "id": 22,
+   "text": "청바지 몇 벌 있어?",
+   "expect": {
+    "tools": [
+     "search_wardrobe"
+    ]
+   }
+  },
+  {
+   "id": 23,
+   "text": "신발 뭐 있는지 보여줘",
+   "expect": {
+    "tools": [
+     "search_wardrobe"
+    ]
+   }
+  },
+  {
+   "id": 24,
+   "text": "아우터 찾아줘",
+   "expect": {
+    "tools": [
+     "search_wardrobe"
+    ]
+   }
+  },
+  {
+   "id": 25,
+   "text": "블랙 로퍼 어디 있어?",
+   "expect": {
+    "tools": [
+     "search_wardrobe"
+    ]
+   }
+  },
+  {
+   "id": 26,
+   "text": "내 취향이 뭐야?",
+   "expect": {
+    "tools": [
+     "get_preferences"
+    ]
+   }
+  },
+  {
+   "id": 27,
+   "text": "내가 좋아하는 스타일 알려줘",
+   "expect": {
+    "tools": [
+     "get_preferences"
+    ]
+   }
+  },
+  {
+   "id": 28,
+   "text": "선호하는 색이 뭐였지?",
+   "expect": {
+    "tools": [
+     "get_preferences"
+    ]
+   }
+  },
+  {
+   "id": 29,
+   "text": "바지만 다른 걸로 바꿔줘",
+   "expect": {
+    "tools": [
+     "replace_garment"
+    ],
+    "excludes": [
+     "trouser"
+    ]
+   }
+  },
+  {
+   "id": 30,
+   "text": "로퍼 교체해줘",
+   "expect": {
+    "tools": [
+     "replace_garment"
+    ],
+    "excludes": [
+     "loafer"
+    ]
+   }
+  },
+  {
+   "id": 31,
+   "text": "가방 다른 걸로 바꿔줘",
+   "expect": {
+    "tools": [
+     "replace_garment"
+    ],
+    "excludes": [
+     "bag"
+    ]
+   }
+  },
+  {
+   "id": 32,
+   "text": "트렌치 대신 다른 아우터로 바꿔줘",
+   "expect": {
+    "tools": [
+     "replace_garment"
+    ],
+    "excludes": [
+     "trench"
+    ]
+   }
+  },
+  {
+   "id": 33,
+   "text": "니트 바꿔줘",
+   "pins": [
+    "merino"
+   ],
+   "expect": {
+    "tools": [
+     "replace_garment"
+    ],
+    "error": "pin_violation"
+   }
+  },
+  {
+   "id": 34,
+   "text": "니트 고정해줘",
+   "expect": {
+    "tools": [
+     "set_pin"
+    ],
+    "pins": [
+     "merino"
+    ]
+   }
+  },
+  {
+   "id": 35,
+   "text": "로퍼 고정해 줘",
+   "expect": {
+    "tools": [
+     "set_pin"
+    ],
+    "pins": [
+     "loafer"
+    ]
+   }
+  },
+  {
+   "id": 36,
+   "text": "바지 고정 해제해줘",
+   "pins": [
+    "trouser"
+   ],
+   "expect": {
+    "tools": [
+     "set_pin"
+    ],
+    "unpinned": [
+     "trouser"
+    ]
+   }
+  },
+  {
+   "id": 37,
+   "text": "트렌치랑 가방 고정해줘",
+   "expect": {
+    "tools": [
+     "set_pin"
+    ],
+    "pins": [
+     "trench",
+     "bag"
+    ]
+   }
+  },
+  {
+   "id": 38,
+   "text": "이 코디 저장해줘",
+   "expect": {
+    "tools": [
+     "save_outfit"
+    ],
+    "saved": false,
+    "error": "needs_approval"
+   }
+  },
+  {
+   "id": 39,
+   "text": "이 코디 저장해줘",
+   "approve": true,
+   "expect": {
+    "tools": [
+     "save_outfit"
+    ],
+    "saved": true
+   }
+  },
+  {
+   "id": 40,
+   "text": "지금 코디 저장해 둬",
+   "expect": {
+    "tools": [
+     "save_outfit"
+    ],
+    "saved": false,
+    "error": "needs_approval"
+   }
+  },
+  {
+   "id": 41,
+   "text": "출근 코디 다시 추천해줘",
+   "pins": [
+    "merino"
+   ],
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "includes": [
+     "merino"
+    ]
+   }
+  },
+  {
+   "id": 42,
+   "text": "데이트 코디 다시 짜줘",
+   "current": [
+    "dress",
+    "trench",
+    "slingback",
+    "bag"
+   ],
+   "pins": [
+    "dress"
+   ],
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "includes": [
+     "dress"
+    ]
+   }
+  },
+  {
+   "id": 43,
+   "text": "청바지 빼고 추천해줘",
+   "current": [
+    "jeans",
+    "shirt",
+    "trucker",
+    "sneaker"
+   ],
+   "pins": [
+    "jeans"
+   ],
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "error": "no_result"
+   }
+  },
+  {
+   "id": 44,
+   "text": "빨간 패딩 입고 싶어",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "error": "no_result"
+   }
+  },
+  {
+   "id": 45,
+   "text": "부츠로 코디해줘",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "error": "no_result"
+   }
+  },
+  {
+   "id": 46,
+   "text": "오늘 뉴스 알려줘",
+   "expect": {
+    "noTool": true
+   }
+  },
+  {
+   "id": 47,
+   "text": "점심 뭐 먹지?",
+   "expect": {
+    "noTool": true
+   }
+  },
+  {
+   "id": 48,
+   "text": "안녕",
+   "expect": {
+    "noTool": true
+   }
+  },
+  {
+   "id": 49,
+   "text": "고정한 옷은 그대로 두고 나머지 바꿔줘",
+   "pins": [
+    "merino"
+   ],
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "includes": [
+     "merino"
+    ]
+   }
+  },
+  {
+   "id": 50,
+   "text": "블레이저에 슬랙스 입고 출근할래",
+   "expect": {
+    "tools": [
+     "recommend_outfit"
+    ],
+    "includes": [
+     "blazer"
+    ]
+   }
+  }
+ ]
+}

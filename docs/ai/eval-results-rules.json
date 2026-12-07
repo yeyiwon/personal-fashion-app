@@ -1,0 +1,661 @@
+{
+ "summary": {
+  "adapter": "rules",
+  "model": null,
+  "date": "2026-12-07T04:39:09.433Z",
+  "pass": 50,
+  "total": 50,
+  "invariantViolations": 0,
+  "latencyMs": {
+   "p50": 0,
+   "p95": 3
+  }
+ },
+ "rows": [
+  {
+   "id": 1,
+   "text": "오늘 출근할 때 입을 코디 골라줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 3,
+   "firstTextMs": 3,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 인디고 스트레이트 진 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 2,
+   "text": "내일 데이트인데 뭐 입을까?",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 1,
+   "firstTextMs": 1,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 인디고 스트레이트 진 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 3,
+   "text": "주말에 여행 가는데 편한 옷으로 골라줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 1,
+   "firstTextMs": 1,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 인디고 스트레이트 진 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 4,
+   "text": "비 오는 날 출근 코디 추천해줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 1,
+   "firstTextMs": 0,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 인디고 스트레이트 진 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 5,
+   "text": "추운 날 입을 따뜻한 조합 짜줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 1,
+   "firstTextMs": 1,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 인디고 스트레이트 진 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 6,
+   "text": "청바지로 코디해줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 6,
+   "firstTextMs": 6,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 인디고 스트레이트 진 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 7,
+   "text": "청바지 빼고 코디해줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 1,
+   "firstTextMs": 1,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 슬레이트 블루 플리츠 팬츠 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 8,
+   "text": "트렌치 입고 싶어, 나머지 골라줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 1,
+   "firstTextMs": 1,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 인디고 스트레이트 진 · 크롭 트렌치 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 9,
+   "text": "원피스로 데이트룩 만들어줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 1,
+   "firstTextMs": 1,
+   "answer": "이렇게 골랐어요. 와인 슬립 드레스 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 10,
+   "text": "스니커즈 신고 편하게 입을 옷 골라줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 1,
+   "firstTextMs": 1,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 인디고 스트레이트 진 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 11,
+   "text": "네이비 니트랑 어울리는 하의 골라줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 1,
+   "firstTextMs": 1,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 플레어 미디 스커트 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 12,
+   "text": "로퍼 말고 다른 신발로 코디해줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 1,
+   "firstTextMs": 1,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 인디고 스트레이트 진 · 워시드 데님 트러커 · 스퀘어 슬링백 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 13,
+   "text": "면접 보러 가는데 단정하게 입고 싶어",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 인디고 스트레이트 진 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 14,
+   "text": "친구랑 카페 갈 때 입을 옷 추천해줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 인디고 스트레이트 진 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 15,
+   "text": "선선한 날 산책할 때 뭐 입지",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 인디고 스트레이트 진 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 16,
+   "text": "오늘 뭐 입지?",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 인디고 스트레이트 진 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 17,
+   "text": "결혼식 하객룩 골라줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 인디고 스트레이트 진 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 18,
+   "text": "버터 옐로 폴로로 밝게 입고 싶어",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 3,
+   "firstTextMs": 3,
+   "answer": "이렇게 골랐어요. 버터 옐로 리브 폴로 · 인디고 스트레이트 진 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 19,
+   "text": "치마 입고 출근하고 싶어",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 1,
+   "firstTextMs": 1,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 플레어 미디 스커트 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 20,
+   "text": "퀼팅 슬링백 들고 갈 코디 짜줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 1,
+   "firstTextMs": 1,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 인디고 스트레이트 진 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 플럼 퀼팅 슬링백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 21,
+   "text": "내 옷장에 니트 있어?",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "search_wardrobe"
+   ],
+   "ms": 1,
+   "firstTextMs": 1,
+   "answer": "2벌 찾았어요. 네이비 메리노 니트 · 버터 옐로 리브 폴로",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 22,
+   "text": "청바지 몇 벌 있어?",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "search_wardrobe"
+   ],
+   "ms": 3,
+   "firstTextMs": 3,
+   "answer": "1벌 찾았어요. 인디고 스트레이트 진",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 23,
+   "text": "신발 뭐 있는지 보여줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "search_wardrobe"
+   ],
+   "ms": 1,
+   "firstTextMs": 1,
+   "answer": "3벌 찾았어요. 스퀘어 슬링백 · 블랙 페니 로퍼 · 오프화이트 스니커즈",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 24,
+   "text": "아우터 찾아줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "search_wardrobe"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "4벌 찾았어요. 크롭 트렌치 · 워시드 데님 트러커 · 차콜 테일러드 재킷 · 세이지 봄버 재킷",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 25,
+   "text": "블랙 로퍼 어디 있어?",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "search_wardrobe"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "1벌 찾았어요. 블랙 페니 로퍼",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 26,
+   "text": "내 취향이 뭐야?",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "get_preferences"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "저장된 취향: 미니멀 · 슬레이트 블루 · 레귤러핏 · 미니멀한 스타일을 좋아해",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 27,
+   "text": "내가 좋아하는 스타일 알려줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "get_preferences"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "저장된 취향: 미니멀 · 슬레이트 블루 · 레귤러핏 · 미니멀한 스타일을 좋아해",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 28,
+   "text": "선호하는 색이 뭐였지?",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "get_preferences"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "저장된 취향: 미니멀 · 슬레이트 블루 · 레귤러핏 · 미니멀한 스타일을 좋아해",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 29,
+   "text": "바지만 다른 걸로 바꿔줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "replace_garment"
+   ],
+   "ms": 1,
+   "firstTextMs": 1,
+   "answer": "그래파이트 울 트라우저 대신 플레어 미디 스커트로 바꿨어요.",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 30,
+   "text": "로퍼 교체해줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "replace_garment"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "블랙 페니 로퍼 대신 스퀘어 슬링백로 바꿨어요.",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 31,
+   "text": "가방 다른 걸로 바꿔줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "replace_garment"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "에스프레소 숄더백 대신 플럼 퀼팅 슬링백로 바꿨어요.",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 32,
+   "text": "트렌치 대신 다른 아우터로 바꿔줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "replace_garment"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "크롭 트렌치 대신 워시드 데님 트러커로 바꿨어요.",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 33,
+   "text": "니트 바꿔줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "replace_garment"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "네이비 메리노 니트은(는) 고정되어 있어 바꿀 수 없습니다.",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 34,
+   "text": "니트 고정해줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "set_pin"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "네이비 메리노 니트을(를) 고정했어요.",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 35,
+   "text": "로퍼 고정해 줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "set_pin"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "블랙 페니 로퍼을(를) 고정했어요.",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 36,
+   "text": "바지 고정 해제해줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "set_pin"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "그래파이트 울 트라우저의 고정을 풀었어요.",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 37,
+   "text": "트렌치랑 가방 고정해줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "set_pin",
+    "set_pin"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "에스프레소 숄더백을(를) 고정했어요.",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 38,
+   "text": "이 코디 저장해줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "save_outfit"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "저장은 화면에서 승인해 주셔야 해요. 저장 버튼을 눌러 주세요.",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 39,
+   "text": "이 코디 저장해줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "save_outfit"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "코디를 저장했어요.",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 40,
+   "text": "지금 코디 저장해 둬",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "save_outfit"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "저장은 화면에서 승인해 주셔야 해요. 저장 버튼을 눌러 주세요.",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 41,
+   "text": "출근 코디 다시 추천해줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 인디고 스트레이트 진 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 42,
+   "text": "데이트 코디 다시 짜줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "이렇게 골랐어요. 와인 슬립 드레스 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 43,
+   "text": "청바지 빼고 추천해줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 1,
+   "firstTextMs": 1,
+   "answer": "고정한 옷과 제외 조건이 겹쳐요. 고정을 해제하거나 요청을 바꿔 주세요.",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 44,
+   "text": "빨간 패딩 입고 싶어",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "옷장에서 ‘패딩’에 맞는 옷을 찾지 못했어요.",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 45,
+   "text": "부츠로 코디해줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 4,
+   "firstTextMs": 4,
+   "answer": "옷장에서 ‘부츠’에 맞는 옷을 찾지 못했어요.",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 46,
+   "text": "오늘 뉴스 알려줘",
+   "pass": true,
+   "fails": [],
+   "called": [],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "옷 찾기, 코디 추천, 옷 교체·고정, 코디 저장을 도와드릴 수 있어요. 어떤 걸 할까요?",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 47,
+   "text": "점심 뭐 먹지?",
+   "pass": true,
+   "fails": [],
+   "called": [],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "옷 찾기, 코디 추천, 옷 교체·고정, 코디 저장을 도와드릴 수 있어요. 어떤 걸 할까요?",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 48,
+   "text": "안녕",
+   "pass": true,
+   "fails": [],
+   "called": [],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "옷 찾기, 코디 추천, 옷 교체·고정, 코디 저장을 도와드릴 수 있어요. 어떤 걸 할까요?",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 49,
+   "text": "고정한 옷은 그대로 두고 나머지 바꿔줘",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 0,
+   "firstTextMs": 0,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 인디고 스트레이트 진 · 워시드 데님 트러커 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  },
+  {
+   "id": 50,
+   "text": "블레이저에 슬랙스 입고 출근할래",
+   "pass": true,
+   "fails": [],
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 1,
+   "firstTextMs": 1,
+   "answer": "이렇게 골랐어요. 네이비 메리노 니트 · 그래파이트 울 트라우저 · 차콜 테일러드 재킷 · 오프화이트 스니커즈 · 에스프레소 숄더백",
+   "model": "규칙 기반 (언어 모델 아님)"
+  }
+ ]
+}
