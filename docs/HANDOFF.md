@@ -2,36 +2,39 @@
 
 새 세션은 이 파일부터 읽는다. 작업이 끝날 때마다 **현재 상태** 표를 갱신하고 **작업 기록** 맨 위에 항목을 추가한다.
 
-## 현재 상태 · 2026-12-05 01:45 KST
+## 현재 상태 · 2026-12-07 21:30 KST
 
 | 항목 | 값 |
 | --- | --- |
 | 저장소 | [yeyiwon/personal-fashion-app](https://github.com/yeyiwon/personal-fashion-app) (public) |
 | 운영 | [personal-fashion-app.vercel.app](https://personal-fashion-app.vercel.app) · Vercel 프로젝트 `personal-fashion-app` (team `yeyiwons-projects`) · Vercel Authentication 켜짐(all) |
-| 운영 배포 | `dpl_3dGa7imj4BNWvrfiy9hVs37KBzK8` → `main` `6507bf1` (READY) |
-| 롤백 지점 | `dpl_HiCSj4vdy7MWW8kURwAD8ojapXn3` → `7fd5cce` · 그 이전 `dpl_2R1vWDPqzmvf5N9nLbzrTfvwbsit` → `50e0c87` |
-| main | `6507bf1` (로컬 = GitHub = 운영) |
-| 작업 브랜치 | `polish/optical-coherence` (Alpha Polish 1단계, 운영 미반영) · worktree `~/Developer/bello-spatial-product`. 직전 `polish/alpha-horizontal-looks` `3128b00` |
-| 기타 브랜치 | `sprint01/product-first` `598d205` (main 계보에 포함, 메인 체크아웃 `~/Developer/bello-smart-capture-s01`), `design/spatial-product`·`release/core-14a-rc1` `50e0c87`, `design/claude-rebuild` `a088362` (별도 계보, 병합하지 않음) |
-| 미커밋 | `docs/qa/spatial-product/step06/destination.jpg`: 커밋 직후 다시 찍은 동일 화면(글자 안티앨리어싱 차이뿐). 사용자 결정 전까지 포함·삭제하지 않음 |
-| Issue / PR | Issue #2 (사진 상품 식별 성능) open · 열린 PR 없음 |
+| 운영 배포 | STEP 04 승인(2026-12-07) → `main` fast-forward. 배포 ID는 아래 작업 기록의 배포 항목 참고 |
+| 롤백 지점 | `dpl_AJy9EUBALQhipUd3N2Jrv7pJG1iY` → `f62d389` (STEP 04 반영 직전 운영) |
+| main | `feature/personal-intelligence`와 같음 (wardrobe workspace → STEP 02 → STEP 03 → style engine → STEP 04) |
+| 운영 미반영 브랜치 | `perf/on-device-vision` `35b2637`(STEP 05에서 이어감), `poc/native-capacitor` `5d20747`(네이티브 PoC) |
+| 미커밋 | `docs/qa/spatial-product/step06/destination.jpg`(사용자 결정 전까지 그대로), `ios/`(네이티브 PoC 빌드 산출물, 커밋하지 않음) |
 
 ## 미해결과 미검증
 
-- **미검증**: 실제 iPhone Safari와 한국어 키보드(IME는 브라우저 이벤트 시뮬레이션으로만 확인), 원격 AI·LLM 연결(미연결), 개인 옷장 실데이터, 실기기 카메라·권한.
-- 여행 채팅은 규칙 기반이다. 옷장이 비면 "먼저 옷장에 옷을 추가해 주세요"로 답한다 (정상 동작).
+- **미검증**: 실제 iPhone Safari·실기기, 실제 LLM(Mac 미연결), 개인 옷장 실데이터.
+- **학습 효과**: 취향 학습·개인화 추천 품질은 시뮬레이션으로만 확인. 사용 데이터(수락·교체·저장·착장, `taste.events`, `bello.ai.usage`)가 쌓이면 실제 수락률·수정 횟수·만족도로 검증하고 가중치를 보정한다.
+- **성능 (STEP 09로 이관)**: 작업 공간을 열 때 긴 프레임. 6배 CPU 제한에서 50ms 초과 프레임 7~10개(작업 공간 열기+AI 추천+스크롤, 약 300프레임). STEP 04 이전 커밋과 같은 수준이라 기존 문제다. STEP 09에서 shared-element FLIP·코디 계산 분리(Worker)·레이어 수를 집중 최적화한다. 심각한 저하가 보이면 즉시 수정한다.
+- **색 견본 (STEP 05로 이관)**: 선명한 초록·파랑 등 견본 보완. 단순히 이름만 추가하지 않고, 마스크 픽셀 기반 대표색·보조색 추출과 색 분류 정확도 개선과 함께 진행한다(`visionContract.ts`, `scripts/color/*` 비교 기준선).
 - `destination.jpg`의 처리 방향(커밋 또는 `git restore`)을 사용자가 결정해야 한다.
 - Vercel 프로젝트 설정 Node 26.x, `package.json` engines 22.x. 현재 빌드는 정상이며 변경하지 않았다.
 
 ## 다음 작업
 
-1. `polish/optical-coherence` Preview 사용자 검수 → 승인 시 `main` fast-forward로 운영 반영.
-2. Alpha Polish **2단계**: 시트·채팅 드래그 추종과 스크롤 충돌, Dock 연속 탭, 저장 코디 캐러셀 관성, 수정 전후 Performance Trace. (지시서 `Optical Coherence & Mobile Interaction Refinement` 6·8·9절)
-3. 이후 후보: Signature Splash Experience ([roadmap.md](product/roadmap.md)), 실기기 iPhone 검수, 12-A.
+1. **STEP 05 On-device Vision & Runtime**: `perf/on-device-vision` 결과(U2NETP 워커·캐시, IoU 0.856→0.955) 위에 대표색·보조색 추출, 색 견본 보완, 색 분류 정확도, `visionContract` 저장 스키마.
+2. 실사용 데이터로 취향 학습 가중치 보정과 개인화 품질 검증.
+3. Mac에서 실제 LLM eval(STEP 03 명령), 외부 모델 사용 여부 결정.
+4. STEP 09 성능: 작업 공간 열기 긴 프레임.
 
 ## 작업 기록
 
-### 2026-12-07 · STEP 04 Personal Intelligence (`feature/personal-intelligence`, 검수 대기)
+### 2026-12-07 · STEP 04 Personal Intelligence (`feature/personal-intelligence`, 운영 반영 승인)
+
+- 운영 반영: 사용자 승인(21:08). Preview `dpl_Fd8rd62uZkwSbWEQfxNvXYBKm36R` 검수 — 375·390·430·데스크톱, 기억 명령(신체 치수 거부)·저장 코디 블록·규칙 모드 표시·추정 취향 "내 취향 아님"·취향 분석 패널, 콘솔 오류는 Preview 전용 Vercel 툴바 CSP 차단뿐.
 
 - 기반: STEP 03 + `feature/style-memory-engine` 병합(전체 코디 빔 탐색·제약·취향 분리는 재개발하지 않음).
 - 변경:
