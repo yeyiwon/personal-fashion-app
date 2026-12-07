@@ -37,6 +37,13 @@
 - 변경: 보유 의류를 누르면 하나의 Optical Surface가 포커스 → 상세 → 코디로 자라고 다시 접힌다(`ui/WardrobeWorkspace.tsx`). 코디 단계는 기존 `OutfitCanvas`(`embedded`)와 `StylingDock`을 그대로 쓴다. AI 추천은 고정 + `arrange`.
 - 검증: 375/390/430/1280에서 흐름 전체, 검색어·스크롤 유지, 저장, 쓸어내리기·바깥 터치 복귀, 직접 코디 페이지 회귀, npm test·lint·build 통과. 상세 `docs/product/wardrobe-workspace.md`.
 - 미검증: 실기기 iPhone, 위시리스트 데이터, 브라우저 뒤로가기로 접기.
+### 2026-12-07 · LLM·Agent 실행 계약 (`feature/llm-agent-contract`)
+
+- 목적: 규칙 기반 대화와 실제 언어 모델 실행을 같은 계약으로 분리하고, 옷장 검색·취향·추천·고정·교체·저장을 검증 가능한 도구로 연결.
+- 변경: `agent/llm/`(contract·tools·adapters·runAgent), `native/StylingAgent.swift`, `server/local-agent.mjs`, `vite.config.js`(`/api/agent-model`, 로컬 전용), `agent/outfitAgent.ts` 어휘·후보 선택 수정, `scripts/agent-contract-check.mjs`(npm test), `scripts/agent-eval.mjs`, `docs/ai/`.
+- 테스트: 계약 검사 통과, 한국어 50개 규칙 기반 50/50(같은 세트로 수정해 과대평가), 불변식 위반 0, npm test 22개·lint·typecheck·build:alpha 통과.
+- 미검증: Mac Foundation Models 실행과 Swift 컴파일, Qwen 양자화 모델 비교(Mac 연결 끊김·가중치 다운로드 차단). 실행 방법은 docs/ai/agent-contract.md.
+- 다음: Mac에서 실측 → 채팅 UI에 `runAgent` 연결.
 
 ### 2026-12-05 · Alpha Polish 1단계 (`polish/optical-coherence`)
 

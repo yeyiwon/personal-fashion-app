@@ -18,10 +18,15 @@ const vocabulary = [
   ['재킷', '재킷|자켓|블레이저'],
   ['가디건', '가디건|카디건'],
   ['원피스', '원피스|드레스'],
-  ['바지', '바지|팬츠|슬랙스|트라우저|청바지'],
+  ['바지', '(?<!청)바지|팬츠|슬랙스|트라우저'],
   ['스커트', '스커트|치마'],
   ['청바지', '청바지|진청|데님 팬츠'],
+  ['트렌치', '트렌치(?:\\s*코트)?'],
   ['코트', '코트'],
+  ['폴로', '폴로'],
+  ['슬링백', '슬링백'],
+  ['봄버', '봄버'],
+  ['스카프', '스카프|머플러'],
   ['부츠', '부츠'],
   ['운동화', '운동화|스니커즈?'],
   ['가방', '가방|백팩'],
@@ -45,7 +50,7 @@ const equivalents: Record<string, string[]> = {
   스커트: ['치마', '스커트'],
   가방: ['가방', '백팩'],
 };
-type Term = { value: string; exclude: boolean; color?: string };
+export type Term = { value: string; exclude: boolean; color?: string };
 export function garmentTerms(question: string, garments: Garment[]): Term[] {
   const words = [
     ...garments
@@ -85,7 +90,7 @@ export function garmentTerms(question: string, garments: Garment[]): Term[] {
   }
   return result;
 }
-function match(g: Garment, t: Term) {
+export function match(g: Garment, t: Term) {
   if (t.color && !matchesGarment(g, t.color)) return false;
   return (equivalents[t.value] ?? [t.value]).some((word) =>
     matchesGarment(g, word),
@@ -141,7 +146,10 @@ export function executeOutfit(
   if(locked.some(id=>!pool.some(g=>g.id===id)))return miss('고정한 옷과 제외 조건이 겹쳐요. 고정을 해제하거나 요청을 바꿔 주세요.');
   for (const term of terms.filter((t) => !t.exclude)) {
     const candidates = pool.filter((g) => match(g, term));
-    const candidate = candidates.find(g => locked.includes(g.id)) ?? candidates[0];
+    // Several garments can share a word (a slingback shoe and a slingback bag): prefer the one
+    // whose other name words the request also used.
+    const overlap = (g: Garment) => g.name.split(/\s+/).filter(w => w.length > 1 && question.includes(w)).length;
+    const candidate = candidates.find(g => locked.includes(g.id)) ?? [...candidates].sort((a, b) => overlap(b) - overlap(a))[0];
     if (!candidate)
       return miss(
         '옷장에서 ‘' +
