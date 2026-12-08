@@ -1,0 +1,5 @@
+numpy>=2.0
+matplotlib>=3.8
+# optional
+torch>=2.4
+jupyter

@@ -43,6 +43,14 @@
 
 ## 작업 기록
 
+### 2026-12-08 · 자체 기술 R&D 지시 · 첫 연구 스프린트 (`research/first-principles`)
+
+- 기술 지도 `docs/research/technology-map.md`: 운영 코드에 학습된 자체 모델 0개, 자체 기술의 중심은 규칙 시스템과 GLSL 셰이더, 노출 기록 부재가 학습의 첫 걸림돌.
+- 로드맵 `docs/research/roadmap.md`: R1 선호 학습 → R2 Exposure Log → R3 콜드 스타트 → R4 조명 색 보정 → R5 스프링 적분기 → R6 셰이더 vs Liquid Glass → R7 레이아웃 엔진 → R8 동일 상품 판별.
+- 실험 `research/ml01-outfit-preference/`: NumPy MLP 직접 역전파(기울기 검사 7.5e-8), PyTorch 일치(1.7e-16), 실제 lookEngine·tasteModel 호출로 비교. 합성 30명, 100회 피드백 NDCG@3 규칙+취향 0.54 → 선형 0.92·MLP 0.89, 5회에서는 차이 없음, MLP가 선형을 넘지 못함. TypeScript 추론 일치(2.7e-15). 노트북 실행 확인.
+- **합성 데이터 결과다. 실제 취향 학습 아님. 운영 미반영.**
+- STEP 10 실기기 검증은 사용자 결과 대기(`feature/native-ios`).
+
 ### 2026-12-08 · STEP 09 Adaptive Performance & Runtime (`feature/adaptive-performance`, 검수 대기)
 
 - 기준: STEP 08 브랜치 위(운영 미반영). 기록 `docs/product/adaptive-performance.md`, 관측 계약 `docs/ops/observability-contract.md`.
