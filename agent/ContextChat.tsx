@@ -209,7 +209,7 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
     document.addEventListener('scroll',scrolled,{capture:true,passive:true});
     return ()=>{document.removeEventListener('scroll',scrolled,{capture:true});clearTimeout(timer);};
   },[]);
-  const composer=<Composer field={field} text={draft.text} change={text=>change({text})} expanded={stage==='full'} open={()=>{}} busy={busy} reading={false}
+  const composer=<Composer working={status||undefined} field={field} text={draft.text} change={text=>change({text})} expanded={stage==='full'} open={()=>{}} busy={busy} reading={false}
     submit={()=>void send()} cancel={cancel} listening={false} hasGarments={false} pickGarment={()=>{}} remove={()=>{}}/>;
 
   return <div className="context-chat" ref={el=>{root.current=el;setElement(el);}} data-stage={stage} hidden={hidden}>

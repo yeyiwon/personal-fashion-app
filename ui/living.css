@@ -94,3 +94,10 @@ button.morph-seg:focus-visible{outline:2px solid #101520;outline-offset:2px}
 #root .closet-compose[data-count="0"] .compose-count{text-align:center}
 .morph-seg .compose-stack{display:flex;align-items:center;flex:none}
 html:has(.closet-compose),#root main:has(~ * .closet-compose),#root :is(main,.page-frame):has(.closet-compose){scroll-padding-bottom:190px}
+
+/* AI working state: the stop button grows into a pill that names the agent's real current phase. */
+#root .composer-send{transition:width .38s cubic-bezier(.3,.7,.2,1),padding .38s cubic-bezier(.3,.7,.2,1)}
+#root.bello-app-shell .agent-composer .brief-input .composer-send[data-working]{width:auto;max-width:176px;padding:0 4px 0 12px;gap:8px;border-radius:22px;display:inline-flex;flex-direction:row;align-items:center;background:rgb(36 38 40 / .06)}
+#root .composer-send .send-step{font-size:12.5px;color:var(--brand-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px;animation:send-step-in .3s cubic-bezier(.3,.7,.2,1) both}
+@keyframes send-step-in{from{opacity:0;transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){#root .composer-send,#root .composer-send .send-step{transition:none;animation:none}}

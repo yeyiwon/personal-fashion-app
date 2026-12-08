@@ -10,12 +10,14 @@ import {IMAGE_ACCEPT} from '../images';
 type Props={
   field:RefObject<HTMLTextAreaElement|null>;text:string;change:(v:string)=>void;expanded:boolean;open:()=>void;
   busy:boolean;reading:boolean;submit:()=>void;cancel:()=>void;voice?:(()=>void);listening:boolean;
-  photoField?:RefObject<HTMLInputElement|null>;placeholder?:string;attach?:(f:File)=>void;pickLink?:()=>void;pickGarment:()=>void;hasGarments:boolean;preview?:string|null;attachment?:string;remove:()=>void;
+  photoField?:RefObject<HTMLInputElement|null>;placeholder?:string;
+  /** The agent's real current step while it works (never a made-up progress). The stop button grows to show it. */
+  working?:string;attach?:(f:File)=>void;pickLink?:()=>void;pickGarment:()=>void;hasGarments:boolean;preview?:string|null;attachment?:string;remove:()=>void;
 };
 // STEP 09: measuring the field (height:auto → scrollHeight) forced a full-page layout on every keystroke and
 // every open/close. Where the browser can size a textarea to its content, let it.
 const autoSized=typeof CSS!=='undefined'&&CSS.supports?.('field-sizing','content');
-export default function Composer({photoField,field,text,change,expanded,open,busy,reading,submit,cancel,voice,listening,placeholder,attach,pickLink,pickGarment,hasGarments,preview,attachment,remove}:Props){
+export default function Composer({working,photoField,field,text,change,expanded,open,busy,reading,submit,cancel,voice,listening,placeholder,attach,pickLink,pickGarment,hasGarments,preview,attachment,remove}:Props){
   const [tools,setTools]=useState(false);
   const composing=useRef(false);
   const internalAlbum=useRef<HTMLInputElement>(null),camera=useRef<HTMLInputElement>(null);
@@ -43,7 +45,7 @@ export default function Composer({photoField,field,text,change,expanded,open,bus
         if(e.key==='Enter'&&!e.shiftKey&&!composing.current&&!e.nativeEvent.isComposing&&e.nativeEvent.keyCode!==229){e.preventDefault();e.currentTarget.form?.requestSubmit();}
       }} aria-label="bello에게 코디 요청" maxLength={2300} autoComplete="off" enterKeyHint="send" onFocus={open} placeholder={placeholder??"bello에게 물어보세요."} value={text} onChange={e=>change(e.target.value)}/></label>
       <div className="ask-tools">{voice&&<IconButton aria-label={listening?'음성 입력 중지':'음성으로 요청'} aria-pressed={listening} onClick={voice}><Icon name="mic"/></IconButton>}
-        <IconButton className="composer-send" type={busy?'button':'submit'} onClick={busy?cancel:undefined} disabled={!busy&&(reading||!canSend)} aria-label={busy?'응답 생성 취소':'메시지 전송'}><span className="send-disc"><Icon name={busy?'stop':'send'} size={12}/></span></IconButton></div>
+        <IconButton className="composer-send" data-working={busy&&working?'':undefined} type={busy?'button':'submit'} onClick={busy?cancel:undefined} disabled={!busy&&(reading||!canSend)} aria-label={busy?(working?working+' · 취소':'응답 생성 취소'):'메시지 전송'}>{busy&&working&&<span className="send-step" aria-hidden="true">{working}</span>}<span className="send-disc"><Icon name={busy?'stop':'send'} size={12}/></span></IconButton></div>
     </form>
     {[album,camera].map((ref,i)=><input key={i} hidden ref={ref} type="file" accept={IMAGE_ACCEPT} capture={i?'environment':undefined} onChange={e=>{const file=e.target.files?.[0];if(file)attach?.(file);e.target.value='';}}/>)}
     {tools&&<BottomSheet title="첨부하기" onClose={()=>setTools(false)}><div className="attachment-options">

@@ -59,6 +59,17 @@
 | `physics.ts` | CORE | springStep/springKeyframes, rubberband, project/snapTo, arc | interaction-core-check |
 | `dom.ts` | CORE | fly·pulse·settleFlights, sharedTransition·sharedGroup·groupName, flipChildren | Playwright 흐름 영상(수동) |
 
+## Shape · Layout · ML Core (2026-12-09)
+
+| 모듈 | 분류 | 내용 | 테스트 |
+| --- | --- | --- | --- |
+| `core/shape/sdf.ts` | CORE | sdRoundRect, sdCircle, smin, unionField | shape-engine-check |
+| `core/shape/contour.ts` | CORE | marchingSquares, toPath, area | shape-engine-check |
+| `core/shape/morph.ts` | CORE | createMorph, retarget, step, settle | shape-engine-check |
+| `core/interaction/controlMachine.ts` | CORE | start, send, back | shape-engine-check |
+| `core/layout/composition.ts` | CORE | scoreComposition, chooseComposition | composition-check |
+| `core/ml/*` | CORE | linalg, bayesPairwise, rankMetrics | personal-ranker-check |
+
 ## 재사용 후보 프로젝트 (확인 전)
 
 다른 프로젝트에서 실제로 쓰기 전까지는 분리하지 않는다. 가능성만 기록한다.
