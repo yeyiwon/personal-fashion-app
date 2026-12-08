@@ -149,7 +149,7 @@ public class BelloNativePlugin: CAPPlugin, CAPBridgedPlugin {
                 } catch {
                     self.notifyListeners("llm", data: ["requestId": id, "text": text, "done": true, "error": String(describing: error)])
                 }
-                self.lock.lock(); self.chats.removeValue(forKey: id); self.lock.unlock()
+                self.lock.withLock { _ = self.chats.removeValue(forKey: id) }
             }
             lock.lock(); chats[id] = task; lock.unlock()
             return call.resolve(["accepted": true])
