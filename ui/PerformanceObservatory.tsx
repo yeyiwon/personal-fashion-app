@@ -10,6 +10,11 @@ import { schedulerState, lastVisionInfo } from '../subjectMask';
 import { pixelStats } from '../inference/pixels';
 import { readUsage } from '../agent/llm/router';
 import { intelligenceSnapshot } from './intelligence';
+import { learningStats, learningBackend } from '../learning/recorder';
+import { activeModel, registerModel, rollback, type ModelEntry } from '../learning/registry';
+import { readDataset, checkIntegrity, type IntegrityReport } from '../learning/store';
+import { FEATURE_NAMES } from '../learning/features';
+import { useStudio } from '../studio';
 
 
 type Frames = { n: number; p50: number; p95: number; p99: number; over50: number; worst: number };
@@ -49,6 +54,20 @@ export default function PerformanceObservatory() {
   const frames = useFrames(), longTasks = useLongTasks();
   const [, refresh] = useState(0);
   const [open, setOpen] = useState(true);
+  const { mode } = useStudio();
+  const [model, setModel] = useState<ModelEntry | null>(null);
+  const [integrity, setIntegrity] = useState<IntegrityReport | null>(null);
+  useEffect(() => {
+    const b = learningBackend(mode);
+    void activeModel(b).then(setModel);
+    void readDataset(b, mode).then(d => setIntegrity(checkIntegrity(d.sessions, d.events, FEATURE_NAMES.length)));
+    // Developer console for the learning registry (never in the regular UI).
+    (window as unknown as { __belloLearning: unknown }).__belloLearning = {
+      dataset: () => readDataset(b, mode), integrity: async () => { const d = await readDataset(b, mode); return checkIntegrity(d.sessions, d.events, FEATURE_NAMES.length); },
+      importModel: async (json: unknown) => { const e = await registerModel(b, json); setModel(e); return e.key; },
+      rollback: async () => { const k = await rollback(b); setModel(await activeModel(b)); return k; },
+    };
+  }, [mode]);
   useEffect(() => { const off = onQuality(() => refresh(x => x + 1)); const t = setInterval(() => refresh(x => x + 1), 2000); return () => { off(); clearInterval(t); }; }, []);
   const usage = readUsage().slice(-20), lastLlm = usage.at(-1);
   const vision = profileSummary(), sched = schedulerState(), heap = heapMB(), hosts = externalHosts();
@@ -69,6 +88,8 @@ export default function PerformanceObservatory() {
       <dt>LLM</dt><dd>{lastLlm ? `${lastLlm.kind} · ${lastLlm.model} · 첫 글자 ${lastLlm.firstTextMs ?? '?'}ms · 전체 ${lastLlm.ms}ms · ${lastLlm.ok ? '성공' : '실패'}` : '이 기기에서 기록 없음(연결 상태는 대화를 열 때 확인)'}</dd>
       <dt>AI 상태</dt><dd>{intelligenceSnapshot().shown ?? '없음'}</dd>
       <dt>햅틱</dt><dd>{hapticBackend()} · {hapticsEnabled() ? '켜짐' : '꺼짐'} · 요청 {hapticLog.length} (API 호출 기록, 실제 진동 아님)</dd>
+      <dt>학습 기록</dt><dd>{integrity ? `저장 추천 ${integrity.sessions} · 행동 ${integrity.events} · 무결성 ${integrity.ok ? '정상' : '문제 ' + JSON.stringify(integrity)}` : '확인 중'} · 이번 실행 +{learningStats.sessions}/{learningStats.events} · 중복 {learningStats.duplicates} · 실패 {learningStats.failures} · 스냅샷 {learningStats.buildMs.length ? Math.round(Math.max(...learningStats.buildMs)) + 'ms 최대' : '-'}</dd>
+      <dt>Shadow 모델</dt><dd>{model ? `${model.key} · ${model.status} · ${model.data} · ${learningStats.shadowMs.length ? learningStats.shadowMs.at(-1)!.toFixed(2) + 'ms' : '아직 채점 없음'} (추천에 쓰지 않음)` : '없음 — 규칙 엔진만 사용'}</dd>
       <dt>외부 호출</dt><dd>{hosts.length ? hosts.map(([h, c]) => h + ' ' + c).join(' · ') : '없음'}</dd>
       <dt>확인된 비용</dt><dd>{cost === null ? '일부 알 수 없음' : '$' + cost.toFixed(4)} (최근 LLM {usage.length}건)</dd>
     </dl>

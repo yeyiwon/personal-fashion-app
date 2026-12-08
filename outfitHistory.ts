@@ -1,6 +1,7 @@
 import {useScopedState,useStudio,wardrobePrefix} from './studio';
 import {firstConditions,type Conditions} from './lookEngine';
 import {tryOnHome} from './agent/homeSelection';
+import {recordInGroup} from './learning/recorder';
 
 export type Spot={x:number;y:number;scale?:number;angle?:number;layer?:number};
 export type Layout=Record<string,Spot>;
@@ -10,7 +11,7 @@ type Entry={label:string;state:Snapshot};
 type Journal={past:Entry[];future:Entry[]};
 const empty:Journal={past:[],future:[]};
 
-export function useOutfitHistory(){
+export function useOutfitHistory(group:'home'|'canvas'='canvas'){
   const {mode,stylingGarments,outfits,setSelectedIds,setEditLookId,notify}=useStudio();
   const [,setPins]=useScopedState<string[]>('look.pinned',[]);
   const [,setLayouts]=useScopedState<Layouts>('look-layouts',{});
@@ -41,6 +42,7 @@ export function useOutfitHistory(){
     setSelectedIds(ids);setLayouts(old=>({...old,draft:Object.fromEntries(Object.entries(prior.positions).filter(([id])=>ids.includes(id)))}));
     setPins(pins);setFocus(ids.includes(prior.focus)?prior.focus:'');setConditions(prior.conditions);
     setEditLookId(outfits.some(o=>o.id===prior.editor)?prior.editor:null);tryOnHome(mode,ids);
+    recordInGroup(mode,group,direction==='past'?'undo':'edited',{ids});
     const pinsChanged=pins.length!==now.pins.length||pins.some(id=>!now.pins.includes(id));
     notify(entry.label+(direction==='past'?' 되돌림':' 다시 실행')+(pinsChanged?' · 고정 상태도 복원했어요.':'')+(ids.length!==prior.ids.length?' · 삭제된 의류는 제외했어요.':''));
   }

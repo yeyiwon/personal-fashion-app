@@ -22,7 +22,9 @@ import {
 import HomeCommandsView from './HomeCommandsView';
 import SearchField from './ui/SearchField';
 import { matchesGarment } from './fashionColors';
-import { firstConditions, arrange, suggestions, shuffleLook,localDate,type Feedback } from './lookEngine';
+import { firstConditions, arrange, suggestions, shuffleLook,localDate,recommendLooks,type Feedback,type Conditions,type LookOptions } from './lookEngine';
+import { lookKey as outfitKey, type WearRow } from './outfitHarmony';
+import { openSession, addToSession, record, recordInGroup, exposeWhenSeen, currentSession } from './learning/recorder';
 import { recordSwap } from './styleMemory';
 import { useStyleMemory } from './useStyleMemory';
 import { requestGarmentChat, takeHomeSelection } from './agent/homeSelection';
@@ -92,13 +94,30 @@ export default function SpaceHome({ go, paletteOpen=false, active=true, directSl
   const [,setLookColor]=useScopedState('look.color','');
   const [,setColorSource]=useScopedState('look.color.source','');
   const [,setLayouts]=useScopedState<Layouts>('look-layouts',{});
-  const history=useOutfitHistory();
+  const history=useOutfitHistory('home');
   const [pins,setPins]=useScopedState<string[]>('look.pinned',[]);
   const [personalize]=useScopedState('agent.personalize',true);
   const [learnEdits] = useScopedState('agent.learnEdits',false);
   const [,setManual] = useScopedState<Record<string,number>>('agent.manual',{});
-  const [,setFeedback] = useScopedState<Feedback[]>('look.feedback',[]);
+  const [feedbackRows,setFeedback] = useScopedState<Feedback[]>('look.feedback',[]);
+  const [wearRows] = useScopedState<WearRow[]>('look.wear',[]);
   const { memory: homeMemory } = useStyleMemory(personalize);
+  // ML 02 learning log (learning/recorder.ts): what was recommended, what was actually seen, what the person did.
+  const learnInput=(cond:Conditions,options:LookOptions,weatherSource:'forecast'|'default')=>({garments:items,conditions:cond,weatherSource,options,
+    wear:wearRows,feedback:feedbackRows,tastePoints:homeMemory?.inferred??{},personalize});
+  const stageExposure=useRef<(()=>void)|null>(null);
+  const showOnStage=(sessionId:string|null,ids:readonly string[])=>{stageExposure.current?.();stageExposure.current=exposeWhenSeen(wardrobeMode,sessionId,outfitKey([...ids]));};
+  const homeOptions=(climate?:string):LookOptions=>({...(personalize?preferences:{}),fit:personalize?fitProfile.fit:undefined,locked:pins,useWeather:!!climate,memory:homeMemory});
+  /** A new outfit shown on the stage outside the daily recommendation (shuffle, chat): add it to the open session or start one. */
+  function learnShown(surface:'home-shuffle'|'chat',ids:string[],previous?:string[]){
+    if(!productHome||!ids.length)return;
+    const climate=weather?homeClimate(weather):undefined;
+    const cond={...conditions,weather:climate??conditions.weather};
+    const added=currentSession('home')?addToSession(wardrobeMode,'home',ids):null;
+    if(previous?.length&&added)record(wardrobeMode,added.sessionId,'skipped',{candidateId:outfitKey(previous)});
+    const sid=added?.sessionId??openSession(wardrobeMode,{surface,candidates:previous?.length?[previous,ids]:[ids],...learnInput(cond,homeOptions(climate),climate?'forecast':'default')});
+    showOnStage(sid,ids);
+  }
   const recordChoice = useRef<(id:string)=>void>(()=>{});
   recordChoice.current = id => {
     automatic.current=null;
@@ -147,6 +166,13 @@ export default function SpaceHome({ go, paletteOpen=false, active=true, directSl
   );
   const showLooks =
     control === 'looks' && !pieces && mode === 'closet' && choices.length > 0;
+  // The look strip lists several candidates at once: each counts as exposed only when it was in view.
+  const stripSession=useRef<string|null>(null);
+  const choiceKeys=choices.map(c=>outfitKey(c.map(g=>g.id))).join(',');
+  useEffect(()=>{
+    stripSession.current=showLooks?openSession(wardrobeMode,{surface:'home-strip',candidates:choices.map(c=>c.map(g=>g.id)),...learnInput(firstConditions,{},'default')}):null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[showLooks,choiceKeys]);
   function openNearby(id: string) {
     const el = nodes.current.get(id);
     if ((!productHome && design.interaction !== 'nearby') || !el || !root.current) return false;
@@ -313,8 +339,14 @@ export default function SpaceHome({ go, paletteOpen=false, active=true, directSl
     if(shouldRecommend){
       const climate=weather?homeClimate(weather):undefined;
       const eligible=items.filter(g=>!g.ownership || g.ownership==='owned' || pins.includes(g.id));
-      ids=eligible.length===1 ? [eligible[0].id] : arrange(eligible,{...conditions,weather:climate??conditions.weather},{...(personalize?preferences:{}),fit:personalize?fitProfile.fit:undefined,locked:pins,useWeather:!!climate,memory:homeMemory}).map(g=>g.id);
+      const cond={...conditions,weather:climate??conditions.weather},options=homeOptions(climate);
+      ids=eligible.length===1 ? [eligible[0].id] : arrange(eligible,cond,options).map(g=>g.id);
       automatic.current=[...ids].sort().join('|');
+      if(eligible.length>1){
+        // The policy's other top looks are candidates the person did not see; only the staged one is exposed.
+        const shown=ids,others=recommendLooks(eligible,cond,options,5).map(l=>l.ids).filter(o=>outfitKey(o)!==outfitKey(shown));
+        showOnStage(openSession(wardrobeMode,{surface:'home-auto',candidates:[shown,...others],...learnInput(cond,options,climate?'forecast':'default')}),shown);
+      }
     }else if(incoming)automatic.current=null;
     engine.current?.setItems(items, nodes.current, ids??[],productHome);
     // 옷 목록이 바뀔 때만 다시 구성한다. 저장된 코디는 첫 구성에만 쓴다.
@@ -431,6 +463,8 @@ export default function SpaceHome({ go, paletteOpen=false, active=true, directSl
       const now = new Date();
       await saveLook(`${now.getMonth() + 1}월 ${now.getDate()}일 코디`, worn);
       haptic('success');
+      { const key=outfitKey(worn),c=currentSession('home');
+        recordInGroup(wardrobeMode,'home','saved',{ids:worn,candidateId:c?.session?.candidates.some(x=>x.candidateId===key)?key:undefined}); }
       setSavedLook(look);
       engine.current?.stamp();
       // 저장한 표시는 방울에서 잠깐 보여 주고 거둔다.
@@ -529,11 +563,11 @@ export default function SpaceHome({ go, paletteOpen=false, active=true, directSl
             const current=worn.flatMap(id=>byId(id)??[]);
             const next=shuffleLook(current,garments,pins).map(g=>g.id);
             if(next.join('|')===worn.join('|'))notify('지금 옷장에서 교체할 수 있는 다른 옷이 없어요.');
-            else {updateOutfit(next);haptic('selection');}
+            else {updateOutfit(next);haptic('selection');learnShown('home-shuffle',next,worn);}
           }}
           weather={weather} worn={worn} compact={mode==='closet'}
           setDrawer={open=>open ? engine.current?.toCloset() : engine.current?.toNear()}
-          apply={(ids,record)=>{updateOutfit(ids,'스타일링 적용',record);engine.current?.toNear();setTarget(null);}}
+          apply={(ids,record)=>{updateOutfit(ids,'스타일링 적용',record);engine.current?.toNear();setTarget(null);learnShown('chat',ids);}}
           navigate={openCommand} resize={()=>engine.current?.resize()}/></Suspense>
       </>}
       {paletteOpen && <BottomSheet adaptive title="컬러 스타일링" onClose={()=>go('home')}><Suspense fallback={null}><ColorWorkbench worn={worn} apply={ids=>{updateOutfit(ids,'스타일링 적용');engine.current?.toNear();go('home');}}/></Suspense></BottomSheet>}
@@ -585,9 +619,9 @@ export default function SpaceHome({ go, paletteOpen=false, active=true, directSl
         <OutfitTools item={byId(target.id)!} anchor={nodes.current.get(target.id)!} pinned={pins.includes(target.id)}
           choices={garments.filter(g=>g.category===byId(target.id)!.category&&!worn.includes(g.id)&&g.condition!=='수선 필요')}
           close={()=>setTarget(null)}
-          pin={()=>{history.checkpoint('의류 고정');setPins(old=>old.includes(target.id)?old.filter(id=>id!==target.id):[...old,target.id]);}}
-          replace={next=>{updateOutfit(worn.map(id=>id===target.id?next:id));setOutfitFocus(next);setTarget({id:next,x:0,y:0});haptic('selection');}}
-          remove={()=>{history.checkpoint('의류 제거');automatic.current=null;engine.current?.unwear(target.id);setTarget(null);}}
+          pin={()=>{history.checkpoint('의류 고정');recordInGroup(wardrobeMode,'home',pins.includes(target.id)?'unpinned':'pinned',{ids:[target.id]});setPins(old=>old.includes(target.id)?old.filter(id=>id!==target.id):[...old,target.id]);}}
+          replace={next=>{const after=worn.map(id=>id===target.id?next:id);recordInGroup(wardrobeMode,'home','swapped',{from:target.id,to:next,ids:after});updateOutfit(after);setOutfitFocus(next);setTarget({id:next,x:0,y:0});haptic('selection');}}
+          remove={()=>{history.checkpoint('의류 제거');recordInGroup(wardrobeMode,'home','removed',{ids:worn.filter(id=>id!==target.id),from:target.id});automatic.current=null;engine.current?.unwear(target.id);setTarget(null);}}
           ask={()=>{setAnchor(target.id);requestGarmentChat(wardrobeMode,target.id);setTarget(null);}}/>}
       {!productHome && target && byId(target.id) && (
         <div
@@ -687,7 +721,9 @@ export default function SpaceHome({ go, paletteOpen=false, active=true, directSl
           {choices.map((choice, i) => (
             <Button
               key={choice.map((g) => g.id).join('|')}
+              ref={el=>{if(!el)return;const stop=exposeWhenSeen(wardrobeMode,stripSession.current,outfitKey(choice.map(g=>g.id)),el);return ()=>stop();}}
               onClick={() => {
+                record(wardrobeMode,stripSession.current,'selected',{candidateId:outfitKey(choice.map(g=>g.id))});
                 engine.current?.setItems(
                   items,
                   nodes.current,

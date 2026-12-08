@@ -18,7 +18,8 @@ import { itemName, outfitMembers, type Garment, type Outfit } from './domain';
 import * as db from './storage';
 import { sampleGarments, sampleOutfits } from './sample';
 
-import { agentPreview, trialWorkspace } from './agent/preview';
+import { agentPreview } from './agent/preview';
+import { wardrobePrefix } from './wardrobeKeys';
 import { inFrame, menuReview, studioEnabled } from './design/runtime';
 
 export const testWardrobe = studioEnabled && (menuReview || inFrame || new URLSearchParams(location.search).has('wardrobe-preview'));
@@ -56,7 +57,7 @@ export function useStudio() {
   if (!store) throw Error('옷장을 열 수 없어요.');
   return store;
 }
-export const wardrobePrefix = trialWorkspace ? 'bello.ia.trial.v1.' : 'wardrobe.studio.v2.';
+export { wardrobePrefix };
 const change = 'studio-scope-change';
 function read(key: string) {
   try {

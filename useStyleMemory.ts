@@ -4,10 +4,11 @@ import { localDate } from './lookEngine';
 import { buildStyleMemory, recordSwap } from './styleMemory';
 import { buildTaste, eventsFrom, inferredPoints, logTaste, type TasteEvent } from './tasteModel';
 import type { Feedback, WearRow } from './outfitHarmony';
+import { learnFeedback } from './learning/feedback';
 
 /** Inferred taste from everything BELLO stores (tasteModel.ts). Off when personalization is off. */
 export function useTasteModel(enabled = true) {
-  const { garments, stylingGarments, outfits } = useStudio();
+  const { garments, stylingGarments, outfits, mode } = useStudio();
   const [learn] = useScopedState('agent.learnEdits', false);
   const [wear] = useScopedState<WearRow[]>('look.wear', []);
   const [feedback] = useScopedState<Feedback[]>('look.feedback', []);
@@ -23,7 +24,7 @@ export function useTasteModel(enabled = true) {
   const points = useMemo(() => inferredPoints(model, pool), [model, pool]);
   return {
     model, points,
-    log: (event: Omit<TasteEvent, 'at'>) => { if (enabled) setLogged(list => logTaste(list, { ...event, at: localDate() })); },
+    log: (event: Omit<TasteEvent, 'at'>) => { if (enabled) setLogged(list => logTaste(list, { ...event, at: localDate() })); learnFeedback(mode, event); },
     suppress: (key: string) => setSuppressed(list => [...new Set([...list, key])]),
     restore: (key: string) => setSuppressed(list => list.filter(k => k !== key)),
     suppressed,

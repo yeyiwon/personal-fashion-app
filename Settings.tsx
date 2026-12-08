@@ -12,6 +12,8 @@ import {BottomSheet} from './ui/choices';
 import {PiBellSimple,PiCamera,PiCaretDown,PiDatabase,PiFingerprint,PiPlugsConnected} from 'react-icons/pi';
 import { Button, Switch, TextField } from "./ui/controls";
 import { readQualityChoice, setQualityChoice, qualityState, type QualityChoice } from "./ui/adaptiveQuality";
+import { learningBackend, learningEnabled, setLearningEnabled, flushLearning } from "./learning/recorder";
+import { readDataset, importDataset } from "./learning/store";
 import { hapticBackend, hapticsEnabled, setHapticsEnabled, type HapticBackend } from "./ui/haptics";
 import { ProfileHeader, SegmentedControl } from './ui/controls';
 import { testWardrobe, wardrobePrefix } from './studio';
@@ -395,6 +397,7 @@ function DataSettings({ inline = false }: { inline?: boolean }) {
           </Button>
         )}
       </div>
+      <LearningData mode={mode}/>
       <div className="settings-data-block">
         <h2>활동 기록 내보내기</h2>
         <p>
@@ -530,4 +533,31 @@ function QualitySetting(){
   const [choice,setChoice]=useState<QualityChoice>(readQualityChoice);
   return <div className="memory-setting quality-setting"><span><strong>화면 효과</strong><small>{choice==='auto'?'기기 상태에 맞춰 유리 효과의 세기를 조절해요. 지금 '+({precision:'정밀',balanced:'균형',efficiency:'효율'}[qualityState.tier])+'.':'유리 효과의 세기를 고정했어요. 움직임 줄이기·투명도 줄이기 설정은 따로 적용돼요.'}</small></span>
     <SegmentedControl label="화면 효과" value={choice} change={v=>{const next=v as QualityChoice;setQualityChoice(next);setChoice(next);}} options={qualityOptions}/></div>;
+}
+
+// ML 02: the on-device learning log. Plain words for the person; numbers only, no charts.
+function LearningData({mode}:{mode:string}){
+  const [on,setOn]=useState(()=>learningEnabled(mode));
+  const [counts,setCounts]=useState<{sessions:number;events:number}|null>(null);
+  const [confirm,setConfirm]=useState(false);
+  const [status,setStatus]=useState('');
+  const file=useRef<HTMLInputElement>(null);
+  const backend=learningBackend(mode);
+  const refreshCounts=()=>void readDataset(backend,mode).then(d=>setCounts({sessions:d.sessions.length,events:d.events.length})).catch(()=>setCounts(null));
+  useEffect(()=>{setOn(learningEnabled(mode));refreshCounts();/* eslint-disable-next-line react-hooks/exhaustive-deps */},[mode]);
+  return <div className="settings-data-block learning-data">
+    <h2>취향 학습 기록</h2>
+    <p>추천한 코디와 그중 실제로 본 코디, 고르거나 고친 내용을 이 기기에만 기록해 다음 추천을 개선하는 데 써요. 사진·신체 치수·대화 내용은 기록하지 않고 외부로 보내지 않아요.</p>
+    <div className="memory-setting"><span><strong>기록하기</strong><small>{counts?'추천 '+counts.sessions+'회 · 행동 '+counts.events+'개':'기록 없음'}</small></span>
+      <Switch checked={on} change={v=>{setLearningEnabled(mode,v);setOn(v);}} label="취향 학습 기록"/></div>
+    <Button variant="secondary" className="quiet" onClick={()=>void flushLearning().then(()=>readDataset(backend,mode)).then(d=>{download(new Blob([JSON.stringify(d)],{type:'application/json'}),'bello-학습기록');setStatus('학습 기록 파일을 만들었어요.');})}>학습 기록 내보내기</Button>
+    <Button variant="secondary" className="quiet" onClick={()=>file.current?.click()}>학습 기록 가져오기</Button>
+    <input ref={file} hidden type="file" accept=".json,application/json" aria-label="학습 기록 파일" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;
+      void f.text().then(t=>importDataset(backend,JSON.parse(t))).then(r=>{setStatus('추천 '+r.sessions+'회와 행동 '+r.events+'개를 합쳤어요.');refreshCounts();}).catch(err=>setStatus(err instanceof Error?err.message:'가져오지 못했어요.'));}}/>
+    {!confirm?<Button variant="secondary" className="quiet" onClick={()=>setConfirm(true)}>학습 기록 초기화</Button>
+      :<div className="learning-reset"><p>학습 기록만 지워요. 옷장·코디·착장 기록은 그대로예요.</p>
+        <Button variant="secondary" onClick={()=>setConfirm(false)}>취소</Button>
+        <Button variant="primary" onClick={()=>void Promise.all([backend.clear('sessions'),backend.clear('events')]).then(()=>{setConfirm(false);setStatus('학습 기록을 초기화했어요.');refreshCounts();})}>초기화</Button></div>}
+    {status&&<p role="status" className="settings-hint">{status}</p>}
+  </div>;
 }

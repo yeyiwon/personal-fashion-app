@@ -1,3 +1,5 @@
+import { recordInGroup } from './learning/recorder';
+import { lookKey } from './outfitHarmony';
 import {useGarmentStyling} from './ui/GarmentActions';
 import {WardrobeGrid} from './WardrobeGrid';
 import {BottomSheet} from './ui/choices';
@@ -44,7 +46,7 @@ function WearCollage({items,layout}:{items:StudioGarment[];layout?:Layout}){
 }
 type WearDraft={date:string;editingId?:string;ids:string[];name:string;note:string};
 function Wear({ go, editing, finish }: Pick<PageProps, 'go'> & {editing?:WearEvent; finish?:(day:string)=>void}) {
-  const { garments, outfits, selectedIds, notify } = useStudio();
+  const { garments, outfits, selectedIds, notify, mode } = useStudio();
   const [entries, setEntries] = useScopedState<WearEvent[]>('look.wear', []);
   const [selectedDay,setSelectedDay] = useScopedState('look.day', localDate());
   const day=editing?.date ?? selectedDay;
@@ -99,6 +101,8 @@ function Wear({ go, editing, finish }: Pick<PageProps, 'go'> & {editing?:WearEve
       garmentIds: items.map((g) => g.id),
     };
     setEntries(prev => editing ? prev.map(old=>old.id===editing.id?row:old) : [...prev,row]);
+    // Wearing a recommended look is an outcome of that session (when one is open on home).
+    if(!editing)recordInGroup(mode,'home','worn',{ids:row.garmentIds,candidateId:lookKey(row.garmentIds)});
     storeDraft(null);setSelectedDay(day);
     notify('착용 기록을 저장했어요.');
     if(finish) finish(day); else go('wear');

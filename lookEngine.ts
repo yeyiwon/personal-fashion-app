@@ -81,6 +81,10 @@ const weatherTerms: Record<Climate, RegExp> = {
   추움: /코트|울|메리노|패딩|부츠|니트|기모/,
   '비·눈': /부츠|파카|재킷|트렌치|나일론|레인/,
 };
+/** Weather word match used by pieceReasons (exported for learning features, same rule). */
+export function matchesWeather(item: Garment & { material?: string }, climate: Climate) {
+  return weatherTerms[climate].test(item.name + ' ' + (item.material ?? ''));
+}
 export function matchesOccasion(item: Garment & { material?: string }, occasion: Occasion) {
   return occasionTerms[occasion].test(item.name + ' ' + (item.material ?? ''));
 }

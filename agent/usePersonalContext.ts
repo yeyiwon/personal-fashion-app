@@ -1,6 +1,7 @@
 // Personal intelligence inputs for a conversation turn, plus the memory commands every surface shares
 // ("…기억해 줘", "…기억 지워 줘", stated tastes). Sensitive text is refused before anything is stored.
-import { useScopedState } from '../studio';
+import { useScopedState, useStudio } from '../studio';
+import { learnFeedback } from '../learning/feedback';
 import { localDate } from '../lookEngine';
 import { useJourneys } from '../journeys';
 import { declaredTastes } from './declaredTaste';
@@ -67,6 +68,7 @@ export function usePersonalContext() {
     return { handled: false };
   }
 
-  const log = (event: Omit<TasteEvent, 'at'>) => { if (personalize) setLogged(list => logTaste(list, { ...event, at: today })); };
+  const { mode } = useStudio();
+  const log = (event: Omit<TasteEvent, 'at'>) => { if (personalize) setLogged(list => logTaste(list, { ...event, at: today })); learnFeedback(mode, event); };
   return { personalize, personal, memoryCommand, log };
 }

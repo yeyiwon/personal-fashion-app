@@ -1,3 +1,6 @@
+import { openSession, addToSession, record, recordInGroup, exposeWhenSeen, currentSession } from './learning/recorder';
+import { lookKey } from './outfitHarmony';
+import { firstConditions } from './lookEngine';
 import { haptic as tactile } from './ui/haptics';
 import {RecordStack} from './ui/RecordStack';
 import {MorphingSegmentedControl} from './ui/MorphingSegmentedControl';
@@ -229,6 +232,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
     if(!locked.includes(focused.id))setLayout({...layout,[focused.id]:arranged(focused.id)});
     setSharedPins(prev=>prev.includes(focused.id)?prev.filter(id=>id!==focused.id):[...prev,focused.id]);
     tactile(locked.includes(focused.id)?'selection':'commit'); // pin settles with a firm tick, unpin is lighter
+    recordInGroup(mode,'canvas',locked.includes(focused.id)?'unpinned':'pinned',{ids:[focused.id]});
   }
   function swap(next: string) {
     if (
@@ -246,6 +250,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
     setReplacement(null);
     setActive(next);
     tactile('selection');
+    recordInGroup(mode,'canvas','swapped',{from:focused.id,to:next,ids:ids.map(id=>id===focused.id?next:id)});
     setToolAnchor(null);
   }
   const [sheet, setSheet] = useState<
@@ -315,7 +320,16 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
     const positions={...layout};
     next.forEach((g,i)=>{if(g.id!==ids[i]&&layout[ids[i]]){positions[g.id]=layout[ids[i]];delete positions[ids[i]];}});
     setLayout(positions);setIds(next.map(g=>g.id));setToolAnchor(null);setActive('');
+    // ML 02: a shuffle on the canvas is a recommendation; the outfit before it was skipped, not disliked.
+    const nextIds=next.map(g=>g.id),c=currentSession('canvas');
+    const added=c?addToSession(mode,'canvas',nextIds):null;
+    if(added)record(mode,added.sessionId,'skipped',{candidateId:lookKey(ids)});
+    const sid=added?.sessionId??openSession(mode,{surface:'canvas-shuffle',garments,candidates:[ids,nextIds],conditions:firstConditions,weatherSource:'default',
+      options:{locked},wear:[],feedback:[],tastePoints:{},personalize:false});
+    if(!added)record(mode,sid,'exposed',{candidateId:lookKey(ids)}); // the outfit already on the canvas was seen
+    canvasExposure.current?.();canvasExposure.current=exposeWhenSeen(mode,sid,lookKey(nextIds));
   }
+  const canvasExposure=useRef<(()=>void)|null>(null);
   const drag = useRef<{ id: string; x: number; y: number; spot: Spot } | null>(
     null,
   );
@@ -430,6 +444,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
         setEditLookId(saved.id);
         setLayout(positions);
         tactile('success'); // only after the save resolved
+        recordInGroup(mode,'canvas','saved',{ids,candidateId:lookKey(ids)});
         notify('코디를 저장했어요.');
       }
       setSheet(null);
