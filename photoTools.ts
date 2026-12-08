@@ -174,3 +174,47 @@ export async function smallPhoto(preview: Blob, square = false) {
   bitmap.close();
   return canvas.toDataURL('image/jpeg', 0.72);
 }
+
+type Separated=Awaited<ReturnType<typeof separatePhoto>>;
+type SharedSeparation={promise:Promise<Separated>;controller:AbortController;holders:number;done:boolean;release?:ReturnType<typeof setTimeout>};
+const separations=new WeakMap<Blob,Map<string,SharedSeparation>>();
+
+/**
+ * One background separation per selected photo. Registration first analyses the photo while the person
+ * looks at product candidates, then opens the form for the same File; both ask here and share one run
+ * (and its finished result) instead of the form cancelling and repeating the inference.
+ * A run stops only when every caller has let go (with a short grace for the hand-off between screens).
+ * `fresh` is for "배경 다시 분리": it drops the stored result and runs again.
+ */
+export function separatePhotoOnce(source:Blob,input:Blob,signal:AbortSignal,bag=false,schedule:{priority?:'interactive'|'background';key?:string}={},fresh=false):Promise<Separated>{
+  signal.throwIfAborted();
+  let byOption=separations.get(source);
+  if(!byOption){byOption=new Map();separations.set(source,byOption);}
+  const slot=String(bag);
+  let entry=fresh?undefined:byOption.get(slot);
+  if(!entry){
+    const controller=new AbortController();
+    const created:SharedSeparation={controller,holders:0,done:false,promise:separatePhoto(input,controller.signal,bag,schedule)};
+    created.promise.then(()=>{created.done=true;},()=>{if(byOption!.get(slot)===created)byOption!.delete(slot);});
+    byOption.set(slot,created);
+    entry=created;
+  }
+  const shared=entry;
+  if(shared.done)return shared.promise;
+  shared.holders++;clearTimeout(shared.release);
+  return new Promise<Separated>((resolve,reject)=>{
+    let settled=false;
+    const leave=()=>{
+      if(settled)return;settled=true;
+      shared.holders--;
+      reject(signal.reason??new DOMException('취소했어요.','AbortError'));
+      if(shared.holders<=0&&!shared.done){
+        // The next screen usually joins within a few hundred milliseconds; keep the work for it.
+        shared.release=setTimeout(()=>{if(shared.holders<=0&&!shared.done){shared.controller.abort(signal.reason);if(byOption!.get(slot)===shared)byOption!.delete(slot);}},5000);
+      }
+    };
+    signal.addEventListener('abort',leave,{once:true});
+    shared.promise.then(value=>{if(settled)return;settled=true;shared.holders--;signal.removeEventListener('abort',leave);resolve(value);},
+      error=>{if(settled)return;settled=true;shared.holders--;signal.removeEventListener('abort',leave);reject(error);});
+  });
+}

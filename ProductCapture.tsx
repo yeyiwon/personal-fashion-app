@@ -12,7 +12,7 @@ import {IMAGE_ACCEPT,prepareImage,readImageHeader} from './images';
 import {fashionColor,swatches} from './fashionColors';
 import {catalogSwatch,labelQueries,matchingOption,evidenceRank,garmentTypes,garmentType,brandCorrection} from './captureSearch';
 import {categoryFromText} from './localVision';
-import {photoClassification,separatePhoto} from './photoTools';
+import {photoClassification,separatePhoto,separatePhotoOnce} from './photoTools';
 import {describePhoto,visualDistance} from './visualProduct';
 import {getImage} from './storage';
 import {useStudio} from './studio';
@@ -164,7 +164,7 @@ export default function ProductCapture({photo,order,backRef,onStage,active=true,
       const [text,classification,matte]=await Promise.all([
         readLabel(Math.max(prepared.width,prepared.height)>2000?prepared.preview:prepared.original,signal).catch(()=>''),
         file===photo?photoClassification(prepared.original,signal).catch(()=>null):null,
-        file===photo?separatePhoto(prepared.original,signal).catch(()=>null):null,
+        file===photo?separatePhotoOnce(file,prepared.original,signal,/가방|핸드백|bag|tote|purse/i.test(file.name)).catch(()=>null):null,
       ]);
       signal.throwIfAborted();
       setHits([]);setProduct(null);setLines(text.slice(0,650));

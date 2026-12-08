@@ -16,7 +16,7 @@ import {
   type Condition,
 } from './domain';
 import { type PreparedImage, localImageProcessor } from './images';
-import { separatePhoto } from './photoTools';
+import { separatePhoto, separatePhotoOnce } from './photoTools';
 import { fashionColor, swatches } from './fashionColors';
 import { categoryFromText } from './localVision';
 import { suggestCategory } from './stylistActions';
@@ -71,14 +71,16 @@ export function GarmentForm({
   const touchedColor=useRef(false);
   const [approved,setApproved]=useState(false);
   const [maskFailed,setMaskFailed]=useState(false);
-  async function removeBackground(source=prepared) {
+  async function removeBackground(source=prepared, fresh=false) {
     if (!source || masking.current) return;
     const request = new AbortController();
     masking.current = request;
 
     setSeparating(true);setMaskFailed(false);setApproved(false);setCutout(null);setUseCutout(false);
     try {
-      const result = await separatePhoto(source.original, request.signal, /가방|핸드백|bag|tote|purse/i.test(file?.name??edit?.name??"") || draft.category==="가방", {key:'garment-form'});
+      const bag = /가방|핸드백|bag|tote|purse/i.test(file?.name??edit?.name??"") || draft.category==="가방";
+      // Same File as the capture step → reuse that run or its result (photoTools.separatePhotoOnce).
+      const result = file ? await separatePhotoOnce(file, source.original, request.signal, bag, {key:'garment-form'}, fresh) : await separatePhoto(source.original, request.signal, bag, {key:'garment-form'});
       if (request.signal.aborted) return;
       setCutout(result);
       setUseCutout(true);
@@ -345,7 +347,7 @@ export function GarmentForm({
                 type="button"
                 className="plain"
                 busy={separating}
-                onClick={() => {void removeBackground();}}
+                onClick={() => {void removeBackground(prepared, true);}}
               >
                 {separating ? (download&&download.loaded<download.total?`분리 모델 받는 중 ${Math.round(download.loaded/download.total*100)}%`:'배경 분리 중…') : edit?'사진·이름으로 다시 분석':cutout?'배경 다시 분리':'배경 분리'}
               </Button>
