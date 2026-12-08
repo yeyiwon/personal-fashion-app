@@ -42,6 +42,15 @@
 
 ## 작업 기록
 
+### 2026-12-08 · STEP 07 대표 흐름: 옷장 Composable Workspace (`feature/composable-workspace`, 검수 대기)
+
+- 기준: STEP 06 브랜치 위(운영 미반영). 기록 `docs/product/composable-workspace.md`.
+- 감사: 다른 옷을 누르면 교체만 됨, 여러 벌 코디는 6탭+`#/direct` 이동, 편집 중 "옷장에서 고르기"가 두 번째 옷장을 엶, 작업 상태가 useState라 이동·새로고침에 사라짐.
+- 구현: 같은 표면이 담은 수에 따라 piece(동사+함께 담기)/pair(비교)/look(선반)으로 재구성(`ui/workspaceLayout.ts`), 옷장 타일을 눌러 담기·빼기(최대 6), 편집↔선반 접기(실제 옷장이 선택기), 나머지 채우기(규칙 엔진), `closet.workspace` scoped state로 복원, 2벌 이상은 대화 맥락에 draft로 전달.
+- 결과: 3벌 코디 시작 6탭+이동 → 4탭·이동 0, 저장 후 같은 갤러리로 복귀, 새로고침 복원. 테스트 `workspace-layout-check` 8, lint·typecheck·test·build 통과.
+- 성능: 4배 감속 담기 4회에서 50ms 초과 프레임 STEP 06 4–5 → 5–8(원인 줄였으나 남음). iPhone 미검증.
+- 다음(승인 후): 저장 코디·여행·대화·위시리스트 확장, 메뉴 분리·결합, 햅틱 이벤트.
+
 ### 2026-12-08 · STEP 06 Finalization (`feature/optical-material`)
 
 - 재질 v2: 바깥 헤어라인·Fresnel 선·굴절 띠·내부 확산·두께·초승달 정반사·3단 부유 그림자·`@property --touch` 터치 반응을 공통 토큰으로. 실제는 투과뿐, 나머지는 근사로 명시.

@@ -160,7 +160,7 @@ export function SavedOutfits({go}:PageProps){
 import {useOpenShopping} from './agent/openShopping';
 // embedded: rendered inside the wardrobe workspace instead of the direct page. Same editor,
 // the workspace supplies the heading and the way back to the wardrobe.
-export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: { openDock?: boolean } }) {
+export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: { openDock?: boolean; pickFromWardrobe?: () => void } }) {
   const shop=useOpenShopping(go);
   const history=useOutfitHistory();
   const style=useGarmentStyling(go);
@@ -590,7 +590,10 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
         </div>
         {replacement&&focused&&<div className="swap-stage"><GarmentStack items={alternatives} value={replacement.candidate} change={candidate=>setReplacement({...replacement,candidate})}/>
           <div className="swap-confirm"><button onClick={()=>setReplacement(null)}>취소</button><button onClick={()=>swap(replacement.candidate)}>교체 확정</button></div></div>}
-          <StylingDock hidden={!!replacement} items={garments} ids={ids} open={drawer} setOpen={setDrawer} toggle={toggle} register={()=>go('register')}/>
+          {embedded?.pickFromWardrobe
+            // In the wardrobe workspace the wardrobe itself is the picker: fold back to it instead of opening a second one.
+            ?<div className="styling-dock" hidden={!!replacement}><button className="styling-dock-handle" onClick={embedded.pickFromWardrobe}><PiCoatHanger/>옷장에서 고르기</button></div>
+            :<StylingDock hidden={!!replacement} items={garments} ids={ids} open={drawer} setOpen={setDrawer} toggle={toggle} register={()=>go('register')}/>}
       </div>
       {(sheet === 'delete' || sheet === 'reset') && (
         <Sheet

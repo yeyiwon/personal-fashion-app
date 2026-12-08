@@ -12,6 +12,7 @@ import { GarmentPhoto, Icon } from './presentation';
 import { useStudio,useScopedState, testWardrobe, type PageProps } from './studio';
 import OutfitCanvas, { SavedOutfits } from './OutfitCanvas';
 import { WardrobeWorkspace, type WorkspaceStage } from './ui/WardrobeWorkspace';
+import { SHELF_LIMIT, toggleShelf } from './ui/workspaceLayout';
 import { useWorkContext, revisionOf } from './agent/workContext';
 
 import './closet.css';
@@ -117,9 +118,12 @@ function Shelf({ page, go }: PageProps) {
   },[register,deepLink,garments]);
   const wish = page === 'candidates';
   // Owned pieces open the wardrobe workspace in place; wishlist keeps its floating tools.
-  const [workspace,setWorkspace]=useState<{item:StudioGarment;anchor:HTMLElement;stage:WorkspaceStage}|null>(null);
-  useEffect(()=>setWorkspace(null),[mode]);
-  const current=workspace&&(garments.find(g=>g.id===workspace.item.id)??null);
+  // Interface memory (STEP 07): what is gathered, which piece is in focus and the stage survive route
+  // changes and reloads (scoped per wardrobe). Only ids are kept; the tile is found again on screen.
+  const [workspace,setWorkspace]=useScopedState<{ids:string[];focus:string;stage:WorkspaceStage}|null>('closet.workspace',null);
+  const gathered=workspace?workspace.ids.map(id=>garments.find(g=>g.id===id)).filter((g):g is StudioGarment=>!!g):[];
+  const current=workspace&&(gathered.find(g=>g.id===workspace.focus)??gathered.at(-1)??null);
+  const anchorOf=(id:string)=>shelf?.querySelector<HTMLElement>('[data-piece-id="'+CSS.escape(id)+'"]')?.closest('button')??null;
   // Context for the shared conversation. From the wardrobe, an applied look opens the workspace;
   // on the wishlist, the chosen product is the selection and a look opens in direct styling.
   const [shelf,setShelf]=useState<HTMLDivElement|null>(null);
@@ -133,13 +137,21 @@ function Shelf({ page, go }: PageProps) {
         const first=garments.find(g=>g.id===ids[0]);
         if(!first||ids.some(id=>!garments.some(g=>g.id===id)))return {ok:false,message:'옷장에 없는 옷이 있어 적용할 수 없어요.'};
         setEditLookId(null);setPins([]);setSelectedIds(ids);
-        setWorkspace({item:first,anchor:shelf?.querySelector<HTMLElement>('[data-piece-id="'+CSS.escape(first.id)+'"]')?.closest('button')??shelf??document.body,stage:'compose'});
+        setWorkspace({ids:[...ids],focus:first.id,stage:'compose'});
         return {ok:true,message:'작업 공간에 담았어요.'};
       }}},shelf);
   function pick(item:StudioGarment,anchor:HTMLButtonElement){
     if(!picked&&page!=='candidates'&&(!item.ownership||item.ownership==='owned')){
       setTools(null);
-      setWorkspace(old=>old?.item.id===item.id&&old.stage==='focus'?null:{item,anchor,stage:'focus'});
+      // Tapping more pieces gathers them on the same surface (compare → look); tapping a gathered piece lets it go.
+      setWorkspace(old=>{
+        if(!old||old.stage==='detail'&&!old.ids.includes(item.id))return {ids:[item.id],focus:item.id,stage:'focus'};
+        const next=toggleShelf(old.ids,item.id);
+        if(next.full){notify(SHELF_LIMIT+'벌까지 함께 담을 수 있어요.');return old;}
+        if(!next.ids)return null;
+        return {ids:next.ids,focus:next.ids.includes(old.focus)?(old.ids.includes(item.id)?old.focus:item.id):next.ids.at(-1)!,stage:'focus'};
+      });
+      void anchor;
       return;
     }
     if(!picked){setTools(old=>old?.item.id===item.id?null:{item,anchor});return;}
@@ -185,13 +197,16 @@ function Shelf({ page, go }: PageProps) {
           </Button>
         </div>
       ) : (
-        <LivingWardrobe items={garments} key={mode} selecting={picked!==null} arrival={arrival} marked={picked??undefined}
+        <LivingWardrobe items={garments} key={mode} selecting={picked!==null} arrival={arrival} marked={picked??(!wish&&workspace&&workspace.stage!=='compose'&&workspace.ids.length>1?workspace.ids:undefined)}
           onPick={pick}
         />
       )}
       {tools&&<GarmentActions {...tools} go={go} close={()=>setTools(null)}/>}
-      {workspace&&current&&!wish&&<WardrobeWorkspace item={current} anchor={workspace.anchor.isConnected?workspace.anchor:null} stage={workspace.stage}
-        setStage={stage=>setWorkspace(old=>old&&{...old,stage})} close={()=>setWorkspace(null)} go={go}/>}
+      {workspace&&current&&!wish&&<WardrobeWorkspace item={current} items={gathered} anchor={anchorOf(current.id)} stage={workspace.stage}
+        setStage={stage=>setWorkspace(old=>old&&{...old,stage})} close={()=>setWorkspace(null)} go={go}
+        add={id=>setWorkspace(old=>old&&{...old,ids:toggleShelf(old.ids.filter(x=>x!==id),id).ids??old.ids,focus:id})}
+        remove={id=>setWorkspace(old=>{if(!old)return old;const ids=old.ids.filter(x=>x!==id);return ids.length?{...old,ids,focus:ids.includes(old.focus)?old.focus:ids.at(-1)!}:null;})}
+        fold={ids=>setWorkspace(old=>{const kept=ids.filter(id=>garments.some(g=>g.id===id)).slice(0,SHELF_LIMIT);return kept.length?{ids:kept,focus:kept.includes(old?.focus??'')?old!.focus:kept[0]!,stage:'focus'}:old&&{...old,stage:'focus'};})}/>}
       {picked&&<button className="identity-action" onClick={()=>setPicked(null)}>선택 취소</button>}
       {picked && picked.length>0 && <div className="closet-compose"><Button variant="primary" onClick={()=>{setEditLookId(null);setSelectedIds(picked);setPicked(null);go('direct');}}>선택한 {picked.length}벌로 코디하기</Button></div>}
       {(register || deepLink) && <RegistrationSheet destination={wish?'candidate':'owned'} go={go} initialMethod={page==='purchase-link'?'link':undefined} camera={page==="camera"} onClose={()=>{setRegister(false);if(deepLink)go("closet");}}/>}

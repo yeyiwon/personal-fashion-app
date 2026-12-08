@@ -88,3 +88,54 @@ main.page-closet:has(.wardrobe-workspace[data-stage=focus]) .living-wardrobe { p
 main.page-closet:has(.wardrobe-workspace[data-stage=detail]) .living-wardrobe { padding-bottom: 320px; }
 
 .ws-ask svg { width: 24px; height: auto; }
+
+/* ── Gathering (STEP 07 Composable Space) ─────────────────────────────────────────
+   The same surface recomposes with what is gathered: one piece → verbs and companions,
+   two → a side-by-side comparison, more → a shelf of the look being gathered.
+   Pieces are photographs on light, not cards; actions stay in one predictable row. */
+.ws-companions { display: flex; align-items: center; gap: 8px; padding: 0 12px 12px; flex-wrap: wrap; }
+.ws-companions > span { font: var(--type-caption, 12px/1.3 sans-serif); color: rgb(36 38 40 / .6); margin-right: 2px; }
+.ws-companions button { position: relative; width: 52px; height: 52px; padding: 4px; border: 0; border-radius: 16px; background: transparent; }
+.ws-companions button img { width: 100%; height: 100%; object-fit: contain; }
+.ws-companions button svg { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; padding: 3px; border-radius: 50%;
+  background: var(--brand-ink, #242628); color: #fff; box-shadow: 0 0 0 2px rgb(250 250 252 / .9); }
+.ws-companions small { flex-basis: 100%; font: var(--type-caption, 11px/1.3 sans-serif); color: rgb(36 38 40 / .5); }
+
+.ws-gather { display: grid; gap: 10px; padding: 0 12px 12px; }
+.ws-shelf { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 4px; }
+.ws-shelf::-webkit-scrollbar { display: none; }
+.ws-shelf-piece { position: relative; flex: 0 0 auto; display: grid; justify-items: center; gap: 4px; width: 76px; }
+.ws-shelf-piece img { width: 76px; height: 84px; object-fit: contain; }
+.ws-shelf-piece > span { max-width: 100%; font: var(--type-caption, 11px/1.25 sans-serif); color: rgb(36 38 40 / .7);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-shelf-piece::before { content: ""; position: absolute; left: 14%; right: 14%; top: 74px; height: 8px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(36 32 40 / .16), transparent); pointer-events: none; }
+.ws-shelf-remove { position: absolute; top: -2px; right: -2px; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: rgb(250 250 252 / .86); color: rgb(36 38 40 / .72); font-size: 13px;
+  box-shadow: inset 0 0 0 .6px rgb(30 26 36 / .12), 0 2px 5px -2px rgb(30 26 36 / .3); }
+/* A pair is a comparison: both pieces large and equal. */
+.ws-gather[data-purpose=pair] .ws-shelf { justify-content: center; gap: 18px; }
+.ws-gather[data-purpose=pair] .ws-shelf-piece { width: min(42%, 150px); }
+.ws-gather[data-purpose=pair] .ws-shelf-piece img { width: 100%; height: 128px; }
+.ws-gather[data-purpose=pair] .ws-shelf-piece::before { top: 118px; }
+.ws-gather[data-purpose=pair] .ws-shelf-piece > span { font: var(--type-body, 13px/1.3 sans-serif); color: var(--brand-ink, #242628); }
+.ws-note { margin: 0; text-align: center; font: var(--type-body, 13px/1.4 sans-serif); color: rgb(36 38 40 / .72); text-wrap: balance; }
+.ws-note[data-tone=caution] { color: #7a5a4e; }
+.ws-gather-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ws-gather-actions button { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 999px;
+  font: var(--type-button, 600 14px/1 sans-serif); color: inherit; background: rgb(255 255 255 / .7);
+  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 .6px rgb(255 255 255 / .85), 0 0 0 .5px rgb(30 26 36 / .09), 0 6px 12px -9px rgb(30 26 36 / .3);
+  transition: scale .16s var(--soft-easing, ease); }
+.ws-gather-actions button:first-child { color: #fff;
+  background: linear-gradient(180deg, #ffffff1f 0, #ffffff00 44%), linear-gradient(110deg, #34303a, #201e23 62%, #2a2730);
+  box-shadow: inset 0 1px 0 #ffffff38, inset 0 -1.5px 2px #00000040, 0 0 0 .5px #1e1a2433, 0 10px 18px -12px #1e1a2499; }
+.ws-gather-actions button:active { scale: .97; }
+.ws-gather-actions svg { font-size: 18px; }
+main.page-closet:has(.wardrobe-workspace[data-purpose=pair]) .living-wardrobe { padding-bottom: 330px; }
+main.page-closet:has(.wardrobe-workspace[data-purpose=look]) .living-wardrobe { padding-bottom: 270px; }
+main.page-closet:has(.wardrobe-workspace[data-purpose=piece]) .living-wardrobe { padding-bottom: 210px; }
+/* Gathered tiles in the wardrobe sink very slightly, as if picked up. */
+.living-wardrobe .wc-piece.marked .wc-piece-photo img { translate: 0 -2px; transition: translate .2s var(--soft-easing, ease); }
+@media (prefers-reduced-motion: reduce) { .ws-gather-actions button { transition: none; } .living-wardrobe .wc-piece.marked .wc-piece-photo img { translate: none; } }
+
+.ws-hero[hidden] { display: none; }
