@@ -5,6 +5,7 @@
  * error, or by releaseSubjectModel(), which returns all of its memory. Cancelling one request
  * rejects it at once; the worker skips it if it has not started and drops the result if it has.
  */
+import {quietIn} from './ui/interaction';
 import {heapMB,recordInference,watchFrames} from './inference/profiler';
 import {endActivity,setActivity} from './ui/intelligence';
 const SIZE=320;
@@ -103,9 +104,23 @@ function maskOf(rgb:Uint8ClampedArray,signal:AbortSignal){
 }
 // Worker Scheduler: one request in the worker at a time; interactive requests go before background
 // work (repairs of older photos); a newer request with the same key makes the older waiting one stale.
+// STEP 09: background jobs start only once touch/scroll/typing has paused (max 3 s of waiting).
+const BACKGROUND_MAX_WAIT=3000;
+let deferTimer:ReturnType<typeof setTimeout>|undefined,deferredSince=0;
+export const deferStats={deferrals:0,forced:0};
 function pump(){
   if(busy)return;
   const index=waiting.findIndex(w=>w.priority==='interactive');
+  const peek=waiting[index>=0?index:0];
+  if(peek?.priority==='background'){
+    const wait=quietIn(),now=performance.now();
+    if(wait>0&&!(deferredSince&&now-deferredSince>BACKGROUND_MAX_WAIT)){
+      if(!deferredSince){deferredSince=now;deferStats.deferrals++;}
+      clearTimeout(deferTimer);deferTimer=setTimeout(pump,wait+16);return;
+    }
+    if(wait>0)deferStats.forced++;
+  }
+  deferredSince=0;
   const next=waiting.splice(index>=0?index:0,1)[0];
   if(!next)return;
   if(next.signal.aborted){next.reject(next.signal.reason);pump();return;}
@@ -122,7 +137,7 @@ function schedule(rgb:Uint8ClampedArray,signal:AbortSignal,priority:Priority,key
     waiting.push(entry);pump();
   });
 }
-export const schedulerState=()=>({waiting:waiting.length,busy,interactiveWaiting:waiting.filter(w=>w.priority==='interactive').length});
+export const schedulerState=()=>({waiting:waiting.length,busy,interactiveWaiting:waiting.filter(w=>w.priority==='interactive').length,...deferStats});
 
 /** Alpha guide at the canvas size (RGBA, alpha channel used). Run offline after the first download. */
 export async function subjectMask(canvas:HTMLCanvasElement,signal:AbortSignal,options:{priority?:Priority;key?:string}={}){

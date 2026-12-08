@@ -247,25 +247,21 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       await refresh();
     }
   }
+  // STEP 09: a toast or a load flag used to hand every consumer a new value and re-render the whole app,
+  // retained screens included. Functions go through a ref so their identity stays stable.
+  const latest=useRef({setMode,saveLook,removeLook});latest.current={setMode,saveLook,removeLook};
+  const stable=useMemo(()=>({
+    setMode:(next:Mode)=>latest.current.setMode(next),
+    saveLook:(name:string,ids:string[],id?:string)=>latest.current.saveLook(name,ids,id),
+    removeLook:(id:string)=>latest.current.removeLook(id),
+  }),[]);
+  const value=useMemo<Studio>(()=>({
+    mode,...stable,garments,outfits,stylingGarments,refresh,selectedIds,setSelectedIds,
+    activeGarmentId,setActiveGarmentId,editLookId,setEditLookId,notify,
+  }),[mode,stable,garments,outfits,stylingGarments,refresh,selectedIds,setSelectedIds,activeGarmentId,setActiveGarmentId,editLookId,setEditLookId,notify]);
   return (
     <Context.Provider
-      value={{
-        mode,
-        setMode,
-        garments,
-        outfits,
-        stylingGarments,
-        refresh,
-        saveLook,
-        removeLook,
-        selectedIds,
-        setSelectedIds,
-        activeGarmentId,
-        setActiveGarmentId,
-        editLookId,
-        setEditLookId,
-        notify,
-      }}
+      value={value}
     >
       {ready ? children : <main className="bello-system-state" aria-busy="true"><BrandWordmark/><Spinner label="옷장을 여는 중"/></main>}
       {error && (

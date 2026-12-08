@@ -1,0 +1,28 @@
+/* STEP 09 Adaptive Graphics Quality. Same composition, colours and materials in every tier; only the
+   costliest layers get lighter. html[data-backdrop] (refraction vs diffusion) is switched in adaptiveQuality.ts. */
+
+/* efficiency: shorter blur and no saturation boost on floating glass (blur cost grows with radius),
+   no Fresnel ring, no light following the finger. Fill opacity rises a little so text contrast holds. */
+html[data-quality=efficiency]:not([data-optics=a]) :is(
+  #root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,
+  .garment-tools-position .garment-tools.garment-tools,
+  #root .context-chat .context-entry){
+  --o-blur:10px;
+  -webkit-backdrop-filter:blur(var(--o-blur)) brightness(1.03);
+  backdrop-filter:blur(var(--o-blur)) brightness(1.03);
+}
+html[data-quality=efficiency]:not([data-optics=a]) :is(
+  #root.bello-app-shell .agent-composer.agent-composer,
+  .wardrobe-pocket .pocket-surface){
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+}
+html[data-quality=efficiency]:not([data-optics=a]) .focus-layer .focus-glass{
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+}
+html[data-quality=efficiency]:not([data-optics=a]) :is(
+  #root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,
+  .garment-tools-position .garment-tools.garment-tools,
+  #root .context-chat .context-entry,
+  #root.bello-app-shell .agent-composer.agent-composer,
+  .wardrobe-pocket .pocket-surface)::before{display:none}
+html[data-quality=efficiency] .app-atmosphere .atmosphere-second{transition:none}

@@ -1,10 +1,8 @@
-import {garmentPalette} from './colorAnalysis';
 import {subjectMask,VisionError} from './subjectMask';
 import {maskBackend,reportMaskFailure} from './inference/vision';
 import {recordInference} from './inference/profiler';
 import { analyseGarment, visionAvailable } from './localVision';
-import { refineMatte,cleanTransparentMatte } from './alphaMatte';
-import { representativeColor } from './images';
+import { prepareInWorker, finishInWorker } from './inference/pixels';
 
 async function canvasFor(blob: Blob, edge=720) {
   const bitmap = await createImageBitmap(blob);
@@ -54,18 +52,6 @@ export async function photoClassification(blob:Blob,signal:AbortSignal) {
   return result;
 }
 const MODEL_BUDGET_MS=12000;
-// separatePhoto's acceptance rule: some clear backdrop and some solid garment.
-function usable(data:Uint8ClampedArray){
-  const area=data.length/4;let outside=0,solid=0;
-  for(let i=3;i<data.length;i+=4){if(data[i]!<12)outside++;if(data[i]!>232)solid++;}
-  return outside>=area*.035 && solid>=area*.012;
-}
-// Overlap of two alpha layers (RGBA) as intersection over union.
-function agreement(a:Uint8ClampedArray,b:Uint8ClampedArray){
-  let inter=0,union=0;
-  for(let i=3;i<a.length;i+=4){const A=a[i]!>127,B=b[i]!>127;if(A&&B)inter++;if(A||B)union++;}
-  return union?inter/union:0;
-}
 export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false, schedule:{priority?:'interactive'|'background';key?:string}={}) {
   const {canvas,ctx}=await canvasFor(blob,1280);
   const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
@@ -75,18 +61,15 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false, 
   signal.throwIfAborted();
   const category=native?.category;
   const openings=bag || category==='가방';
-  let needsReview=false,usedFallback=false;
-  let clear=0;
-  for(let i=3;i<pixels.data.length;i+=4)if(pixels.data[i]!<8)clear++;
-  if(clear>canvas.width*canvas.height*.04){
-    cleanTransparentMatte(pixels,openings);
-  }else{
+  // STEP 09: the pixel loops (≈260ms per photo at 1x, in 85–190ms blocks) run in a worker.
+  const prepared=await prepareInWorker({width:pixels.width,height:pixels.height,data:pixels.data,openings});
+  signal.throwIfAborted();
+  let guide:Uint8ClampedArray|undefined;
+  const plainOk=!prepared.transparent&&prepared.plainOk;
+  if(!prepared.transparent){
     // Two independent estimates. The backdrop heuristic alone accepted dark-on-dark and
     // textured-floor photos with most of the garment cut away, so the model leads whenever it
     // runs, and the heuristic decides only whether the result still needs the user's check.
-    const plain={width:pixels.width,height:pixels.height,data:new Uint8ClampedArray(pixels.data)};
-    const plainOk=refineMatte(plain,undefined,openings)&&usable(plain.data);
-    let guide:Uint8ClampedArray|undefined;
     if(native?.cutout){
       const layer=await createImageBitmap(await (await fetch(native.cutout,{signal})).blob());
       try{
@@ -118,29 +101,21 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false, 
         :(clearTimeout(timer),signal.removeEventListener('abort',follow),undefined);
       if(!backend&&!plainOk)throw Error('이 기기에서는 지금 사진 분리 모델을 쓸 수 없어요. 원본만 보관하고 나중에 다시 시도해 주세요.');
     }
-    if(guide && refineMatte(pixels,guide,openings) && usable(pixels.data)){
-      needsReview=!(plainOk && agreement(plain.data,guide)>=.9);
-    }else if(plainOk){
-      // The backdrop heuristic alone was wrong on dark-on-dark and textured floors (docs/qa/on-device-vision),
-      // so without the model the person confirms the cutout before it is used.
-      pixels.data.set(plain.data);needsReview=true;usedFallback=true;
-      recordInference({job:'fallback-'+Date.now(),at:Date.now(),task:'subject-mask',model:'heuristic',modelVersion:'alphaMatte',modelBytes:null,backend:'main-thread',quantization:'n/a',
-        cached:null,loadMs:null,preMs:null,inferMs:null,postMs:null,totalMs:0,heapMB:null,longFrames:null,worstFrameMs:null,outcome:'fallback',error:guide===undefined?'model unavailable':'model result rejected',externalCalls:0});
-    }else throw Error('옷의 경계를 확인할 수 없어요.');
   }
+  const finished=await finishInWorker({width:pixels.width,height:pixels.height,data:prepared.transparent?prepared.data:pixels.data,openings,
+    transparent:prepared.transparent,plain:prepared.transparent?undefined:prepared.plain,plainOk,guide});
   signal.throwIfAborted();
-  let left=canvas.width,top=canvas.height,right=-1,bottom=-1,outside=0,solid=0;
-  for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){
-    const alpha=pixels.data[(y*canvas.width+x)*4+3]!;
-    if(alpha<12)outside++;
-    if(alpha>232)solid++;
-    if(alpha>12){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
+  if(!finished.ok){
+    if(finished.reason==='no-boundary')throw Error('옷의 경계를 확인할 수 없어요.');
+    throw Error('분리된 의류가 불분명해요. 다른 사진을 선택하거나 원본만 보관해 주세요.');
   }
-  const area=canvas.width*canvas.height;
-  if(outside<area*.035 || solid<area*.012 || right<=left || bottom<=top)throw Error('분리된 의류가 불분명해요. 다른 사진을 선택하거나 원본만 보관해 주세요.');
-  // STEP 05: palette from garment pixels only; its primary becomes the stored color.
-  const palette=garmentPalette(pixels.data,pixels.width,pixels.height).colors;
-  const color=palette[0]?.hex??representativeColor(pixels.data,pixels.width,pixels.height,true);
+  const {needsReview,usedFallback,palette,color,box:{left,top,right,bottom}}=finished;
+  if(usedFallback)
+    // The backdrop heuristic alone was wrong on dark-on-dark and textured floors (docs/qa/on-device-vision),
+    // so without the model the person confirms the cutout before it is used.
+    recordInference({job:'fallback-'+Date.now(),at:Date.now(),task:'subject-mask',model:'heuristic',modelVersion:'alphaMatte',modelBytes:null,backend:'main-thread',quantization:'n/a',
+      cached:null,loadMs:null,preMs:null,inferMs:null,postMs:null,totalMs:0,heapMB:null,longFrames:null,worstFrameMs:null,outcome:'fallback',error:guide===undefined?'model unavailable':'model result rejected',externalCalls:0});
+  pixels.data.set(finished.data);
   const pad=2;
   canvas.width=right-left+1+2*pad;canvas.height=bottom-top+1+2*pad;
   ctx.putImageData(pixels, pad-left, pad-top);

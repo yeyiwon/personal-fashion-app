@@ -11,6 +11,7 @@ import './ui/identity.css';
 import {BottomSheet} from './ui/choices';
 import {PiBellSimple,PiCamera,PiCaretDown,PiDatabase,PiFingerprint,PiPlugsConnected} from 'react-icons/pi';
 import { Button, Switch, TextField } from "./ui/controls";
+import { readQualityChoice, setQualityChoice, qualityState, type QualityChoice } from "./ui/adaptiveQuality";
 import { hapticBackend, hapticsEnabled, setHapticsEnabled, type HapticBackend } from "./ui/haptics";
 import { ProfileHeader, SegmentedControl } from './ui/controls';
 import { testWardrobe, wardrobePrefix } from './studio';
@@ -208,6 +209,7 @@ function Account({go}:Pick<PageProps,'go'>){
         <p>옷 사진의 배경은 이 기기에서 분리해요. 현재 위치 날씨를 선택하면 브라우저의 위치 권한을 사용해요.</p>
         <p>Google 로그인 · 미연결<br/>Calendar 일정 읽기 · 미연결<br/>Gmail 구매 메일 읽기 · 미연결</p>
         <HapticSetting/>
+        <QualitySetting/>
       </SettingSection>
       <SettingSection title="알림 관리" icon={<PiBellSimple aria-hidden="true"/>}>
         <ProactiveSettings/><SavedPriceRules/>
@@ -520,4 +522,11 @@ function HapticSetting(){
   const backend=hapticBackend();
   return <div className="memory-setting"><span><strong>진동 피드백</strong><small>{hapticNote[backend]}</small></span>
     <Switch checked={on} change={value=>{setHapticsEnabled(value);setOn(value);}} label="진동 피드백"/></div>;
+}
+
+const qualityOptions:{value:QualityChoice;label:string}[]=[{value:'auto',label:'자동'},{value:'precision',label:'정밀'},{value:'balanced',label:'균형'},{value:'efficiency',label:'효율'}];
+function QualitySetting(){
+  const [choice,setChoice]=useState<QualityChoice>(readQualityChoice);
+  return <div className="memory-setting quality-setting"><span><strong>화면 효과</strong><small>{choice==='auto'?'기기 상태에 맞춰 유리 효과의 세기를 조절해요. 지금 '+({precision:'정밀',balanced:'균형',efficiency:'효율'}[qualityState.tier])+'.':'유리 효과의 세기를 고정했어요. 움직임 줄이기·투명도 줄이기 설정은 따로 적용돼요.'}</small></span>
+    <SegmentedControl label="화면 효과" value={choice} change={v=>{const next=v as QualityChoice;setQualityChoice(next);setChoice(next);}} options={qualityOptions}/></div>;
 }

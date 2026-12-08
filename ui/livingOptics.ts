@@ -40,7 +40,7 @@ export function installLivingOptics(){
   // While held, the highlight follows the finger a little (the light moves, the surface does not).
   let frame=0,pending:PointerEvent|null=null;
   function follow(event:PointerEvent){
-    if(!active||!event.isPrimary)return;
+    if(!active||!event.isPrimary||root.dataset.quality==='efficiency')return;
     pending=event;
     if(frame)return;
     frame=requestAnimationFrame(()=>{

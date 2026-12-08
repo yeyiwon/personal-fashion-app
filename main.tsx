@@ -7,12 +7,17 @@ import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import { Button, Disclosure } from "./ui/controls";
 import { Tabs } from './ui/choices';
 import {
+  Component,
+  createElement,
   lazy,
+  memo,
   Suspense,
   useEffect,
   useState,
   useRef,
+  type ComponentType,
   type MouseEvent,
+  type ReactNode,
 } from 'react';
 import { createRoot } from 'react-dom/client';
 import { installVisionConsole } from './inference/vision';
@@ -23,14 +28,39 @@ import { agentPreview } from './agent/preview';
 import FlowLinks from './agent/FlowLinks';
 import Closet from './Closet';
 import Looks from './Looks';
-import Atelier from './Atelier';
-import Settings from './Settings';
+// A split screen whose download failed (offline before the idle prefetch) can be retried: React.lazy keeps
+// a failed load forever, so the boundary below swaps in a fresh lazy component.
+const retryables:(()=>void)[]=[];
+function retryable<P extends object>(load:()=>Promise<{default:ComponentType<P>}>){
+  let current=lazy(load);
+  retryables.push(()=>{current=lazy(load);});
+  return function Screen(props:P){return createElement(current,props);};
+}
+class RouteBoundary extends Component<{page:string;children:ReactNode},{failed:boolean;page:string}>{
+  state={failed:false,page:this.props.page};
+  static getDerivedStateFromError(){return {failed:true};}
+  // Moving to another screen clears the error without remounting the screens that did load.
+  static getDerivedStateFromProps(props:{page:string},state:{page:string}){return props.page!==state.page?{failed:false,page:props.page}:null;}
+  render(){
+    if(!this.state.failed)return this.props.children;
+    return <section className="notfound" role="alert"><h1>화면을 불러오지 못했어요</h1><p>연결을 확인하고 다시 시도해 주세요. 옷장과 작업 중인 내용은 그대로예요.</p>
+      <Button variant="primary" className="action" onClick={()=>{for(const r of retryables)r();this.setState({failed:false});}}>다시 시도</Button></section>;
+  }
+}
+const Observatory=observatoryEnabled()?lazy(()=>import('./ui/PerformanceObservatory')):null;
+const loadAtelier=()=>import('./Atelier');
+const Atelier=retryable(loadAtelier);
+const loadSettings=()=>import('./Settings');
+const Settings=retryable(loadSettings);
 import Onboarding from './Onboarding';
 import Home from './Home';
-import Stage from './Stage';
+const loadStage=()=>import('./Stage');
+const Stage=retryable(loadStage);
 import SpaceHome from './SpaceHome';
-import Lookbook from './Lookbook';
-import Directory from './Directory';
+const loadLookbook=()=>import('./Lookbook');
+const Lookbook=retryable(loadLookbook);
+const loadDirectory=()=>import('./Directory');
+const Directory=retryable(loadDirectory);
 import { providerDirectory } from './provider-contracts';
 import { StudioProvider, useScopedState, useStudio, testWardrobe, hasStoredProfile } from './studio';
 import { Icon } from './presentation';
@@ -57,6 +87,8 @@ import { PageHeader } from './ui/controls';
 import {garmentTransition} from './ui/garmentTransition';
 import { MotionConfig } from 'motion/react';
 import {installGlassSurfaces} from './glassSurfaces';
+import {installAdaptiveQuality} from './ui/adaptiveQuality';
+import {observatoryEnabled} from './ui/observatoryFlag';
 const DesignStudio =
   import.meta.env.DEV || import.meta.env.VITE_BELLO_DESIGN_STUDIO === '1'
     ? lazy(() => import('./design/DesignStudio'))
@@ -112,7 +144,8 @@ function App() {
   const lastRecord=useRef('wear');
   if(recordPages.includes(page))lastRecord.current=page;
   const chatRoute=(p:string)=>!testWardrobe&&recordPages.includes(p)?'records':p==='palette'&&!testWardrobe?'home':p;
-  if(['home','records'].includes(chatRoute(page)))visitedChats.current.add(chatRoute(page));
+  // STEP 09: the wardrobe is retained too. Remounting it was the costliest Dock switch (~200ms at 4x CPU).
+  if(['home','records','closet'].includes(chatRoute(page)))visitedChats.current.add(chatRoute(page));
   if(page==='direct'||page==='edit-look')visitedChats.current.add('home');
   const retained=[...visitedChats.current].filter(p=>!screens.some(s=>chatRoute(s)===p));
   function setPage(next:string){
@@ -235,7 +268,7 @@ function App() {
     return <main className="bello-system-state"><h1>404</h1><p>페이지를 찾을 수 없어요.</p><Button variant="primary" onClick={()=>go('home')}>홈으로 돌아가기</Button></main>;
   }
   if (page==='onboarding')return <Onboarding go={go}/>;
-  if (page === 'home-reel') return <Stage go={go} />;
+  if (page === 'home-reel') return <RouteBoundary page={page}><Suspense fallback={null}><Stage go={go} /></Suspense></RouteBoundary>;
   function frame(page:string,visible:boolean) {
     const props={page,go,active:visible};
   let content =
@@ -335,7 +368,7 @@ function App() {
         {!testWardrobe && ['wear','saved','travel'].includes(page) ?
           <Tabs heading="기록"  label="기록 보기" value={page} change={go} items={[{value:'wear',label:'캘린더',icon:<PiCalendarBlank/>},{value:'saved',label:'저장한 코디',icon:<PiBookmarkSimple/>},{value:'travel',label:'여행',icon:<PiSuitcaseRolling/>}]}>
             {id=>id==='saved'?<Closet page={id} go={go}/>:<Looks key={mode} page={id} go={go} active={visible&&page===id}/>}
-          </Tabs> : content}
+          </Tabs> : <RouteBoundary page={page}><Suspense fallback={<div className="route-pending" aria-busy="true"/>}>{content}</Suspense></RouteBoundary>}
       </main>
       {recordPages.includes(page)&&<div id="travel-composer-slot" hidden={page!=='travel'}/>}
       {['direct','edit-look'].includes(page)&&<div id="direct-composer-slot" ref={setDirectSlot}/>}
@@ -343,7 +376,7 @@ function App() {
       </>}
     </>);
   }
-  return <>{[...retained,...screens].map(screen=><div className="route-layer" hidden={screen!==page} key={screen==='candidates'?'closet':chatRoute(screen)}>{frame(screen==='records'?lastRecord.current:screen,screen===page)}</div>)}
+  return <>{[...retained,...screens].map(screen=><div className="route-layer" hidden={screen!==page} key={screen==='candidates'?'closet':chatRoute(screen)}><RouteLayer active={screen===page} watch={chatRoute(screen)==='home'&&['direct','edit-look'].includes(page)?directSlot:null} render={()=>frame(screen==='records'?lastRecord.current:screen,screen===page)}/></div>)}
     {!profilePages.has(page) && !['garment','fitting'].includes(page) && <NavigationRail hidden={page==='palette'} active={tab} follow={follow} openColor={id=>go('palette',id)} homePieces={page==='home'||page==='palette' ? selectedIds.flatMap(id=>stylingGarments.find(g=>g.id===id)??[]) : []}/>}
   </>;
 }
@@ -351,16 +384,32 @@ import './ui/productJournal.css';
 
 
 installGlassSurfaces();
+installAdaptiveQuality(); // after glass surfaces: it reads which backdrop the browser supports
 installLivingOptics();
 installVisionConsole();
 createRoot(document.getElementById('root')!).render(
   <StudioProvider>
-    <IconContext.Provider value={{className:"soft-icon"}}><MotionConfig reducedMotion="user"><AppAtmosphere/><App /></MotionConfig></IconContext.Provider>
+    <IconContext.Provider value={{className:"soft-icon"}}><MotionConfig reducedMotion="user"><AppAtmosphere/><App />{Observatory&&<Suspense fallback={null}><Observatory/></Suspense>}</MotionConfig></IconContext.Provider>
   </StudioProvider>,
 );
+prefetchScreens();
 
 import './ui/brand.css';
 import './ui/focused.css';
+// STEP 09: a hidden, retained screen (home, records, a page under a profile page) keeps its own state and
+// effects but does not re-render with the app on every navigation, toast or store change. It renders again
+// with the current state the moment it becomes the active screen.
+// `watch` is what a hidden layer still serves: the hidden home renders the direct-coordination composer
+// into #direct-composer-slot, so it re-renders when that slot appears or goes.
+// STEP 09: secondary screens are split out of the first download and fetched once the app is idle, so the
+// first visit to them rarely waits.
+function prefetchScreens(){
+  const run=()=>{for(const load of [loadAtelier,loadSettings,loadLookbook,loadDirectory,loadStage])void load().catch(()=>{});};
+  const w=window as Window&{requestIdleCallback?:(cb:()=>void,o?:{timeout:number})=>number};
+  if(w.requestIdleCallback)w.requestIdleCallback(run,{timeout:4000});else setTimeout(run,2500);
+}
+const RouteLayer=memo(function RouteLayer({render}:{active:boolean;watch:unknown;render:()=>ReactNode}){return <>{render()}</>;},
+  (before,after)=>!before.active&&!after.active&&before.watch===after.watch);
 import './ui/reactive.css';
 import './ui/appSurface.css';
 import {PiCalendarBlank,PiBookmarkSimple,PiSuitcaseRolling} from 'react-icons/pi';
@@ -368,4 +417,5 @@ import './ui/wardrobeSpace.css';
 import './ui/fieldMaterial.css';
 import './ui/opticalMaterial.css';
 import './ui/tactileMaterial.css';
+import './ui/qualityTiers.css';
 import {installLivingOptics} from './ui/livingOptics';

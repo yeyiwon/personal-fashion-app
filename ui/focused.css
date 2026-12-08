@@ -199,3 +199,11 @@
 .memory-space .memory-taste{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .memory-taste>div{min-width:0}.memory-taste p{margin:0 0 2px}.memory-taste small{display:block;color:var(--secondary);font:var(--type-caption)}
 .memory-taste button{flex:none;white-space:nowrap}
+/* STEP 09: content-sized composer field where supported (no JS measuring); min one line, max 96px. */
+@supports (field-sizing:content){#root .agent-composer textarea{field-sizing:content;min-height:23px;max-height:96px}}
+#root .memory-setting.quality-setting{flex-wrap:wrap}#root .memory-setting.quality-setting>[data-ui=segmented],#root .memory-setting.quality-setting>div:last-child{flex:1 1 100%}
+/* STEP 09 developer observatory (?debug=perf only) */
+.perf-observatory{position:fixed;z-index:2147483000;left:6px;right:6px;top:calc(env(safe-area-inset-top) + 6px);max-height:46vh;overflow:auto;background:#141318ee;color:#eae7ef;font:11px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;border-radius:10px;padding:8px 10px;pointer-events:auto}
+.perf-observatory header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.perf-observatory header button,.perf-observatory-toggle{background:#2a2830;color:#fff;border:0;border-radius:6px;padding:2px 8px;font:inherit}
+.perf-observatory dl{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;margin:0}.perf-observatory dt{color:#a9a3b5}.perf-observatory dd{margin:0;word-break:break-word}
+.perf-observatory-toggle{position:fixed;z-index:2147483000;left:6px;top:calc(env(safe-area-inset-top) + 6px);font:11px ui-monospace,monospace}

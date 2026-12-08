@@ -12,19 +12,22 @@ type Props={
   busy:boolean;reading:boolean;submit:()=>void;cancel:()=>void;voice?:(()=>void);listening:boolean;
   photoField?:RefObject<HTMLInputElement|null>;placeholder?:string;attach?:(f:File)=>void;pickLink?:()=>void;pickGarment:()=>void;hasGarments:boolean;preview?:string|null;attachment?:string;remove:()=>void;
 };
+// STEP 09: measuring the field (height:auto → scrollHeight) forced a full-page layout on every keystroke and
+// every open/close. Where the browser can size a textarea to its content, let it.
+const autoSized=typeof CSS!=='undefined'&&CSS.supports?.('field-sizing','content');
 export default function Composer({photoField,field,text,change,expanded,open,busy,reading,submit,cancel,voice,listening,placeholder,attach,pickLink,pickGarment,hasGarments,preview,attachment,remove}:Props){
   const [tools,setTools]=useState(false);
   const composing=useRef(false);
   const internalAlbum=useRef<HTMLInputElement>(null),camera=useRef<HTMLInputElement>(null);
   const album=photoField??internalAlbum;
   useLayoutEffect(()=>{
-    const el=field.current;if(!el)return;
+    const el=field.current;if(!el||autoSized)return; // the browser grows the field itself (CSS field-sizing)
     const fit=()=>{if(!el.clientWidth)return;el.style.height='auto';el.style.height=Math.min(el.scrollHeight,96)+'px';};
     let width=-1;
     const observer=new ResizeObserver(([entry])=>{
       if(entry.contentRect.width!==width){width=entry.contentRect.width;fit();}
     });
-    observer.observe(el);fit();
+    fit();width=el.clientWidth;observer.observe(el); // the observer's first callback no longer re-measures
     return ()=>observer.disconnect();
   },[text,field,expanded]);
   const canSend=!!(text.trim()||attachment);

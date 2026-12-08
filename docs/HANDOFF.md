@@ -38,10 +38,19 @@
 1-1. STEP 05 iPhone 실기기 검증(완료 아님): 촬영·등록, 배경 제거, 대표색·보조색, 저장, 재실행.
 2. 실사용 데이터로 취향 학습 가중치 보정과 개인화 품질 검증.
 3. Mac에서 실제 LLM eval(STEP 03 명령), 외부 모델 사용 여부 결정.
-4. STEP 09 성능: 작업 공간 열기 긴 프레임.
+4. STEP 09 후속: 4x Dock 전환(스타일 재계산·전체 렌더), 첫 로딩 JS 405KB, 실기기 품질 단계 효과 확인.
 5. 비전 후속: 실사진 정답 세트, WebGPU 실기기 측정, Mac 로컬 FashionSigLIP 일괄 임베딩, OCR을 런타임 라우터·프로파일러에 연결.
 
 ## 작업 기록
+
+### 2026-12-08 · STEP 09 Adaptive Performance & Runtime (`feature/adaptive-performance`, 검수 대기)
+
+- 기준: STEP 08 브랜치 위(운영 미반영). 기록 `docs/product/adaptive-performance.md`, 관측 계약 `docs/ops/observability-contract.md`.
+- 측정: production 빌드·headless Chrome(GPU 없음)·1x/4x. iPhone·Safari·배터리·발열 미측정.
+- 해결: 숨긴 유지 화면 재렌더 차단(RouteLayer memo), 옷장 화면 유지, Studio context 메모, 배경 제거 픽셀 처리 worker 이동(인라인 폴백·결과 동일 확인), 입력 중 배경 비전 작업 지연(최대 3초), Composer field-sizing, 보조 화면 코드 분할+유휴 미리 받기+다시 시도, 가방 컷아웃 WebP.
+- 결과: AI 배경 제거 중 드래그 50ms 초과 6→0(1x), Dock 20회 p95 33→17ms(1x), 작업 공간 4x 50ms 초과 17→9~11, 시각 차이 0%. 4x Dock은 목표 미달(4.4%).
+- 추가: Adaptive Graphics Quality(정밀·균형·효율, 2창 연속 판정·쿨다운·상한, MY에서 선택), Performance Observatory(`?debug=perf`).
+- 테스트 `adaptive-quality-check` 추가. lint·typecheck·test·build 통과.
 
 ### 2026-12-08 · STEP 08 Tactile Experience & Haptic Engineering (`feature/tactile-haptics`, 검수 대기)
 
