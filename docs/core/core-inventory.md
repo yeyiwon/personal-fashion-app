@@ -33,6 +33,9 @@
 | Memory & Retrieval | `memoryRecords.ts`, `useStyleMemory.ts`, `tasteModel.ts` | HYBRID | 기록·감쇠·검색 구조는 범용, 취향 특징은 패션. |
 | ML Pipeline | `learning/*` (contract, recorder, store, registry, snapshot), `research/ml02-*` | HYBRID | 로컬 우선 기록·스키마 버전·모델 레지스트리·롤백·섀도 평가는 범용, 특징(`features.ts`)은 패션. |
 | Storage | `storage.ts`, `backup.ts` | CORE 후보 | IndexedDB/백업 유틸. |
+| Ranking by relations | `replacementRanking.ts` `rankByRelations` | CORE | 후보를 유지 항목과의 관계 점수 합으로 정렬(근거 문자열·ID 동반, 동점은 입력 순서). 이번 스프린트 추가, `scripts/replacement-ranking-check.mjs`. |
+| Replacement ranking | `replacementRanking.ts` `rankReplacements` | PRODUCT | 관계 함수(색·배색·분위기)와 저장/착용 기록은 패션. |
+| Workspace state / Undo | `outfitHistory.ts` (`checkpoint`/`restore`, 라벨) | HYBRID | 스냅샷·라벨 기반 실행 취소는 범용, 스냅샷 내용(ids·layout·pins)은 패션. 다음 수정 때 제네릭 상태 타입으로. |
 | Domain | `domain.ts`, `lookEngine.ts`, `shoppingIntelligence.ts`, `tripWeather.ts`, `journeys.ts`, `wardrobeIntelligence.ts` | PRODUCT | |
 
 ## 재사용 후보 프로젝트 (확인 전)

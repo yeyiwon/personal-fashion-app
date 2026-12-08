@@ -95,3 +95,23 @@
    the composer. */
 #root .wc.magnetic-canvas .composed-board:not([data-drawer=true]):not([data-replacing=true]){
   height:clamp(230px,calc(100dvh - 334px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),640px)}
+/* Intelligence in the workspace: the AI proposal, its reasons and its basis sit above the candidates. */
+#root .wc .swap-stage .swap-why{display:grid;gap:4px;text-align:left;padding:4px 6px 6px}
+#root .wc .swap-stage .swap-title{margin:0;display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:650;letter-spacing:-.01em;color:var(--brand-ink)}
+#root .wc .swap-stage .swap-title small{font-size:12px;font-weight:450;color:rgb(36 38 40 / .55);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#root .wc .swap-stage .swap-why ul{margin:0;padding:0;list-style:none;display:grid;gap:2px}
+#root .wc .swap-stage .swap-why li{font-size:13px;line-height:1.45;color:var(--brand-ink);padding-left:12px;position:relative}
+#root .wc .swap-stage .swap-why li::before{content:"";position:absolute;left:2px;top:.62em;width:4px;height:4px;border-radius:50%;background:rgb(164 156 196)}
+#root .wc .swap-stage .swap-basis{font-size:11.5px;color:rgb(36 38 40 / .5)}
+#root .wc .object-bar .ai-tag,#root .wc .canvas-context .ai-note{font-style:normal;font-size:10.5px;font-weight:650;letter-spacing:.02em;color:rgb(110 98 150)}
+#root .wc .object-bar .ai-tag{margin-left:5px;padding:1px 5px;border-radius:6px;background:rgb(220 209 223 / .55);vertical-align:1px}
+#root .wc .canvas-context .ai-note{font-size:12px;margin-left:2px}
+#root .wc .canvas-context .predict-note{display:inline-flex;align-items:center;gap:2px;min-width:0}
+#root .wc .canvas-context .predict-add{border:0;height:34px;padding:0 12px;border-radius:17px;font:inherit;font-size:13px;color:var(--brand-ink);
+  background:rgb(255 255 255 / .62);box-shadow:var(--lg-edges,inset 0 .5px 0 #fff),0 0 0 .5px rgb(44 36 64 / .1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#root .wc .canvas-context .predict-dismiss{border:0;background:none;width:34px;height:34px;border-radius:50%;font-size:16px;color:rgb(36 38 40 / .5)}
+/* The reasons take two lines whether a candidate has one or two, so moving between candidates never moves
+   the stack or the confirm button; the stack gives up a little height for them. */
+#root .wc .swap-stage[data-ai] .swap-why ul{min-height:calc(2 * 1.45em * 13 / 13 + 4px)}
+#root .wc .swap-stage[data-ai] .swap-why li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#root .wc .swap-stage[data-ai] .styling-rail .stack-piece{height:clamp(70px,10dvh,108px)}

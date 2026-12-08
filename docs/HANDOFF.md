@@ -313,3 +313,13 @@
 - Reusable Core: `docs/core/core-inventory.md`에 CORE/HYBRID/PRODUCT 감사 기록. `ui/viz/RingGauge.tsx`를 제품 데이터·색 없이 분리(첫 CORE 모듈), `outfitLayout.ts`에 HYBRID 표기.
 - 검증: lint/test/typecheck/build 통과. 의류 위치: 탭·고정·닫기 0px. 고정 → 다른 화면 → 복귀 시 고정 유지, 빼기 → 되돌리기 복원 확인. 전후 evolution-before-after.png, 조작 영상 object-bar-before/after.mp4. iPhone 실기기 미검증.
 - 남은 것: 홈 떠 있는 도구의 가림, 여행 준비 상태(입력 흐름 없음), HYBRID 모듈의 파라미터 분리.
+
+### Intelligence Workspace 1차 — 한 흐름 완성 (design/liquid-polish)
+- 흐름: 옷장 선택(3열·선택 바) → 코디하기 → 옷 고정(도구줄) → 다른 옷에서 **AI** → 같은 자리에서 AI 제안(Coverflow 후보 + 근거) → 교체 확정 → 되돌리기/다시 실행 → 저장. 전에는 AI 버튼이 작업 공간을 떠나 홈 대화로 이동했음.
+- AI 제안은 작업 공간 안에서: 고정한 옷과 나머지 옷은 그대로, 누른 옷의 자리만 후보를 다시 정렬. 근거는 실제 함수에서만 나옴(`outfitHarmony` colorPair·paletteEcho·stylePair, `lookEngine.affinity` 저장 +3/착용 +5). 이 후보를 다른 후보와 구별하지 못하는 근거(예: 남은 무채색 옷이 "어떤 색과도 어울려요")는 숨김. 점수 숫자는 보여주지 않음. LLM 호출 없음 → 패널에 "규칙 기반 · 색 조화·분위기·저장/착용 기록으로 순서를 정했어요" 표기.
+- 고정 옷에서 AI를 누르면(또는 후보가 없으면) 기존처럼 모든 고정을 유지한 채 대화로 요청(LLM 연결 시 LLM, 아니면 규칙 모드).
+- 출처 구분: AI가 바꾼 옷은 도구줄 이름 옆 `AI` 표시와 조절 줄 "AI 교체 N", 실행 취소 라벨 "AI 부분 교체". 사람이 직접 교체하면 AI 표시가 지워짐. 상태는 `look.aiTouched`에 보존.
+- 예측 제안: 코디에 신발이 없고 옷장에 신발이 있으면 조절 줄에 "신발 추가 · 이름"(같은 순위 함수의 1위) 한 번만. 누르면 추가(되돌리기 가능), ×로 이 조합에서는 다시 안 보임. 팝업·자동 적용·화면 이동 없음.
+- 일반 '교체'도 같은 순위를 씀(근거 문구는 AI 제안에서만).
+- 자체 개발 vs 외부: 순위·근거·구도·도구줄·출처 표시 모두 자체 코드. 외부는 React·motion(애니메이션), react-icons(아이콘)뿐. 유료 API·AWS 사용 없음.
+- 검증: lint/test(+replacement-ranking-check)/typecheck/build 통과. 의류 위치 0px, 고정 유지·복귀, 되돌리기/다시 실행, 빠른 연속 조작 25회+AI 열기/취소 5회 오류 0·페이지 스크롤 0, 후보 이동 시 패널 높이 고정. 영상 intelligence-flow.mp4. iPhone 미검증, 실제 LLM 연결 상태 미검증(로컬 모델 없음).

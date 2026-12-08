@@ -8,7 +8,9 @@ import {GarmentTools} from './ui/GarmentTools';
 import {motion,useReducedMotion,LayoutGroup} from 'motion/react';
 import {tryOnHome} from './agent/homeSelection';
 import {lookTitle} from './styleJournal';
-import {localDate,shuffleLook} from './lookEngine';
+import {localDate,shuffleLook,affinity} from './lookEngine';
+import {rankReplacements} from './replacementRanking';
+import type {WearEntry} from './styleJournal';
 import {PiCardsThree,PiSquaresFour,PiSortAscending,PiDotsThree,PiBookmarkSimple,PiArrowCounterClockwise,PiArrowClockwise,PiShuffle,PiCoatHanger,PiPushPinFill,PiPushPin,PiArrowsClockwise,PiMinus,PiSlidersHorizontal,PiSparkle,PiShoppingBagOpen,PiCaretLeft} from 'react-icons/pi';
 import { Button, TextField } from "./ui/controls";
 import { BottomSheet, DropdownMenu } from './ui/choices';
@@ -200,7 +202,11 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
   const layout=dragLayout??layouts.draft??(editLookId?layouts[editLookId]:undefined)??{};
   const setLayout=(positions:Layout)=>setLayouts(old=>({...old,draft:positions}));
   const [active,setActive]=useScopedState('look.focus','');
-  const [replacement,setReplacement]=useState<{target:string;candidate:string}|null>(null);
+  const [replacement,setReplacement]=useState<{target:string;candidate:string;ai?:boolean}|null>(null);
+  // Pieces the AI changed in this look, kept apart from the person's own edits so the workspace can say which is which.
+  const [aiTouched,setAiTouched]=useScopedState<string[]>('look.aiTouched',[]);
+  const [wear]=useScopedState<WearEntry[]>('look.wear',[]);
+  const [predictDismissed,setPredictDismissed]=useScopedState<string[]>('look.predictDismissed',[]);
   const [drawer,setDrawer]=useState(!!embedded?.openDock);
   const [allLocks, setAllLocks] = useScopedState<Record<string, string[]>>(
     'canvas-locks',
@@ -227,6 +233,20 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
           g.condition !== '수선 필요',
       )
     : [];
+  // Candidates for the chosen slot, ranked against the pieces that stay (pinned ones included) by colour,
+  // style and the person's saved/worn history. Same order for 교체 and AI 수정; AI 수정 also shows why.
+  const history_=useMemo(()=>affinity(outfits,wear),[outfits,wear]);
+  const ranked=useMemo(()=>focused?rankReplacements(alternatives,members.filter(g=>g.id!==focused.id),history_):[],[focused,alternatives,members,history_]);
+  const rankedItems=useMemo(()=>ranked.map(r=>r.item),[ranked]);
+  const aiInLook=aiTouched.filter(id=>ids.includes(id));
+  // Predictive: a look with no shoes while the closet has some. Offered once in the row, never applied on its own.
+  const shoeGap=useMemo(()=>{
+    if(!members.length||members.some(g=>g.category==='신발'))return null;
+    const shoes=garments.filter(g=>g.category==='신발'&&!ids.includes(g.id)&&(g.ownership??'owned')==='owned'&&g.condition!=='수선 필요');
+    if(!shoes.length)return null;
+    const best=rankReplacements(shoes,members,history_)[0];
+    return best&&!predictDismissed.includes(lookKey(ids))?best:null;
+  },[members,garments,ids,history_,predictDismissed]);
   function toggleLock() {
     if (!focused) return;
     history.checkpoint('의류 고정');
@@ -242,7 +262,9 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
       !alternatives.some((g) => g.id === next)
     )
       return;
-    history.checkpoint('부분 교체');
+    const byAi=!!replacement?.ai;
+    history.checkpoint(byAi?'AI 부분 교체':'부분 교체');
+    setAiTouched(prev=>byAi?Array.from(new Set([...prev.filter(id=>id!==focused.id),next])):prev.filter(id=>id!==focused.id&&id!==next));
     const positions = { ...layout };
     locked.forEach((id) => { if (!positions[id] && auto[id]) positions[id] = arranged(id); });
     if (layout[focused.id]) positions[next] = layout[focused.id]!;
@@ -572,8 +594,12 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
           {!!members.length && !replacement && !(focused && toolAnchor) && (
             <div className="canvas-context" data-idle="">
               {/* Pinned pieces are named here instead of marking the photographs. */}
-              {locked.length
-                ? <span className="pinned-note"><PiPushPinFill aria-hidden="true"/>고정 · {members.filter(g=>locked.includes(g.id)).map(g=>g.name).join(', ')}</span>
+              {shoeGap
+                ? <span className="predict-note"><button className="predict-add" onClick={()=>{toggle(shoeGap.item.id);setAiTouched(prev=>Array.from(new Set([...prev,shoeGap.item.id])));}}>
+                    신발 추가 · {shoeGap.item.name}</button><button className="predict-dismiss" aria-label="신발 제안 닫기" onClick={()=>setPredictDismissed(prev=>[...prev.slice(-30),lookKey(ids)])}>×</button></span>
+                : locked.length||aiInLook.length
+                ? <span className="pinned-note">{locked.length>0&&<><PiPushPinFill aria-hidden="true"/>고정 · {members.filter(g=>locked.includes(g.id)).map(g=>g.name).join(', ')}</>}
+                    {aiInLook.length>0&&<em className="ai-note">{locked.length?' · ':''}AI 교체 {aiInLook.length}</em>}</span>
                 : <span>옷을 누르면 크기와 회전을 바꿀 수 있어요</span>}
             </div>
           )}
@@ -593,14 +619,18 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
                 <button className="object-back" aria-label="도구로 돌아가기" onClick={()=>setAdjusting(false)}><PiCaretLeft/><span>조절</span></button>
                 {(['작게','크게','회전','맨 앞으로'] as const).map(action=><button key={action} className="object-text" onClick={()=>adjust(action)}>{action}</button>)}
               </>:<>
-                <b>{focused.name}</b>
+                <b>{focused.name}{aiInLook.includes(focused.id)&&<em className="ai-tag" title="AI가 바꾼 옷">AI</em>}</b>
                 <button aria-pressed={pinned} aria-label={pinned?'고정 해제':'이 옷 고정'} onClick={toggleLock}>{pinned?<PiPushPinFill/>:<PiPushPin/>}<small>{pinned?'고정됨':'고정'}</small></button>
-                <button disabled={pinned||!alternatives.length} aria-label="같은 분류로 교체" onClick={()=>{setReplacement({target:focused.id,candidate:alternatives[0].id});setToolAnchor(null);setDrawer(false);}}><PiArrowsClockwise/><small>교체</small></button>
+                <button disabled={pinned||!alternatives.length} aria-label="같은 분류로 교체" onClick={()=>{setReplacement({target:focused.id,candidate:rankedItems[0]!.id});setToolAnchor(null);setDrawer(false);}}><PiArrowsClockwise/><small>교체</small></button>
                 <button disabled={pinned} aria-label="코디에서 빼기" onClick={()=>{tactile('lightImpact');toggle(focused.id);setToolAnchor(null);setActive('');}}><PiMinus/><small>빼기</small></button>
                 <button disabled={pinned} aria-label="크기와 회전 조절" onClick={()=>setAdjusting(true)}><PiSlidersHorizontal/><small>조절</small></button>
                 {focused.ownership&&focused.ownership!=='owned'
                   ?<button aria-label="구매 판단" onClick={()=>{setToolAnchor(null);shop(focused.id);}}><PiShoppingBagOpen/><small>구매</small></button>
-                  :<button aria-label="AI 수정 요청" onClick={()=>{setLayout(layout);setToolAnchor(null);style(focused,true,ids,locked);}}><PiSparkle/><small>AI</small></button>}
+                  :<button aria-label={pinned||!rankedItems.length?'AI에게 나머지 수정 요청':'AI 교체 제안'} onClick={()=>{
+                    // Unpinned piece with candidates: the AI works here, in the workspace. Otherwise (pinned piece,
+                    // or nothing to swap) the request goes to the conversation with every pin kept.
+                    if(!pinned&&rankedItems.length){setReplacement({target:focused.id,candidate:rankedItems[0]!.id,ai:true});setToolAnchor(null);setDrawer(false);return;}
+                    setLayout(layout);setToolAnchor(null);style(focused,true,ids,locked);}}><PiSparkle/><small>AI</small></button>}
               </>}
             </div>;
           })()}
@@ -614,7 +644,18 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
               ...(look?[{label:'저장한 코디 삭제',action:()=>setSheet('delete')}]:[])]}/>
           </div>}
         </div>
-        {replacement&&focused&&<div className="swap-stage"><GarmentStack items={alternatives} value={replacement.candidate} change={candidate=>setReplacement({...replacement,candidate})}/>
+        {replacement&&focused&&<div className="swap-stage" data-ai={replacement.ai||undefined}>
+          {(()=>{const current=ranked.find(r=>r.item.id===replacement.candidate);
+            // Show only what tells this candidate apart: a reason every candidate shares (a neutral kept piece
+            // "goes with anything") explains nothing about the choice, and repeated sentences are said once.
+            const everywhere=new Set((ranked[0]?.reasons??[]).map(r=>r.text).filter(t=>ranked.every(c=>c.reasons.some(r=>r.text===t))));
+            const shown=[...new Map((current?.reasons??[]).filter(r=>r.points>0&&!everywhere.has(r.text)&&r.ids.includes(replacement.candidate)&&!!current&&r.text.includes(current.item.name)).map(r=>[r.text,r])).values()].slice(0,2);
+            return <div className="swap-why">
+              <p className="swap-title">{replacement.ai?'AI 제안':'교체 후보'}<small>{locked.length?`고정 ${locked.length}벌은 그대로 · `:''}{focused.name} 자리</small></p>
+              {replacement.ai&&<ul aria-live="polite">{shown.length?shown.map(r=><li key={r.text}>{r.text}</li>):<li>남은 옷과의 색·분위기 근거가 뚜렷하지 않아요</li>}</ul>}
+              {replacement.ai&&<small className="swap-basis">규칙 기반 · 색 조화·분위기·저장/착용 기록으로 순서를 정했어요</small>}
+            </div>;})()}
+          <GarmentStack items={rankedItems} value={replacement.candidate} change={candidate=>setReplacement({...replacement,candidate})}/>
           <div className="swap-confirm"><button onClick={()=>setReplacement(null)}>취소</button><button onClick={()=>swap(replacement.candidate)}>교체 확정</button></div></div>}
           {embedded?.pickFromWardrobe
             // In the wardrobe workspace the wardrobe itself is the picker: fold back to it instead of opening a second one.
