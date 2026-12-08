@@ -1,7 +1,7 @@
 import {currentQuote,type Quotes} from './proactive';
 import {ProductOptions} from '../ui/ProductOptions';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {analyzeShopping} from '../shoppingIntelligence';
+import {analyzeShopping,purchaseFacts} from '../shoppingIntelligence';
 import {asShoppingGarment,shoppingImage,comparisonDistances,type ShoppingSubject,type ShoppingAttachment} from '../shoppingAttachment';
 import {useStudio,useScopedState,type StudioGarment} from '../studio';
 import {firstConditions,localDate} from '../lookEngine';
@@ -141,6 +141,7 @@ export function ShoppingReview({subject,question,change,openCanvas,weather}:Prop
     </>}
     {result&&candidate&&<>
       <h3>{existing&&(existing.ownership??'owned')==='owned'?'내가 보유한 상품':result.verdict.title}</h3><p>{result.verdict.reason}</p>
+      <dl className="purchase-facts" aria-label="확인한 정보">{purchaseFacts(candidate,result.price).map(f=><div key={f.label} data-unknown={!f.known||undefined}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>
       {result.matches.slice(0,3).map(m=>{const g=pool.get(m.id);return g&&<figure className="shopping-match" key={m.id}><GarmentPhoto item={g} cutout/><figcaption><small>{{duplicate:'동일 상품',similar:'유사한 옷',overlap:'용도가 겹치는 옷'}[m.kind]}</small><strong>{g.name}</strong><p>{m.reasons.join(' · ')}</p>{!!m.differences.length&&<p>{m.differences.join(' · ')}</p>}</figcaption></figure>;})}
       {/다른\s*색/.test(question)&&<p>{result.otherColors.length?'보유 색상과 다른 확인 옵션 · '+result.otherColors.join(' · '):'보유 색과 다른 옵션은 확인되지 않았어요.'}</p>}
       <PurchaseFit candidate={candidate} owned={garments} expanded={fitRequested}/>

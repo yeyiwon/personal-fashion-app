@@ -11,3 +11,10 @@
 .shopping-review :is(button,a):focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .shopping-look .look-thumbnail{height:clamp(130px,22vh,210px);width:100%}
 .shopping-review>button,.shopping-look>button{justify-self:start;min-height:44px}
+/* Known vs 미확인: unverified facts stay readable but are set quieter with a dashed rule, never hidden. */
+.shopping-review .purchase-facts{display:grid;gap:0;margin:10px 0 14px;padding:4px 14px;border-radius:16px;background:rgb(255 255 255 / .5);box-shadow:0 0 0 .5px rgb(44 36 64 / .08)}
+.shopping-review .purchase-facts>div{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:9px 0;border-top:.5px solid rgb(44 36 64 / .08);font-size:14px}
+.shopping-review .purchase-facts>div:first-child{border-top:0}
+.shopping-review .purchase-facts dt{color:rgb(36 38 40 / .5)}
+.shopping-review .purchase-facts dd{margin:0;color:rgb(36 38 40 / .9)}
+.shopping-review .purchase-facts>div[data-unknown] dd{color:rgb(36 38 40 / .46)}

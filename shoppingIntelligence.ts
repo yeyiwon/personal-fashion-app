@@ -435,3 +435,22 @@ export function purchaseFit(candidate:Garment,inventory:readonly Garment[],conte
   return {sameCategory:ownedSame.length,fillsGap:!ownedSame.length,duplicates:a.matches.filter(m=>m.kind==='duplicate').map(m=>m.id),similar:a.matches.filter(m=>m.kind==='similar').map(m=>m.id),
     season:candidate.season??null,stated:{likes:[...new Set(likes)],avoids:[...new Set(avoids)]},inferred:context.inferredLean??null,expectedLooks,verdict:a.verdict,price:a.price,notes};
 }
+
+/** What is actually known about a purchase candidate. Anything not backed by a saved source is `known:false` (shown as 미확인), never guessed. */
+export interface PurchaseFact {label:string;value:string;known:boolean}
+export function purchaseFacts(candidate:Garment,price?:ShoppingAnalysis['price']):PurchaseFact[]{
+  const p=candidate.product;
+  const product:PurchaseFact=p?.match==='confirmed'?{label:'상품',value:'판매처 링크로 확인',known:true}
+    :p?.match==='reference'?{label:'상품',value:'비슷한 상품 참고 · 같은 상품인지 미확인',known:false}
+    :{label:'상품',value:'미확인',known:false};
+  const fmt=(m:Money)=>m.currency==='KRW'?m.amount.toLocaleString('ko-KR')+'원':m.amount.toLocaleString('en-US')+' '+m.currency;
+  const priceFact:PurchaseFact=price?{label:'가격',value:fmt(price)+' · '+price.source,known:true}:{label:'가격',value:'미확인',known:false};
+  const option=confirmed(candidate)?.colorName;
+  const tone=shoppingTone(candidate);
+  const color:PurchaseFact=option?{label:'색상',value:option+' · 판매처 옵션',known:true}
+    :candidate.colorLocked&&tone?{label:'색상',value:tone+' · 직접 지정',known:true}
+    :tone?{label:'색상',value:tone+' · 판매처 옵션 미확인',known:false}:{label:'색상',value:'미확인',known:false};
+  const material:PurchaseFact=candidate.material?.trim()?{label:'소재',value:candidate.material.trim(),known:true}:{label:'소재',value:'미확인',known:false};
+  const size:PurchaseFact=p?.sizeChart?.rows?.length?{label:'실측',value:'사이즈 '+p.sizeChart.rows.length+'개 실측표',known:true}:{label:'실측',value:'미확인',known:false};
+  return [product,priceFact,color,material,size];
+}

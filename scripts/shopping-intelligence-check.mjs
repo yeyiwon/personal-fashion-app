@@ -3,7 +3,7 @@ import {createServer} from 'vite';
 
 const vite=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false},appType:'custom'});
 try{
-  const {analyzeShopping,compareShoppingItems,shoppingTone}=await vite.ssrLoadModule('/shoppingIntelligence.ts');
+  const {analyzeShopping,compareShoppingItems,shoppingTone,purchaseFacts}=await vite.ssrLoadModule('/shoppingIntelligence.ts');
   const item=(id,name,category,extra={})=>({id,name,category,color:'#202020',price:null,ownership:'owned',condition:'착용 중',...extra});
   const product={match:'confirmed',method:'link',url:'https://shop.example/items/tee',sku:'TEE_01',variant:'Black / S',colorName:'Black',currency:'USD',listedPrice:42};
   const candidate=item('wish','오버핏 티셔츠','상의',{ownership:'candidate',product,material:'코튼',season:'여름'});
@@ -90,5 +90,11 @@ try{
   const colors=analyzeShopping(candidate,[{...top,product:undefined},pants],{availableColors:['Black','Navy','Navy']});
   assert.deepEqual(colors.otherColors,['Navy']);
   assert.equal(colors.verdict.title,'다른 색상도 비교해 보세요');
+  const facts=Object.fromEntries(purchaseFacts(candidate,analyzeShopping(candidate,owned).price).map(f=>[f.label,f]));
+  assert.equal(facts['상품'].known,true);assert.match(facts['가격'].value,/42 USD/);assert.equal(facts['색상'].value,'Black · 판매처 옵션');
+  assert.equal(facts['실측'].value,'미확인');
+  const bare=Object.fromEntries(purchaseFacts(item('b','후보','상의',{ownership:'candidate'})).map(f=>[f.label,f]));
+  assert.ok(['상품','가격','소재','실측'].every(k=>bare[k].value==='미확인'&&!bare[k].known));
+  assert.match(bare['색상'].value,/판매처 옵션 미확인/);assert.equal(bare['색상'].known,false);
   console.log('PASS shopping identity, variant conflicts, measured photo support, real owned outfits, pins, weather, preferences, confirmed colors, cost per wear');
 }finally{await vite.close();}
