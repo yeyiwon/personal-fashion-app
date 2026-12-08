@@ -42,6 +42,14 @@
 
 ## 작업 기록
 
+### 2026-12-08 · STEP 06 Finalization (`feature/optical-material`)
+
+- 재질 v2: 바깥 헤어라인·Fresnel 선·굴절 띠·내부 확산·두께·초승달 정반사·3단 부유 그림자·`@property --touch` 터치 반응을 공통 토큰으로. 실제는 투과뿐, 나머지는 근사로 명시.
+- 확장: 떠 있는 bello 버튼, Optical Pocket, Frosted Focus Chat(반투명), Composer, Ink 주요 버튼·비활성 식각, 보조·추천 칩, 저장 코디 카드 경계, 시트 경계.
+- 수정: 밝은 선택 렌즈가 검게 변하던 첫 시안 회귀, Aqua 계열 초록 잔재(시트 그림자·고대비 채움·포커스), **사진 등록 중복 분리**(`separatePhotoOnce`, 추론 1회 확인).
+- 검증: lint·typecheck·test·build 통과, 연속 터치·AI 추론 중·한국어 IME(CDP 조합) 확인, 화면별 전후·영상. `test:flow`는 오래된 등록 흐름 기대로 실패(기존 문제, 갱신 필요).
+- 미검증: iPhone 실기기 전부, 여행 일정 작업 공간 조작부 화면.
+
 ### 2026-12-08 · STEP 06 Optical Precision & Living Material (`feature/optical-material`, 진행 중)
 
 - 방향: 사용자 선택 B 기본 + C 일부. 기존 CSS는 그대로 두고 `ui/opticalMaterial.css`(마지막 로드)에만 추가 → 삭제로 롤백.

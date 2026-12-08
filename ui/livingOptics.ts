@@ -2,7 +2,7 @@
 // One delegated listener writes the contact point as CSS variables (no animation loop, no React state).
 // CSS turns that point into a specular highlight, a slight compression and a light pool under the surface.
 
-const SURFACES='.adaptive-dock,.agent-composer,.garment-tools,.pocket-surface,[data-optic]';
+const SURFACES='.adaptive-dock,.agent-composer,.garment-tools,.pocket-surface,.context-entry,[data-optic]';
 
 export type OpticsMode='a'|'b'|'c';
 
