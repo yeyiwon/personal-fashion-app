@@ -28,6 +28,7 @@ import {
 } from 'react';
 import { useStudio, useScopedState, type PageProps } from './studio';
 import { GarmentPhoto, Icon, Sheet, message } from './presentation';
+import { groupName } from './core/interaction/dom';
 import {GarmentStack,StylingDock} from './ui/StylingDock';
 import {useOutfitHistory,type Spot,type Layout,type Layouts} from './outfitHistory';
 
@@ -579,7 +580,8 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
                       }
                     }}
                   >
-                    <GarmentPhoto item={displayed} cutout shared />
+                    {/* Destination of the wardrobe → workspace shared-element transition (core/interaction/dom.ts). */}
+                    <span className="piece-vt" style={{viewTransitionName:groupName('look',g.id)}}><GarmentPhoto item={displayed} cutout shared /></span>
                   </Button>
                 );
               })}</div>

@@ -1,5 +1,5 @@
 import {useMemo,useState,useRef,useLayoutEffect} from 'react';
-import {LayoutGroup,motion,useReducedMotion} from 'motion/react';
+import {AnimatePresence,LayoutGroup,motion,useReducedMotion} from 'motion/react';
 import {useScopedState,type StudioGarment} from '../studio';
 import {CATEGORIES,type Category} from '../domain';
 import {fashionColor,matchesGarment} from '../fashionColors';
@@ -19,8 +19,10 @@ type Density='전체 조망'|'갤러리'|'확대';
 export type DraftPiece=Pick<StudioGarment,'id'|'name'|'color'|'image'|'brand'|'material'|'season'> & {legacy:true;category:Category|''};
 type Piece=StudioGarment|DraftPiece;
 const categoryName=(category:string)=>category==='기타'?'소품':category || '미분류';
-export default function LivingWardrobe<T extends Piece>({items:garments,scope='closet',onPick,marked,arrival,selecting,extra}:{
+export default function LivingWardrobe<T extends Piece>({items:garments,scope='closet',onPick,marked,arrival,selecting,extra,open,expand}:{
   items:T[];scope?:'closet'|'wish';onPick:(g:T,el:HTMLButtonElement)=>void;marked?:string[];arrival?:string;selecting:boolean;extra?:(g:T)=>ReactNode;
+  /** Id of the piece whose detail is open in place: a row unfolds under that piece's row, the rest of the grid moves down. */
+  open?:string;expand?:(g:T)=>ReactNode;
 }){
   const [storedView,setView]=useScopedState<Density>('closet.density','전체 조망');
   const view=storedView==='확대'?'갤러리':storedView;
@@ -43,6 +45,13 @@ export default function LivingWardrobe<T extends Piece>({items:garments,scope='c
   const currentGroup=display==='갤러리'&&!selecting&&drill?groups.find(g=>(g.category||'미분류')===drill):undefined;
   const shown=display==='갤러리'&&!selecting&&drill?currentGroup?.items??[]:filtered;
   const filterButton=useRef<HTMLButtonElement>(null);
+  // Columns of the gallery grid, measured, so an opened piece's detail row lands right after its own row.
+  const grid=useRef<HTMLDivElement>(null),[cols,setCols]=useState(3);
+  useLayoutEffect(()=>{
+    const el=grid.current;if(!el)return;
+    const read=()=>setCols(Math.max(1,getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length));
+    read();const ro=new ResizeObserver(read);ro.observe(el);return()=>ro.disconnect();
+  },[display]);
   const backButton=useRef<HTMLButtonElement>(null);
   const covers=useRef(new Map<string,HTMLButtonElement>());
   const returnTo=useRef('');
@@ -79,6 +88,21 @@ export default function LivingWardrobe<T extends Piece>({items:garments,scope='c
     </motion.span>;
   }
   const active=Object.values(filters).filter(Boolean).length;
+  const visible=shown.slice(0,limit);
+  // Keep the unfolded row readable above the Dock: once it has grown, scroll just enough (never away from the piece).
+  useLayoutEffect(()=>{
+    if(!open)return;
+    const t=setTimeout(()=>document.querySelector('.route-layer:not([hidden]) .inline-detail')?.scrollIntoView({block:'nearest',behavior:reduced?'auto':'smooth'}),reduced?0:260);
+    return()=>clearTimeout(t);
+  },[open,reduced]);
+  const openAt=open&&expand&&display==='갤러리'?visible.findIndex(g=>g.id===open):-1;
+  const detailAfter=openAt<0?-1:Math.min(visible.length-1,Math.ceil((openAt+1)/cols)*cols-1);
+  const openItem=openAt>=0?visible[openAt]:undefined;
+  const detailRow=<AnimatePresence key="inline-detail" initial={false}>{openItem&&<motion.section key={'detail-'+openItem.id} className="inline-detail" aria-label={openItem.name+' 자세히'}
+    style={{['--notch' as string]:`${((openAt%cols)+.5)/cols*100}%`}}
+    initial={reduced?{opacity:0}:{opacity:0,height:0}} animate={{opacity:1,height:'auto'}} exit={reduced?{opacity:0}:{opacity:0,height:0}}
+    transition={reduced?{duration:.12}:{height:lensSpring,opacity:{duration:.18}}}>
+    <div className="inline-detail-body">{expand!(openItem)}</div></motion.section>}</AnimatePresence>;
   return <LayoutGroup id={scope}><div className="living-wardrobe" data-selecting={selecting||undefined}>
     <div className="elastic-search" data-expanded={opened} onKeyDown={e=>{if(opened&&e.key==='Escape'){setOpened(false);filterButton.current?.focus();}}}>
       <div className="elastic-bar"><SearchField open={focus} setOpen={setFocus} value={query} change={v=>{setQuery(v);setLimit(24);}} label="의류 검색" placeholder={scope==='wish'?'위시리스트에서 찾기':'내 옷에서 찾기'}/>
@@ -110,14 +134,18 @@ export default function LivingWardrobe<T extends Piece>({items:garments,scope='c
           <span className="collection-caption">{categoryName(category)}<small><b>{items.length}</b>벌</small></span>
         </button>;
       })}
-    </div>:<div className="wc-grid density-grid" data-category-zoom={currentGroup?true:undefined}>
+    </div>:<div ref={grid} className="wc-grid density-grid" data-category-zoom={currentGroup?true:undefined} data-open={openAt>=0||undefined}>
       {currentGroup&&categoryFrame(drill)}
-      {shown.slice(0,limit).map(g=><div key={g.id}>
-      <ProductTile name={g.name} category={g.category} photo={photo(g,!selecting)} tone={g.color || undefined}
-        detail={[categoryName(g.category),g.color&&fashionColor(g.color,g).name].filter(Boolean).join(' · ')}
-        selected={marked?marked.includes(g.id):undefined} entering={arrival===g.id} choose={el=>onPick(g,el)}/>
-      {extra?.(g)}
-    </div>)}</div>}
+      {visible.flatMap((g,i)=>{
+        const tile=<motion.div key={g.id} layout={reduced?false:'position'} transition={lensSpring} data-open-piece={g.id===open||undefined}>
+          <ProductTile name={g.name} category={g.category} photo={photo(g,!selecting)} tone={g.color || undefined}
+            detail={[categoryName(g.category),g.color&&fashionColor(g.color,g).name].filter(Boolean).join(' · ')}
+            selected={marked?marked.includes(g.id):open?g.id===open:undefined} entering={arrival===g.id} choose={el=>onPick(g,el)}/>
+          {extra?.(g)}
+        </motion.div>;
+        return i===detailAfter?[tile,detailRow]:[tile];
+      })}
+      {detailAfter<0&&detailRow}</div>}
     {display!=='전체 조망'&&shown.length>limit&&<button className="identity-action" onClick={()=>setLimit(limit+24)}>옷 더 보기</button>}
   </div></LayoutGroup>;
 }

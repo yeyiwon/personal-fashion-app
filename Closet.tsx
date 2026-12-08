@@ -5,7 +5,10 @@ import WardrobeAnalysis from './WardrobeAnalysis';
 import WardrobeTools from './ui/WardrobeTools';
 import LivingWardrobe from './ui/LivingWardrobe';
 import RegistrationSheet from './RegistrationSheet';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import RollingNumber from './ui/RollingNumber';
+import { fly, settleFlights, sharedGroup } from './core/interaction/dom';
 import GarmentDetail from './GarmentDetail';
 
 import { GarmentPhoto, Icon } from './presentation';
@@ -96,13 +99,15 @@ function Recognition({ page, go }: PageProps) {
     </div>
   );
 }
-import {GarmentActions} from './ui/GarmentActions';
+import {GarmentActions,GarmentInline} from './ui/GarmentActions';
 import type {StudioGarment} from './studio';
 function Shelf({ page, go }: PageProps) {
   const { garments, stylingGarments, mode, setMode,setSelectedIds,setEditLookId,notify } = useStudio();
   const wishlist=useWishlistCollection();
   const [picked,setPicked]=useScopedState<string[]|null>('closet.composeSelection',null);
   const [tools,setTools]=useState<{item:StudioGarment;anchor:HTMLButtonElement}|null>(null);
+  const stackRef=useRef<HTMLSpanElement>(null),reducedMotion=useReducedMotion();
+  const [inline,setInline]=useState('');
   useEffect(()=>setTools(null),[page,mode]);
   const deepLink=['register','recognition','camera','purchases','purchase-link'].includes(page);
   const [register,setRegister]=useState(false);
@@ -162,9 +167,15 @@ function Shelf({ page, go }: PageProps) {
       void anchor;
       return;
     }
+    // Wishlist pieces open in place (a row unfolds under the piece); the floating tools stay for the rest.
+    if(!picked&&wish){setTools(null);setInline(old=>old===item.id?'':item.id);setFocusItem(item);return;}
     if(!picked){setTools(old=>old?.item.id===item.id?null:{item,anchor});return;}
-    if(picked.includes(item.id)){setPicked(picked.filter(id=>id!==item.id));return;}
-    if(picked.length<32)setPicked([...picked,item.id]);else notify('32벌까지 선택할 수 있어요.');
+    if(picked.includes(item.id)){settleFlights();setPicked(picked.filter(id=>id!==item.id));return;}
+    if(picked.length>=32){notify('32벌까지 선택할 수 있어요.');return;}
+    // The piece's photo flies into the bar's stack; the real tile stays put and gets its check mark.
+    const photo=anchor.querySelector('.wc-piece-photo img, .wc-piece-photo')??anchor;
+    setPicked([...picked,item.id]);
+    requestAnimationFrame(()=>fly(photo,stackRef.current?.lastElementChild??stackRef.current,{ms:480}));
   }
   const empty = page === 'closet-empty' || !garments.length;
   return (
@@ -197,7 +208,8 @@ function Shelf({ page, go }: PageProps) {
           </Button>
         ))}
       </div>}
-      {wish ? <PurchaseCandidates collection={wishlist} onLegacy={()=>setTools(null)} onChoose={pick} marked={picked??undefined} go={go} add={()=>setRegister(true)}/> : empty ? (
+      {wish ? <PurchaseCandidates collection={wishlist} onLegacy={()=>{setTools(null);setInline('');}} onChoose={pick} marked={picked??undefined} go={go} add={()=>setRegister(true)}
+        open={picked?undefined:inline} expand={g=>'legacy' in g?null:<GarmentInline item={g} go={go} close={()=>setInline('')}/>}/> : empty ? (
         <div className="wc-empty">
           <Icon name="closet" size={44} />
           <Button variant="secondary" className="wc-outline" onClick={() => setRegister(true)}>
@@ -217,11 +229,24 @@ function Shelf({ page, go }: PageProps) {
         fold={ids=>setWorkspace(old=>{const kept=ids.filter(id=>garments.some(g=>g.id===id)).slice(0,SHELF_LIMIT);return kept.length?{ids:kept,focus:kept.includes(old?.focus??'')?old!.focus:kept[0]!,stage:'focus'}:old&&{...old,stage:'focus'};})}/>}
       {/* Choosing pieces is one task with one bar: cancel, how many, go. It sits above the Dock instead of
           floating over the garments, and cancel is no longer at the far end of the list. */}
-      {picked&&<div className="closet-compose" role="toolbar" aria-label="코디할 옷 선택">
-        <button type="button" onClick={()=>setPicked(null)}>취소</button>
-        <span aria-live="polite">{picked.length?`${picked.length}벌 선택`:'코디할 옷을 골라 주세요'}</span>
-        <Button variant="primary" disabled={!picked.length} onClick={()=>{setEditLookId(null);setSelectedIds(picked);setPicked(null);go('direct');}}>코디하기</Button>
-      </div>}
+      {/* Living selection bar: it grows out of the bottom edge, each picked piece flies into its stack,
+          the count rolls, and "코디하기" carries the stacked photos into the workspace (shared elements). */}
+      <AnimatePresence>{picked&&<motion.div key="compose" className="closet-compose" role="toolbar" aria-label="코디할 옷 선택" layout
+        initial={reducedMotion?false:{y:24,opacity:0,scale:.96}} animate={{y:0,opacity:1,scale:1}} exit={reducedMotion?{opacity:0}:{y:24,opacity:0,scale:.96}}
+        transition={{type:'spring',stiffness:420,damping:36}} data-count={picked.length}>
+        <motion.button layout="position" type="button" onClick={()=>setPicked(null)}>취소</motion.button>
+        <motion.span layout className="compose-stack" ref={stackRef} aria-hidden="true">
+          <AnimatePresence initial={false}>{picked.slice(-4).map((id,i,arr)=>{const g=garments.find(x=>x.id===id)??stylingGarments.find(x=>x.id===id);return g&&<motion.span key={id} layout className="compose-thumb" data-thumb={id}
+            style={{zIndex:i}} initial={{scale:.4,opacity:0}} animate={{scale:1,opacity:1,x:0}} exit={{scale:.4,opacity:0}} transition={{type:'spring',stiffness:520,damping:34}}>
+            <GarmentPhoto item={g} cutout/>{i===arr.length-1&&picked.length>4&&<small>+{picked.length-4}</small>}</motion.span>;})}</AnimatePresence>
+        </motion.span>
+        <motion.span layout="position" aria-live="polite" className="compose-count">{picked.length?<><RollingNumber value={picked.length}/>벌 선택</>:'코디할 옷을 골라 주세요'}</motion.span>
+        <motion.span layout="position"><Button variant="primary" disabled={!picked.length} onClick={()=>{
+          const ids=picked;
+          const pairs=ids.map(id=>({id,el:stackRef.current?.querySelector<HTMLElement>(`[data-thumb="${CSS.escape(id)}"]`)??document.querySelector<HTMLElement>(`.route-layer:not([hidden]) [data-piece-id="${CSS.escape(id)}"]`)}));
+          sharedGroup(pairs,'look',()=>{setEditLookId(null);setSelectedIds(ids);setPicked(null);go('direct');});
+        }}>코디하기</Button></motion.span>
+      </motion.div>}</AnimatePresence>
       {(register || deepLink) && <RegistrationSheet destination={wish?'candidate':'owned'} go={go} initialMethod={page==='purchase-link'?'link':undefined} camera={page==="camera"} onClose={()=>{setRegister(false);if(deepLink)go("closet");}}/>}
     </div>
   );

@@ -50,7 +50,7 @@ export function useWishlistCollection(){
  }
  return {rows,setRows,bySource,items,legacyById,purchased};
 }
-export default function PurchaseCandidates({go,add,onChoose,onLegacy,marked,collection}:Pick<PageProps,'go'>&{add:()=>void;marked?:string[];onLegacy:()=>void;onChoose:(item:StudioGarment,anchor:HTMLButtonElement)=>void;collection:ReturnType<typeof useWishlistCollection>}){
+export default function PurchaseCandidates({go,add,onChoose,onLegacy,marked,collection,open,expand}:Pick<PageProps,'go'>&{open?:string;expand?:(g:StudioGarment|DraftPiece)=>import('react').ReactNode;add:()=>void;marked?:string[];onLegacy:()=>void;onChoose:(item:StudioGarment,anchor:HTMLButtonElement)=>void;collection:ReturnType<typeof useWishlistCollection>}){
  const {stylingGarments,garments,mode,refresh,notify,setActiveGarmentId}=useStudio();
  const {rows,setRows,items,legacyById,bySource,purchased}=collection;
  const openShopping=useOpenShopping(go);
@@ -145,7 +145,7 @@ export default function PurchaseCandidates({go,add,onChoose,onLegacy,marked,coll
 
  function inspect(c:Candidate){setActive(c.id);setSelected([]);setPanel('analyze');setError('');}
  return <section className="candidates-page" data-empty={!items.length||undefined}>
- {items.length ? <LivingWardrobe scope="wish" items={items} marked={marked} selecting={!!marked}
+ {items.length ? <LivingWardrobe scope="wish" items={items} marked={marked} selecting={!!marked} open={open} expand={expand}
    onPick={(g,el)=>{origin.current=el;if('legacy' in g){const row=legacyById.get(g.id);if(row){onLegacy();if(marked)inspect(row);else setLegacy(old=>old?.row.id===row.id?null:{row,anchor:el});}}else{setLegacy(null);onChoose(g,el);}}}
    extra={g=>{const row=legacyById.get(g.id);return row && !('legacy' in g)?<button className="identity-action" onClick={()=>inspect(row)}>후보 정보</button>:null;}}/>
  : <div className="wc-empty"><Icon name="save" size={40}/><Button variant="secondary" className="wc-outline" onClick={add}>위시리스트에 추가하기</Button></div>}
