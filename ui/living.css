@@ -44,3 +44,19 @@
 #root .density-grid[data-open]>div:not([data-open-piece]){opacity:.62;transition:opacity .2s}
 #root .density-grid[data-open]>div[data-open-piece]{opacity:1}
 #root .density-grid>.inline-detail{scroll-margin-bottom:calc(env(safe-area-inset-bottom,0px) + 150px);scroll-margin-top:90px}
+
+/* MY: the twin whose panel is open takes more of the row; the other yields (real size, not scale). */
+#root .my-twins{display:flex;gap:10px}
+#root .my-twins>button{flex:1 1 0;min-width:0;transition:flex-grow .42s cubic-bezier(.3,.7,.2,1),background-color .2s}
+#root .my-twins[data-open=taste]>button:first-child,#root .my-twins[data-open=fit]>button:last-child{flex-grow:1.35}
+#root .my-twins>button strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion:reduce){#root .my-twins>button{transition:none}}
+.palette-ribbon,.wear-rhythm{margin:4px 0 14px}
+.ribbon-bar{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden}
+.ribbon-bar>span{flex-basis:0;min-width:3px}
+.palette-ribbon figcaption,.wear-rhythm figcaption{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:7px;font-size:12px;color:rgb(36 38 40 / .62);font-variant-numeric:tabular-nums}
+.palette-ribbon figcaption i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px;box-shadow:0 0 0 .5px rgb(0 0 0 / .15)}
+.rhythm-bars{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;height:44px;align-items:end}
+.rhythm-bars>span{height:100%;border-radius:3px;background:rgb(36 38 40 / .2);transform-origin:bottom}
+.rhythm-bars>span[data-now]{background:var(--brand-ink,#242628)}
+.wear-rhythm figcaption{justify-content:space-between}

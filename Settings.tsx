@@ -1,4 +1,6 @@
 import {deviceStylistAvailable} from './stylistActions';
+import {PaletteRibbon,WearRhythm} from './ui/StyleSignals';
+import RollingNumber from './ui/RollingNumber';
 import {ProactiveSettings} from './agent/ProactiveSettings';
 import {SavedPriceRules} from './ShopConditions';
 import {styleSources,evidenceColors,recurringFormula} from './styleEvidence';
@@ -124,9 +126,9 @@ function WardrobeLedger({garments,outfits,entries,open,analyse}:{garments:{id:st
     <GarmentPhotoById id={g.id}/><span>{g.name}</span><small>{note}</small></button>;
   return <section className="wardrobe-ledger" aria-label="내 옷장 기록">
     <dl className="ledger-counts">
-      <div><dt>보유 옷</dt><dd>{owned.length}<small>벌</small></dd></div>
-      <div><dt>저장 코디</dt><dd>{outfits.length}<small>개</small></dd></div>
-      <div><dt>착장 기록</dt><dd>{entries.length}<small>건</small></dd></div>
+      <div><dt>보유 옷</dt><dd><RollingNumber value={owned.length}/><small>벌</small></dd></div>
+      <div><dt>저장 코디</dt><dd><RollingNumber value={outfits.length}/><small>개</small></dd></div>
+      <div><dt>착장 기록</dt><dd><RollingNumber value={entries.length}/><small>건</small></dd></div>
     </dl>
     {often.length>0?<>
       <h3>최근 90일 자주 입은 옷</h3>
@@ -207,13 +209,14 @@ function Account({go}:Pick<PageProps,'go'>){
       <FlowLinks page="memory" go={go}/>
     </SettingSection>
     <section className="my-insights" aria-label="취향과 체형">
-      <div className="my-twins">
+      <div className="my-twins" data-open={area??undefined}>
         <button type="button" aria-expanded={area==='taste'} aria-controls="my-taste-panel" onClick={()=>chooseArea('taste')}><Icon name="palette" size={20}/><strong>취향 분석</strong><PiCaretDown className="my-caret" aria-hidden="true"/></button>
         <button type="button" aria-expanded={area==='fit'} aria-controls="my-fit-panel" onClick={()=>chooseArea('fit')}><Icon name="fit" size={20}/><strong>체형과 핏</strong><PiCaretDown className="my-caret" aria-hidden="true"/></button>
       </div>
       <Reveal id="my-taste-panel" open={area==='taste'}><section className="my-panel">
         {preference.style&&<p>선호 스타일은 {preference.style}로 설정했어요.</p>}
         {formula&&<p>{formula.days}일의 착장에서 {formula.label}을 함께 사용했어요.</p>}
+        {area==='taste'&&<><PaletteRibbon colors={colors}/><WearRhythm dates={entries.map(e=>e.date)}/></>}
         <p>{colorSummary}</p>
         {repeatedStyles.map(([style,count])=><p key={style}>{style} 스타일의 옷을 착장 {count}건에서 입었어요.</p>)}
         {chosen&&<p>코디를 바꿀 때 {chosen.name}을 {edits[chosen.id]}번 골랐어요.</p>}

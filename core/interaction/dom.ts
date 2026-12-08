@@ -59,3 +59,52 @@ export function sharedGroup(pairs: { el: HTMLElement | null; id: string }[], pre
 let groupNames = new Set<string>();
 /** Destination side: the name for `prefix-id` while a group transition is running, else undefined. */
 export const groupName = (prefix: string, id: string) => { const n = (prefix + '-' + id).replace(/[^a-zA-Z0-9_-]/g, '_'); return groupNames.has(n) ? n : undefined; };
+
+// ---- FLIP for a set of keyed children (month ↔ week, list reorder). Interruptible: rects are read from
+// the current *visual* position, running animations are cancelled, and removed children leave a fading
+// ghost so nothing pops. The container's height is animated too, so content below follows continuously.
+const ghosts = new WeakMap<Element, HTMLElement[]>();
+export function flipChildren(container: HTMLElement | null, selector: string, change: () => void,
+  o: { key?: (el: HTMLElement) => string; anchor?: string; ms?: number; easing?: string } = {}) {
+  if (!container || reduced() || typeof container.animate !== 'function') { change(); return; }
+  const key = o.key ?? ((el: HTMLElement) => el.dataset.flip ?? '');
+  const ms = o.ms ?? 420, easing = o.easing ?? 'cubic-bezier(.3,.7,.2,1)';
+  for (const g of ghosts.get(container) ?? []) g.remove();
+  const before = new Map<string, { r: DOMRect; el: HTMLElement }>();
+  for (const el of container.querySelectorAll<HTMLElement>(selector)) before.set(key(el), { r: el.getBoundingClientRect(), el });
+  const h0 = container.getBoundingClientRect().height;
+  for (const a of container.getAnimations({ subtree: true })) if ((a as Animation & { id: string }).id === 'flip') a.cancel();
+  flushSync(change);
+  const h1 = container.getBoundingClientRect().height;
+  const after = [...container.querySelectorAll<HTMLElement>(selector)];
+  const anchor = o.anchor ? after.find(el => key(el) === o.anchor) : undefined;
+  const anchorBefore = o.anchor ? before.get(o.anchor)?.r : undefined;
+  const ar = anchor?.getBoundingClientRect();
+  const dyAnchor = ar && anchorBefore ? anchorBefore.top - ar.top : 0;
+  const mark = (a: Animation) => { (a as Animation & { id: string }).id = 'flip'; return a; };
+  for (const el of after) {
+    const k = key(el), b = before.get(k)?.r, r = el.getBoundingClientRect();
+    if (b) {
+      const dx = b.left - r.left, dy = b.top - r.top;
+      if (Math.abs(dx) + Math.abs(dy) > .5) mark(el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: ms, easing }));
+    } else {
+      // New children grow out of the anchor's old row, staggered by distance from it.
+      const dist = ar ? Math.abs(r.top - ar.top) : 0;
+      mark(el.animate([{ opacity: 0, transform: `translateY(${dyAnchor ? Math.sign(r.top - (ar?.top ?? 0)) * -10 : 6}px) scale(.96)` }, { opacity: 1, transform: 'none' }],
+        { duration: ms * .8, delay: Math.min(140, dist * .35), easing, fill: 'backwards' }));
+    }
+  }
+  const gone = [...before].filter(([k]) => !after.some(el => key(el) === k));
+  const made: HTMLElement[] = [];
+  for (const [, { r, el }] of gone) {
+    const g = el.cloneNode(true) as HTMLElement;
+    g.setAttribute('aria-hidden', 'true'); g.removeAttribute('data-flip'); g.removeAttribute('data-day');
+    Object.assign(g.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: '0', pointerEvents: 'none', zIndex: '3' });
+    document.body.appendChild(g); made.push(g);
+    const toward = ar ? (ar.top - r.top) * .35 : 0;
+    const a = g.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateY(${toward}px) scale(.94)` }], { duration: ms * .55, easing, fill: 'forwards' });
+    a.onfinish = a.oncancel = () => g.remove();
+  }
+  ghosts.set(container, made);
+  if (Math.abs(h1 - h0) > 1) mark(container.animate([{ height: h0 + 'px', overflow: 'clip' }, { height: h1 + 'px', overflow: 'clip' }], { duration: ms, easing }));
+}

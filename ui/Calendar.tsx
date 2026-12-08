@@ -4,6 +4,8 @@ import {fashionColor} from '../fashionColors';
 import {livingMaterial,softTiming} from './livingMaterial';
 import {Button,IconButton} from './controls';
 import {PiCaretDown,PiCaretLeft,PiCaretRight} from 'react-icons/pi';
+import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
+import {flipChildren} from '../core/interaction/dom';
 export default function Calendar({value:active,change:setSelected,countForDay,colorForDay,dayTitle,planned,tripsForDay,trips=[],thumbForDay}:{
   /** Week view only: the day's look, so the archive shows clothes and not just dots. */
   thumbForDay?:(day:string)=>{node:import('react').ReactNode;planned:boolean}|null;
@@ -16,7 +18,12 @@ export default function Calendar({value:active,change:setSelected,countForDay,co
     first.getMonth() + 1,
     0,
   ).getDate();
-  const [weekly,setWeekly]=useState(false);
+  const [weekly,setWeeklyState]=useState(false);
+  const reduced=useReducedMotion();
+  // Month ↔ week is one continuous change: the chosen day's week stays under the finger and the other
+  // weeks fold into it (or grow out of it); the selection never moves.
+  const setWeekly=(next:boolean)=>{if(next===weekly)return;flipChildren(datesRef.current,'button[data-day],.trip-ribbon',()=>setWeeklyState(next),
+    {key:el=>el.dataset.day??('trip:'+el.textContent+':'+el.style.gridRow),anchor:active});};
   const datesRef=useRef<HTMLDivElement>(null);
   const destination=useRef('');
   const travel=useRef<Animation|null>(null);
@@ -138,10 +145,12 @@ export default function Calendar({value:active,change:setSelected,countForDay,co
         })}
       </div>
       {/* Week: the looks of the seven days in a row under the dates, worn or planned (a plan is drawn faint). */}
-      {weekly&&thumbForDay&&<div className="week-looks" role="group" aria-label="이번 주 코디">{visibleDates.map(date=>{
+      <AnimatePresence initial={false}>{weekly&&thumbForDay&&<motion.div key="week-looks" className="week-looks" role="group" aria-label="이번 주 코디"
+        initial={reduced?{opacity:0}:{opacity:0,height:0,y:-8}} animate={{opacity:1,height:'auto',y:0}} exit={reduced?{opacity:0}:{opacity:0,height:0,y:-8}}
+        transition={{duration:reduced?.1:.36,ease:[.3,.7,.2,1]}} style={{overflow:'hidden'}}>{visibleDates.map(date=>{
         const thumb=thumbForDay(date);
         return <button type="button" key={date} aria-pressed={date===active} data-planned={thumb?.planned||undefined} data-empty={!thumb||undefined}
-          aria-label={dayTitle(date)+(thumb?(thumb.planned?' 예정 코디':' 착용 코디'):' 기록 없음')} onClick={()=>setSelected(date)}>{thumb?.node}</button>;})}</div>}
+          aria-label={dayTitle(date)+(thumb?(thumb.planned?' 예정 코디':' 착용 코디'):' 기록 없음')} onClick={()=>setSelected(date)}>{thumb?.node}</button>;})}</motion.div>}</AnimatePresence>
     </>
   );
 }
