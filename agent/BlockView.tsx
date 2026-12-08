@@ -112,7 +112,7 @@ function TripPlanBlock({block,work,applied}:Props&{block:Extract<UIBlock,{type:'
 }
 function PackingRows({items,all}:{items:{id:string;days:string[]}[];all:StudioGarment[]}){
   return <div className="trip-plan-packing"><h4>준비물 <small>{items.length}벌</small></h4>
-    <ul>{items.flatMap(it=>{const g=all.find(x=>x.id===it.id);return g?[<li key={it.id}><GarmentPhoto item={g} cutout/><span>{g.name}<small>{it.days.map(d=>dayParts(d).date.replace(/^\d+월 /,'')).join(' · ')}</small></span></li>]:[];})}</ul></div>;
+    <ul>{items.flatMap(it=>{const g=all.find(x=>x.id===it.id);return g?[<li key={it.id}><GarmentPhoto item={g} cutout/><span>{g.name}<small>{it.days.map(d=>{const p=dayParts(d);return p.date.replace(/^\d+월 /,'')+' '+p.short;}).join(' · ')}</small></span></li>]:[];})}</ul></div>;
 }
 function PackingBlock({block}:Props&{block:Extract<UIBlock,{type:'packing'}>}){
   const {stylingGarments}=useStudio();

@@ -66,10 +66,10 @@
 #root .wardrobe-ledger .ledger-photo>*,#root .journey-packing .packing-photo>*{width:100%!important;height:100%!important;min-height:0!important;max-height:100%;position:static}
 #root .wardrobe-ledger .ledger-photo img,#root .journey-packing .packing-photo img{width:100%;height:100%;object-fit:contain;position:static}
 /* Day heading: date and weekday as two weights, no brackets; the text rolls in place without moving the panel. */
-#root .journal-day .day-heading{position:relative;overflow:hidden;height:1.4em;min-width:11em;margin:0}
-#root .journal-day .day-heading>span{position:absolute;left:0;top:0;display:inline-flex;align-items:baseline;gap:7px;white-space:nowrap}
-#root .journal-day .day-heading small{font-size:.68em;font-weight:500;color:rgb(36 38 40 / .48);letter-spacing:0}
+#root .journal-day .day-heading{position:relative;display:grid;overflow:hidden;height:1.4em;margin:0;flex:1;min-width:0}
+#root .journal-day .day-heading>span{grid-area:1/1;display:inline-flex;align-items:baseline;gap:7px;white-space:nowrap}
+#root .journal-day .day-heading small{font-size:.8em;font-weight:500;color:rgb(36 38 40 / .62);letter-spacing:0}
 @media (prefers-reduced-motion:reduce){#root .journal-day .journal-day-body{animation:none}}
 /* Trip day chips: "12월 13일" with the weekday letter beside it, no brackets. */
 #root .journey-days button b{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap}
-#root .journey-days button b em{font-style:normal;font-weight:500;font-size:.86em;color:rgb(36 38 40 / .5)}
+#root .journey-days button b em{font-style:normal;font-weight:500;font-size:.9em;color:rgb(36 38 40 / .62)}

@@ -13,7 +13,7 @@ import {useLayoutEffect,useEffect,useMemo,useRef,useState,type FormEvent} from '
 import {motion,useReducedMotion} from 'motion/react';
 import {PiPlus,PiDotsThree,PiArrowsClockwise,PiBookmarkSimple,PiCheck,PiLockSimple,PiLockSimpleOpen} from 'react-icons/pi';
 import {useStudio,useScopedState,type StudioGarment} from './studio';
-import {arrange,idsToItems,localDate,shiftDate,tripLength,type Climate} from './lookEngine';
+import {arrange,dayParts,idsToItems,localDate,shiftDate,tripLength,type Climate} from './lookEngine';
 import {destinations,type ForecastCity} from './forecast';
 import {homeClimate} from './homeWeatherData';
 import {travelWeather,type TripForecastDay,type ForecastPlace} from './tripWeather';
@@ -100,7 +100,7 @@ export default function TripWorkspace({active=true,go}:{active?:boolean;go:(page
  return <div className="journey-workspace">
  {rows.length>1&&<nav className="journey-switch" aria-label="저장된 여행">{rows.map(t=><button key={t.id} aria-pressed={t.id===current?.id} onClick={()=>{setFocus(t.id);setDay(t.start);setForm(null);setConfirm(false);}}>{t.destination}<small>{shortDate(t.start)}</small></button>)}</nav>}
  {form||!current?<TripForm key={form==='edit'?current.id:'new'} trip={form==='edit'?current:undefined} prompt={form==='add'?prompt:''} save={save} cancel={current?()=>setForm(null):undefined}/>:<>
- <header className="journey-title"><div><h2>{current.destination}</h2><p>{shortDate(current.start)} – {shortDate(current.end)} · {tripLength(current.start,current.end)-1}박 {tripLength(current.start,current.end)}일</p></div>
+ <header className="journey-title"><div><h2>{current.destination}</h2><p>{shortDate(current.start)} {dayParts(current.start).short} – {shortDate(current.end)} {dayParts(current.end).short} · {tripLength(current.start,current.end)-1}박 {tripLength(current.start,current.end)}일</p></div>
  <div><IconButton aria-label="여행 추가" onClick={()=>setForm('add')}><PiPlus/></IconButton><DropdownMenu label="여행 관리" trigger={<PiDotsThree/>} items={[{label:'기간·여행지 수정',action:()=>setForm('edit')},{label:'여행 삭제',action:()=>setConfirm(true)}]}/></div></header>
  {confirm&&<div className="journey-confirm" role="group" aria-label="여행 삭제 확인"><span>{current.destination} 여행을 삭제할까요?</span><Button onClick={()=>setConfirm(false)}>유지</Button><Button onClick={()=>{update(old=>old.filter(t=>t.id!==current.id));setFocus('');setConfirm(false);notify('여행을 삭제했어요.');}}>삭제 확인</Button></div>}
  <JourneyDetail go={go} active={active} key={current.id} trip={current} date={boundedDate(day,current)} setDate={setDay} patch={patch}/>
@@ -286,7 +286,7 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
  return <section className="journey-detail" ref={setDetailHost}>
  <TripWeatherSlider trip={trip} date={date} select={d=>{setTool(null);setSwap('');setDate(d);}}/>
  <div className="journey-day-detail" aria-label="선택한 날짜의 날씨" data-date={date}>
-   <header><h3>{shortDate(date)} <span>{weather?'예보':climateRange?'과거 기후':'날씨'}</span></h3>
+   <header><h3>{shortDate(date)} {dayParts(date).weekday} <span>{weather?'예보':climateRange?'과거 기후':'날씨'}</span></h3>
    {hasNight&&<div className="journey-period" role="group" aria-label="여행 시간대">{(['day','night'] as const).map(p=><Button key={p} disabled={!!weather?.night&&!weather.day&&!trip.looks[date]?.day&&p==='day'} aria-pressed={period===p} onClick={()=>{setPeriod(p);setTool(null);setSwap('');}}>{p==='day'?'낮':'밤'}</Button>)}</div>}</header>
    {weather?<>{reading&&<p className="journey-reading"><b>{reading.degrees}°</b> {reading.condition}</p>}
      {dayMetrics.length>0&&<dl>{dayMetrics.map(m=><div key={m.label}><dt>{m.label}</dt><dd>{m.value}{m.unit}</dd></div>)}</dl>}</>:
