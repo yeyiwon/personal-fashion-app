@@ -20,8 +20,9 @@ export function GarmentStack({items,value,change}:{items:StudioGarment[];value:s
     if(!step)return;
     const center=el.scrollLeft/step;
     cards.forEach((card,i)=>{
-      const distance=Math.min(2,Math.abs(i-center));
-      card.style.transform='translateZ('+(-62*distance)+'px) scale('+(1-.13*distance)+')';
+      const offset=Math.max(-2,Math.min(2,i-center)),distance=Math.abs(offset);
+      // Coverflow: the candidate in the middle faces you, the others turn toward it as they step back.
+      card.style.transform='translateZ('+(-62*distance)+'px) rotateY('+(-30*Math.max(-1,Math.min(1,offset)))+'deg) scale('+(1-.13*distance)+')';
       card.style.opacity=String(1-.27*distance);
     });
   }

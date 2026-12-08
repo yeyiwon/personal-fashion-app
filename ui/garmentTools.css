@@ -56,7 +56,7 @@
 #root.bello-app-shell .page-frame .wc-editor .canvas-context .pinned-note svg{flex:none;width:13px;height:13px}
 /* The canvas's shuffle and options sit at the right end of the adjust row instead of a row of their own,
    so the wardrobe button stays clear of the composer. */
-#root.bello-app-shell .page-frame .wc-editor .canvas-context{padding-right:92px}
+#root.bello-app-shell .page-frame .wc-editor .canvas-context{padding-right:136px}
 #root.bello-app-shell .page-frame .wc-editor .canvas-context+.canvas-footer,
 #root.bello-app-shell .page-frame .wc-editor .canvas-context~.canvas-footer{margin-top:-44px;min-height:44px;position:relative;z-index:1;pointer-events:none}
 #root.bello-app-shell .page-frame .wc-editor .canvas-context~.canvas-footer>*{pointer-events:auto}

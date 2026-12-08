@@ -627,6 +627,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
               setToolAnchor(null);style(focused,true,ids,locked);
             }}/>}
           {!!members.length&&!replacement&&<div className="canvas-footer">
+            <button aria-label="옷장에서 옷 추가" onClick={()=>embedded?.pickFromWardrobe?embedded.pickFromWardrobe():setDrawer(true)}><PiCoatHanger/></button>
             <button aria-label="다른 코디" onClick={shuffle}><PiShuffle/></button>
             <DropdownMenu label="코디 옵션" trigger={<PiDotsThree/>} items={[
               {label:'자동 배치',action:arrangeAgain},{label:'피팅으로 보기',action:()=>go('fitting')},
@@ -638,8 +639,8 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
           <div className="swap-confirm"><button onClick={()=>setReplacement(null)}>취소</button><button onClick={()=>swap(replacement.candidate)}>교체 확정</button></div></div>}
           {embedded?.pickFromWardrobe
             // In the wardrobe workspace the wardrobe itself is the picker: fold back to it instead of opening a second one.
-            ?<div className="styling-dock" hidden={!!replacement}><button className="styling-dock-handle" onClick={embedded.pickFromWardrobe}><PiCoatHanger/>옷장에서 고르기</button></div>
-            :<StylingDock hidden={!!replacement} items={garments} ids={ids} open={drawer} setOpen={setDrawer} toggle={toggle} register={()=>go('register')}/>}
+            ?<div className="styling-dock" hidden={!!replacement||!!members.length}><button className="styling-dock-handle" onClick={embedded.pickFromWardrobe}><PiCoatHanger/>옷장에서 고르기</button></div>
+            :<StylingDock hidden={!!replacement||(!drawer&&!!members.length)} items={garments} ids={ids} open={drawer} setOpen={setDrawer} toggle={toggle} register={()=>go('register')}/>}
       </div>
       {(sheet === 'delete' || sheet === 'reset') && (
         <Sheet

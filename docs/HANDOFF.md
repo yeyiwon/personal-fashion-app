@@ -283,3 +283,16 @@
 - 모션: release 340ms·state 220ms·reveal 320ms·space 520ms(ease-out-expo 계열), 렌즈 스프링 320/28(감쇠비≈.83), 화면 진입 8px 페이드, 누름 .94 → 부드럽게 복귀. reduced-motion·reduced-transparency 대응.
 - 검증: lint/test/typecheck/build 통과, 의류 위치 회귀 0px, 전후 14화면·조작 영상(liquid-before/after.mp4). iPhone 실기기 미검증(Safari는 굴절 없이 blur+saturate 경로).
 - 남은 것: 저장 코디 카드·MY 카드 등 콘텐츠 카드는 기존 오팔 유지(유리 아님), 캘린더 오늘 표시는 Ink 유지.
+
+### Product Design Refinement 2 — 옷장·코디 작업 공간 (design/liquid-polish)
+- 목적: Product Design Refinement 지시(과한 광택·반발 제거, 옷장·코디 우선, 터치·중첩·가림 감소) + 사용자 레퍼런스(Bento grid, Coverflow, Glass, 편집 숫자 타이포) 적용.
+- 연속 사용으로 찾은 문제와 수정:
+  - 코디할 옷 선택: 결과 버튼이 옷 위에 떠 있고 '선택 취소'가 목록 맨 끝(약 2,800px 아래)에 있었음 → Dock 위 한 줄 유리 바(취소 · N벌 선택 · 코디하기). 선택 중에는 3열 그리드, 선택한 옷은 옅은 유리 판+체크(두꺼운 테두리 없음), bello 진입 버튼 숨김.
+  - 직접 코디 하단 4겹(조절 줄·옷장에서 고르기·Composer·Dock) → '옷장에서 고르기'를 조절 줄의 옷걸이 버튼으로 접어 캔버스 확대. 옷이 없을 때만 큰 버튼 유지.
+  - 교체 중·옷장 서랍 열림 중 Composer가 후보/목록을 가림 → 해당 작업 중 Composer 숨김. 교체 패널 유리 재질.
+  - 옷장 전체 조망 → Bento: 가장 많은 카테고리는 가로 전체(큰 숫자), 다음은 세로로 긴 칸, 홀수로 남는 마지막 칸은 가로로 넓힘.
+  - 저장 코디·교체 후보 → Coverflow(가운데는 정면, 양옆은 세로축으로 돌아 물러남).
+  - 광택 정리: 림·스페큘러 약화, 누름 .97, 스프링 반발 0(감쇠비≈.94).
+- 변경 파일: Closet.tsx, OutfitCanvas.tsx, ui/LivingWardrobe.tsx, ui/RecordStack.tsx, ui/StylingDock.tsx, ui/garmentTools.css, ui/liquidGlass.css, ui/livingMaterial.ts.
+- 검증: lint/test/typecheck/build 통과. 의류 위치 회귀 0px(탭·고정·닫기), 서랍은 기존대로 한 장 축소. 전후 화면 refine-before-after.png, 동선 영상 refine-before/after.mp4. iPhone 실기기 미검증.
+- 남은 것: 떠 있는 옷 도구(고정·교체·제거·AI 수정)가 옆 옷을 일부 가림, 조절(작게·크게·회전)은 아래 줄에 따로 있음 — 하나로 합칠지 검토. MY·여행 화면에는 공통 원칙만 적용(구조 변경 없음).

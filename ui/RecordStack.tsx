@@ -12,8 +12,10 @@ function Layer({id,index,activeIndex,gallery,position,fold,label,activate,childr
 }){
   const reduced=useReducedMotion(),front=index===activeIndex,adjacent=Math.abs(index-activeIndex)===1;
   const x=useTransform(()=>clamp(index-position.get(),-2,2)*cardStep*100*fold.get()+'%');
-  const rotate=useTransform(()=>clamp(index-position.get(),-1,1)*1.8*fold.get());
-  const scale=useTransform(()=>1-.115*Math.min(1.6,Math.abs(index-position.get()))*fold.get());
+  // Coverflow: the look in the middle faces you; its neighbours turn away on their vertical axis and step
+  // back, so you read the one you are on and still see what is next on either side.
+  const rotateY=useTransform(()=>clamp(index-position.get(),-1,1)*-34*fold.get());
+  const scale=useTransform(()=>1-.13*Math.min(1.6,Math.abs(index-position.get()))*fold.get());
   const opacity=useTransform(()=>{
     const depth=Math.abs(index-position.get());
     const peek=clamp(1.7-depth,0,1);
@@ -28,7 +30,7 @@ function Layer({id,index,activeIndex,gallery,position,fold,label,activate,childr
       aria-haspopup={!gallery&&front?'dialog':undefined} aria-current={front?'true':undefined}
       aria-keyshortcuts={!gallery&&front?'ArrowLeft ArrowRight Home End':undefined}
       aria-hidden={!gallery&&!front&&!adjacent||undefined} tabIndex={gallery||front?0:-1} onClick={activate}
-      style={{x,rotate,scale,opacity,pointerEvents:gallery||adjacent||front?'auto':'none'}}>
+      style={{x,rotateY,scale,opacity,transformPerspective:900,pointerEvents:gallery||adjacent||front?'auto':'none'}}>
       {children}
     </motion.button>
   </motion.article>;

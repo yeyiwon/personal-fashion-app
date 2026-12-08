@@ -16,9 +16,9 @@ export const livingMaterial = {
   organic: .65,
 } as const;
 
-// Liquid (2026-12): a lens that glides and settles in one soft breath. Damping ratio ≈ .83, so it arrives
-// with a barely visible settle instead of a hard stop or a bounce.
-export const lensSpring={type:"spring",stiffness:320,damping:28,mass:.9} as const;
+// Liquid (2026-12): a lens that glides and settles in one soft breath. Damping ratio ≈ .94: soft arrival,
+// no visible rebound (Product Design Refinement: no unnecessary bounce).
+export const lensSpring={type:"spring",stiffness:320,damping:32,mass:.9} as const;
 export const lightParallax=.46;
 // The navigation lens moves like every other lens (was more elastic: damping 21).
 export const dockLensSpring=lensSpring;
@@ -28,7 +28,7 @@ export const softTiming='cubic-bezier(.2,.75,.25,1)';
 
 export const surfaceSpring = {
   type: 'spring', duration: livingMaterial.surfaceTravel / 1000,
-  bounce: .08,   // surfaces settle softly, never spring back visibly
+  bounce: 0,   // surfaces settle softly, never spring back
 } as const;
 
 export const sheetResizeTransition = 'height ' + spring({

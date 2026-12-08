@@ -210,8 +210,13 @@ function Shelf({ page, go }: PageProps) {
         add={id=>setWorkspace(old=>old&&{...old,ids:toggleShelf(old.ids.filter(x=>x!==id),id).ids??old.ids,focus:id})}
         remove={id=>setWorkspace(old=>{if(!old)return old;const ids=old.ids.filter(x=>x!==id);return ids.length?{...old,ids,focus:ids.includes(old.focus)?old.focus:ids.at(-1)!}:null;})}
         fold={ids=>setWorkspace(old=>{const kept=ids.filter(id=>garments.some(g=>g.id===id)).slice(0,SHELF_LIMIT);return kept.length?{ids:kept,focus:kept.includes(old?.focus??'')?old!.focus:kept[0]!,stage:'focus'}:old&&{...old,stage:'focus'};})}/>}
-      {picked&&<button className="identity-action" onClick={()=>setPicked(null)}>선택 취소</button>}
-      {picked && picked.length>0 && <div className="closet-compose"><Button variant="primary" onClick={()=>{setEditLookId(null);setSelectedIds(picked);setPicked(null);go('direct');}}>선택한 {picked.length}벌로 코디하기</Button></div>}
+      {/* Choosing pieces is one task with one bar: cancel, how many, go. It sits above the Dock instead of
+          floating over the garments, and cancel is no longer at the far end of the list. */}
+      {picked&&<div className="closet-compose" role="toolbar" aria-label="코디할 옷 선택">
+        <button type="button" onClick={()=>setPicked(null)}>취소</button>
+        <span aria-live="polite">{picked.length?`${picked.length}벌 선택`:'코디할 옷을 골라 주세요'}</span>
+        <Button variant="primary" disabled={!picked.length} onClick={()=>{setEditLookId(null);setSelectedIds(picked);setPicked(null);go('direct');}}>코디하기</Button>
+      </div>}
       {(register || deepLink) && <RegistrationSheet destination={wish?'candidate':'owned'} go={go} initialMethod={page==='purchase-link'?'link':undefined} camera={page==="camera"} onClose={()=>{setRegister(false);if(deepLink)go("closet");}}/>}
     </div>
   );
