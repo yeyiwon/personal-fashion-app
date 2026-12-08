@@ -1,0 +1,58 @@
+// A control whose segments split and merge as one liquid form (core/shape: SDF + smooth-min + marching squares).
+// The form is an SVG path redrawn per frame; the buttons are ordinary DOM elements placed on the SAME spring
+// values, so what you see, what you can tap and what screen readers get never disagree. Targets can change at
+// any moment (springs keep velocity); with reduced motion the form jumps to its target.
+import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
+import {useReducedMotion} from 'motion/react';
+import {unionField,type RoundRect} from '../core/shape/sdf';
+import {marchingSquares,toPath} from '../core/shape/contour';
+import {createMorph,retarget,settle,snapshot,step,type MorphState} from '../core/shape/morph';
+
+export interface Segment { key:string; layer:'light'|'ink'; x:number; w:number; weight?:number; content:ReactNode;
+  as?:'button'|'div'; onClick?:()=>void; label?:string; disabled?:boolean; emergeFrom?:string }
+const H=56,PAD=8;
+export default function MorphBar({segments,className,label,k=14}:{segments:(w:number)=>Segment[];className?:string;label:string;k?:number}){
+  const root=useRef<HTMLDivElement>(null),light=useRef<SVGPathElement>(null),ink=useRef<SVGPathElement>(null);
+  const els=useRef(new Map<string,HTMLElement>()),morph=useRef<MorphState|null>(null),raf=useRef(0);
+  const reduced=useReducedMotion();
+  const [width,setWidth]=useState(0);
+  useLayoutEffect(()=>{const el=root.current;if(!el)return;const ro=new ResizeObserver(()=>setWidth(el.clientWidth));ro.observe(el);setWidth(el.clientWidth);return()=>ro.disconnect();},[]);
+  const segs=width?segments(width):[];
+  const shapeOf=(s:Segment):RoundRect=>({cx:s.x+s.w/2,cy:PAD+H/2,hx:s.w/2,hy:H/2,r:H/2,weight:s.weight??1});
+  const layers=useRef(new Map<string,'light'|'ink'>());
+  for(const s of segs)layers.current.set(s.key,s.layer);
+  // one frame: contour each layer from the current spring values, move the DOM segments to the same values
+  const paint=()=>{
+    const m=morph.current;if(!m||!width)return;
+    const cur=snapshot(m),byLayer={light:[] as RoundRect[],ink:[] as RoundRect[]};
+    for(const [key,s] of Object.entries(cur)){byLayer[layers.current.get(key)??'light'].push(s);
+      const el=els.current.get(key);if(el){const w=Math.max(0,s.hx*2*(s.weight??1));el.style.transform=`translateX(${s.cx-w/2}px)`;el.style.width=w+'px';el.style.opacity=String(Math.max(0,Math.min(1,((s.weight??1)-.35)/.65)));}}
+    const draw=(path:SVGPathElement|null,shapes:RoundRect[])=>{if(!path)return;path.setAttribute('d',shapes.length?toPath(marchingSquares(unionField(shapes,k),-2,0,width+2,H+PAD*2,2.5)):'');};
+    draw(light.current,byLayer.light);draw(ink.current,byLayer.ink);
+  };
+  const targets=Object.fromEntries(segs.map(s=>[s.key,shapeOf(s)]));
+  const sig=JSON.stringify(targets);
+  useLayoutEffect(()=>{
+    if(!width)return;
+    if(!morph.current){morph.current=createMorph(targets);paint();return;}
+    const from=(key:string)=>{const s=segs.find(x=>x.key===key);const src=s?.emergeFrom&&morph.current!.cur[s.emergeFrom];return src?{...src,weight:0}:undefined;};
+    retarget(morph.current,targets,from);
+    for(const key of Object.keys(morph.current.target))if(!(key in targets))morph.current.target[key]={...morph.current.target[key]!,weight:0};
+    if(reduced){settle(morph.current);paint();return;}
+    cancelAnimationFrame(raf.current);let last=performance.now();
+    const tick=(t:number)=>{const dt=Math.min(1/30,(t-last)/1000);last=t;const moving=step(morph.current!,dt);paint();if(moving)raf.current=requestAnimationFrame(tick);};
+    raf.current=requestAnimationFrame(tick);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[sig,width,reduced]);
+  useEffect(()=>()=>cancelAnimationFrame(raf.current),[]);
+  return <div ref={root} className={'morph-bar '+(className??'')} role="toolbar" aria-label={label}>
+    <svg className="morph-form" aria-hidden="true" width="100%" height={H+PAD*2} viewBox={`0 0 ${width||1} ${H+PAD*2}`} preserveAspectRatio="none">
+      <path ref={light} className="morph-light"/><path ref={ink} className="morph-ink"/>
+    </svg>
+    {segs.map(s=>{const ref=(el:HTMLElement|null)=>{if(el)els.current.set(s.key,el);else els.current.delete(s.key);};
+      const style={top:PAD,height:H};
+      return s.as==='button'
+        ?<button key={s.key} ref={ref} type="button" className="morph-seg" data-seg={s.key} data-layer={s.layer} style={style} onClick={s.onClick} aria-label={s.label} disabled={s.disabled||(s.weight??1)<.5}>{s.content}</button>
+        :<div key={s.key} ref={ref} className="morph-seg" data-seg={s.key} data-layer={s.layer} style={style}>{s.content}</div>;})}
+  </div>;
+}

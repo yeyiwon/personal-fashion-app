@@ -7,7 +7,9 @@ import LivingWardrobe from './ui/LivingWardrobe';
 import RegistrationSheet from './RegistrationSheet';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { createPortal } from 'react-dom';
 import RollingNumber from './ui/RollingNumber';
+import MorphBar from './ui/MorphBar';
 import { fly, settleFlights, sharedGroup } from './core/interaction/dom';
 import GarmentDetail from './GarmentDetail';
 
@@ -231,22 +233,26 @@ function Shelf({ page, go }: PageProps) {
           floating over the garments, and cancel is no longer at the far end of the list. */}
       {/* Living selection bar: it grows out of the bottom edge, each picked piece flies into its stack,
           the count rolls, and "코디하기" carries the stacked photos into the workspace (shared elements). */}
-      <AnimatePresence>{picked&&<motion.div key="compose" className="closet-compose" role="toolbar" aria-label="코디할 옷 선택" layout
-        initial={reducedMotion?false:{y:24,opacity:0,scale:.96}} animate={{y:0,opacity:1,scale:1}} exit={reducedMotion?{opacity:0}:{y:24,opacity:0,scale:.96}}
+      {createPortal(<AnimatePresence>{picked&&<motion.div key="compose" className="closet-compose is-morph" layout={false}
+        initial={reducedMotion?false:{y:24,opacity:0}} animate={{y:0,opacity:1}} exit={reducedMotion?{opacity:0}:{y:24,opacity:0}}
         transition={{type:'spring',stiffness:420,damping:36}} data-count={picked.length}>
-        <motion.button layout="position" type="button" onClick={()=>setPicked(null)}>취소</motion.button>
-        <motion.span layout className="compose-stack" ref={stackRef} aria-hidden="true">
-          <AnimatePresence initial={false}>{picked.slice(-4).map((id,i,arr)=>{const g=garments.find(x=>x.id===id)??stylingGarments.find(x=>x.id===id);return g&&<motion.span key={id} layout className="compose-thumb" data-thumb={id}
-            style={{zIndex:i}} initial={{scale:.4,opacity:0}} animate={{scale:1,opacity:1,x:0}} exit={{scale:.4,opacity:0}} transition={{type:'spring',stiffness:520,damping:34}}>
-            <GarmentPhoto item={g} cutout/>{i===arr.length-1&&picked.length>4&&<small>+{picked.length-4}</small>}</motion.span>;})}</AnimatePresence>
-        </motion.span>
-        <motion.span layout="position" aria-live="polite" className="compose-count">{picked.length?<><RollingNumber value={picked.length}/>벌 선택</>:'코디할 옷을 골라 주세요'}</motion.span>
-        <motion.span layout="position"><Button variant="primary" disabled={!picked.length} onClick={()=>{
-          const ids=picked;
-          const pairs=ids.map(id=>({id,el:stackRef.current?.querySelector<HTMLElement>(`[data-thumb="${CSS.escape(id)}"]`)??document.querySelector<HTMLElement>(`.route-layer:not([hidden]) [data-piece-id="${CSS.escape(id)}"]`)}));
-          sharedGroup(pairs,'look',()=>{setEditLookId(null);setSelectedIds(ids);setPicked(null);go('direct');});
-        }}>코디하기</Button></motion.span>
-      </motion.div>}</AnimatePresence>
+        {/* One liquid control: empty = a single pill; with picks the cancel drop splits off on the left and the ink
+            "코디하기" drop swells out on the right (core/shape). Buttons ride the same springs as the form. */}
+        <MorphBar label="코디할 옷 선택" segments={W=>{
+          const n=picked.length,ids=picked;
+          return [
+            {key:'cancel',layer:'light',x:0,w:64,as:'button',label:'선택 취소',onClick:()=>setPicked(null),content:<span className="seg-text">취소</span>},
+            {key:'mid',layer:'light',x:n?72:56,w:n?W-72-126:W-56,content:<span className="compose-mid">
+              <span className="compose-stack" ref={stackRef} aria-hidden="true">{ids.slice(-3).map((id,i,arr)=>{const g=garments.find(x=>x.id===id)??stylingGarments.find(x=>x.id===id);return g&&<motion.span key={id} layout className="compose-thumb" data-thumb={id}
+                style={{zIndex:i}} initial={{scale:.4,opacity:0}} animate={{scale:1,opacity:1}} transition={{type:'spring',stiffness:520,damping:34}}>
+                <GarmentPhoto item={g} cutout/>{i===arr.length-1&&n>3&&<small>+{n-3}</small>}</motion.span>;})}</span>
+              <span aria-live="polite" className="compose-count">{n?<><RollingNumber value={n}/>벌</>:'코디할 옷을 골라 주세요'}</span></span>},
+            {key:'go',layer:'ink',x:n?W-118:W-60,w:n?118:56,weight:n?1:0,as:'button',label:n+'벌로 코디하기',onClick:()=>{
+              const pairs=ids.map(id=>({id,el:stackRef.current?.querySelector<HTMLElement>(`[data-thumb="${CSS.escape(id)}"]`)??document.querySelector<HTMLElement>(`.route-layer:not([hidden]) [data-piece-id="${CSS.escape(id)}"]`)}));
+              sharedGroup(pairs,'look',()=>{setEditLookId(null);setSelectedIds(ids);setPicked(null);go('direct');});
+            },content:<span className="seg-text">코디하기</span>},
+          ];}}/>
+      </motion.div>}</AnimatePresence>,document.getElementById('root')??document.body)}
       {(register || deepLink) && <RegistrationSheet destination={wish?'candidate':'owned'} go={go} initialMethod={page==='purchase-link'?'link':undefined} camera={page==="camera"} onClose={()=>{setRegister(false);if(deepLink)go("closet");}}/>}
     </div>
   );
