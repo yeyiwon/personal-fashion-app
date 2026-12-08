@@ -1,5 +1,5 @@
 import {useMemo,useRef} from 'react';
-import {dateAtNoon,shiftDate,tripLength} from '../lookEngine';
+import {dayParts,shiftDate,tripLength} from '../lookEngine';
 import type {Journey} from '../journeys';
 import {WeatherArt} from './WeatherArt';
 import {MorphingSelection} from './MorphingSegmentedControl';
@@ -32,9 +32,9 @@ export function TripWeatherSlider({trip,date,select}:{trip:Journey;date:string;s
     <MorphingSelection value={date} scrollable/>
     {dates.map(d=>{
       const f=trip.forecast?.[d],r=f?.day??f?.night,climate=trip.climateRange?.[d];
-      const label=dateAtNoon(d).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric',weekday:'short'});
+      const parts=dayParts(d),label=parts.date+' '+parts.weekday;
       return <button type="button" key={d} data-segment={d} aria-pressed={date===d} aria-label={label+(f?' · 예보 '+f.high+'도 / '+f.low+'도':climate?' · 과거 기후':' · 예보 없음')} onClick={()=>select(d)}>
-        <b>{label}</b><span className="journey-sky">{r?<WeatherArt reading={r}/>:<span aria-hidden="true">—</span>}</span>
+        <b>{parts.date}<em>{parts.short}</em></b><span className="journey-sky">{r?<WeatherArt reading={r}/>:<span aria-hidden="true">—</span>}</span>
         <small>{f?f.high+'° / '+f.low+'°':climate?'과거 기후':'미제공'}</small>
       </button>;
     })}

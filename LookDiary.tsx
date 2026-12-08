@@ -10,7 +10,7 @@ import { Select } from "./ui/choices";
 import {fashionColor} from './fashionColors';
 import CalendarGrid from './ui/Calendar';
 import { Button, IconButton } from './ui/controls';
-import { useEffect, useState, useMemo, type FormEvent } from 'react';
+import { useEffect, useRef, useState, useMemo, type FormEvent } from 'react';
 import {
   useStudio,
   useScopedState,
@@ -22,24 +22,33 @@ import type {Layout,Layouts} from './outfitHistory';
 import {
 
   dateAtNoon,
+  dayParts,
+  dayText,
   idsToItems,
   localDate,
 } from './lookEngine';
 import TripWorkspace from './TripWorkspace';
 import {useJourneys,includesDay,outfitAt} from './journeys';
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import { LookHead } from './Looks';
 
 import { outfitLensColor, wornDays, plansForDate, type OutfitPlan, type WearEntry as WearEvent } from './styleJournal';
 import {loadHomeWeather, weatherSource, freshReading, type Reading, type Source} from './homeWeatherData';
 import {PiSuitcaseRolling,PiDotsThree,PiNoteBlank,PiCalendarBlank,PiCalendarPlus} from 'react-icons/pi';
 import {DropdownMenu} from './ui/choices';
-const dayTitle = (date: string) =>
-  dateAtNoon(date).toLocaleDateString('ko-KR', {
-    month: 'long',
-    day: 'numeric',
-    weekday: 'short',
-  });
+const dayTitle = dayText;
+/** Names saved before the weekday lost its brackets ("12월 7일 (월)") still count as the default name. */
+const legacyTitle = (date: string) => dateAtNoon(date).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'});
+/** The day heading stays mounted while the date changes; only the text rolls, in the direction of travel. */
+function DayHeading({date}:{date:string}){
+  const prev=useRef(date);const dir=date>=prev.current?1:-1;
+  useEffect(()=>{prev.current=date;},[date]);
+  const p=dayParts(date);
+  return <h2 className="day-heading" aria-live="polite"><AnimatePresence initial={false} mode="popLayout" custom={dir}>
+    <motion.span key={date} custom={dir} variants={{enter:(d:number)=>({y:d*18,opacity:0}),center:{y:0,opacity:1},exit:(d:number)=>({y:-d*18,opacity:0})}}
+      initial="enter" animate="center" exit="exit" transition={{duration:.2,ease:[.2,.8,.2,1]}}>
+      {p.date}<small>{p.weekday}</small></motion.span></AnimatePresence></h2>;
+}
 function WearCollage({items,layout}:{items:StudioGarment[];layout?:Layout}){
   if(!items.length)return null;
   return <div className="journal-collage"><LookThumbnail items={items} layout={layout}/></div>;
@@ -183,10 +192,10 @@ function Calendar({ go }: Pick<PageProps, 'go'>) {
         const plan=plansForDate(date,plans,outfits)[0];
         return plan?{node:<LookThumbnail items={idsToItems(plan.garmentIds,garments)} layout={layouts[plan.id]}/>,planned:true}:null;
       }}/></div>
-    <motion.section className="journal-day" key={active} initial={{opacity:.6,y:4}} animate={{opacity:1,y:0}} transition={{duration:.16}}>
-      <header><h2>{dayTitle(active)}</h2>{active<=localDate() && !editor &&
+    <section className="journal-day">
+      <header><DayHeading date={active}/>{active<=localDate() && !editor &&
         <IconButton aria-label="착장 기록 추가" onClick={()=>setEditor('new')}><Icon name="plus"/></IconButton>}</header>
-      {editor ? <Wear key={editor==='new'?'new':editor.id} editing={editor==='new'?undefined:editor} go={go} finish={select}/> : <>
+      {editor ? <Wear key={editor==='new'?'new':editor.id} editing={editor==='new'?undefined:editor} go={go} finish={select}/> : <motion.div key={active} className="journal-day-body" initial={{opacity:.4}} animate={{opacity:1}} transition={{duration:.18,ease:[.2,.7,.2,1]}}>
         {wornColor&&<p className="journal-worn-color"><i aria-hidden="true" style={{backgroundColor:wornColor}}/>착장 대표색 · {fashionColor(wornColor).name}</p>}
         {dayTrips.map(trip=>{
           const ids=outfitAt(trip,active,'day');
@@ -197,7 +206,7 @@ function Calendar({ go }: Pick<PageProps, 'go'>) {
         })}
         {chosen.length>1&&<nav className="wear-sequence" aria-label="이날의 착장">{chosen.map((entry,i)=><Button key={entry.id} aria-pressed={entry.id===visibleWear?.id} onClick={()=>setWearId(entry.id)}>착장 {i+1}</Button>)}</nav>}
         {(visibleWear?[visibleWear]:[]).map(row=><article className="journal-entry" key={row.id}>
-          <div className="journal-entry-top"><strong>{row.name===dayTitle(active)?'':row.name}</strong>
+          <div className="journal-entry-top"><strong>{row.name===dayTitle(active)||row.name===legacyTitle(active)?'':row.name}</strong>
             <DropdownMenu label="기록 더보기" trigger={<PiDotsThree/>} items={[...(row.garmentIds.some(id=>garments.some(g=>g.id===id))?[{label:'이 착장 다시 입기',action:()=>{setEditLookId(null);setSelectedIds(idsToItems(row.garmentIds,garments).map(g=>g.id));go('direct');}},
             {label:'이 착장을 AI로 수정',action:()=>{const pieces=idsToItems(row.garmentIds,garments);setEditLookId(null);style(pieces[0],true,pieces.map(g=>g.id),[],{date:row.date,wearId:row.id,weather:row.weather?.condition});}}]:[]),
             {label:'기록 수정',action:()=>setEditor(row)},{label:'기록 삭제',action:()=>setRemoving(row.id)}]}/></div>
@@ -218,8 +227,8 @@ function Calendar({ go }: Pick<PageProps, 'go'>) {
             <LookThumbnail items={idsToItems(o.garmentIds,garments)} layout={layouts[o.id]}/><span>{lookTitle(o)}</span></button>)}</div>
         </BottomSheet>}
         {!chosen.length && !scheduled.length && <div className="journal-empty"><PiCalendarBlank/><p>{active>localDate()&&!dayTrips.length?(outfits.length?'예정된 코디가 없어요. 저장한 코디로 계획할 수 있어요.':'예정된 코디가 없어요. 코디를 저장하면 날짜에 계획할 수 있어요.'):'이날 남긴 착장이 없어요.'}</p></div>}
-      </>}
-    </motion.section>
+      </motion.div>}
+    </section>
 
   </>;
 }

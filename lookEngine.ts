@@ -269,6 +269,13 @@ export const localDate = (d = new Date()) =>
     String(d.getDate()).padStart(2, '0'),
   ].join('-');
 export const dateAtNoon = (key: string) => new Date(key + 'T12:00:00');
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+/** "12월 10일" and "목요일" as separate parts: the weekday is set beside the date, never in brackets. */
+export function dayParts(key: string) {
+  const d = dateAtNoon(key);
+  return { date: `${d.getMonth() + 1}월 ${d.getDate()}일`, weekday: WEEKDAYS[d.getDay()] + '요일', short: WEEKDAYS[d.getDay()] };
+}
+export const dayText = (key: string) => { const p = dayParts(key); return p.date + ' ' + p.weekday; };
 export function shiftDate(key: string, days: number) {
   const date = dateAtNoon(key);
   date.setDate(date.getDate() + days);

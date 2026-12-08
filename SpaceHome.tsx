@@ -22,7 +22,7 @@ import {
 import HomeCommandsView from './HomeCommandsView';
 import SearchField from './ui/SearchField';
 import { matchesGarment } from './fashionColors';
-import { firstConditions, arrange, suggestions, shuffleLook,localDate,recommendLooks,type Feedback,type Conditions,type LookOptions } from './lookEngine';
+import { firstConditions, arrange, suggestions, shuffleLook,localDate,dayText,recommendLooks,type Feedback,type Conditions,type LookOptions } from './lookEngine';
 import { lookKey as outfitKey, type WearRow } from './outfitHarmony';
 import { openSession, addToSession, record, recordInGroup, exposeWhenSeen, currentSession } from './learning/recorder';
 import { recordSwap } from './styleMemory';
@@ -522,11 +522,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true, directSl
       window.removeEventListener('pointerdown', dismiss, true);
     };
   }, [target]);
-  const today = new Intl.DateTimeFormat('ko-KR', {
-    month: 'long',
-    day: 'numeric',
-    weekday: 'short',
-  }).format(new Date());
+  const today = dayText(localDate());
 
   return (
     <div
