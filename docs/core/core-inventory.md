@@ -52,6 +52,13 @@
 | BELLO MCP tools | `agent/mcpTools.ts`, `scripts/bello-mcp.mjs` | PRODUCT | |
 | Domain | `domain.ts`, `lookEngine.ts`, `shoppingIntelligence.ts`, `tripWeather.ts`, `journeys.ts`, `wardrobeIntelligence.ts` | PRODUCT | |
 
+## Interaction Core (2026-12-08, `core/interaction/`)
+
+| 모듈 | 분류 | 내용 | 테스트 |
+| --- | --- | --- | --- |
+| `physics.ts` | CORE | springStep/springKeyframes, rubberband, project/snapTo, arc | interaction-core-check |
+| `dom.ts` | CORE | fly·pulse·settleFlights, sharedTransition·sharedGroup·groupName, flipChildren | Playwright 흐름 영상(수동) |
+
 ## 재사용 후보 프로젝트 (확인 전)
 
 다른 프로젝트에서 실제로 쓰기 전까지는 분리하지 않는다. 가능성만 기록한다.

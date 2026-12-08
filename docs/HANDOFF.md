@@ -2,7 +2,7 @@
 
 새 세션은 이 파일부터 읽는다. 작업이 끝날 때마다 **현재 상태** 표를 갱신하고 **작업 기록** 맨 위에 항목을 추가한다.
 
-## 현재 상태 · 2026-12-07 23:00 KST
+## 현재 상태 · 2026-12-08 23:50 KST
 
 | 항목 | 값 |
 | --- | --- |
@@ -42,6 +42,16 @@
 5. 비전 후속: 실사진 정답 세트, WebGPU 실기기 측정, Mac 로컬 FashionSigLIP 일괄 임베딩, OCR을 런타임 라우터·프로파일러에 연결.
 
 ## 작업 기록
+
+### 2026-12-08 · Living Interface (브랜치 `design/liquid-polish`, `84a53c9`·`ce758ff`)
+
+- **YEIWON CORE `core/interaction/`** (CORE, BELLO import 없음): `physics.ts` 스프링(snap/release, 진행 중 재목표 시 위치·속도 연속), rubberband, 플릭 투사·스냅, 비행 호. `dom.ts` `fly`(시각 복제만 이동, 실제 요소는 제자리), `sharedGroup`(View Transition API, 여러 요소 동시), `flipChildren`(키 기반 FLIP, 사라지는 요소는 페이드 유령, 컨테이너 높이까지). 모두 `prefers-reduced-motion`/미지원 브라우저에서 즉시 상태 변경. 테스트 `scripts/interaction-core-check.mjs`(npm test 첫 단계).
+- **옷장 선택 바**: 가장자리에서 자라나고, 고른 옷 사진이 바의 스택으로 날아가며, 개수가 굴러 바뀌고, `코디하기`는 스택 사진을 직접 코디 보드의 옷으로 이어 줌(공유 요소, `view-transition-name` = `look-<id>`).
+- **위시리스트 제자리 상세**: 옷을 누르면 그 줄 바로 아래에 상세 줄이 펼쳐지고(노치가 옷을 가리킴) 나머지 격자는 내려감. 떠 있는 도구 팝오버 대신. 소유 옷은 기존 비모달 작업 공간(focus/detail/compose) 유지.
+- **캘린더 월↔주**: 선택한 주는 제자리에 남고 나머지 주가 접히거나 펼쳐짐, 주간 코디 줄이 높이째 자라남. 빠른 연속 전환에도 선택 날짜 유지, 유령 0개.
+- **MY**: 취향 분석에 착장 색 비율 리본, 최근 12주 착장 리듬(기록이 있을 때만), 기록 수 롤링 숫자, 열린 쪽 버튼이 실제로 넓어짐.
+- 검증: 4개 흐름 Playwright 영상(390×844, 터치 에뮬레이션)과 `reduce` 재실행에서 콘솔 오류 0. 프레임: CPU 1배 캘린더 p95 16.7ms, 4배 스로틀 캘린더 p95 50ms·최대 117ms, 선택 비행 4배 최대 283ms(옷장 전체 재렌더가 원인 추정, 미해결). iPhone 실기기 미검증.
+- 미완: 여행·코디 작업 공간의 하단 컨트롤 변형, AI 작업 상태 시각화 신규 작업 없음(기존 TaskTrail 유지).
 
 ### 2026-12-08 · Product Design Refinement · 모션 절제와 옷장·코디 UX (`design/motion-restraint`, 검수 대기)
 
