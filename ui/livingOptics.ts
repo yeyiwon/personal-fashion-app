@@ -1,3 +1,4 @@
+import {tactileMode} from './haptics';
 // Living optical material: a surface answers only while it is touched.
 // One delegated listener writes the contact point as CSS variables (no animation loop, no React state).
 // CSS turns that point into a specular highlight, a slight compression and a light pool under the surface.
@@ -21,6 +22,7 @@ export function installLivingOptics(){
   if(typeof document==='undefined')return ()=>{};
   const root=document.documentElement;
   root.dataset.optics=opticsMode();
+  root.dataset.tactile=tactileMode();
   let active:HTMLElement|null=null;
   const release=()=>{if(active){delete active.dataset.touch;active=null;}};
   function press(event:PointerEvent){
@@ -35,12 +37,28 @@ export function installLivingOptics(){
     surface.dataset.touch='';
     active=surface;
   }
+  // While held, the highlight follows the finger a little (the light moves, the surface does not).
+  let frame=0,pending:PointerEvent|null=null;
+  function follow(event:PointerEvent){
+    if(!active||!event.isPrimary)return;
+    pending=event;
+    if(frame)return;
+    frame=requestAnimationFrame(()=>{
+      frame=0;
+      if(!active||!pending)return;
+      const box=active.getBoundingClientRect();
+      active.style.setProperty('--optic-x',((pending.clientX-box.left)/box.width*100).toFixed(1)+'%');
+      active.style.setProperty('--optic-y',((pending.clientY-box.top)/box.height*100).toFixed(1)+'%');
+    });
+  }
+  document.addEventListener('pointermove',follow,{passive:true,capture:true});
   document.addEventListener('pointerdown',press,{passive:true,capture:true});
   document.addEventListener('pointerup',release,{passive:true,capture:true});
   document.addEventListener('pointercancel',release,{passive:true,capture:true});
   window.addEventListener('blur',release);
   return ()=>{
     document.removeEventListener('pointerdown',press,{capture:true});
+    document.removeEventListener('pointermove',follow,{capture:true});
     document.removeEventListener('pointerup',release,{capture:true});
     document.removeEventListener('pointercancel',release,{capture:true});
     window.removeEventListener('blur',release);

@@ -1,3 +1,4 @@
+import { haptic as tactile } from './ui/haptics';
 import {MorphingSelection} from './ui/MorphingSegmentedControl';
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
@@ -62,7 +63,7 @@ export default function NavigationRail({ active, follow, homeColors, homePieces=
         const selected = page === active;
         const glyph = icons[icon as keyof typeof icons];
         return <motion.a key={page} href={hrefFor?.(page)??('#/' + page)} data-tab={page} data-segment={page}
-          aria-label={label} aria-current={selected ? 'page' : undefined} onClick={e=>follow(e,page)}
+          aria-label={label} aria-current={selected ? 'page' : undefined} onClick={e=>{if(!selected)tactile('selection');follow(e,page);}}
           initial={false} style={reduced?{flexGrow:selected?1.52:1}:undefined} animate={reduced?undefined:{flexGrow:selected?1.52:1}}
           transition={spring} whileTap={reduced ? undefined : {scale:.974}}>
 

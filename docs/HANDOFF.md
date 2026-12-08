@@ -33,6 +33,7 @@
 
 ## 다음 작업
 
+0. **STEP 08 실기기**: `poc/native-capacitor`에 `@capacitor/haptics` 설치·Xcode 빌드 후 진동 확인(사용자 Mac 필요).
 1. **STEP 06 Optical Precision & Living Material** (진행 중, `feature/optical-material`, Preview 검수 대기). 기록 `docs/product/optical-material.md`.
 1-1. STEP 05 iPhone 실기기 검증(완료 아님): 촬영·등록, 배경 제거, 대표색·보조색, 저장, 재실행.
 2. 실사용 데이터로 취향 학습 가중치 보정과 개인화 품질 검증.
@@ -41,6 +42,14 @@
 5. 비전 후속: 실사진 정답 세트, WebGPU 실기기 측정, Mac 로컬 FashionSigLIP 일괄 임베딩, OCR을 런타임 라우터·프로파일러에 연결.
 
 ## 작업 기록
+
+### 2026-12-08 · STEP 08 Tactile Experience & Haptic Engineering (`feature/tactile-haptics`, 검수 대기)
+
+- 기준: STEP 07 브랜치 위(운영 미반영). 기록 `docs/product/tactile-system.md`.
+- 감사: 기존 `haptic()`은 등록된 적 없는 WK 브리지만 호출(실제 진동 경로 없음), 화면 이동마다 늦게(4x 351ms) 울림, 메뉴 열기에도 울림, 버튼 누름은 .97 하나.
+- 구현: Semantic Haptic Adapter(`ui/haptics.ts`, Capacitor→브리지→vibrate→iOS switch→없음, 접기, 사용자 끄기), 역할별 Optical Press(`ui/tactileMaterial.css`), 핀 내려앉기, 캔버스·Dock·옷장 담기 연결, 이동·메뉴 햅틱 제거, `?tactile=a|b|c`.
+- 결과: 누름 반응 지연 모드 간 차이 없음(1~2프레임), 햅틱 API 호출 pointerdown 후 6~10ms(1x), 드래그 중 호출 1회. `haptics-check` 추가, typecheck·test·build 통과.
+- **미검증**: 실제 진동(모든 기기), iPhone, Capacitor 햅틱 플러그인 실기기 빌드.
 
 ### 2026-12-08 · STEP 07 대표 흐름: 옷장 Composable Workspace (`feature/composable-workspace`, 검수 대기)
 

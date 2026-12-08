@@ -1,0 +1,57 @@
+/* STEP 08 — Optical Press. Each glass role answers a touch in its own way; values are research start
+   points, tuned on device later (press 60–90ms, release 120–200ms, rebound ≤1.5%, depth .5–1.5px).
+   ?tactile=a keeps the STEP 07 behaviour for comparison. */
+
+/* Clear Optical (Dock, garment tools, chat entry): a quick, shallow press toward the finger, then a
+   release with a hair of rebound so it feels elastic, not rubbery. */
+html:not([data-tactile=a]):not([data-optics=a]) :is(
+  #root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,
+  .garment-tools-position .garment-tools.garment-tools,
+  #root .context-chat .context-entry){
+  transition:scale .16s cubic-bezier(.3,1.4,.55,1),box-shadow .16s ease-out,--touch .18s ease-out;
+}
+html:not([data-tactile=a]):not([data-optics=a]) :is(
+  #root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,
+  .garment-tools-position .garment-tools.garment-tools,
+  #root .context-chat .context-entry)[data-touch]{
+  scale:.985;transition:scale .075s cubic-bezier(.3,0,.6,1),box-shadow .075s ease-out,--touch .06s ease-out;
+  box-shadow:var(--o-rim),0 0 0 .5px #1e1a2414,0 1px 1px #1e1a2414,0 5px 10px -8px #1e1a2438,0 16px 30px -24px #1e1a2452;
+}
+
+/* Soft Opal (Composer, Pocket): large surfaces do not shrink. The material yields instead: the top
+   light dims slightly and the surface sinks half a pixel. */
+html:not([data-tactile=a]):not([data-optics=a]) :is(
+  #root.bello-app-shell .agent-composer.agent-composer,
+  .wardrobe-pocket .pocket-surface){
+  transition:translate .16s cubic-bezier(.3,1.3,.55,1),--touch .18s ease-out;
+}
+html:not([data-tactile=a]):not([data-optics=a]) :is(
+  #root.bello-app-shell .agent-composer.agent-composer,
+  .wardrobe-pocket .pocket-surface)[data-touch]{
+  translate:0 .5px;transition:translate .07s ease-out,--touch .06s ease-out;
+}
+
+/* Ink (save, apply, confirm): pressed in, not just scaled. Framer handles scale/y; this deepens the well. */
+html:not([data-tactile=a]):not([data-optics=a]) :is(#root,.ui-dialog) button[data-ui=button][data-variant=primary]:not(:disabled):active{
+  box-shadow:inset 0 1.5px 3px #00000052,inset 0 -1px 0 #ffffff14,0 0 0 .5px #1e1a2433,0 1px 2px -1px #1e1a2433;
+}
+
+/* Active Lens — Living Iconography, only where the icon carries meaning.
+   Pin: the pin drops into place once when it becomes pinned (no loop, no unpin animation). */
+@keyframes bello-pin-settle{
+  0%{translate:0 -2.5px;rotate:-14deg}
+  60%{translate:0 .6px;rotate:3deg}
+  100%{translate:0 0;rotate:0deg}
+}
+html:not([data-tactile=a]) .garment-tools button[aria-pressed=true] svg{
+  animation:bello-pin-settle .26s cubic-bezier(.3,1.2,.5,1) both;transform-origin:50% 90%;
+}
+@media (prefers-reduced-motion:reduce){
+  html:not([data-tactile=a]) :is(
+    #root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,
+    .garment-tools-position .garment-tools.garment-tools,
+    #root .context-chat .context-entry,
+    #root.bello-app-shell .agent-composer.agent-composer,
+    .wardrobe-pocket .pocket-surface)[data-touch]{scale:1;translate:none}
+  html:not([data-tactile=a]) .garment-tools button[aria-pressed=true] svg{animation:none}
+}

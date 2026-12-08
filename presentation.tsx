@@ -1,3 +1,4 @@
+import { haptic as semanticHaptic } from './ui/haptics';
 import { mediaUrl } from './media';
 import {
   useEffect,
@@ -210,16 +211,8 @@ function StoredPhoto({
 export { BottomSheet as Sheet } from './ui/choices';
 
 export function haptic(value: 'selection' | 'success') {
-  const bridge = (
-    window as Window & {
-      webkit?: {
-        messageHandlers?: {
-          wardrobeHaptic?: { postMessage: (value: string) => void };
-        };
-      };
-    }
-  ).webkit;
-  bridge?.messageHandlers?.wardrobeHaptic?.postMessage(value);
+  // Kept for older call sites; the semantic adapter chooses the backend and folds repeats.
+  semanticHaptic(value);
 }
 export function message(err: unknown) {
   return err instanceof Error

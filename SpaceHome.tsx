@@ -11,6 +11,7 @@ import './spaceHome.css';
 import { useScopedState, useStudio, productHome } from './studio';
 import {BottomSheet} from './ui/choices';
 import { GarmentPhoto, Icon, haptic, message } from './presentation';
+import { haptic as tactile } from './ui/haptics';
 import {
   Space,
   slotName,
@@ -222,7 +223,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true, directSl
         hud.current?.setView(v);
       },
       over: (inside, onShelf) => {
-        if (inside || onShelf) haptic('selection');
+        if (inside || onShelf) tactile('snap'); // entering a drop target; repeats are folded by the adapter
         setShelf(onShelf);
       },
       // 옷이 움직이면 유리 아래 그림도 다시 읽는다.

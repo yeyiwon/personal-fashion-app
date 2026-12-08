@@ -1,3 +1,4 @@
+import { haptic as tactile } from './ui/haptics';
 import {RecordStack} from './ui/RecordStack';
 import {MorphingSegmentedControl} from './ui/MorphingSegmentedControl';
 import {GarmentTools} from './ui/GarmentTools';
@@ -227,6 +228,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
     history.checkpoint('의류 고정');
     if(!locked.includes(focused.id))setLayout({...layout,[focused.id]:arranged(focused.id)});
     setSharedPins(prev=>prev.includes(focused.id)?prev.filter(id=>id!==focused.id):[...prev,focused.id]);
+    tactile(locked.includes(focused.id)?'selection':'commit'); // pin settles with a firm tick, unpin is lighter
   }
   function swap(next: string) {
     if (
@@ -243,6 +245,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
     setLayout(positions);
     setReplacement(null);
     setActive(next);
+    tactile('selection');
     setToolAnchor(null);
   }
   const [sheet, setSheet] = useState<
@@ -354,7 +357,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
     if(dragPositions.current&&!cancel){
       history.checkpoint('의류 배치');
       const point=draggedId?dragPositions.current[draggedId]:undefined;
-      if(point){if(Math.abs(point.x-50)<1.6)point.x=50;if(Math.abs(point.y-50)<1.6)point.y=50;}
+      if(point){let snapped=false;if(Math.abs(point.x-50)<1.6){point.x=50;snapped=true;}if(Math.abs(point.y-50)<1.6){point.y=50;snapped=true;}if(snapped)tactile('snap');}
       setLayout(dragPositions.current);
     }
     dragPositions.current=null;setDragLayout(null);
@@ -374,7 +377,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
     const d = drag.current;
     if (!d || !board.current) return;
     if(!dragged.current&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<4)return;
-    if(!dragged.current){dragged.current=true;setActive(d.id);setToolAnchor(null);}
+    if(!dragged.current){dragged.current=true;setActive(d.id);setToolAnchor(null);tactile('lightImpact');}
     const { width, height } = board.current.getBoundingClientRect();
     move(d.id, {
       x: d.spot.x + ((e.clientX - d.x) * 100) / width,
@@ -412,6 +415,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
         setIds([]);
         setEditLookId(null);
         go('saved');
+        tactile('warning'); // deleting a saved look is not the same as taking one piece out
         notify('코디를 삭제했어요.');
       } else {
         const saved = await saveLook(look?.name??(localDate()+' 코디'), ids, editLookId ?? undefined);
@@ -425,10 +429,12 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
         }));
         setEditLookId(saved.id);
         setLayout(positions);
+        tactile('success'); // only after the save resolved
         notify('코디를 저장했어요.');
       }
       setSheet(null);
     } catch (err) {
+      tactile('error');
       setError(message(err));
     } finally {
       lock.current = false;
@@ -575,7 +581,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
             </div>
           )}
           {focused&&toolAnchor?.isConnected&&!sheet&&!replacement&&<OutfitTools item={focused} anchor={toolAnchor} pinned={locked.includes(focused.id)}
-            shop={()=>{setToolAnchor(null);shop(focused.id);}} choices={alternatives} startReplace={()=>{setReplacement({target:focused.id,candidate:alternatives[0].id});setToolAnchor(null);setDrawer(false);}} pin={toggleLock} replace={swap} remove={()=>{toggle(focused.id);setToolAnchor(null);}}
+            shop={()=>{setToolAnchor(null);shop(focused.id);}} choices={alternatives} startReplace={()=>{setReplacement({target:focused.id,candidate:alternatives[0].id});setToolAnchor(null);setDrawer(false);}} pin={toggleLock} replace={swap} remove={()=>{if(!locked.includes(focused.id))tactile('lightImpact');toggle(focused.id);setToolAnchor(null);}}
             close={()=>{setToolAnchor(null);setActive('');}} ask={()=>{
               setLayout(layout);
               setToolAnchor(null);style(focused,true,ids,locked);

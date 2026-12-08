@@ -10,7 +10,8 @@ import {ProfilePortrait} from './ui/BelloSymbol';
 import './ui/identity.css';
 import {BottomSheet} from './ui/choices';
 import {PiBellSimple,PiCamera,PiCaretDown,PiDatabase,PiFingerprint,PiPlugsConnected} from 'react-icons/pi';
-import { Button, TextField } from "./ui/controls";
+import { Button, Switch, TextField } from "./ui/controls";
+import { hapticBackend, hapticsEnabled, setHapticsEnabled, type HapticBackend } from "./ui/haptics";
 import { ProfileHeader, SegmentedControl } from './ui/controls';
 import { testWardrobe, wardrobePrefix } from './studio';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -206,6 +207,7 @@ function Account({go}:Pick<PageProps,'go'>){
         <p role="status">기기 언어 모델 · {deviceModel===null?'확인 중':deviceModel?'사용 가능':'이 브라우저에서 사용 불가'}</p>
         <p>옷 사진의 배경은 이 기기에서 분리해요. 현재 위치 날씨를 선택하면 브라우저의 위치 권한을 사용해요.</p>
         <p>Google 로그인 · 미연결<br/>Calendar 일정 읽기 · 미연결<br/>Gmail 구매 메일 읽기 · 미연결</p>
+        <HapticSetting/>
       </SettingSection>
       <SettingSection title="알림 관리" icon={<PiBellSimple aria-hidden="true"/>}>
         <ProactiveSettings/><SavedPriceRules/>
@@ -504,4 +506,18 @@ export default function Settings({ page, go }: PageProps) {
   if (page === 'privacy') return <Privacy />;
   if (page === 'data') return <DataSettings />;
   return <Account go={go} />;
+}
+
+const hapticNote:Record<HapticBackend,string>={
+  capacitor:'앱의 기본 진동으로 알려요.',
+  bridge:'앱의 기본 진동으로 알려요.',
+  vibrate:'브라우저 진동으로 알려요.',
+  iosSwitch:'Safari가 허용하는 범위에서만 짧게 진동해요. 기기에 따라 느껴지지 않을 수 있어요.',
+  none:'이 브라우저는 진동을 지원하지 않아 화면 반응으로만 알려요.',
+};
+function HapticSetting(){
+  const [on,setOn]=useState(hapticsEnabled);
+  const backend=hapticBackend();
+  return <div className="memory-setting"><span><strong>진동 피드백</strong><small>{hapticNote[backend]}</small></span>
+    <Switch checked={on} change={value=>{setHapticsEnabled(value);setOn(value);}} label="진동 피드백"/></div>;
 }

@@ -33,7 +33,7 @@ import Lookbook from './Lookbook';
 import Directory from './Directory';
 import { providerDirectory } from './provider-contracts';
 import { StudioProvider, useScopedState, useStudio, testWardrobe, hasStoredProfile } from './studio';
-import { Icon, haptic } from './presentation';
+import { Icon } from './presentation';
 import {
   titles,
   closetPages,
@@ -205,7 +205,8 @@ function App() {
     const animateGarment=garmentTransition(next);
     change();
     animateGarment?.();
-    haptic('selection');
+    // STEP 08: no haptic for every route change. It fired after the next page rendered (late) and for
+    // programmatic moves too; the Dock fires its own tick at the tap.
   }
   const items = navItems,
     tab = activeTab(page);
@@ -366,4 +367,5 @@ import {PiCalendarBlank,PiBookmarkSimple,PiSuitcaseRolling} from 'react-icons/pi
 import './ui/wardrobeSpace.css';
 import './ui/fieldMaterial.css';
 import './ui/opticalMaterial.css';
+import './ui/tactileMaterial.css';
 import {installLivingOptics} from './ui/livingOptics';

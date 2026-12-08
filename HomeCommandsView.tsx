@@ -9,6 +9,7 @@ import {
 import { commands, fissionPose } from './homeCommands';
 import { useHomeDesign } from './design/runtime';
 import { Icon, haptic } from './presentation';
+import { haptic as tactile } from './ui/haptics';
 type Props = {
   actions?: ReadonlyArray<readonly [string, string, string]>;
   open: boolean;
@@ -83,7 +84,7 @@ export default function HomeCommandsView({
     if (!p.drag) {
       p.drag = true;
       setOpen(true);
-      haptic('selection');
+      tactile('lightImpact'); // drag start
     }
     setAim(targetAt(e.clientX, e.clientY));
   }
@@ -124,8 +125,7 @@ export default function HomeCommandsView({
             suppressClick.current = false;
             return;
           }
-          haptic('selection');
-          setOpen(!open);
+          setOpen(!open); // opening a menu is not a haptic moment
         }}
       >
         <Icon name={open ? 'close' : 'menu'} size={20} />

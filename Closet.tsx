@@ -13,6 +13,7 @@ import { useStudio,useScopedState, testWardrobe, type PageProps } from './studio
 import OutfitCanvas, { SavedOutfits } from './OutfitCanvas';
 import { WardrobeWorkspace, type WorkspaceStage } from './ui/WardrobeWorkspace';
 import { SHELF_LIMIT, toggleShelf } from './ui/workspaceLayout';
+import { haptic as tactile } from './ui/haptics';
 import { useWorkContext, revisionOf } from './agent/workContext';
 
 import './closet.css';
@@ -144,6 +145,8 @@ function Shelf({ page, go }: PageProps) {
     if(!picked&&page!=='candidates'&&(!item.ownership||item.ownership==='owned')){
       setTools(null);
       // Tapping more pieces gathers them on the same surface (compare → look); tapping a gathered piece lets it go.
+      if(workspace&&!(workspace.stage==='detail'&&!workspace.ids.includes(item.id)))
+        tactile(toggleShelf(workspace.ids,item.id).full?'warning':'selection');
       setWorkspace(old=>{
         if(!old||old.stage==='detail'&&!old.ids.includes(item.id))return {ids:[item.id],focus:item.id,stage:'focus'};
         const next=toggleShelf(old.ids,item.id);
