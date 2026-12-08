@@ -6,8 +6,16 @@
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
+	<key>NSCameraUsageDescription</key>
+	<string>옷을 촬영해 옷장에 등록할 때 사용해요. 사진은 기기에서 분석해요.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>옷 사진을 골라 옷장에 등록할 때 사용해요. 고른 사진만 읽어요.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>bello에게 말로 물어볼 때 사용해요.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>말한 내용을 글자로 바꿔 bello에게 전달할 때 사용해요.</string>
 	<key>CFBundleDisplayName</key>
-        <string>bello PoC</string>
+        <string>bello</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

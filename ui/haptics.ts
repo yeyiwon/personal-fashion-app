@@ -11,7 +11,7 @@
 // phone can confirm that (see docs/product/tactile-system.md).
 
 export type HapticEvent='selection'|'lightImpact'|'snap'|'commit'|'success'|'warning'|'error';
-export type HapticBackend='capacitor'|'bridge'|'vibrate'|'iosSwitch'|'none';
+export type HapticBackend='native'|'capacitor'|'bridge'|'vibrate'|'iosSwitch'|'none';
 
 type CapacitorHaptics={
   impact:(o:{style:'LIGHT'|'MEDIUM'|'HEAVY'})=>Promise<void>;
@@ -19,7 +19,7 @@ type CapacitorHaptics={
   selectionStart:()=>Promise<void>;selectionChanged:()=>Promise<void>;selectionEnd:()=>Promise<void>;
 };
 type Win=Window&{
-  Capacitor?:{isNativePlatform?:()=>boolean;Plugins?:{Haptics?:CapacitorHaptics}};
+  Capacitor?:{isNativePlatform?:()=>boolean;Plugins?:{Haptics?:CapacitorHaptics;BelloNative?:{haptic:(o:{event:HapticEvent})=>Promise<{nativeMs:number}>}}};
   webkit?:{messageHandlers?:{wardrobeHaptic?:{postMessage:(v:string)=>void}}};
 };
 
@@ -35,6 +35,8 @@ const SWITCH_EVENTS=new Set<HapticEvent>(['selection','lightImpact','snap','comm
 let lastAt=0;const lastBy=new Map<HapticEvent,number>(),askedBy=new Map<HapticEvent,number>();
 let selecting=false;
 let switchLabel:HTMLLabelElement|null=null;
+/** Bridge round trip and Swift-side time per native haptic. Not the motor: that is only felt. */
+export const nativeTimings:{event:HapticEvent;roundTripMs:number;nativeMs:number}[]=[];
 export const hapticLog:{event:HapticEvent;backend:HapticBackend;at:number;skipped?:string}[]=[];
 
 export function hapticsEnabled(){
@@ -52,6 +54,8 @@ function iosWebKit(){
 export function hapticBackend():HapticBackend{
   if(typeof window==='undefined')return 'none';
   const w=window as Win;
+  // STEP 10: BELLO's own iOS plugin (prepared UIFeedbackGenerators) before the generic Capacitor plugin.
+  if(w.Capacitor?.isNativePlatform?.()&&w.Capacitor.Plugins?.BelloNative)return 'native';
   if(w.Capacitor?.isNativePlatform?.()&&w.Capacitor.Plugins?.Haptics)return 'capacitor';
   if(w.webkit?.messageHandlers?.wardrobeHaptic)return 'bridge';
   if(typeof navigator.vibrate==='function'&&!iosWebKit())return 'vibrate';
@@ -72,7 +76,10 @@ function tickSwitch(){
 
 function run(event:HapticEvent,backend:HapticBackend){
   const w=window as Win;
-  if(backend==='capacitor'){
+  if(backend==='native'){
+    const asked=performance.now();
+    void w.Capacitor!.Plugins!.BelloNative!.haptic({event}).then(r=>{nativeTimings.push({event,roundTripMs:Math.round(performance.now()-asked),nativeMs:+r.nativeMs.toFixed(2)});if(nativeTimings.length>40)nativeTimings.shift();},()=>{});
+  }else if(backend==='capacitor'){
     const h=w.Capacitor!.Plugins!.Haptics!;
     const done=(p:Promise<void>|undefined)=>{void p?.catch(()=>{});};
     if(event==='selection'){if(!selecting){done(h.selectionStart());selecting=true;setTimeout(()=>{selecting=false;done(h.selectionEnd());},900);}done(h.selectionChanged());}

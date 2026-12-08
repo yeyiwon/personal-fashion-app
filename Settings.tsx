@@ -511,6 +511,7 @@ export default function Settings({ page, go }: PageProps) {
 }
 
 const hapticNote:Record<HapticBackend,string>={
+  native:'iPhone의 기본 진동으로 알려요.',
   capacitor:'앱의 기본 진동으로 알려요.',
   bridge:'앱의 기본 진동으로 알려요.',
   vibrate:'브라우저 진동으로 알려요.',

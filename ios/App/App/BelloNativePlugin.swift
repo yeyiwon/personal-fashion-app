@@ -2,6 +2,7 @@ import Foundation
 import UIKit
 import SwiftUI
 import Vision
+import CoreImage
 import Capacitor
 #if canImport(FoundationModels)
 import FoundationModels
@@ -23,7 +24,185 @@ public class BelloNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "showGlassControl", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setGlassState", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "hideGlassControl", returnType: CAPPluginReturnPromise),
+        // STEP 10 Native Capability Layer
+        CAPPluginMethod(name: "capabilities", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "chat", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "cancelChat", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "cutout", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "recognizeText", returnType: CAPPluginReturnPromise),
     ]
+
+    // MARK: STEP 10 — lifecycle signals the web layer cannot see (thermal state, memory warnings).
+    override public func load() {
+        let center = NotificationCenter.default
+        center.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.notifyListeners("thermal", data: ["state": BelloNativePlugin.thermalName()])
+        }
+        center.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.notifyListeners("memoryWarning", data: [:])
+        }
+        center.addObserver(forName: Notification.Name.NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
+            self?.notifyListeners("power", data: ["lowPower": ProcessInfo.processInfo.isLowPowerModeEnabled])
+        }
+        DispatchQueue.main.async { self.prepareHaptics() }
+    }
+    static func thermalName() -> String {
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal: return "nominal"
+        case .fair: return "fair"
+        case .serious: return "serious"
+        case .critical: return "critical"
+        @unknown default: return "unknown"
+        }
+    }
+    static func modelIdentifier() -> String {
+        var info = utsname(); uname(&info)
+        return withUnsafePointer(to: &info.machine) { $0.withMemoryRebound(to: CChar.self, capacity: 1) { String(cString: $0) } }
+    }
+
+    @objc func capabilities(_ call: CAPPluginCall) {
+        var out: [String: Any] = [
+            "platform": "ios",
+            "ios": UIDevice.current.systemVersion,
+            "model": BelloNativePlugin.modelIdentifier(),
+            "memoryGB": Double(ProcessInfo.processInfo.physicalMemory) / 1_073_741_824,
+            "cores": ProcessInfo.processInfo.activeProcessorCount,
+            "thermal": BelloNativePlugin.thermalName(),
+            "lowPower": ProcessInfo.processInfo.isLowPowerModeEnabled,
+            "glass": false,
+            "foregroundMask": false,
+            "foundationModels": "framework-missing",
+            "korean": false,
+        ]
+        if #available(iOS 26, *) { out["glass"] = true }
+        if #available(iOS 17, *) { out["foregroundMask"] = true }
+        #if canImport(FoundationModels)
+        if #available(iOS 26, *) {
+            let model = SystemLanguageModel.default
+            switch model.availability {
+            case .available: out["foundationModels"] = "available"
+            case .unavailable(.deviceNotEligible): out["foundationModels"] = "device-not-eligible"
+            case .unavailable(.appleIntelligenceNotEnabled): out["foundationModels"] = "apple-intelligence-off"
+            case .unavailable(.modelNotReady): out["foundationModels"] = "model-not-ready"
+            case .unavailable(let other): out["foundationModels"] = "unavailable: \(other)"
+            }
+            out["korean"] = model.supportedLanguages.contains { $0.languageCode?.identifier == "ko" }
+        } else { out["foundationModels"] = "requires-ios-26" }
+        #endif
+        call.resolve(out)
+    }
+
+    // MARK: STEP 10 — semantic haptics (ui/haptics.ts). Generators are prepared ahead so the tap is not late.
+    private var selection: UISelectionFeedbackGenerator?
+    private var light: UIImpactFeedbackGenerator?
+    private var medium: UIImpactFeedbackGenerator?
+    private var notice: UINotificationFeedbackGenerator?
+    private func prepareHaptics() {
+        selection = UISelectionFeedbackGenerator(); light = UIImpactFeedbackGenerator(style: .light)
+        medium = UIImpactFeedbackGenerator(style: .medium); notice = UINotificationFeedbackGenerator()
+        selection?.prepare(); light?.prepare(); medium?.prepare(); notice?.prepare()
+    }
+    @objc func haptic(_ call: CAPPluginCall) {
+        let event = call.getString("event") ?? ""
+        let received = CACurrentMediaTime()
+        DispatchQueue.main.async {
+            switch event {
+            case "selection": self.selection?.selectionChanged(); self.selection?.prepare()
+            case "lightImpact", "snap": self.light?.impactOccurred(); self.light?.prepare()
+            case "commit": self.medium?.impactOccurred(); self.medium?.prepare()
+            case "success": self.notice?.notificationOccurred(.success); self.notice?.prepare()
+            case "warning": self.notice?.notificationOccurred(.warning); self.notice?.prepare()
+            case "error": self.notice?.notificationOccurred(.error); self.notice?.prepare()
+            default: return call.reject("unknown haptic event")
+            }
+            // Time from the bridge call reaching Swift to the generator call. The motor itself is not observable.
+            call.resolve(["nativeMs": (CACurrentMediaTime() - received) * 1000])
+        }
+    }
+
+    // MARK: STEP 10 — streamed chat on Apple Foundation Models with the wardrobe tool.
+    private var chats: [String: Task<Void, Never>] = [:]
+    @objc func chat(_ call: CAPPluginCall) {
+        guard let id = call.getString("requestId"), let prompt = call.getString("prompt"), !prompt.isEmpty, prompt.count <= 4000 else {
+            return call.reject("requestId and prompt (≤4000) required")
+        }
+        let instructions = String((call.getString("instructions") ?? "").prefix(4000))
+        #if canImport(FoundationModels)
+        if #available(iOS 26, *), SystemLanguageModel.default.availability == .available {
+            let started = Date()
+            let task = Task { [weak self] in
+                guard let self else { return }
+                let tool = WardrobeSearchTool(plugin: self)
+                let session = LanguageModelSession(tools: [tool], instructions: instructions.isEmpty ? "너는 BELLO 스타일리스트다. 한국어로 짧게 답한다. 옷은 searchWardrobe 결과에 있는 것만 말한다." : instructions)
+                var first: Int? = nil
+                var text = ""
+                do {
+                    for try await snapshot in session.streamResponse(to: prompt) {
+                        if Task.isCancelled { break }
+                        text = snapshot.content
+                        if first == nil { first = Int(Date().timeIntervalSince(started) * 1000) }
+                        self.notifyListeners("llm", data: ["requestId": id, "text": text, "done": false, "firstTokenMs": first ?? -1])
+                    }
+                    self.notifyListeners("llm", data: ["requestId": id, "text": text, "done": true, "cancelled": Task.isCancelled,
+                        "firstTokenMs": first ?? -1, "ms": Int(Date().timeIntervalSince(started) * 1000), "toolCalls": tool.log.calls])
+                } catch {
+                    self.notifyListeners("llm", data: ["requestId": id, "text": text, "done": true, "error": String(describing: error)])
+                }
+                self.lock.lock(); self.chats.removeValue(forKey: id); self.lock.unlock()
+            }
+            lock.lock(); chats[id] = task; lock.unlock()
+            return call.resolve(["accepted": true])
+        }
+        #endif
+        call.reject("Foundation Models unavailable")
+    }
+    @objc func cancelChat(_ call: CAPPluginCall) {
+        let id = call.getString("requestId") ?? ""
+        lock.lock(); let task = chats.removeValue(forKey: id); lock.unlock()
+        task?.cancel(); call.resolve(["cancelled": task != nil])
+    }
+
+    // MARK: STEP 10 — Vision foreground cutout (iOS 17+) and Korean/English text.
+    private func decode(_ call: CAPPluginCall) -> (CGImage, CGImagePropertyOrientation)? {
+        guard let base64 = call.getString("base64"), let data = Data(base64Encoded: base64), data.count <= 16_000_000,
+              let image = UIImage(data: data), let cg = image.cgImage else { return nil }
+        return (cg, CGImagePropertyOrientation(image.imageOrientation))
+    }
+    @objc func cutout(_ call: CAPPluginCall) {
+        guard let (cg, orientation) = decode(call) else { return call.reject("base64 image required (≤16MB)") }
+        guard #available(iOS 17, *) else { return call.reject("requires iOS 17") }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let started = Date()
+            let request = VNGenerateForegroundInstanceMaskRequest()
+            let handler = VNImageRequestHandler(cgImage: cg, orientation: orientation)
+            do {
+                try handler.perform([request])
+                guard let result = request.results?.first, !result.allInstances.isEmpty else { return call.resolve(["instances": 0, "ms": Int(Date().timeIntervalSince(started) * 1000)]) }
+                let buffer = try result.generateMaskedImage(ofInstances: result.allInstances, from: handler, croppedToInstancesExtent: true)
+                let ci = CIImage(cvPixelBuffer: buffer)
+                let context = CIContext()
+                guard let png = context.pngRepresentation(of: ci, format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!) else { return call.reject("encode failed") }
+                call.resolve(["instances": result.allInstances.count, "png": png.base64EncodedString(), "width": Int(ci.extent.width), "height": Int(ci.extent.height),
+                              "ms": Int(Date().timeIntervalSince(started) * 1000)])
+            } catch { call.reject("vision error: \(error)") }
+        }
+    }
+    @objc func recognizeText(_ call: CAPPluginCall) {
+        guard let (cg, orientation) = decode(call) else { return call.reject("base64 image required (≤16MB)") }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let started = Date()
+            let request = VNRecognizeTextRequest()
+            request.recognitionLanguages = ["ko-KR", "en-US"]
+            request.recognitionLevel = .accurate
+            request.usesLanguageCorrection = true
+            do {
+                try VNImageRequestHandler(cgImage: cg, orientation: orientation).perform([request])
+                let lines = (request.results ?? []).compactMap { $0.topCandidates(1).first }.map { ["text": $0.string, "confidence": Double($0.confidence)] }
+                call.resolve(["lines": lines, "ms": Int(Date().timeIntervalSince(started) * 1000)])
+            } catch { call.reject("vision error: \(error)") }
+        }
+    }
 
     // MARK: 1. Availability and Korean support
     @objc func status(_ call: CAPPluginCall) {
