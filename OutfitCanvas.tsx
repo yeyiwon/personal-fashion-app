@@ -5,12 +5,11 @@ import { haptic as tactile } from './ui/haptics';
 import {RecordStack} from './ui/RecordStack';
 import {MorphingSegmentedControl} from './ui/MorphingSegmentedControl';
 import {GarmentTools} from './ui/GarmentTools';
-import {OutfitTools} from './ui/OutfitTools';
 import {motion,useReducedMotion,LayoutGroup} from 'motion/react';
 import {tryOnHome} from './agent/homeSelection';
 import {lookTitle} from './styleJournal';
 import {localDate,shuffleLook} from './lookEngine';
-import {PiCardsThree,PiSquaresFour,PiSortAscending,PiDotsThree,PiBookmarkSimple,PiArrowCounterClockwise,PiArrowClockwise,PiShuffle,PiCoatHanger,PiPushPinFill} from 'react-icons/pi';
+import {PiCardsThree,PiSquaresFour,PiSortAscending,PiDotsThree,PiBookmarkSimple,PiArrowCounterClockwise,PiArrowClockwise,PiShuffle,PiCoatHanger,PiPushPinFill,PiPushPin,PiArrowsClockwise,PiMinus,PiSlidersHorizontal,PiSparkle,PiShoppingBagOpen,PiCaretLeft} from 'react-icons/pi';
 import { Button, TextField } from "./ui/controls";
 import { BottomSheet, DropdownMenu } from './ui/choices';
 import LookThumbnail from './LookThumbnail';
@@ -217,6 +216,8 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
   },[allLocks,setAllLocks,setSharedPins]);
   const locked=sharedPins.filter(id=>ids.includes(id));
   const [toolAnchor,setToolAnchor]=useState<HTMLButtonElement|null>(null);
+  // The object bar has two faces in the same place: actions, and (after 조절) size and rotation.
+  const [adjusting,setAdjusting]=useState(false);
   const focused = members.find((g) => g.id === active);
   const alternatives = focused
     ? garments.filter(
@@ -495,6 +496,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
             className="wc-board composed-board"
             ref={board}
             aria-label="코디 캔버스" data-drawer={drawer} data-replacing={!!replacement} data-dragging={dragLayout?true:undefined}
+            onClick={e=>{if(!(e.target as HTMLElement).closest('[data-tool-target]')){setToolAnchor(null);setActive('');setAdjusting(false);}}}
           >
             {replacement&&<div className="wc-board-label">교체 미리보기</div>}
             {members.length ? (
@@ -537,7 +539,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
                     onClick={e=>{
                       if(e.detail&&dragged.current)return;
                       const next=toolAnchor===e.currentTarget?null:e.currentTarget;
-                      setActive(next?g.id:'');setToolAnchor(next);
+                      setActive(next?g.id:'');setToolAnchor(next);setAdjusting(false);
                     }}
                     onKeyDown={(e) => {
                       const d: Record<string, [number, number]> = {
@@ -575,57 +577,34 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
                 : <span>옷을 누르면 크기와 회전을 바꿀 수 있어요</span>}
             </div>
           )}
-          {focused && toolAnchor && !replacement && (
-            <div className="canvas-context">
-              <b>{focused.name}</b>
-              {focused.ownership && focused.ownership!=='owned' && <Button onClick={()=>{setActiveGarmentId(focused.id);go('garment');}}>의류 상세</Button>}
-              {(['작게', '크게', '회전', '맨 앞으로'] as const).map(
-                (action) => (
-                  <Button
-                    key={action}
-                    disabled={locked.includes(focused.id)}
-                    onClick={() => {
-                      const p = arranged(focused.id),
-                        pose = auto[focused.id]!;
-                      if (action === '회전')
-                        move(focused.id, {
-                          ...p,
-                          angle: ((p.angle ?? pose.angle) + 15) % 360,
-                        });
-                      else if (action === '맨 앞으로')
-                        move(focused.id, {
-                          ...p,
-                          layer:
-                            1 +
-                            Math.max(
-                              ...members.map(
-                                (g) => layout[g.id]?.layer ?? auto[g.id]!.layer,
-                              ),
-                            ),
-                        });
-                      else
-                        move(focused.id, {
-                          ...p,
-                          scale: clamp(
-                            (p.scale ?? 1) + (action === '크게' ? 0.1 : -0.1),
-                            0.55,
-                            1.45,
-                          ),
-                        });
-                    }}
-                  >
-                    {action}
-                  </Button>
-                ),
-              )}
-            </div>
-          )}
-          {focused&&toolAnchor?.isConnected&&!sheet&&!replacement&&<OutfitTools item={focused} anchor={toolAnchor} pinned={locked.includes(focused.id)}
-            shop={()=>{setToolAnchor(null);shop(focused.id);}} choices={alternatives} startReplace={()=>{setReplacement({target:focused.id,candidate:alternatives[0].id});setToolAnchor(null);setDrawer(false);}} pin={toggleLock} replace={swap} remove={()=>{if(!locked.includes(focused.id))tactile('lightImpact');toggle(focused.id);setToolAnchor(null);}}
-            close={()=>{setToolAnchor(null);setActive('');}} ask={()=>{
-              setLayout(layout);
-              setToolAnchor(null);style(focused,true,ids,locked);
-            }}/>}
+          {/* One object bar for the chosen piece, docked where the adjust row always is: nothing floats over the
+              other garments and nothing below the canvas moves when a piece is chosen. Pinned pieces keep 고정
+              and AI 수정; replacing, removing and adjusting wait until the pin is released. */}
+          {focused && toolAnchor && !replacement && (()=>{
+            const pinned=locked.includes(focused.id);
+            const adjust=(action:'작게'|'크게'|'회전'|'맨 앞으로')=>{
+              const p = arranged(focused.id), pose = auto[focused.id]!;
+              if (action === '회전') move(focused.id, {...p, angle: ((p.angle ?? pose.angle) + 15) % 360});
+              else if (action === '맨 앞으로') move(focused.id, {...p, layer: 1 + Math.max(...members.map((g) => layout[g.id]?.layer ?? auto[g.id]!.layer))});
+              else move(focused.id, {...p, scale: clamp((p.scale ?? 1) + (action === '크게' ? 0.1 : -0.1), 0.55, 1.45)});
+            };
+            return <div className="canvas-context object-bar" role="toolbar" aria-label={focused.name+' 도구'} data-pinned={pinned||undefined}>
+              {adjusting&&!pinned?<>
+                <button className="object-back" aria-label="도구로 돌아가기" onClick={()=>setAdjusting(false)}><PiCaretLeft/><span>조절</span></button>
+                {(['작게','크게','회전','맨 앞으로'] as const).map(action=><button key={action} className="object-text" onClick={()=>adjust(action)}>{action}</button>)}
+              </>:<>
+                <b>{focused.name}</b>
+                <button aria-pressed={pinned} aria-label={pinned?'고정 해제':'이 옷 고정'} onClick={toggleLock}>{pinned?<PiPushPinFill/>:<PiPushPin/>}<small>{pinned?'고정됨':'고정'}</small></button>
+                <button disabled={pinned||!alternatives.length} aria-label="같은 분류로 교체" onClick={()=>{setReplacement({target:focused.id,candidate:alternatives[0].id});setToolAnchor(null);setDrawer(false);}}><PiArrowsClockwise/><small>교체</small></button>
+                <button disabled={pinned} aria-label="코디에서 빼기" onClick={()=>{tactile('lightImpact');toggle(focused.id);setToolAnchor(null);setActive('');}}><PiMinus/><small>빼기</small></button>
+                <button disabled={pinned} aria-label="크기와 회전 조절" onClick={()=>setAdjusting(true)}><PiSlidersHorizontal/><small>조절</small></button>
+                {focused.ownership&&focused.ownership!=='owned'
+                  ?<button aria-label="구매 판단" onClick={()=>{setToolAnchor(null);shop(focused.id);}}><PiShoppingBagOpen/><small>구매</small></button>
+                  :<button aria-label="AI 수정 요청" onClick={()=>{setLayout(layout);setToolAnchor(null);style(focused,true,ids,locked);}}><PiSparkle/><small>AI</small></button>}
+              </>}
+            </div>;
+          })()}
+
           {!!members.length&&!replacement&&<div className="canvas-footer">
             <button aria-label="옷장에서 옷 추가" onClick={()=>embedded?.pickFromWardrobe?embedded.pickFromWardrobe():setDrawer(true)}><PiCoatHanger/></button>
             <button aria-label="다른 코디" onClick={shuffle}><PiShuffle/></button>

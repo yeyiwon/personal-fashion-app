@@ -1,3 +1,4 @@
+// HYBRID (see docs/core/core-inventory.md): collision search, balance and fit are generic; anchors and layering rules are fashion.
 // Work in physical stage pixels. The returned rectangle includes transparent image padding.
 export type Silhouette = {
   aspect: number;
@@ -117,7 +118,9 @@ export function composeLayout(
       w = (composition === 'home' ? 0.59 : 0.72) * width;
       h = (composition === 'home' ? 0.56 : 0.79) * height;
     } else if (dense) {
-      u = ((i % columns) + 0.5) / columns;
+      // A short last row is centred under the others instead of hanging off the left edge.
+      const row = Math.floor(i / columns), inRow = row === rows - 1 ? items.length - row * columns : columns;
+      u = ((i % columns) + 0.5 + (columns - inRow) / 2) / columns;
       v = (Math.floor(i / columns) + 0.5) / rows;
       w = (width * 0.84) / columns;
       h = (height * 0.86) / rows;
@@ -208,21 +211,28 @@ export function composeLayout(
     };
   });
   // Translate the group together to balance visible fabric, never moving a manual anchor.
+  const groupShift={x:0,y:0};
   if(items.length>1&&!dense&&!Object.keys(fixed).length){
     let area=0,wx=0,wy=0;
     for(const p of placed){const weight=p.w*p.h;area+=weight;wx+=p.x*weight;wy+=p.y*weight;}
     const dx=clamp((width*.5-wx/area)*.64,-Math.min(...placed.map(p=>p.x-p.w/2)),width-Math.max(...placed.map(p=>p.x+p.w/2)));
     const dy=clamp((height*.5-wy/area)*.64,-Math.min(...placed.map(p=>p.y-p.h/2)),height-Math.max(...placed.map(p=>p.y+p.h/2)));
     for(const p of Object.values(result)){p.x+=dx;p.y+=dy;}
+    groupShift.x=dx;groupShift.y=dy;
   }
   if (!Object.keys(fixed).length && placed.length) {
-    // Fit the visible silhouette as one composition, including the space between pieces.
-    const left=Math.min(...placed.map(p=>p.x-p.w/2)),right=Math.max(...placed.map(p=>p.x+p.w/2));
-    const top=Math.min(...placed.map(p=>p.y-p.h/2)),bottom=Math.max(...placed.map(p=>p.y+p.h/2));
-    const scale=Math.min(1,width*.84/(right-left),height*.84/(bottom-top));
+    // Fit the visible silhouette as one composition, including the space between pieces. The group is
+    // measured after the balancing shift, centred on the frame (vertically by its bounds, so a short look no
+    // longer sits in the top half with an empty band below), and a small group may grow a little to use the
+    // frame. Relative placement and overlaps are unchanged: one uniform scale about one point.
+    const left=Math.min(...placed.map(p=>p.x-p.w/2))+groupShift.x,right=Math.max(...placed.map(p=>p.x+p.w/2))+groupShift.x;
+    const top=Math.min(...placed.map(p=>p.y-p.h/2))+groupShift.y,bottom=Math.max(...placed.map(p=>p.y+p.h/2))+groupShift.y;
+    const fill=composition==='home'?.84:.86;
+    const scale=Math.min(dense?1:1.12,width*fill/(right-left),height*fill/(bottom-top));
+    const cx=(left+right)/2,cy=(top+bottom)/2;
     for(const pose of Object.values(result)){
-      pose.x=width/2+(pose.x-width/2)*scale;
-      pose.y=height/2+(pose.y-height/2)*scale;
+      pose.x=width/2+(pose.x-(dense?width/2:cx*.35+width/2*.65))*scale;
+      pose.y=height/2+(pose.y-cy)*scale;
       pose.width*=scale;pose.height*=scale;
     }
   }

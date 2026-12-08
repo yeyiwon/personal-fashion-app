@@ -1,4 +1,5 @@
 import {useMemo, useState} from 'react';
+import {RingGauge} from './ui/viz/RingGauge';
 import {useScopedState, useStudio, type PageProps, type StudioGarment} from './studio';
 import {SegmentedControl, Button} from './ui/controls';
 import {Select} from './ui/choices';
@@ -29,19 +30,6 @@ function AttributeColumn({label,items,field}:{label:string;items:StudioGarment[]
   return <div className="attribute-column"><h3>{label}</h3><small>입력 {known}벌 · 미입력 {items.length-known}벌</small>
     {list(rows.slice(0,4))}{rows.length>4&&<details><summary>나머지 {rows.length-4}개 보기</summary>{list(rows.slice(4))}</details>}</div>;
 }
-// A measured ratio drawn as a ring: thick round-capped stroke, ink on an opal track, with a soft glow only
-// at the end of the arc where the reading is. Used only where the number is real (wear records / closet).
-function UsageRing({ratio}:{ratio:number}){
-  const r=46,c=2*Math.PI*r,v=Math.max(0,Math.min(1,ratio));
-  return <svg className="usage-ring" viewBox="0 0 120 120" aria-hidden="true">
-    <defs><filter id="usage-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>
-    <circle cx="60" cy="60" r={r} className="usage-track"/>
-    <circle cx="60" cy="60" r={r} className="usage-glow" strokeDasharray={`${Math.min(c*v,c*.14)} ${c}`}
-      strokeDashoffset={-Math.max(0,c*v-c*.14)} filter="url(#usage-glow)"/>
-    <circle cx="60" cy="60" r={r} className="usage-arc" strokeDasharray={`${c*v} ${c}`}/>
-  </svg>;
-}
-
 export default function WardrobeAnalysis({go}: Pick<PageProps,'go'>) {
   const {garments,stylingGarments,selectedIds,setSelectedIds,setEditLookId,setActiveGarmentId}=useStudio();
   const journal=useOutfitHistory();
@@ -130,7 +118,7 @@ export default function WardrobeAnalysis({go}: Pick<PageProps,'go'>) {
     <header><h1>옷장 분석</h1></header>
     <section className="analysis-intro"><div><h2>옷장 활용도</h2><p>내가 가진 옷 <b>{garments.length}벌</b></p></div>
       <SegmentedControl label="활용 기간" value={days} options={['7','30','90'].map(value=>({value,label:value+'일'}))} change={setDays}/>
-      {utilized>0?<div className="usage-reading"><UsageRing ratio={utilized/garments.length}/><strong>{Math.round(utilized/garments.length*100)}<small>%</small></strong><p>최근 {days}일 동안 착장에 기록한 옷은 {utilized}벌이에요.</p></div>:
+      {utilized>0?<div className="usage-reading"><RingGauge className="usage-ring" ratio={utilized/garments.length}/><strong>{Math.round(utilized/garments.length*100)}<small>%</small></strong><p>최근 {days}일 동안 착장에 기록한 옷은 {utilized}벌이에요.</p></div>:
         <p className="analysis-note">{garments.length?'이 기간의 착장 기록이 없어 활용도를 계산하기 어려워요.':'옷을 등록하면 내 옷장의 구성과 색을 볼 수 있어요.'}</p>}
     </section>
     {!garments.length&&<Button onClick={()=>go('register')}>보유 의류 등록하기</Button>}

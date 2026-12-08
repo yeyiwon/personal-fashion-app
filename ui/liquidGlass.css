@@ -221,9 +221,9 @@ html:not([data-optics=a]) body #root .collection .saved-gallery .record-card{
 #root .usage-reading:has(.usage-ring){display:grid;grid-template-columns:120px 1fr;grid-template-rows:auto auto;column-gap:18px;align-items:center}
 #root .usage-reading .usage-ring{grid-row:1/3;width:120px;height:120px;rotate:-90deg;overflow:visible}
 #root .usage-reading .usage-ring circle{fill:none;stroke-width:9;stroke-linecap:round}
-#root .usage-reading .usage-track{stroke:rgb(225 223 230 / .9)}
-#root .usage-reading .usage-arc{stroke:var(--brand-ink)}
-#root .usage-reading .usage-glow{stroke:rgb(164 156 196 / .55);stroke-width:12}
+#root .usage-reading .ring-track{stroke:rgb(225 223 230 / .9)}
+#root .usage-reading .ring-arc{stroke:var(--brand-ink)}
+#root .usage-reading .ring-glow{stroke:rgb(164 156 196 / .55);stroke-width:12}
 #root .usage-reading:has(.usage-ring) strong{align-self:end}
 #root .usage-reading:has(.usage-ring) p{align-self:start;margin:4px 0 0}
 

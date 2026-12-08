@@ -304,3 +304,12 @@
 - 데이터 시각화: 옷장 분석 '옷장 활용도'에 원형 게이지(실제 착장 기록 ÷ 보유 의류, 두꺼운 둥근 끝 선, Ink on Opal, 호 끝에만 옅은 Iris glow). 기록이 없으면 기존 안내 문구 유지.
 - 보류: 여행 준비 상태 게이지 — `packed` 필드는 저장되지만 화면·입력 흐름이 없어 측정값이 없음(임의 진행률 표시 금지). Stacked Task Objects — 현재 AI 작업은 한 번에 하나이고 실제 단계 상태가 노출되지 않아 쌓을 대상이 없음. 동시 작업(여러 코디 생성·분석 대기열)이 생기면 재검토.
 - 검증: lint/test/typecheck/build 통과, 의류 위치 회귀 0px, 전후 refine2-before-after.png, 동선 영상 refine2-after.mp4. 활용도 게이지는 샘플 옷장에 착장 기록 3건을 주입해 확인(브라우저 에뮬레이션). iPhone 미검증.
+
+### Advanced UI/UX Evolution 1차 + Reusable Core 기록 (design/liquid-polish)
+- Object-centric: 직접 코디에서 옷을 누르면 떠 있는 도구(옆 옷을 가림)와 아래 조절 줄(작게·크게·회전·맨 앞으로)로 나뉘던 조작을 **하나의 도구줄**로 통합. 조절 줄 자리(52px 고정)에 이름 · 고정 · 교체 · 빼기 · 조절 · AI(위시리스트 옷은 구매). '조절'을 누르면 같은 자리에서 작게·크게·회전·맨 앞으로. 캔버스 위에는 아무것도 뜨지 않고 아래 영역도 움직이지 않음. 고정한 옷은 교체·빼기·조절 비활성(AI 수정은 가능). 선택한 옷 외에는 살짝 물러남(opacity .42, 도구줄이 열린 동안만). 빈 곳을 누르면 선택 해제. 홈은 같은 버튼·순서의 떠 있는 도구 유지(홈에는 조절 줄이 없음).
+- 캔버스 높이: 51dvh → 화면 높이에서 머리글·도구줄·입력창·Dock를 뺀 값(최대 640px). 빈 띠 제거.
+- Adaptive Composition(`outfitLayout.composeLayout`): 묶음을 경계 기준으로 수직 중앙, 작은 묶음은 최대 1.12배까지 프레임을 채움, 8벌 이상 격자의 마지막 줄 가운데 정렬. 고정 위치가 있으면 기존대로 아무것도 옮기지 않음.
+- Visual Intelligence: 착용 요약 블록을 많이 입은 순으로 정렬하고 최다 착용 대비 막대 표시(실제 횟수). Generative UI 레지스트리는 이미 Palette·Compare·Saved looks·Candidates·Trip day·Purchase fit·Wear summary를 데이터 계약으로 갖고 있어 새 타입은 추가하지 않음(Task Status·Inline Actions는 실제 다단계 작업 상태가 생길 때).
+- Reusable Core: `docs/core/core-inventory.md`에 CORE/HYBRID/PRODUCT 감사 기록. `ui/viz/RingGauge.tsx`를 제품 데이터·색 없이 분리(첫 CORE 모듈), `outfitLayout.ts`에 HYBRID 표기.
+- 검증: lint/test/typecheck/build 통과. 의류 위치: 탭·고정·닫기 0px. 고정 → 다른 화면 → 복귀 시 고정 유지, 빼기 → 되돌리기 복원 확인. 전후 evolution-before-after.png, 조작 영상 object-bar-before/after.mp4. iPhone 실기기 미검증.
+- 남은 것: 홈 떠 있는 도구의 가림, 여행 준비 상태(입력 흐름 없음), HYBRID 모듈의 파라미터 분리.

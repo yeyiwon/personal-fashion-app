@@ -1,3 +1,4 @@
+import type {CSSProperties} from 'react';
 // Component registry for answer blocks (agent/uiBlocks.ts). Each block type renders with an
 // existing BELLO component; actions go back to the screen through its published WorkActions.
 import {useState} from 'react';
@@ -79,7 +80,10 @@ function SavedLooksBlock({block,work,applied}:Props&{block:Extract<UIBlock,{type
 function WearBlock({block}:Props&{block:Extract<UIBlock,{type:'wear-summary'}>}){
   const {stylingGarments}=useStudio();
   return <div className="answer-block block-wear"><p>기록한 {block.days}일 중 자주 입은 옷</p>
-    <div className="block-row">{Object.entries(block.counts).flatMap(([id,n])=>{const g=stylingGarments.find(x=>x.id===id);return g?[<span key={id}><GarmentPhoto item={g} cutout/><span>{g.name}</span><small>{n}번</small></span>]:[];})}</div>
+    {/* Frequency is read from the counts themselves: most worn first, and a bar scaled to the most worn piece. */}
+    <div className="block-row">{(()=>{const rows=Object.entries(block.counts).sort((a,b)=>b[1]-a[1]),max=Math.max(1,...rows.map(r=>r[1]));
+      return rows.flatMap(([id,n])=>{const g=stylingGarments.find(x=>x.id===id);return g?[<span key={id}><GarmentPhoto item={g} cutout/><span>{g.name}</span><small>{n}번</small>
+        <i className="wear-bar" aria-hidden="true" style={{'--share':n/max} as CSSProperties}/></span>]:[];});})()}</div>
   </div>;
 }
 

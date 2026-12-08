@@ -58,7 +58,7 @@
    so the wardrobe button stays clear of the composer. */
 #root.bello-app-shell .page-frame .wc-editor .canvas-context{padding-right:136px}
 #root.bello-app-shell .page-frame .wc-editor .canvas-context+.canvas-footer,
-#root.bello-app-shell .page-frame .wc-editor .canvas-context~.canvas-footer{margin-top:-44px;min-height:44px;position:relative;z-index:1;pointer-events:none}
+#root.bello-app-shell .page-frame .wc-editor .canvas-context~.canvas-footer{margin-top:-52px;min-height:52px;position:relative;z-index:1;pointer-events:none}
 #root.bello-app-shell .page-frame .wc-editor .canvas-context~.canvas-footer>*{pointer-events:auto}
 /* With a piece chosen the row holds its name and four actions on one line; shuffle/options step aside meanwhile. */
 #root.bello-app-shell .page-frame .wc-editor .canvas-context:not([data-idle]){padding-right:2px;flex-wrap:nowrap}
@@ -71,3 +71,27 @@
 #root.bello-app-shell .bottom-navigation .dock-color-tool svg{width:36px;height:36px}
 #root .context-chat .context-entry{transition:opacity var(--motion-state,140ms) ease-out,translate var(--motion-reveal,220ms) cubic-bezier(.2,.7,.2,1)}
 #root .context-chat .context-entry[data-reading]{opacity:0;translate:0 8px;pointer-events:none}
+
+/* Object bar: the chosen piece's actions, docked in the adjust row (52px in both states, so nothing moves).
+   Icon over a short label, 48px wide targets; text buttons when adjusting. */
+#root.bello-app-shell .page-frame .wc-editor .canvas-context{min-height:52px}
+#root.bello-app-shell .page-frame .wc-editor .canvas-context.object-bar{padding:0 0 0 2px;gap:0;flex-wrap:nowrap}
+#root.bello-app-shell .page-frame .wc-editor .object-bar b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600;letter-spacing:-.01em}
+#root.bello-app-shell .page-frame .wc-editor .object-bar>button{flex:none;width:52px;height:52px;min-height:52px;padding:0;border:0;border-radius:14px;background:none;
+  display:grid;place-items:center;align-content:center;gap:2px;color:var(--brand-ink);transition:background-color var(--motion-state),color var(--motion-state),opacity var(--motion-state)}
+#root.bello-app-shell .page-frame .wc-editor .object-bar>button svg{width:20px;height:20px}
+#root.bello-app-shell .page-frame .wc-editor .object-bar>button small{font-size:10.5px;line-height:1;color:rgb(36 38 40 / .62)}
+#root.bello-app-shell .page-frame .wc-editor .object-bar>button:active{background:var(--state-pressed,rgb(36 38 40 / .06))}
+#root.bello-app-shell .page-frame .wc-editor .object-bar>button:disabled{opacity:.32}
+#root.bello-app-shell .page-frame .wc-editor .object-bar>button[aria-pressed=true] small{color:var(--brand-ink);font-weight:600}
+#root.bello-app-shell .page-frame .wc-editor .object-bar>.object-text{width:auto;padding:0 12px;font-size:14px;font-weight:500;flex:1 1 0}
+#root.bello-app-shell .page-frame .wc-editor .object-bar>.object-back{width:auto;padding:0 10px 0 2px;grid-auto-flow:column;gap:2px;font-size:14px;font-weight:600}
+#root.bello-app-shell .page-frame .wc-editor .object-bar>.object-back svg{width:16px;height:16px}
+/* The chosen piece stays fully present while the rest of the look steps back a little, so the bar's name
+   and the piece read together. No ring, no glow. Pinned pieces are named in the bar, not marked on photos. */
+#root .wc.magnetic-canvas .composed-board:has(.wc-cutout[aria-pressed=true]) .wc-cutout{transition:opacity var(--motion-state)}
+#root .wc.magnetic-canvas .wc-editor:has(.object-bar) .composed-board:not([data-dragging]) .wc-cutout:not([aria-pressed=true]){opacity:.42}
+/* Use the height the screen has: the canvas runs down to the adjust row instead of leaving a blank band above
+   the composer. */
+#root .wc.magnetic-canvas .composed-board:not([data-drawer=true]):not([data-replacing=true]){
+  height:clamp(230px,calc(100dvh - 334px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),640px)}
