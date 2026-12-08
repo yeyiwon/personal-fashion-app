@@ -187,12 +187,21 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
   const applied=(r:{ok:boolean;message:string},ids?:string[])=>{notify(r.message);if(r.ok){setStage('idle');if(ids?.length)logTaste({kind:'accepted',ids,occasion:conditions.occasion});}};
 
   const hidden=!!work?.ownsChat;
+  // The entry floats over scrolling content, so it steps aside while the person is reading and returns when they stop.
+  const [reading,setReading]=useState(false);
+  useEffect(()=>{
+    let timer=0;
+    const scrolled=(e:Event)=>{const t=e.target as HTMLElement|Document;if(t instanceof Element&&t.closest('.context-chat'))return;
+      setReading(true);clearTimeout(timer);timer=window.setTimeout(()=>setReading(false),700);};
+    document.addEventListener('scroll',scrolled,{capture:true,passive:true});
+    return ()=>{document.removeEventListener('scroll',scrolled,{capture:true});clearTimeout(timer);};
+  },[]);
   const composer=<Composer field={field} text={draft.text} change={text=>change({text})} expanded={stage==='full'} open={()=>{}} busy={busy} reading={false}
     submit={()=>void send()} cancel={cancel} listening={false} hasGarments={false} pickGarment={()=>{}} remove={()=>{}}/>;
 
   return <div className="context-chat" ref={el=>{root.current=el;setElement(el);}} data-stage={stage} hidden={hidden}>
     <AnimatePresence initial={false}>
-      {stage==='idle'&&work?.kind!=='wardrobe-workspace'&&<motion.button key="entry" className="context-entry" type="button" aria-label="bello와 대화"
+      {stage==='idle'&&work?.kind!=='wardrobe-workspace'&&<motion.button key="entry" className="context-entry" type="button" aria-label="bello와 대화" data-reading={reading||undefined}
         layoutId={reduced?undefined:'bello-context-surface'} transition={{type:'spring',stiffness:420,damping:38}}
         onClick={()=>setStage('peek')}><BelloSymbol/></motion.button>}
     </AnimatePresence>

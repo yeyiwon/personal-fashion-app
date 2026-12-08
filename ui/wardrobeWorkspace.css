@@ -147,3 +147,8 @@ main.page-closet:has(.wardrobe-workspace[data-purpose=piece]) .living-wardrobe {
 /* The panel has its own bello button; the floating entry would sit on top of it. */
 #root .route-layer:has(.wardrobe-workspace:is([data-stage=focus],[data-stage=detail])) .context-entry { visibility: hidden; }
 main.page-closet:has(.wardrobe-workspace[data-purpose=piece]) .living-wardrobe { padding-bottom: 150px; }
+/* Below the floating panel, captions of the grid used to show through the 10px gap. A short wash of the page colour ends the page there. */
+#root:has(.route-layer:not([hidden]) .wardrobe-workspace:is([data-stage=focus],[data-stage=detail]))::after {
+  content: ""; position: fixed; inset: auto 0 0; height: calc(env(safe-area-inset-bottom, 0px) + 40px); z-index: 39; pointer-events: none;
+  background: linear-gradient(to bottom, rgb(246 245 247 / 0), rgb(246 245 247 / .96) 55%);
+}

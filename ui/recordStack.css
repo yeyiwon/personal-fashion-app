@@ -66,3 +66,5 @@
 #root .journal-month button[data-day].is-today .day-number{color:#fafaf8}
 #root .journey-period{display:flex;gap:4px}.journey-period button[aria-pressed=true]{background:var(--brand-ink);color:var(--brand-pearl)}
 .wear-sequence{display:flex;gap:4px;overflow-x:auto}.wear-sequence button[aria-pressed=true]{background:var(--brand-ink);color:var(--brand-pearl)}
+/* The neighbouring look is cut by the screen edge, not by an invisible line 18px inside it. */
+#root .page-frame .collection .record-stack{margin-inline:-18px;width:calc(100% + 36px);padding-inline:18px}

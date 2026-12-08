@@ -194,3 +194,6 @@
 .my-switch-mode{align-self:flex-start}
 @media (max-width:370px){#root .my-twins>button{padding-inline:12px}}
 @media (prefers-reduced-motion:reduce){.my-reveal,.my-account .my-caret{transition:none}}
+.profile-person{border-radius:50%;background:var(--brand-opal,#e1dfe6);color:var(--brand-ink,#242628)}
+#root .profile-person svg{width:58%;height:58%}
+#root.bello-app-shell .profile-link:has(.profile-person) .profile-person{box-shadow:var(--border-hairline,inset 0 0 0 .5px rgb(30 26 36 / .11))}

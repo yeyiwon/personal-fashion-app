@@ -65,3 +65,9 @@
 #root.bello-app-shell .page-frame .wc-editor .canvas-context:not([data-idle]) b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #root.bello-app-shell .page-frame .wc-editor .canvas-context:not([data-idle]) button{flex:none;padding:0 8px}
 #root.bello-app-shell .page-frame .wc-editor .canvas-context:not([data-idle])~.canvas-footer{visibility:hidden}
+/* Colour tool beside the Dock: a button of the Dock's own material, not loose shapes floating next to it. */
+#root.bello-app-shell .bottom-navigation .dock-color-tool{width:48px;height:48px;min-height:48px;flex:none;align-self:center;border-radius:50%;
+  background:var(--material-glass);-webkit-backdrop-filter:var(--material-backdrop);backdrop-filter:var(--material-backdrop);box-shadow:var(--elevation-float)}
+#root.bello-app-shell .bottom-navigation .dock-color-tool svg{width:36px;height:36px}
+#root .context-chat .context-entry{transition:opacity var(--motion-state,140ms) ease-out,translate var(--motion-reveal,220ms) cubic-bezier(.2,.7,.2,1)}
+#root .context-chat .context-entry[data-reading]{opacity:0;translate:0 8px;pointer-events:none}

@@ -14,8 +14,9 @@ export default function CompactWeather({reading,rain=reading?.rain,unavailable}:
       <div><b>{reading.degrees}°</b><span>{reading.condition}</span>
       {reading.high!=null&&reading.low!=null&&<small>최고 {reading.high}° · 최저 {reading.low}°</small>}</div></div>:
       <div className="climate-unavailable" role="status">{unavailable??'예보 미제공'}</div>}
-    <dl className="compact-weather" aria-label="상세 날씨">
+    {/* Without any reading, three rows of dashes only look broken: show the one status line instead. */}
+    {measures.some(m=>m.value!=null)&&<dl className="compact-weather" aria-label="상세 날씨">
     {measures.map(({label,icon:Glyph,value,unit})=><div key={label}><dt><Glyph aria-hidden="true"/><span>{label}</span></dt>
       <dd aria-label={value==null?label+' 미제공':undefined}>{value==null?'—':value+unit}</dd></div>)}
-  </dl></div>;
+  </dl>}</div>;
 }
