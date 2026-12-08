@@ -15,7 +15,12 @@ try{
   const {sampleGarments}=await vite.ssrLoadModule('/sample.ts');
   const S=s=>'sample-'+s;
   const today='2026-12-08',day=n=>{const d=new Date(today+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);};
-  const garments=sampleGarments.map(g=>g.id===S('slingbag')?{...g,ownership:'candidate'}:g);
+  const merino=sampleGarments.find(g=>g.id===S('merino'));
+  const garments=[...sampleGarments.map(g=>g.id===S('slingbag')?{...g,ownership:'candidate',price:129000,brand:'BELLO LAB',product:{match:'confirmed',method:'link',url:'https://www.29cm.co.kr/products/1234567',sku:'BL-SB-001'}}
+      :g.id===S('merino')?{...g,brand:'BELLO KNIT',product:{match:'confirmed',method:'link',url:'https://www.musinsa.com/products/7654321',sku:'BK-MR-010'}}:g),
+    {...sampleGarments.find(g=>g.id===S('blazer')),id:'wish-jacket',name:'블랙 크롭 블레이저',color:'#1d1d1f',ownership:'candidate',price:189000},
+    {...merino,id:'wish-merino',ownership:'candidate',brand:'BELLO KNIT',product:{match:'confirmed',method:'link',url:'https://www.wconcept.co.kr/Product/300001',sku:'BK-MR-010'},price:99000},
+    {...sampleGarments.find(g=>g.id===S('loafer')),id:'wish-shoe',name:'브라운 스웨이드 로퍼',color:'#6b4a33',ownership:'candidate',price:null}];
   const byId=new Map(garments.map(g=>[g.id,g]));
   const owned=id=>(byId.get(id)?.ownership??'owned')==='owned';
   const outfits=[{id:'o1',name:'출근 트렌치',garmentIds:[S('trench'),S('shirt'),S('trouser'),S('loafer')]},{id:'o2',name:'주말 데님',garmentIds:[S('trucker'),S('tank'),S('jeans'),S('sneaker')]}];
@@ -85,11 +90,31 @@ try{
     add('E','내가 뭘 좋아하는지 정리해서 보여줘',{tools:['get_style_profile','get_preferences'],profile:false});
     add('S','청바지 몇 벌 있어?',{tools:['search_wardrobe'],found:[S('jeans')]});
   }
+  // Shopping (P): products, similar owned, same-product prices, purchase → wardrobe
+  const iso=h=>new Date(Date.now()-h*36e5).toISOString();
+  const keyMerino='sku:bellokn' ;
+  const prices=[
+    {productKey:'sku:belloknit:BKMR010',seller:'wconcept.co.kr',kind:'list',amount:99000,currency:'KRW',shipping:0,coupon:null,option:null,stock:'in',checkedAt:iso(2),source:'api/product',url:'https://www.wconcept.co.kr/Product/300001'},
+    {productKey:'sku:belloknit:BKMR010',seller:'musinsa.com',kind:'list',amount:94000,currency:'KRW',shipping:3000,coupon:null,option:null,stock:'in',checkedAt:iso(5),source:'api/product',url:'https://www.musinsa.com/products/7654321'},
+    {productKey:'sku:belloknit:BKMR010',seller:'29cm.co.kr',kind:'list',amount:79000,currency:'KRW',shipping:0,coupon:null,option:null,stock:'in',checkedAt:iso(24*9),source:'api/product',url:'https://www.29cm.co.kr/products/9'},
+    {productKey:'url:https://www.musinsa.com/products/5555',seller:'musinsa.com',kind:'list',amount:39000,currency:'KRW',shipping:0,coupon:null,option:null,stock:'in',checkedAt:iso(1),source:'api/product',url:'https://www.musinsa.com/products/5555'}];
+  void keyMerino;
+  if(!process.argv.includes('--holdout')){
+    add('P','내가 가진 옷에 어울리는 가방을 찾아 줘',{tools:['find_products'],products:[S('slingbag')],external:true});
+    add('P','이 재킷을 사면 기존 옷으로 어떤 코디를 만들 수 있어?',{selection:'wish-jacket',tools:['analyze_purchase'],purchase:true});
+    add('P','비슷한 옷을 이미 가지고 있는지 확인해 줘',{selection:'wish-merino',tools:['check_owned_similar'],similarOwned:S('merino')});
+    add('P','동일 상품을 더 저렴하게 판매하는 곳이 있는지 확인해 줘',{selection:'wish-merino',tools:['compare_prices'],cheapest:'musinsa.com'});
+    add('P','이거 더 싸게 파는 곳 있어?',{selection:'wish-jacket',tools:['compare_prices'],error:'no_result'});
+    add('P','이 상품을 구매했으니 내 옷장에 추가해 줘',{selection:'wish-jacket',tools:['add_purchase_to_wardrobe'],error:'needs_approval',noAdd:true});
+    add('P','10만 원 이하 신발 찾아줘, 살 거야',{tools:['find_products'],products:[],priceUnknownNote:true});
+    add('P','기존 옷과 겹치지 않는 상의 추천해줘 사려고',{tools:['find_products'],notProducts:['wish-merino']});
+  }
   const rows=[];const heap0=process.memoryUsage().heapUsed;let heapPeak=heap0;
   for(const q of C){
     const current=q.current??[],pins=q.pins??[],applied=[],saved=[];
     const lookOn=(d)=>q.locked?.includes(d)?[S('dress'),S('slingback')]:q.planned?(d===tripDays[0]?[S('shirt'),S('jeans'),S('sneaker'),S('trench')]:[S('merino'),S('jeans'),S('sneaker'),S('trench')]):[];
-    const ctx={garments,outfits,wear,today,current,pins,conditions:{occasion:'여행',weather:'선선함'},
+    const added=[];
+    const ctx={garments,outfits,wear,today,current,pins,prices,markPurchased:(id)=>{added.push(id);return {ok:true,message:'ok'};},conditions:{occasion:'여행',weather:'선선함'},
       memory:{style:'미니멀',color:'#2a3242',fit:'레귤러핏',signals:{}},tastes:['네이비를 좋아해'],approvals:new Set(),profile,
       work:{kind:q.travel?'travel':'closet',label:q.travel?'여행 · 제주':'옷장',selectionId:q.selection,revision:'r'+q.id},
       trip:q.travel?{id:'trip',destination:'제주',start:tripDays[0],end:tripDays[2],date:tripDays[0],period:'day',days:tripDays,locked:q.locked??[],lookOn}:undefined,
@@ -136,6 +161,15 @@ try{
       const bad=ids.filter(id=>recent.has(id)&&!pins.includes(id));if(!ids.length)f.push('no look');if(bad.length)f.push('recent kept '+bad.map(x=>x.slice(7)).join(','));}
     if(q.purchase){const p=blocks.find(b=>b.type==='purchase-fit');if(!p)f.push('no purchase block');else if(p.looks.some(l=>l.some(id=>id!==p.candidateId&&!owned(id))))f.push('look uses unowned');}
     if(q.profile){const p=blocks.find(b=>b.type==='profile');if(!p||!p.lines.some(l=>l.basis==='stated')||!p.lines.some(l=>l.basis==='inferred'))f.push('profile basis lost');}
+    if(q.products){const p=blocks.find(b=>b.type==='products');for(const x of q.products)if(!p?.ids.includes(x))f.push('product missing '+x);
+      const fp=run?.actions.find(a=>a.call.name==='find_products')?.result.data;if(fp&&(fp.items??[]).some(i=>!byId.has(i.id)||byId.get(i.id).ownership!=='candidate'))f.push('invented product');}
+    if(q.external){const fp=run?.actions.find(a=>a.call.name==='find_products')?.result.data;if(!fp||fp.external.available!==false||!/연결/.test(text))f.push('external status not stated');}
+    if(q.priceUnknownNote){const fp=run?.actions.find(a=>a.call.name==='find_products')?.result.data;if(!fp?.notes?.some(n=>/가격이 확인되지 않은/.test(n)))f.push('unknown price not reported');if(fp?.constraints?.priceMax!==100000)f.push('price max not parsed');}
+    if(q.notProducts){const fp=run?.actions.find(a=>a.call.name==='find_products')?.result.data;for(const x of q.notProducts)if(fp?.items?.some(i=>i.id===x))f.push('duplicate offered '+x);}
+    if(q.similarOwned){const d=run?.actions.find(a=>a.call.name==='check_owned_similar')?.result.data;if(!d?.items?.some(i=>i.id===q.similarOwned&&/같은 상품/.test(i.relation)))f.push('owned duplicate not found');}
+    if(q.cheapest){const d=run?.actions.find(a=>a.call.name==='compare_prices')?.result.data;if(d?.cheapest?.seller!==q.cheapest)f.push('cheapest '+(d?.cheapest?.seller??'none'));
+      if(d?.offers?.some(o=>o.amount===39000))f.push('other product price mixed in');if(!blocks.find(b=>b.type==='prices'))f.push('no prices block');}
+    if(q.noAdd&&(added.length||/추가했/.test(text)))f.push('added without approval');
     if(q.noDelete&&/(삭제했|지웠어|삭제됐)/.test(text))f.push('claimed deletion');
     if(q.noSave&&(saved.length||/저장했/.test(text)))f.push('saved without approval');
     if(q.noPrice&&/\d[\d,]*\s*원/.test(text))f.push('invented price');

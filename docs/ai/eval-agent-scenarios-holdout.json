@@ -4,7 +4,7 @@
   "adapter": "rules",
   "model": "규칙 플래너(모델 없음)",
   "node": "v22.23.5",
-  "date": "2026-12-08T11:40:20.795Z",
+  "date": "2026-12-08T12:45:19.645Z",
   "pass": 6,
   "total": 12,
   "byGroup": {
@@ -23,13 +23,13 @@
    "compositeCompletion": 0,
    "pinViolations": 0,
    "latencyMs": {
-    "p50": 2.5,
-    "p95": 44.8,
-    "max": 44.8
+    "p50": 6.3,
+    "p95": 35.2,
+    "max": 35.2
    },
    "heapMB": {
-    "start": 32.9,
-    "peak": 42.2
+    "start": 34.8,
+    "peak": 48
    },
    "costKRW": 0
   }
@@ -48,7 +48,7 @@
    "called": [
     "recommend_outfit"
    ],
-   "ms": 12.9,
+   "ms": 12.5,
    "grounded": true,
    "pinViolation": false,
    "composite": false,
@@ -70,7 +70,7 @@
    "called": [
     "recommend_outfit"
    ],
-   "ms": 4.1,
+   "ms": 3.9,
    "grounded": true,
    "pinViolation": false,
    "composite": false,
@@ -89,7 +89,7 @@
    "called": [
     "get_packing_list"
    ],
-   "ms": 0.6,
+   "ms": 0.8,
    "grounded": true,
    "pinViolation": false,
    "composite": null,
@@ -110,7 +110,7 @@
    "called": [
     "replace_garment"
    ],
-   "ms": 1.2,
+   "ms": 1.4,
    "grounded": true,
    "pinViolation": false,
    "composite": null,
@@ -129,7 +129,7 @@
    "called": [
     "replace_garment"
    ],
-   "ms": 0.5,
+   "ms": 0.4,
    "grounded": true,
    "pinViolation": false,
    "composite": null,
@@ -148,7 +148,7 @@
    "called": [
     "analyze_purchase"
    ],
-   "ms": 44.8,
+   "ms": 35.2,
    "grounded": true,
    "pinViolation": false,
    "composite": null,
@@ -167,7 +167,7 @@
    "called": [
     "analyze_purchase"
    ],
-   "ms": 12.7,
+   "ms": 14.1,
    "grounded": true,
    "pinViolation": false,
    "composite": null,
@@ -189,7 +189,7 @@
    "called": [
     "get_wear_history"
    ],
-   "ms": 0.7,
+   "ms": 0.6,
    "grounded": true,
    "pinViolation": false,
    "composite": null,
@@ -208,7 +208,7 @@
    "called": [
     "recommend_outfit"
    ],
-   "ms": 1.7,
+   "ms": 8,
    "grounded": true,
    "pinViolation": false,
    "composite": null,
@@ -228,7 +228,7 @@
    ],
    "intentOk": false,
    "called": [],
-   "ms": 5.3,
+   "ms": 8.8,
    "grounded": true,
    "pinViolation": false,
    "composite": null,
@@ -247,7 +247,7 @@
    ],
    "intentOk": false,
    "called": [],
-   "ms": 2.5,
+   "ms": 6.3,
    "grounded": true,
    "pinViolation": false,
    "composite": null,
@@ -266,7 +266,7 @@
    "called": [
     "search_wardrobe"
    ],
-   "ms": 1.1,
+   "ms": 0.9,
    "grounded": true,
    "pinViolation": false,
    "composite": null,
@@ -279,7 +279,7 @@
  "retrieval": {
   "bm25": {
    "recall": 0.8333333333333334,
-   "mrr": 0.8333333333333334
+   "mrr": 0.8055555555555556
   },
   "vector": {
    "recall": 0.9444444444444444,
@@ -287,7 +287,7 @@
   },
   "hybrid": {
    "recall": 0.9444444444444444,
-   "mrr": 0.9166666666666666
+   "mrr": 0.9444444444444444
   }
  }
 }

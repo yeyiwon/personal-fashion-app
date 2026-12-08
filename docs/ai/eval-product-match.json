@@ -1,0 +1,100 @@
+{
+ "summary": {
+  "date": "2026-12-08T12:47:31.695Z",
+  "method": "exact hash + dHash + colour histogram + occupancy mask + edge-energy hash + aspect, rule fusion (core/product/match.ts)",
+  "photos": "public/media/capsule (21 sample product photos)",
+  "items": 21,
+  "msPerImage": 18.2,
+  "by": {
+   "resize 60%": {
+    "n": 21,
+    "ok": 21,
+    "falseSame": 0
+   },
+   "padding 12%": {
+    "n": 21,
+    "ok": 21,
+    "falseSame": 0
+   },
+   "jpeg q.45": {
+    "n": 21,
+    "ok": 21,
+    "falseSame": 0
+   },
+   "hue +150°": {
+    "n": 21,
+    "ok": 21,
+    "falseSame": 0
+   },
+   "invert brightness": {
+    "n": 21,
+    "ok": 17,
+    "falseSame": 0
+   },
+   "other category": {
+    "n": 183,
+    "ok": 183,
+    "falseSame": 0
+   },
+   "same category": {
+    "n": 27,
+    "ok": 27,
+    "falseSame": 0
+   }
+  }
+ },
+ "failures": [
+  {
+   "id": "sample-bangle",
+   "pair": "invert brightness",
+   "expect": "same_other_color",
+   "got": "similar",
+   "signals": {
+    "text": 0,
+    "dhash": 9,
+    "mask": 4,
+    "hist": 0.25,
+    "edges": 22
+   }
+  },
+  {
+   "id": "sample-slingback",
+   "pair": "invert brightness",
+   "expect": "same_other_color",
+   "got": "similar",
+   "signals": {
+    "text": 0,
+    "dhash": 29,
+    "mask": 4,
+    "hist": 0.26,
+    "edges": 20
+   }
+  },
+  {
+   "id": "sample-trouser",
+   "pair": "invert brightness",
+   "expect": "same_other_color",
+   "got": "similar",
+   "signals": {
+    "text": 0,
+    "dhash": 45,
+    "mask": 0,
+    "hist": 0.05,
+    "edges": 20
+   }
+  },
+  {
+   "id": "sample-scarf",
+   "pair": "invert brightness",
+   "expect": "same_other_color",
+   "got": "similar",
+   "signals": {
+    "text": 0,
+    "dhash": 18,
+    "mask": 0,
+    "hist": 0.17,
+    "edges": 18
+   }
+  }
+ ]
+}

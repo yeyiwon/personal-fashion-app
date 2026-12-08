@@ -2,7 +2,9 @@ import type {CSSProperties} from 'react';
 // Component registry for answer blocks (agent/uiBlocks.ts). Each block type renders with an
 // existing BELLO component; actions go back to the screen through its published WorkActions.
 import {useState} from 'react';
-import {useStudio,type StudioGarment} from '../studio';
+import {useStudio,useScopedState,type StudioGarment} from '../studio';
+import {updateGarment} from '../storage';
+import {useOpenShopping} from './openShopping';
 import {GarmentPhoto} from '../presentation';
 import LookThumbnail from '../LookThumbnail';
 import {fashionColor} from '../fashionColors';
@@ -130,6 +132,53 @@ function ProfileBlock({block}:Props&{block:Extract<UIBlock,{type:'profile'}>}){
   </div>;
 }
 
+/** Verified products as an editorial strip: the garment photo leads, one reason under it. */
+function ProductsBlock({block}:Props&{block:Extract<UIBlock,{type:'products'}>}){
+  const {stylingGarments}=useStudio();
+  const open=useOpenShopping(p=>{location.hash='#/'+p;});
+  return <div className="answer-block block-products">
+    <ol className="products-strip" aria-label="확인된 상품">{pieces(block.ids,stylingGarments).map((g,i)=><li key={g.id} data-lead={i===0||undefined}>
+      <button type="button" onClick={()=>open(g.id)} aria-label={g.name+' 구매 판단 열기'}>
+        <span className="products-photo"><GarmentPhoto item={g} cutout/></span>
+        <b>{g.name}</b><small>{g.price!=null?g.price.toLocaleString('ko-KR')+'원':'가격 미확인'}</small>
+        <em>{block.notes[g.id]}</em></button></li>)}</ol>
+    <small className="products-source">위시리스트·등록한 상품에서 찾았어요</small>
+  </div>;
+}
+const ago=(at:string)=>{const h=(Date.now()-Date.parse(at))/36e5;return h<1?'방금 확인':h<24?Math.round(h)+'시간 전 확인':Math.round(h/24)+'일 전 확인';};
+/** Same-product offers only; each row says when it was checked. Old prices stay visible but muted. */
+function PricesBlock({block}:Props&{block:Extract<UIBlock,{type:'prices'}>}){
+  const money=(n:number,c:string)=>c==='KRW'?n.toLocaleString('ko-KR')+'원':n.toLocaleString('en-US')+' '+c;
+  const lowest=Math.min(...block.offers.filter(o=>o.freshness!=='expired'&&o.stock!=='out').map(o=>o.amount+(o.shipping??0)));
+  return <div className="answer-block block-prices">
+    <ul>{block.offers.map((o,i)=><li key={i} data-fresh={o.freshness} data-low={o.amount+(o.shipping??0)===lowest||undefined}>
+      <span><b>{o.seller}</b><small>{o.option??'기본'}{o.stock==='out'?' · 품절':''}</small></span>
+      <span><b>{money(o.amount,o.currency)}</b><small>배송비 {o.shipping===null?'미확인':money(o.shipping,o.currency)} · {ago(o.checkedAt)}{o.freshness==='expired'?' · 오래됨':''}</small></span></li>)}</ul>
+    {block.notes.map(n=><small key={n} className="prices-note">{n}</small>)}
+  </div>;
+}
+/** The tap is the approval: the wishlist piece becomes owned with the purchase date. */
+function PurchaseAddBlock({block,applied}:Props&{block:Extract<UIBlock,{type:'purchase-add'}>}){
+  const {stylingGarments,mode,refresh}=useStudio();
+  const [,setDemo]=useScopedState<StudioGarment[]>('shopping.candidates',[]);
+  const [done,setDone]=useState(false);
+  const g=stylingGarments.find(x=>x.id===block.candidateId);
+  if(!g)return null;
+  const p=dayParts(block.date);
+  async function add(){
+    try{
+      if(mode==='personal')await updateGarment(g!.id,{...g!,ownership:'owned',...(g!.purchase?{purchase:{...g!.purchase,purchasedAt:block.date}}:{})});
+      else setDemo(rows=>rows.map(r=>r.id===g!.id?{...r,ownership:'owned'}:r));
+      await refresh();setDone(true);applied({ok:true,message:g!.name+'을(를) 옷장에 추가했어요.'});
+    }catch{applied({ok:false,message:'옷장에 추가하지 못했어요.'});}
+  }
+  return <div className="answer-block block-purchase-add">
+    <span className="products-photo"><GarmentPhoto item={g} cutout/></span>
+    <span><b>{g.name}</b><small>구매일 {p.date} {p.short}</small></span>
+    <div className="block-actions"><button type="button" disabled={done} onClick={()=>void add()}>{done?'옷장에 있어요':'옷장에 추가'}</button></div>
+  </div>;
+}
+
 export function BlockView(props:Props){
   const b=props.block;
   if(b.type==='outfit'||b.type==='trip-day')return <OutfitBlock {...props} block={b}/>;
@@ -142,5 +191,8 @@ export function BlockView(props:Props){
   if(b.type==='trip-plan')return <TripPlanBlock {...props} block={b}/>;
   if(b.type==='packing')return <PackingBlock {...props} block={b}/>;
   if(b.type==='profile')return <ProfileBlock {...props} block={b}/>;
+  if(b.type==='products')return <ProductsBlock {...props} block={b}/>;
+  if(b.type==='prices')return <PricesBlock {...props} block={b}/>;
+  if(b.type==='purchase-add')return <PurchaseAddBlock {...props} block={b}/>;
   return null;
 }

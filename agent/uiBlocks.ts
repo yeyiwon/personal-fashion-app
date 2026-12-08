@@ -24,9 +24,15 @@ export type UIBlock=
   /** what the person packs for the trip's planned looks */
   |{type:'packing';tripId:string;items:{id:string;days:string[]}[]}
   /** style profile lines with their basis; stated and inferred stay apart and can be corrected */
-  |{type:'profile';lines:{section:string;text:string;basis:string;enough:boolean}[]};
+  |{type:'profile';lines:{section:string;text:string;basis:string;enough:boolean}[]}
+  /** shortlist of verified products (wishlist / registered links) with one reason each */
+  |{type:'products';ids:string[];notes:Record<string,string>;source:'wishlist'}
+  /** same-product prices only, each with its check time and freshness */
+  |{type:'prices';candidateId:string;offers:{seller:string;amount:number;currency:string;shipping:number|null;option:string|null;stock:string;checkedAt:string;freshness:string}[];notes:string[]}
+  /** a wishlist piece waiting for the person's tap to move into the wardrobe */
+  |{type:'purchase-add';candidateId:string;date:string};
 
-export const BLOCK_TYPES=['outfit','candidates','compare','palette','trip-day','purchase-fit','saved-looks','wear-summary','trip-plan','packing','profile'] as const;
+export const BLOCK_TYPES=['outfit','candidates','compare','palette','trip-day','purchase-fit','saved-looks','wear-summary','trip-plan','packing','profile','products','prices','purchase-add'] as const;
 const HEX=/^#[0-9a-f]{6}$/i,DATE=/^\d{4}-\d{2}-\d{2}$/;
 const MAX=12;
 
@@ -116,6 +122,23 @@ export function validateBlock(block:unknown,garments:readonly Pick<Garment,'id'|
       const lines=b.lines.flatMap(l=>{const x=l as Record<string,unknown>;const section=str(x.section,30),text=str(x.text,160),basis=str(x.basis,20);
         return section&&text&&basis?[{section,text,basis,enough:x.enough===true}]:[];}).slice(0,8);
       return lines.length?{type:'profile',lines}:null;
+    }
+    case 'products':{
+      const list=Array.isArray(b.ids)?b.ids.filter((x):x is string=>typeof x==='string'&&known.get(x)?.ownership==='candidate').slice(0,6):[];
+      if(!list.length||b.source!=='wishlist'||!b.notes||typeof b.notes!=='object')return null;
+      const notes:Record<string,string>={};for(const id of list){const n=str((b.notes as Record<string,unknown>)[id],120);if(n)notes[id]=n;}
+      return {type:'products',ids:[...new Set(list)],notes,source:'wishlist'};
+    }
+    case 'prices':{
+      const id=str(b.candidateId,80);
+      if(!id||!known.has(id)||!Array.isArray(b.offers))return null;
+      const offers=b.offers.flatMap(o=>{const x=o as Record<string,unknown>;const seller=str(x.seller,80),cur=str(x.currency,3),at=str(x.checkedAt,40),fr=str(x.freshness,10);
+        return seller&&cur&&at&&fr&&typeof x.amount==='number'&&x.amount>=0&&Number.isFinite(Date.parse(at))?[{seller,amount:x.amount,currency:cur,shipping:typeof x.shipping==='number'?x.shipping:null,option:str(x.option,80),stock:str(x.stock,10)??'unknown',checkedAt:at,freshness:fr}]:[];}).slice(0,8);
+      return offers.length?{type:'prices',candidateId:id,offers,notes:Array.isArray(b.notes)?b.notes.filter((n):n is string=>typeof n==='string').slice(0,4):[]}:null;
+    }
+    case 'purchase-add':{
+      const id=str(b.candidateId,80),date=str(b.date,10);
+      return id&&known.get(id)?.ownership==='candidate'&&date&&DATE.test(date)?{type:'purchase-add',candidateId:id,date}:null;
     }
     default:return null;
   }

@@ -1,3 +1,4 @@
+import {recordProductPrices} from './agent/priceLog';
 import {CATEGORIES,type Category} from './domain';
 import {matchingOption,catalogSwatch} from './captureSearch';
 import {swatches} from './fashionColors';
@@ -22,6 +23,7 @@ export async function readShoppingLink(url:string,signal:AbortSignal):Promise<Sh
   const response=await fetch('/api/product?'+new URLSearchParams({url}),{signal});
   if(!response.ok)throw Error('판매처 상품 정보를 확인하지 못했어요. 위시리스트의 상품이나 직접 찍은 사진으로 비교할 수 있어요.');
   const data=await response.json();
+  recordProductPrices(data);
   if(!data.title||!Array.isArray(data.options)||!data.url?.startsWith('https://'))throw Error('이 링크에서 비교할 상품을 확인하지 못했어요.');
   const options:ShoppingOption[]=data.options.filter((o:ShoppingOption)=>o&&typeof o.id==='string');
   const source=licensedProduct(data.url);

@@ -123,6 +123,15 @@ export function plan(text: string, ctx: AgentContext): ToolCall[] {
     if (/짜|골라|추천|바꿔|코디해/.test(text)) return [call('recommend_outfit', { request: text.slice(0, 280) })];
     return [call('get_trip_context', {})];
   }
+  // Shopping (STEP shopping): which wishlist piece the request is about.
+  const wishIds = ctx.garments.filter(g => g.ownership === 'candidate').map(g => g.id);
+  const wishPick = () => named(text, ctx, wishIds)[0]?.id ?? (selected && wishIds.includes(selected) ? selected : undefined);
+  if (/(샀|구매했|구입했|사\s*왔)/.test(text) && /옷장|추가|등록|넣어/.test(text)) { const id = wishPick(); return id ? [call('add_purchase_to_wardrobe', { candidate_id: id })] : [call('get_wishlist', {})]; }
+  if (/(더\s*)?(싸게|저렴|최저가|싼\s*곳|가격\s*비교)/.test(text)) { const id = wishPick(); return id ? [call('compare_prices', { candidate_id: id })] : [call('get_wishlist', {})]; }
+  if (/비슷한|같은\s*(옷|상품)|겹치/.test(text) && /(가지고|갖고|있는지|이미|보유)/.test(text)) { const id = wishPick(); return id ? [call('check_owned_similar', { candidate_id: id })] : [call('get_wishlist', {})]; }
+  // Shopping search needs a buying signal; "어울리는 하의 골라줘" without one is an outfit request.
+  if (/(찾아|추천|골라|보여)/.test(text) && (/(살\s|살\s*거|사고|구매|쇼핑|상품|사려)/.test(text) || (/찾아/.test(text) && /(내가\s*가진|보유한|기존\s*옷).*(어울리는|겹치지)|\d+\s*만?\s*원/.test(text) && /가방|신발|재킷|자켓|코트|상의|하의|바지|셔츠|니트|스커트|원피스|구두|로퍼|스니커/.test(text) && !/코디|입을까|입을\s*옷/.test(text))))
+    return [call('find_products', { request: text.slice(0, 280) })];
   if (/위시리스트/.test(text) && !/사도|살까|사면/.test(text)) return [call('get_wishlist', {})];
   if (/사도|살까|사면|구매/.test(text)) {
     const wish = ctx.garments.filter(g => g.ownership === 'candidate');
@@ -201,7 +210,7 @@ function summarize(results: ChatMessage[]) {
   const last = results.at(-1)!;
   let r: { ok: boolean; error?: string; code?: string; data?: Record<string, unknown> };
   try { r = JSON.parse(last.content); } catch { return '결과를 읽지 못했어요.'; }
-  if (!r.ok) return r.code === 'needs_approval' ? (last.name === 'apply_outfit_to_trip' ? '아래 코디를 확인하고 "이 날짜에 적용"을 눌러 주세요. 아직 적용하지 않았어요.' : '저장은 화면에서 승인해 주셔야 해요. 저장 버튼을 눌러 주세요.')
+  if (!r.ok) return r.code === 'needs_approval' ? (last.name === 'apply_outfit_to_trip' ? '아래 코디를 확인하고 "이 날짜에 적용"을 눌러 주세요. 아직 적용하지 않았어요.' : last.name === 'add_purchase_to_wardrobe' ? '아래에서 "옷장에 추가"를 눌러 주세요. 아직 옮기지 않았어요.' : '저장은 화면에서 승인해 주셔야 해요. 저장 버튼을 눌러 주세요.')
     : r.code === 'pin_violation' ? '고정한 옷이라 바꾸거나 뺄 수 없어요. 먼저 고정을 풀어 주세요.'
     : r.code === 'unknown_garment' ? '옷장에서 그 옷을 찾지 못했어요.' : (r.error ?? '요청을 처리하지 못했어요.');
   const d = r.data ?? {};
@@ -213,6 +222,21 @@ function summarize(results: ChatMessage[]) {
       const packing = (d.packing as unknown[] | undefined) ?? [];
       return `${d.destination} ${days.length}일 코디 초안이에요${days.some(x => x.locked) ? '(잠긴 날짜는 그대로)' : ''}. 준비물은 겹치는 옷을 한 번씩만 세서 ${packing.length}벌이에요. 아직 날짜에 적용하지 않았어요.`;
     }
+    case 'find_products': {
+      const items = (d.items as { name: string; reason: string }[] | undefined) ?? [];
+      const ext = d.external as { available: boolean; reason: string };
+      return (items.length ? `${d.searched}에서 ${items.length}개를 찾았어요. ${items.slice(0, 3).map(i => i.name).join(' · ')}` : `${d.searched}에서는 조건에 맞는 상품이 없어요.`) + (ext && !ext.available ? ' ' + ext.reason : '') + (Array.isArray(d.notes) && d.notes.length ? ' ' + d.notes.join(' ') : '');
+    }
+    case 'check_owned_similar': {
+      const items = (d.items as { name: string; relation: string }[] | undefined) ?? [];
+      return items.length ? `이미 ${items.slice(0, 2).map(i => `${i.name}(${i.relation})`).join(', ')}이 있어요.` : `같은 상품이나 비슷한 옷은 없어요. 같은 분류의 보유 옷은 ${d.same_category_owned}벌이에요.`;
+    }
+    case 'compare_prices': {
+      const offers = (d.offers as unknown[] | undefined) ?? [];
+      return (d.sellers as number) < 2 ? `같은 상품으로 확인된 다른 판매처 가격이 없어요${offers.length ? `(확인한 판매처 ${d.sellers}곳)` : ''}. 다른 판매처 링크를 추가하면 같은 상품인지 확인한 뒤 비교할게요.`
+        : `같은 상품으로 확인된 ${d.sellers}곳 중 ${(d.cheapest as { seller: string } | null)?.seller ?? '확인 불가'}이(가) 가장 낮아요(확인 시각 기준, 쿠폰 제외).`;
+    }
+    case 'add_purchase_to_wardrobe': return `${(d.added as { name: string }).name}을(를) 옷장에 추가했어요.`;
     case 'get_packing_list': return `여행 코디에 들어간 옷은 ${d.count}벌이에요. 같은 옷은 한 번만 셌어요.`;
     case 'replace_garment': return `${(d.replaced as { name: string }).name} 대신 ${(d.with as { name: string }).name}로 바꿨어요.`;
     case 'set_pin': return d.pinned ? `${josa((d.garment as { name: string }).name, '을를')} 고정했어요.` : `${(d.garment as { name: string }).name}의 고정을 풀었어요.`;

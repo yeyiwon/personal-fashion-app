@@ -6,6 +6,10 @@ import { executeOutfit, garmentTerms, match, wardrobeTools, type OutfitMemory } 
 import type { FieldSchema, ToolCall, ToolKind, ToolSchema, ToolSpec } from './contract';
 import { KnowledgeGraph, wardrobeIndex } from '../knowledge';
 import { stepKey } from '../../core/agent/taskState';
+import { comparePrices, type PriceObservation } from '../../core/product/price';
+import { matchProducts } from '../../core/product/match';
+import { parseShopping } from '../shoppingQuery';
+import { productKeyOf } from '../priceLog';
 
 /** What a tool may see and change. Built by the UI from the current studio state. */
 export interface AgentContext {
@@ -46,6 +50,12 @@ export interface AgentContext {
   /** relevant memories only; muted or deleted ones never appear */
   /** up to three memories relevant to this request, for the model brief */
   briefMemories?: string[];
+  // ---- Shopping: price observations seen on seller pages, purchase registration, external search status
+  prices?: PriceObservation[];
+  /** turns a wishlist piece into an owned one; supplied by the UI */
+  markPurchased?: (id: string, date: string) => Promise<{ ok: boolean; message: string }> | { ok: boolean; message: string };
+  /** whether a verified external product search is connected (it is not, today) */
+  externalSearch?: { available: boolean; reason: string };
   recall?: (query: string) => { type: string; text: string; confirmed: boolean; confidence: number; source: string }[];
 }
 
@@ -242,6 +252,30 @@ export const toolSpecs: ToolSpec[] = [
     parameters: { type: 'object', required: ['query'], properties: { query: { type: 'string', maxLength: 120 } } },
   },
   {
+    name: 'find_products',
+    kind: 'read',
+    description: '자연어 쇼핑 조건(분류·색·가격·소재·스타일·상황·보유 옷과의 관계·제외)을 읽고 확인된 상품(위시리스트·등록한 링크)에서 찾는다. 외부 판매처 검색이 연결되지 않았으면 그렇다고 돌려준다. 상품을 지어내지 말 것.',
+    parameters: { type: 'object', required: ['request'], properties: { request: { type: 'string', maxLength: 280 } } },
+  },
+  {
+    name: 'check_owned_similar',
+    kind: 'read',
+    description: '구매 후보와 같은 상품·다른 색상·비슷한 옷을 이미 갖고 있는지 확인한다(품번·상품 페이지·이름·분류·색).',
+    parameters: { type: 'object', required: ['candidate_id'], properties: { candidate_id: id('위시리스트 상품 id') } },
+  },
+  {
+    name: 'compare_prices',
+    kind: 'read',
+    description: '같은 상품(같은 품번 또는 같은 상품 페이지)으로 확인된 판매처 가격만 비교한다. 비슷한 상품 가격은 섞지 않는다. 확인 시각과 오래된 가격을 표시한다.',
+    parameters: { type: 'object', required: ['candidate_id'], properties: { candidate_id: id('위시리스트 상품 id') } },
+  },
+  {
+    name: 'add_purchase_to_wardrobe',
+    kind: 'write',
+    description: '구매한 위시리스트 상품을 보유 옷으로 옮긴다. 사용자가 화면에서 승인해야 한다.',
+    parameters: { type: 'object', required: ['candidate_id'], properties: { candidate_id: id('위시리스트 상품 id'), date: { type: 'string', maxLength: 10 } } },
+  },
+  {
     name: 'save_outfit',
     kind: 'write',
     description: '코디를 저장한다. 사용자가 화면에서 저장을 승인한 경우에만 실행된다.',
@@ -254,7 +288,7 @@ export const toolSpecs: ToolSpec[] = [
 const specs = new Map(toolSpecs.map(s => [s.name, s]));
 
 /** Approval keys bind a write to its exact payload, so an approval cannot be reused for other garments. */
-export const approvalKey = (tool: 'save_outfit' | 'apply_outfit_to_trip', garmentIds: string[], target = '') => tool + ':' + (target ? target + ':' : '') + [...garmentIds].sort().join(',');
+export const approvalKey = (tool: 'save_outfit' | 'apply_outfit_to_trip' | 'add_purchase_to_wardrobe', garmentIds: string[], target = '') => tool + ':' + (target ? target + ':' : '') + [...garmentIds].sort().join(',');
 
 function validate(schema: ToolSchema, raw: string): { ok: true; value: Record<string, unknown> } | { ok: false; error: string } {
   if (raw.length > 4000) return { ok: false, error: '인자가 너무 깁니다.' };
@@ -373,7 +407,8 @@ export class ToolRegistry {
         const locked = [...new Set([...this.pins(), ...keep])];
         // Recently worn pieces leave the pool (never a pinned or requested one); the graph reads the wear records.
         const recent = a.exclude_recent_days ? this.graph().recentlyWorn(c.today ?? new Date().toISOString().slice(0, 10), Number(a.exclude_recent_days)).filter(x => !locked.includes(x)) : [];
-        const pool = recent.length ? c.garments.filter(g => !recent.includes(g.id)) : c.garments;
+        // Looks are made from owned clothes only; a wishlist piece is never recommended as if owned.
+        const pool = c.garments.filter(g => (g.ownership ?? 'owned') === 'owned' && !recent.includes(g.id));
         const out = executeOutfit(String(a.request), pool, conditions, c.memory, { lockedIds: locked });
         if (!out.ids.length) return this.reject('no_result', recent.length ? `최근 ${a.exclude_recent_days}일 동안 입은 옷 ${recent.length}벌을 빼면 코디를 만들 옷이 부족합니다.` : out.message);
         if (!locked.every(x => out.ids.includes(x))) return this.reject('pin_violation', '고정한 옷을 유지하는 코디를 만들지 못했습니다.');
@@ -481,6 +516,76 @@ export class ToolRegistry {
         if (!packing.length) return this.reject('no_result', '날짜별 코디가 아직 없어 준비물을 모을 수 없습니다.');
         this.blocks.push({ type: 'packing', tripId: t.id, items: packing });
         return { ok: true, data: { count: packing.length, items: packing.map(p => ({ id: p.id, name: this.byId.get(p.id)!.name, category: this.byId.get(p.id)!.category, days: p.days })) } };
+      }
+      case 'find_products': {
+        const q = parseShopping(String(a.request));
+        const wish = c.garments.filter(g => g.ownership === 'candidate');
+        const ownedAll = c.garments.filter(g => (g.ownership ?? 'owned') === 'owned');
+        const color = (g: Garment) => fashionColor(g.color, g).name;
+        const notes: string[] = [];
+        let pool = wish.filter(g => (!q.category || g.category === q.category) && !q.excludes.categories.includes(g.category) && !q.excludes.colors.includes(color(g)));
+        if (q.colors.length) pool = pool.filter(g => q.colors.includes(color(g)));
+        if (q.materials.length) pool = pool.filter(g => q.materials.some(m => (g.material ?? '').includes(m) || g.name.includes(m)));
+        if (q.priceMax !== null || q.priceMin !== null) {
+          const unknown = pool.filter(g => g.price == null).length;
+          pool = pool.filter(g => g.price != null && (q.priceMax === null || g.price <= q.priceMax) && (q.priceMin === null || g.price >= q.priceMin));
+          if (unknown) notes.push(`가격이 확인되지 않은 ${unknown}개는 가격 조건에서 뺐어요`);
+        }
+        // Relation to owned clothes is checked with real looks (the same analysis as the wishlist), not by colour words alone.
+        const rel = q.relation;
+        const ranked = pool.map(g => {
+          const r = analyzeShopping(g, c.garments, { conditions: c.conditions });
+          const partners = rel?.kind === 'goes_with' ? ownedAll.filter(o => (!rel.category || o.category === rel.category) && (!rel.colors.length || rel.colors.includes(color(o)))).map(o => o.id) : [];
+          const looks = r.simulations.filter(l => !partners.length || l.ids.some(id => partners.includes(id)));
+          const dup = r.matches.filter(m => m.kind === 'duplicate' || m.kind === 'similar');
+          return { g, looks: looks.length, dup: dup.length, reason: [rel?.kind === 'goes_with' ? (looks.length ? `조건의 보유 옷과 확인한 코디 ${looks.length}개` : '조건의 보유 옷과 맞는 코디를 찾지 못함') : `보유 옷과 확인한 코디 ${r.simulations.length}개`, dup.length ? `비슷한 보유 옷 ${dup.length}벌` : ''].filter(Boolean).join(' · ') };
+        }).filter(x => rel?.kind !== 'not_duplicate' || x.dup === 0).filter(x => rel?.kind !== 'goes_with' || x.looks > 0)
+          .sort((x, y) => y.looks - x.looks || x.dup - y.dup);
+        const external = c.externalSearch ?? { available: false, reason: '외부 판매처 상품 검색이 연결되지 않았어요. 상품 링크를 붙여 넣으면 확인할 수 있어요.' };
+        if (ranked.length) this.blocks.push({ type: 'products', ids: ranked.slice(0, 6).map(x => x.g.id), notes: Object.fromEntries(ranked.slice(0, 6).map(x => [x.g.id, x.reason])), source: 'wishlist' });
+        return { ok: true, data: { constraints: q, searched: '위시리스트·등록한 상품', count: ranked.length, items: ranked.slice(0, 6).map(x => ({ ...brief(x.g), price: x.g.price ?? null, reason: x.reason })),
+          external, notes, note: '목록에 없는 상품이나 판매처를 지어내지 말 것' } };
+      }
+      case 'check_owned_similar': {
+        const cand = this.byId.get(String(a.candidate_id));
+        if (!cand) return this.reject('unknown_garment', `옷장에 없는 id: ${a.candidate_id}`);
+        const sig = (g: Garment) => ({ url: g.product?.url, brand: g.brand ?? undefined, sku: g.product?.sku, title: g.name, category: g.category, color: fashionColor(g.color, g).name });
+        const label = { same: '같은 상품', same_other_color: '같은 상품 · 다른 색', similar: '비슷한 옷', same_category: '같은 분류', different: '' } as const;
+        const shop = new Map(analyzeShopping(cand, c.garments, {}).matches.map(m => [m.id, m]));
+        const rows = c.garments.filter(g => (g.ownership ?? 'owned') === 'owned' && g.id !== cand.id).map(g => {
+          const m = matchProducts(sig(cand), sig(g)), s0 = shop.get(g.id);
+          // The wishlist engine (photo distance, confirmed options) can only raise the level.
+          const kind = s0?.kind === 'duplicate' ? 'same' : s0?.kind === 'similar' && (m.kind === 'same_category' || m.kind === 'different') ? 'similar' : m.kind;
+          return { g, kind, reasons: [...m.reasons, ...(s0?.reasons ?? [])] };
+        }).filter(r => r.kind !== 'different' && r.kind !== 'same_category');
+        const order = ['same', 'same_other_color', 'similar'];
+        rows.sort((x, y) => order.indexOf(x.kind) - order.indexOf(y.kind));
+        if (rows.length) this.blocks.push({ type: 'compare', ids: [cand.id, ...rows.slice(0, 2).map(r => r.g.id)], notes: { [cand.id]: '구매 후보', ...Object.fromEntries(rows.slice(0, 2).map(r => [r.g.id, label[r.kind as keyof typeof label]])) } });
+        return { ok: true, data: { candidate: brief(cand), found: rows.length, items: rows.slice(0, 5).map(r => ({ ...brief(r.g), relation: label[r.kind as keyof typeof label], reasons: [...new Set(r.reasons)].slice(0, 3) })),
+          same_category_owned: c.garments.filter(g => (g.ownership ?? 'owned') === 'owned' && g.category === cand.category).length } };
+      }
+      case 'compare_prices': {
+        const cand = this.byId.get(String(a.candidate_id));
+        if (!cand) return this.reject('unknown_garment', `옷장에 없는 id: ${a.candidate_id}`);
+        const key = productKeyOf(cand as never);
+        if (!key) return this.reject('no_result', '상품 페이지나 품번이 연결되지 않아 같은 상품의 가격을 판별할 수 없습니다. 상품 링크를 연결해 주세요.');
+        const cmp = comparePrices(c.prices ?? [], key, Date.now());
+        const sellers = new Set(cmp.offers.map(o => o.seller));
+        if (cmp.offers.length) this.blocks.push({ type: 'prices', candidateId: cand.id, offers: cmp.offers.slice(0, 8).map(o => ({ seller: o.seller, amount: o.amount, currency: o.currency, shipping: o.shipping, option: o.option, stock: o.stock, checkedAt: o.checkedAt, freshness: o.freshness })), notes: cmp.notes });
+        return { ok: true, data: { product_key: key, sellers: sellers.size, offers: cmp.offers.map(o => ({ seller: o.seller, amount: o.amount, currency: o.currency, shipping: o.shipping ?? '미확인', checked_at: o.checkedAt, freshness: o.freshness, stock: o.stock })),
+          cheapest: cmp.cheapest ? { seller: cmp.cheapest.seller, total: cmp.cheapest.total, currency: cmp.cheapest.currency } : null, notes: cmp.notes,
+          note: sellers.size < 2 ? '다른 판매처의 같은 상품 가격 기록이 없다. 더 싼 곳이 있다고 말하지 말 것.' : '확인 시각 기준. 쿠폰·회원가는 포함하지 않음.' } };
+      }
+      case 'add_purchase_to_wardrobe': {
+        const cand = this.byId.get(String(a.candidate_id));
+        if (!cand) return this.reject('unknown_garment', `옷장에 없는 id: ${a.candidate_id}`);
+        if (cand.ownership !== 'candidate') return this.reject('invalid_arguments', '위시리스트 상품이 아닙니다.');
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(String(a.date ?? '')) ? String(a.date) : (c.today ?? new Date().toISOString().slice(0, 10));
+        this.blocks.push({ type: 'purchase-add', candidateId: cand.id, date });
+        if (!c.approvals.has(approvalKey('add_purchase_to_wardrobe', [cand.id], date))) return this.reject('needs_approval', '옷장 추가는 사용자가 화면에서 승인해야 합니다. 추가했다고 말하지 말 것.');
+        if (!c.markPurchased) return this.reject('not_allowed', '이 화면에서는 옷장에 추가할 수 없습니다.');
+        const r = await c.markPurchased(cand.id, date);
+        return r.ok ? { ok: true, data: { added: brief(cand), date } } : this.reject('not_allowed', r.message);
       }
       case 'get_wishlist': {
         const list = c.garments.filter(g => g.ownership === 'candidate');

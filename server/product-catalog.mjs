@@ -160,8 +160,12 @@ export function parseProductPage(html,page) {
   rows.push(...pageImages(root,page,title));
   const options=[p?.offers??[]].flat().filter(o=>o&&o['@type']==='Offer').slice(0,50).map((o,i)=>({
     id:String(i),label:clean(o.name??p?.color)||'상품 페이지 옵션',sku:clean(o.sku??p?.sku),image:imageURL(typeof o.image==='string'?o.image:o.image?.url,page),color:clean(o.color??p?.color),
-    price:o.price!=null&&/^\d+(\.\d+)?$/.test(String(o.price))?Number(o.price):null,currency:clean(o.priceCurrency,3)
+    price:o.price!=null&&/^\d+(\.\d+)?$/.test(String(o.price))?Number(o.price):null,currency:clean(o.priceCurrency,3),
+    stock:/InStock/i.test(String(o.availability??''))?'in':/OutOfStock|SoldOut/i.test(String(o.availability??''))?'out':'unknown'
   }));
+  // Open Graph product price as a fallback when no Offer carries one.
+  const metaPrice=meta.get('product:price:amount')??meta.get('og:price:amount');
+  if(!options.some(o=>o.price!=null)&&metaPrice&&/^\d+(\.\d+)?$/.test(metaPrice))options.push({id:String(options.length),label:'상품 페이지 표시 가격',sku:clean(p?.sku),image:'',color:clean(p?.color),price:Number(metaPrice),currency:clean(meta.get('product:price:currency')??meta.get('og:price:currency'),3),stock:'unknown'});
   rows.push(...options.filter(o=>o.image).map(o=>({url:o.image,alt:o.label})));
   if(!options.length && (clean(p?.sku)||clean(p?.color))){
     options.push({id:'0',label:clean(p.color)||'상품 페이지 표기',sku:clean(p.sku),image:'',color:clean(p.color),price:null,currency:''});
@@ -170,7 +174,8 @@ export function parseProductPage(html,page) {
   return {...(sizeChart?{sizeChart}:{}),url:page.href,title,brand:clean(p?.brand?.name??p?.brand,80),vendor:clean(p?.brand?.name??p?.brand),type:clean(p?.category),material:clean(p?.material),description:clean(p?.description??meta.get('og:description'),700),images:imagesOf(rows,page),options};
 }
 export async function getProduct(page) {
-  return cached(page.href,async()=>shops[page.hostname].cdn?storefront(page):parseProductPage((await bytes(page,'html',2400000)).data.toString(),page));
+  // checkedAt is when the seller page was actually read (cached copies keep their original time).
+  return cached(page.href,async()=>({...(shops[page.hostname].cdn?await storefront(page):parseProductPage((await bytes(page,'html',2400000)).data.toString(),page)),checkedAt:new Date().toISOString()}));
 }
 export async function getProductImage(product,index) {
   const url=imageURL(product.images[index]?.url,new URL(product.url));

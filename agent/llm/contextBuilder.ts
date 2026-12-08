@@ -1,6 +1,7 @@
 // Context Builder (docs/ai/llm-step03.md): turns the work on screen and the person's data into the
 // AgentContext the tools read. The model sees only the short brief (runAgent.contextBrief); the
 // wardrobe, saved looks, records and trip are retrieved through read tools when a request needs them.
+import { readPrices } from '../priceLog';
 import { localDate, type Conditions } from '../../lookEngine';
 import { buildTaste, eventsFrom, featuresOf, inferredPoints, type TasteEvent } from '../../tasteModel';
 import { styleProfile } from '../../styleProfile';
@@ -71,6 +72,7 @@ export function buildAgentContext(i: BuildInput): AgentContext {
     applyToTrip: a?.applyToTrip,
     undo: a?.undo,
     today,
+    prices: readPrices(),
     leanOf: taste ? id => {
       const g = i.garments.find(x => x.id === id); if (!g) return null;
       const fs = featuresOf(g).filter(f => f.kind !== 'garment').map(f => taste.scores.get(f.key)).filter(x => !!x && x.events >= 3);

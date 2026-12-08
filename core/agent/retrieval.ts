@@ -45,6 +45,12 @@ function grams(text: string) {
   for (let i = 0; i + 3 <= s.length; i++) { const g = s.slice(i, i + 3); if (g.trim().length > 1) m.set(g, (m.get(g) ?? 0) + 1); }
   return m;
 }
+/** Cosine similarity of two short texts over jamo trigrams (0..1); typo-tolerant, not semantic. */
+export function textSimilarity(a: string, b: string) {
+  const x = grams(a), y = grams(b);
+  let dot = 0; for (const [g, c] of x) dot += c * (y.get(g) ?? 0);
+  return x.size && y.size ? dot / (norm(x) * norm(y)) : 0;
+}
 const norm = (m: Map<string, number>) => Math.sqrt([...m.values()].reduce((a, v) => a + v * v, 0)) || 1;
 
 export class HybridIndex<M = Record<string, unknown>> {
