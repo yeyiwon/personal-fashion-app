@@ -419,6 +419,7 @@ import './ui/opticalMaterial.css';
 import './ui/tactileMaterial.css';
 import './ui/qualityTiers.css';
 import './ui/liquidGlass.css';
+import './ui/archive.css';
 import {installLivingOptics} from './ui/livingOptics';
 
 // iOS shell PoC (poc/native-capacitor): loads only inside the Capacitor app, never on the web.

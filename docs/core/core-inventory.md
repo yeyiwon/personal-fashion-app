@@ -36,6 +36,8 @@
 | Ranking by relations | `replacementRanking.ts` `rankByRelations` | CORE | 후보를 유지 항목과의 관계 점수 합으로 정렬(근거 문자열·ID 동반, 동점은 입력 순서). 이번 스프린트 추가, `scripts/replacement-ranking-check.mjs`. |
 | Replacement ranking | `replacementRanking.ts` `rankReplacements` | PRODUCT | 관계 함수(색·배색·분위기)와 저장/착용 기록은 패션. |
 | Workspace state / Undo | `outfitHistory.ts` (`checkpoint`/`restore`, 라벨) | HYBRID | 스냅샷·라벨 기반 실행 취소는 범용, 스냅샷 내용(ids·layout·pins)은 패션. 다음 수정 때 제네릭 상태 타입으로. |
+| Calendar view | `ui/Calendar.tsx` (월/주 전환, `thumbForDay` 주입, 계획 표시) | HYBRID | 달력 격자·주/월 전환·선택 날짜 유지는 범용. 무엇을 그릴지는 `thumbForDay(date)→{node,planned}`로 주입받음 → 다른 제품(일정·기록 앱)에서 재사용 가능. 한국어 요일 문구만 고정. |
+| Packing aggregation | `journeys.ts` `packingIds` + `TripWorkspace` 준비물 | PRODUCT | 날짜별 코디 → 중복 제거 목록. 집계 로직 자체는 단순해 분리 이득이 작음(두 번째 프로젝트가 쓰면 분리). |
 | Domain | `domain.ts`, `lookEngine.ts`, `shoppingIntelligence.ts`, `tripWeather.ts`, `journeys.ts`, `wardrobeIntelligence.ts` | PRODUCT | |
 
 ## 재사용 후보 프로젝트 (확인 전)

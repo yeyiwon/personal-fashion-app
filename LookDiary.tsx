@@ -32,7 +32,7 @@ import { LookHead } from './Looks';
 
 import { outfitLensColor, wornDays, plansForDate, type OutfitPlan, type WearEntry as WearEvent } from './styleJournal';
 import {loadHomeWeather, weatherSource, freshReading, type Reading, type Source} from './homeWeatherData';
-import {PiSuitcaseRolling,PiDotsThree,PiNoteBlank,PiCalendarBlank} from 'react-icons/pi';
+import {PiSuitcaseRolling,PiDotsThree,PiNoteBlank,PiCalendarBlank,PiCalendarPlus} from 'react-icons/pi';
 import {DropdownMenu} from './ui/choices';
 const dayTitle = (date: string) =>
   dateAtNoon(date).toLocaleDateString('ko-KR', {
@@ -159,7 +159,8 @@ function Calendar({ go }: Pick<PageProps, 'go'>) {
   const [pending]=useScopedState<WearDraft|null>('look.pendingWear',null);
   const [editor,setEditor]=useState<WearEvent|'new'|null>(()=>draftId?'new':pending?.date===active?(pending.editingId?entries.find(e=>e.id===pending.editingId)??null:'new'):null);
   useEffect(()=>{if(draftId)setEditor('new');},[draftId]);
-  const [plans]=useScopedState<OutfitPlan[]>('look.plans',[]);
+  const [plans,setPlans]=useScopedState<OutfitPlan[]>('look.plans',[]);
+  const [planning,setPlanning]=useState(false);
   const days=useMemo(()=>wornDays(entries,garments),[entries,garments]);
   const chosen=entries.filter(row=>row.date===active);
   const [wearId,setWearId]=useState('');
@@ -174,7 +175,14 @@ function Calendar({ go }: Pick<PageProps, 'go'>) {
   }
   return <>
     <div className="journal-month"><CalendarGrid value={active} change={select} dayTitle={dayTitle} trips={journeys}
-      countForDay={date=>days.get(date)?.count??0} colorForDay={date=>days.get(date)?.color} planned={date=>plansForDate(date,plans,outfits).length>0}/></div>
+      countForDay={date=>days.get(date)?.count??0} colorForDay={date=>days.get(date)?.color} planned={date=>plansForDate(date,plans,outfits).length>0}
+      thumbForDay={date=>{
+        // Worn first; a plan shows only when nothing was worn, and is drawn as a plan.
+        const worn=entries.filter(row=>row.date===date).at(-1);
+        if(worn&&idsToItems(worn.garmentIds,garments).length)return {node:<LookThumbnail items={idsToItems(worn.garmentIds,garments)}/>,planned:false};
+        const plan=plansForDate(date,plans,outfits)[0];
+        return plan?{node:<LookThumbnail items={idsToItems(plan.garmentIds,garments)} layout={layouts[plan.id]}/>,planned:true}:null;
+      }}/></div>
     <motion.section className="journal-day" key={active} initial={{opacity:.6,y:4}} animate={{opacity:1,y:0}} transition={{duration:.16}}>
       <header><h2>{dayTitle(active)}</h2>{active<=localDate() && !editor &&
         <IconButton aria-label="착장 기록 추가" onClick={()=>setEditor('new')}><Icon name="plus"/></IconButton>}</header>
@@ -198,9 +206,18 @@ function Calendar({ go }: Pick<PageProps, 'go'>) {
           {row.note && <p><PiNoteBlank/>{row.note}</p>}
           {removing===row.id && <div><Button onClick={()=>setRemoving('')}>유지</Button><Button onClick={()=>{setEntries(prev=>prev.filter(r=>r.id!==row.id));setRemoving('');notify('기록을 삭제했어요.');}}>삭제 확인</Button></div>}
         </article>)}
-        {scheduled.map(o=><article key={o.id} className="journal-entry"><small>예정 코디</small>{photos(o.garmentIds,layouts[o.id])}
-          {active<=localDate() && <Button onClick={()=>{setSelectedIds(o.garmentIds);setEditor('new');}}>착용 기록으로 남기기</Button>}</article>)}
-        {!chosen.length && !scheduled.length && <div className="journal-empty"><PiCalendarBlank/><p>{active>localDate()&&!dayTrips.length?'예정된 코디가 없어요.':'이날 남긴 착장이 없어요.'}</p></div>}
+        {scheduled.map(o=><article key={o.id} className="journal-entry journal-plan"><div className="journal-entry-top"><small>예정 코디 · {lookTitle(o)}</small>
+            <DropdownMenu label="계획 더보기" trigger={<PiDotsThree/>} items={[{label:'코디 편집',action:()=>{setEditLookId(o.id);setSelectedIds(o.garmentIds);go('direct');}},
+              {label:'계획 삭제',action:()=>{setPlans(prev=>prev.filter(p=>!(p.date===active&&p.outfitId===o.id)));notify('계획을 지웠어요.');}}]}/></div>
+          {photos(o.garmentIds,layouts[o.id])}
+          {active<=localDate() && <Button onClick={()=>{setSelectedIds(o.garmentIds);setEditor('new');}}>입었어요 · 착용 기록으로 남기기</Button>}</article>)}
+        {/* Planning a day: choose one of the saved looks. Plans stay plans until recorded as worn. */}
+        {active>=localDate()&&outfits.length>0&&<Button className="journal-plan-add" onClick={()=>setPlanning(true)}><PiCalendarPlus/>{scheduled.length?'다른 코디도 계획하기':'이날 입을 코디 계획하기'}</Button>}
+        {planning&&<BottomSheet title={dayTitle(active)+' 코디 계획'} onClose={()=>setPlanning(false)}>
+          <div className="plan-picker">{outfits.filter(o=>!scheduled.some(s=>s.id===o.id)).map(o=><button type="button" key={o.id} onClick={()=>{setPlans(prev=>[...prev,{date:active,outfitId:o.id}]);setPlanning(false);notify(dayTitle(active)+'에 계획했어요.');}}>
+            <LookThumbnail items={idsToItems(o.garmentIds,garments)} layout={layouts[o.id]}/><span>{lookTitle(o)}</span></button>)}</div>
+        </BottomSheet>}
+        {!chosen.length && !scheduled.length && <div className="journal-empty"><PiCalendarBlank/><p>{active>localDate()&&!dayTrips.length?(outfits.length?'예정된 코디가 없어요. 저장한 코디로 계획할 수 있어요.':'예정된 코디가 없어요. 코디를 저장하면 날짜에 계획할 수 있어요.'):'이날 남긴 착장이 없어요.'}</p></div>}
       </>}
     </motion.section>
 

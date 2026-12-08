@@ -4,7 +4,9 @@ import {fashionColor} from '../fashionColors';
 import {livingMaterial,softTiming} from './livingMaterial';
 import {Button,IconButton} from './controls';
 import {PiCaretDown,PiCaretLeft,PiCaretRight} from 'react-icons/pi';
-export default function Calendar({value:active,change:setSelected,countForDay,colorForDay,dayTitle,planned,tripsForDay,trips=[]}:{
+export default function Calendar({value:active,change:setSelected,countForDay,colorForDay,dayTitle,planned,tripsForDay,trips=[],thumbForDay}:{
+  /** Week view only: the day's look, so the archive shows clothes and not just dots. */
+  thumbForDay?:(day:string)=>{node:import('react').ReactNode;planned:boolean}|null;
   value:string;change:(day:string)=>void;countForDay:(day:string)=>number;colorForDay:(day:string)=>string|undefined;dayTitle:(day:string)=>string;planned?:(day:string)=>boolean;tripsForDay?:(day:string)=>string[];trips?:readonly {id:string;destination:string;start:string;end:string}[];
 }) {
   const month=active.slice(0,7);
@@ -85,8 +87,13 @@ export default function Calendar({value:active,change:setSelected,countForDay,co
           <span>{first.getFullYear()}년 {first.getMonth()+1}월</span><PiCaretDown size={14}/>
         </Button></h2>
         <IconButton aria-label={weekly?'다음 주':'다음 달'} onClick={()=>move(1)}><PiCaretRight/></IconButton>
+        {/* The month/week switch is a visible control, not a hidden tap on the title. Switching keeps the chosen day. */}
+        <div className="calendar-scale" role="group" aria-label="보기 단위">
+          <button type="button" aria-pressed={!weekly} onClick={()=>setWeekly(false)}>월</button>
+          <button type="button" aria-pressed={weekly} onClick={()=>setWeekly(true)}>주</button>
+        </div>
       </div>
-      <div className="lk-dates" ref={datesRef} style={{gridTemplateRows}}>
+      <div className="lk-dates" ref={datesRef} style={{gridTemplateRows}} data-weekly={weekly||undefined}>
         <span className="calendar-lens" aria-hidden="true"><i style={{backgroundColor:selectedFill}}/></span>
         {['일', '월', '화', '수', '목', '금', '토'].map((w) => (
           <span className="lk-wday" key={w}>
@@ -119,7 +126,10 @@ export default function Calendar({value:active,change:setSelected,countForDay,co
               {!isSelected && (isToday || color) && <span className="journal-date-tint" aria-hidden="true"
                 style={{backgroundColor:isToday?'#242628':`color-mix(in srgb, ${color} 30%, transparent)`}}/>}
               {records>0&&<i aria-hidden="true" className="day-wear-mark" style={{backgroundColor:color??"var(--brand-silver)"}}/>}
+              {/* Planned only: an open ring, never the filled worn mark, so plans never read as wear. */}
+              {!records&&planned?.(date)&&<i aria-hidden="true" className="day-plan-mark"/>}
               <span className="day-number">{Number(date.slice(-2))}</span>
+
             </button>
           );
         })}{ribbons.map(({trip,left,right,track})=><span key={trip.id} className="trip-ribbon" aria-hidden="true"
@@ -127,6 +137,11 @@ export default function Calendar({value:active,change:setSelected,countForDay,co
           style={{gridColumn:(left+1)+' / '+(right+1),gridRow:row+1+track}}>{trip.destination}</span>)}</Fragment>;
         })}
       </div>
+      {/* Week: the looks of the seven days in a row under the dates, worn or planned (a plan is drawn faint). */}
+      {weekly&&thumbForDay&&<div className="week-looks" role="group" aria-label="이번 주 코디">{visibleDates.map(date=>{
+        const thumb=thumbForDay(date);
+        return <button type="button" key={date} aria-pressed={date===active} data-planned={thumb?.planned||undefined} data-empty={!thumb||undefined}
+          aria-label={dayTitle(date)+(thumb?(thumb.planned?' 예정 코디':' 착용 코디'):' 기록 없음')} onClick={()=>setSelected(date)}>{thumb?.node}</button>;})}</div>}
     </>
   );
 }

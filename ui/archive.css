@@ -1,0 +1,67 @@
+/* Calendar & Style Archive (2026-12). PRODUCT styling on top of the calendar engine in ui/Calendar.tsx. */
+/* Month/week: a small segmented switch at the end of the month row. */
+#root .journal-month .lk-month{grid-template-columns:44px minmax(0,1fr) 44px auto}
+#root .journal-month .calendar-scale{display:flex;gap:2px;padding:3px;border-radius:16px;margin-left:4px;
+  background:rgb(255 255 255 / .45);box-shadow:inset 0 .5px 0 rgb(255 255 255 / .7),0 0 0 .5px rgb(44 36 64 / .09)}
+#root .journal-month .calendar-scale button{border:0;background:none;height:28px;min-width:32px;padding:0 9px;border-radius:13px;font:inherit;font-size:13px;color:rgb(36 38 40 / .6);
+  transition:background-color var(--motion-state),color var(--motion-state)}
+#root .journal-month .calendar-scale button[aria-pressed=true]{background:#fff;color:var(--brand-ink);font-weight:600;box-shadow:0 0 0 .5px rgb(44 36 64 / .1),0 2px 6px -3px rgb(52 42 84 / .3)}
+/* Planned only: an open ring in the place of the worn mark. */
+#root .lk-dates .day-plan-mark{position:absolute;left:50%;bottom:-1px;width:6px;height:6px;border-radius:50%;transform:translateX(-50%);
+  box-shadow:inset 0 0 0 1.2px rgb(110 98 150 / .8);pointer-events:none}
+/* Week: a row of the seven days' looks under the dates. */
+#root .journal-month .week-looks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:6px 0 2px}
+#root .journal-month .week-looks>button{border:0;padding:3px;height:86px;border-radius:12px;background:rgb(255 255 255 / .38);overflow:hidden;display:grid;place-items:stretch;
+  box-shadow:0 0 0 .5px rgb(44 36 64 / .06);transition:box-shadow var(--motion-state),background-color var(--motion-state)}
+#root .journal-month .week-looks>button>*{width:100%;height:100%;min-height:0}
+#root .journal-month .week-looks>button[aria-pressed=true]{background:rgb(255 255 255 / .8);box-shadow:0 0 0 1px rgb(36 38 40 / .5)}
+#root .journal-month .week-looks>button[data-planned]>*{opacity:.5}
+#root .journal-month .week-looks>button[data-planned]{box-shadow:inset 0 0 0 1px rgb(110 98 150 / .35)}
+#root .journal-month .week-looks>button[data-empty]{background:rgb(255 255 255 / .18)}
+/* Plans in the day panel. */
+#root .journal-day .journal-plan .journal-entry-top small{color:rgb(110 98 150);font-weight:600}
+#root .journal-day .journal-plan-add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px}
+.plan-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:4px 2px 12px}
+.plan-picker>button{border:0;border-radius:18px;padding:8px 8px 10px;display:grid;gap:6px;text-align:left;font:inherit;font-size:13px;color:var(--brand-ink);
+  background:rgb(255 255 255 / .55);box-shadow:inset 0 .5px 0 #fff,0 0 0 .5px rgb(44 36 64 / .08)}
+.plan-picker>button>:first-child{height:150px;width:100%;min-height:0}
+/* Travel packing list: real checks, one line per garment. */
+#root .journey-packing{margin-top:18px;padding:14px 14px 6px;border-radius:22px;background:rgb(255 255 255 / .42);
+  box-shadow:inset 0 .5px 0 rgb(255 255 255 / .7),0 0 0 .5px rgb(44 36 64 / .08)}
+#root .journey-packing header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px}
+#root .journey-packing h3{margin:0;font-size:16px;font-weight:650;letter-spacing:-.01em}
+#root .journey-packing header small{font-size:12.5px;color:rgb(36 38 40 / .6);font-variant-numeric:tabular-nums}
+#root .journey-packing ul{list-style:none;margin:0;padding:0}
+#root .journey-packing li+li{border-top:.5px solid rgb(44 36 64 / .08)}
+#root .journey-packing label{display:grid;grid-template-columns:24px 44px minmax(0,1fr);align-items:center;gap:10px;min-height:56px;cursor:pointer}
+#root .journey-packing input{appearance:none;width:22px;height:22px;margin:0;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgb(36 38 40 / .35);display:grid;place-items:center;
+  transition:background-color var(--motion-state),box-shadow var(--motion-state)}
+#root .journey-packing input:checked{background:var(--brand-ink);box-shadow:none}
+#root .journey-packing input:checked::after{content:"";width:9px;height:5px;border:solid #fff;border-width:0 0 2px 2px;rotate:-45deg;translate:0 -1px}
+#root .journey-packing input:focus-visible{outline:2px solid #a49cb4;outline-offset:2px}
+#root .journey-packing .packing-photo{width:44px;height:44px;display:grid;place-items:center}
+#root .journey-packing .packing-photo img{max-width:100%;max-height:100%;object-fit:contain}
+#root .journey-packing .packing-name{display:grid;gap:1px;font-size:14px;min-width:0}
+#root .journey-packing .packing-name small{font-size:12px;color:rgb(36 38 40 / .55)}
+#root .journey-packing label[data-done] .packing-name{color:rgb(36 38 40 / .5)}
+/* MY · wardrobe ledger: real counts set large, then the pieces themselves. */
+#root .wardrobe-ledger{margin:6px 0 14px;display:grid;gap:10px}
+#root .wardrobe-ledger .ledger-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+#root .wardrobe-ledger .ledger-counts>div{padding:12px 12px 10px;border-radius:18px;background:rgb(255 255 255 / .45);box-shadow:inset 0 .5px 0 rgb(255 255 255 / .7),0 0 0 .5px rgb(44 36 64 / .08)}
+#root .wardrobe-ledger dt{font-size:12px;color:rgb(36 38 40 / .58)}
+#root .wardrobe-ledger dd{margin:2px 0 0;font-size:26px;font-weight:500;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--brand-ink)}
+#root .wardrobe-ledger dd small{font-size:12px;font-weight:450;margin-left:2px;color:rgb(36 38 40 / .5)}
+#root .wardrobe-ledger h3{margin:6px 2px 0;font-size:13.5px;font-weight:650;color:var(--brand-ink)}
+#root .wardrobe-ledger .ledger-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#root .wardrobe-ledger .ledger-piece{border:0;background:none;padding:0;display:grid;gap:3px;text-align:left;font:inherit;color:var(--brand-ink);min-width:0}
+#root .wardrobe-ledger .ledger-photo{display:grid;place-items:center;aspect-ratio:1;border-radius:14px;background:rgb(255 255 255 / .5);padding:8%}
+#root .wardrobe-ledger .ledger-photo img{max-width:100%;max-height:100%;object-fit:contain}
+#root .wardrobe-ledger .ledger-piece span:not(.ledger-photo){font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#root .wardrobe-ledger .ledger-piece small{font-size:11px;color:rgb(36 38 40 / .5)}
+#root .wardrobe-ledger .ledger-empty{margin:0 2px;font-size:13px;color:rgb(36 38 40 / .6)}
+.plan-picker>button>:first-child>*{width:100%;height:100%}
+.plan-picker>button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* GarmentPhoto brings its own box; inside these small frames it must fit, never set its own size. */
+#root .wardrobe-ledger .ledger-photo,#root .journey-packing .packing-photo{overflow:hidden;position:relative}
+#root .wardrobe-ledger .ledger-photo>*,#root .journey-packing .packing-photo>*{width:100%!important;height:100%!important;min-height:0!important;max-height:100%;position:static}
+#root .wardrobe-ledger .ledger-photo img,#root .journey-packing .packing-photo img{width:100%;height:100%;object-fit:contain;position:static}

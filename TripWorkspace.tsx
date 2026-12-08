@@ -27,7 +27,7 @@ import {SignatureResponse} from './ui/SignatureResponse';
 import Composer from './agent/Composer';
 import {streamDescription} from './agent/modelRouter';
 import LookThumbnail from './LookThumbnail';
-import {usePhoto,message} from './presentation';
+import {usePhoto,message,GarmentPhoto} from './presentation';
 import {prepareImage} from './images';
 import {UserMessage} from './agent/UserMessage';
 import {useComposerDraft} from './agent/useComposerDraft';
@@ -313,6 +313,25 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
    {weather&&<p><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> · 기온 반올림{trip.forecastAt?' · '+new Date(trip.forecastAt).toLocaleString('ko-KR',{timeZone:zone,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' 현지 시각 조회':''}</p>}
    {climateRange&&<p>{climateRange.source} · {climateRange.referenceYears.join('–')}년</p>}
  </details>}
+ {/* Packing list, derived from the day looks: one line per garment however many days use it, the days it is
+     worn, and a check that is saved on the trip. Changing a day's look updates the list on the next render;
+     checks for pieces no longer in any look are kept but not counted. */}
+ {bag.length>0&&(()=>{
+   const usage=new Map<string,number[]>();
+   tripDays(trip).forEach((day,i)=>{for(const when of ['day','night'] as const)for(const id of outfitAt(trip,day,when)){const list=usage.get(id)??[];if(!list.includes(i+1))list.push(i+1);usage.set(id,list);}});
+   const packed=bag.filter(g=>trip.packed.includes(g.id)).length;
+   const order=['아우터','상의','원피스','하의','신발','가방','기타'];
+   const sorted=[...bag].sort((a,b)=>order.indexOf(a.category)-order.indexOf(b.category));
+   return <section className="journey-packing" aria-label="여행 준비물">
+     <header><h3>준비물</h3><small aria-live="polite">{bag.length}벌 중 {packed}벌 챙김</small></header>
+     <ul>{sorted.map(g=>{const done=trip.packed.includes(g.id),days=usage.get(g.id)??[];
+       return <li key={g.id}><label data-done={done||undefined}>
+         <input type="checkbox" checked={done} onChange={()=>patch(t=>({...t,packed:done?t.packed.filter(id=>id!==g.id):[...t.packed,g.id]}))}/>
+         <span className="packing-photo"><GarmentPhoto item={g} cutout/></span>
+         <span className="packing-name">{g.name}<small>{days.length?days.map(d=>d+'일차').join(' · '):'추가한 옷'}{days.length>1?' · '+days.length+'번 입어요':''}</small></span>
+       </label></li>;})}</ul>
+   </section>;
+ })()}
  {active&&(editing||chatOpen)&&composerSlot&&createPortal(<FocusChat typing={!!draft} open={chatOpen&&active} close={()=>{field.current?.blur();setChatOpen(false);}} subtitle={trip.destination+' · '+shortDate(date)} suggestions={!trip.messages.length&&!pending&&<ChatSuggestions prompts={tripSuggestions({destination:trip.destination,dateLabel:shortDate(date),period,sky:reading?.sky,hasAttachment:!!attached,hasOutfit:!!items.length,hasGarments:!!garments.length,hasBag:!!bag.length,locked:dayLocked})} choose={prompt=>{void send(prompt);}}/>} composer={<Composer field={field} text={draft} change={setDraft} placeholder="bello와 여행 준비하기" expanded={chatOpen} open={()=>setChatOpen(true)} busy={!!pending} reading={photoBusy} submit={()=>void send()} cancel={()=>{run.current?.abort();setDraft(pending);}} preview={preview} attach={attachPhoto} voice={voice.supported?()=>{if(voice.listening||voice.localVoice.current)voice.dictate();else setVoiceConsent(true);}:undefined} listening={voice.listening} pickGarment={()=>setPicker(true)} hasGarments={!!garments.length} attachment={photo?(attached?'사진 색과 가까운 옷 · '+attached.name:'참고 사진'):attached?.name} remove={()=>{setAttached(null);setPhoto(null);}}/>}>{trip.messages.at(-1)?.source==='옷장 규칙'&&<small className="focus-status">AI에 연결되지 않아 내 옷장 정보로 답했어요.</small>}{trip.messages.map(m=><article key={m.id}><UserMessage text={m.question}/><div className="dialogue-answer"><BelloSymbol/><SignatureResponse identity={m.id} text={m.answer} historical={history.current.has(m.id)} streamed={m.source==='기기 언어 모델'} phase="complete"/></div>{m.proposal&&<Button disabled={m.proposal.applied||!includesDay(trip,m.date)||!!trip.lockedDays?.includes(m.date)||(!!m.proposal.ids&&pinsAt(trip,m.date,m.period).some(id=>!m.proposal?.ids?.includes(id)))} onClick={()=>{patch(t=>{
    const offer=t.messages.find(turn=>turn.id===m.id)?.proposal;if(!offer||offer.applied||!includesDay(t,m.date))return t;
    const protectedIds=new Set([...(t.lockedDays??[]).flatMap(d=>[...outfitAt(t,d,'day'),...outfitAt(t,d,'night')]),...Object.values(t.pins??{}).flat(),...Object.values(t.nightPins??{}).flat()]);

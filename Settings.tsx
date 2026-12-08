@@ -25,7 +25,7 @@ import { useStudio, useScopedState, type PageProps } from './studio';
 import { exportData, clearData } from './storage';
 import { importWardrobe } from './backup';
 import { collectPersonal, restorePersonal } from './personalBackup';
-import { Icon } from './presentation';
+import { Icon, GarmentPhoto } from './presentation';
 import './settings.css';
 import { smallPhoto } from './photoTools';
 import { IMAGE_ACCEPT, prepareImage } from './images';
@@ -109,8 +109,40 @@ function SettingSection({ title, icon, preview, children, onOpen }: {
     <Reveal id={id} open={open}><div className="my-setting-content">{children}</div></Reveal>
   </section>;
 }
+// MY · real wardrobe ledger. Counts come straight from storage; worn rankings appear only once there are
+// worn records, and a garment counts as "resting" only if it has never been recorded in the last 90 days
+// while the person has been recording (so an empty diary never labels the whole closet as unused).
+function WardrobeLedger({garments,outfits,entries,open,analyse}:{garments:{id:string;name:string;ownership?:string;category:string}[];outfits:{id:string}[];entries:WearEntry[];open:(id:string)=>void;analyse:()=>void}){
+  const owned=garments.filter(g=>(g.ownership??'owned')==='owned');
+  const since=new Date(Date.now()-90*864e5).toISOString().slice(0,10);
+  const recent=entries.filter(e=>e.date>=since);
+  const counts=new Map<string,number>();
+  for(const e of recent)for(const id of new Set(e.garmentIds))counts.set(id,(counts.get(id)??0)+1);
+  const often=owned.filter(g=>counts.has(g.id)).sort((a,b)=>counts.get(b.id)!-counts.get(a.id)!).slice(0,4);
+  const resting=recent.length>=3?owned.filter(g=>!counts.has(g.id)).slice(0,4):[];
+  const Piece=({g,note}:{g:typeof owned[number];note:string})=><button type="button" className="ledger-piece" onClick={()=>open(g.id)} aria-label={g.name+' '+note}>
+    <GarmentPhotoById id={g.id}/><span>{g.name}</span><small>{note}</small></button>;
+  return <section className="wardrobe-ledger" aria-label="내 옷장 기록">
+    <dl className="ledger-counts">
+      <div><dt>보유 옷</dt><dd>{owned.length}<small>벌</small></dd></div>
+      <div><dt>저장 코디</dt><dd>{outfits.length}<small>개</small></dd></div>
+      <div><dt>착장 기록</dt><dd>{entries.length}<small>건</small></dd></div>
+    </dl>
+    {often.length>0?<>
+      <h3>최근 90일 자주 입은 옷</h3>
+      <div className="ledger-row">{often.map(g=><Piece key={g.id} g={g} note={counts.get(g.id)+'번'}/>)}</div>
+      {resting.length>0&&<><h3>90일 동안 기록이 없는 옷</h3><div className="ledger-row">{resting.map(g=><Piece key={g.id} g={g} note="기록 없음"/>)}</div></>}
+      <button type="button" className="my-inline-action" onClick={analyse}>옷장 분석 보기</button>
+    </>:<p className="ledger-empty">착장을 기록하면 자주 입는 옷과 쉬고 있는 옷을 여기에 모아 보여드려요.</p>}
+  </section>;
+}
+function GarmentPhotoById({id}:{id:string}){
+  const {garments}=useStudio();const g=garments.find(x=>x.id===id);
+  return g?<span className="ledger-photo"><GarmentPhoto item={g} cutout/></span>:null;
+}
+
 function Account({go}:Pick<PageProps,'go'>){
-  const {mode,setMode,notify,garments}=useStudio();
+  const {mode,setMode,notify,garments,outfits,setActiveGarmentId}=useStudio();
   const [entries]=useScopedState<WearEntry[]>('look.wear',[]);
   const [preference]=useScopedState<PreferencesData>('look.preferences',{});
   const worn=styleSources(garments,entries,[],{},localDate()).worn;
@@ -166,6 +198,7 @@ function Account({go}:Pick<PageProps,'go'>){
   }
   return <section className="personal-profile my-account">
     <div className="identity-intro"><ProfileHeader name={displayName} photo={portrait} edit={edit}/></div>
+    <WardrobeLedger garments={garments} outfits={outfits} entries={entries} open={id=>{setActiveGarmentId(id);go('garment');}} analyse={()=>go('wardrobe-analysis')}/>
     <SettingSection title="bello가 기억하는 나" icon={<Icon name="message" size={20}/>} preview={<>
           {recentNotes.map(note=><span key={note}>{note}</span>)}
           {!!activeLooks.length&&<span>기억한 코디 {activeLooks.length}개</span>}
