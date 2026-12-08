@@ -76,7 +76,8 @@ export default function LivingWardrobe<T extends Piece>({items:garments,scope='c
       returnTo.current='';
     }
   },[view]);
-  const shared=(id:string)=>reduced?undefined:'wardrobe-density-'+id;
+  // While choosing pieces the density zoom is off; dropping the shared ids keeps each pick from re-measuring every photo.
+  const shared=(id:string)=>reduced||selecting?undefined:'wardrobe-density-'+id;
   function categoryFrame(key:string){
     return <motion.span aria-hidden="true" className="category-frame" layoutId={shared('category:'+key)}
       transition={reduced?{duration:0}:lensSpring} style={{borderRadius:'var(--collection-frame-radius)'}}/>;
@@ -137,7 +138,7 @@ export default function LivingWardrobe<T extends Piece>({items:garments,scope='c
     </div>:<div ref={grid} className="wc-grid density-grid" data-category-zoom={currentGroup?true:undefined} data-open={openAt>=0||undefined}>
       {currentGroup&&categoryFrame(drill)}
       {visible.flatMap((g,i)=>{
-        const tile=<motion.div key={g.id} layout={reduced?false:'position'} transition={lensSpring} data-open-piece={g.id===open||undefined}>
+        const tile=<motion.div key={g.id} layout={reduced||!expand?false:'position'} transition={lensSpring} data-open-piece={g.id===open||undefined}>
           <ProductTile name={g.name} category={g.category} photo={photo(g,!selecting)} tone={g.color || undefined}
             detail={[categoryName(g.category),g.color&&fashionColor(g.color,g).name].filter(Boolean).join(' · ')}
             selected={marked?marked.includes(g.id):open?g.id===open:undefined} entering={arrival===g.id} choose={el=>onPick(g,el)}/>
