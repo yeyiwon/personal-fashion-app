@@ -27,6 +27,8 @@ import {AgentError} from './llm/contract';
 import {usePersonalContext} from './usePersonalContext';
 import {plan,ruleAdapter,asksDeletion,DELETION_REPLY} from './llm/adapters';
 import {runAgent,type AgentRun} from './llm/runAgent';
+import {useAgentTasks,STATE_LABEL} from './agentTasks';
+import type {TaskRecord} from '../core/agent/taskState';
 import './contextChat.css';
 
 type Stage='idle'|'peek'|'full';
@@ -77,6 +79,7 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
   const [stage,setStage]=useState<Stage>('idle');
   const [includeWork,setIncludeWork]=useState(true);
   const [pending,setPending]=useState(''),[busy,setBusy]=useState(false),[status,setStatus]=useState<TurnStatus|''>('');
+  const tasks=useAgentTasks();
   const [partial,setPartial]=useState('');
   const {personal,memoryCommand,log:logTaste}=usePersonalContext();
   const [localModel]=useScopedState<LocalModelSetting>('agent.localModel',null);
@@ -120,6 +123,11 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
     if(command.handled){change({text:''});setExchanges(prev=>[...prev.slice(-59),{id:crypto.randomUUID(),question,answer:command.answer,source:'bello 기억',scope}]);return;}
     // A plain "not this" about the look on screen is a rejection signal (weak; one look, not a style).
     if(work?.outfit?.ids.length&&/별로|마음에\s*안|맘에\s*안|싫어/.test(question)&&!/좋아|선호/.test(question))logTaste({kind:'rejected',ids:work.outfit.ids,occasion:conditions.occasion});
+    // One task per request; a double tap on the same screen does not start a second one.
+    const taskKey=question+'|'+(work?.revision??'');
+    if(tasks.duplicate(taskKey)){notify('방금 같은 요청을 처리하고 있어요.');return;}
+    const taskId=tasks.begin(taskKey,question);
+    const onTool=(name:string,ok:boolean,code?:string)=>tasks.step(taskId,name,ok,code);
     const controller=new AbortController();run.current=controller;
     const requestId=crypto.randomUUID();let revision=shared?.revision;let target=shared;
     change({text:''});setPending(question);setBusy(true);setPartial('');setStatus('');
@@ -148,23 +156,26 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
         }else if(proposal&&!blocks.some(b=>b.type==='outfit'||b.type==='trip-day')){
           const b=validateBlocks([{type:'outfit',ids:proposal.ids,pinned:proposal.pins,revision:revision??''}],usable,outfits);blocks.push(...b);
         }
-        finishRow({answer,source,streamed,blocks:blocks.length?blocks:undefined});
+        finishRow({answer,source,streamed,blocks:blocks.length?blocks:undefined,taskId});
+        tasks.finish(taskId,'completed');
       };
       const turn=await modelTurn({router,ctx,request:question,history:historyFrom(exchanges.slice(-6)),signal:controller.signal,
-        onStatus:setStatus,onText:d=>{buffer+=d;if(!frame)frame=requestAnimationFrame(flush);}});
+        onStatus:setStatus,onTool,onText:d=>{buffer+=d;if(!frame)frame=requestAnimationFrame(flush);}});
       if(turn&&'run' in turn){settle(turn.run,turn.source,true);return;}
       // Rule mode. Requests the STEP 03 tools cover (edits, records, trip, wishlist) run through the same
       // verified tool registry with the rule planner; the rest keep the STEP 02 rule answers.
-      if(asksDeletion(question)){finishRow({answer:DELETION_REPLY,source:RULE_SOURCE,streamed:false});return;}
+      if(asksDeletion(question)){finishRow({answer:DELETION_REPLY,source:RULE_SOURCE,streamed:false});tasks.finish(taskId,'completed');return;}
       // A request the planner maps to a tool is a wardrobe task even when the screen classified it as talk.
-      const planned=plan(question,ctx).map(c=>c.name);
-      if(planned.length&&(scope==='general'||planned.some(n=>!['recommend_outfit','replace_garment','search_wardrobe','get_preferences','set_pin','save_outfit'].includes(n)))){
+      const plannedCalls=plan(question,ctx),planned=plannedCalls.map(c=>c.name);
+      // Requests that need the registry's own rules (recent-wear exclusion, several replacements at once) go through it too.
+      const needsRegistry=plannedCalls.some(c=>/exclude_recent_days/.test(c.arguments))||planned.filter(n=>n==='replace_garment').length>1;
+      if(planned.length&&(scope==='general'||needsRegistry||planned.some(n=>!['recommend_outfit','replace_garment','search_wardrobe','get_preferences','set_pin','save_outfit'].includes(n)))){
         // The planner recognized a wardrobe task, so the screen's work applies even if the turn read as talk.
         const taskWork=includeWork?work:null;
         target=taskWork;revision=taskWork?.revision;
         const ruleCtx=taskWork===shared?ctx:buildAgentContext({work:taskWork,garments:usable,outfits,wear,conditions,approvals:new Set(),request:question,personal,
           preferences:personalize?{style:prefs.style,color:prefs.color,tastes:notes.filter(n=>!omitted.includes(n))}:null});
-        const r=await runAgent({adapter:ruleAdapter(ruleCtx),ctx:ruleCtx,request:question,signal:controller.signal});
+        const r=await runAgent({adapter:ruleAdapter(ruleCtx),ctx:ruleCtx,request:question,signal:controller.signal,onEvent:e=>{if(e.type==='tool')onTool(e.name,e.ok,e.code);}});
         settle({...r,text:(turn&&'failed' in turn?`${turn.failed} 응답에 실패해서 규칙으로 답했어요.\n`:'')+r.text},RULE_SOURCE,false);return;
       }
       // No usable model, or it failed: the limited rule mode, labelled as such.
@@ -173,10 +184,12 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
         if(e.type==='text')answer+=e.delta;else if(e.type==='block')blocks.push(e.block);else source=e.source;
       }
       if(turn&&'failed' in turn)answer=`${turn.failed} 응답에 실패해서 규칙으로 답했어요.\n`+answer;
-      finishRow({answer,source,streamed:false,blocks:blocks.length?blocks:undefined});
+      finishRow({answer,source,streamed:false,blocks:blocks.length?blocks:undefined,taskId});
+      tasks.finish(taskId,'completed');
     }catch(error){
       const cancelled=controller.signal.aborted||(error instanceof AgentError&&error.code==='cancelled');
-      finishRow({answer:cancelled?'응답을 중단했어요.':'답하지 못했어요. 다시 요청해 주세요.',retry:true});
+      tasks.finish(taskId,cancelled?'cancelled':'failed',cancelled?undefined:error instanceof AgentError?error.code:'error');
+      finishRow({answer:cancelled?'응답을 중단했어요.':'답하지 못했어요. 다시 요청해 주세요.',retry:true,taskId});
     }finally{
       if(frame)cancelAnimationFrame(frame);
       if(run.current===controller)run.current=null;
@@ -215,12 +228,17 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
           <button type="button" className="context-icon" aria-label="대화 닫기" onClick={()=>{field.current?.blur();setStage('idle');}}><PiX/></button>
         </div>
         {(latest||pending)&&<div className="context-latest" aria-live="polite">
+          {pending&&<TaskTrail task={tasks.tasks.at(-1)}/>}
           {pending?(partial?<SignatureResponse identity={'pending:'+pending} text={partial} phase="streaming" streamed/>:<p className="context-pending" role="status">{status||' '}</p>):latest&&<>
+            <TaskTrail task={tasks.tasks.find(t=>t.id===latest.taskId)} done/>
             <SignatureResponse identity={latest.id} text={latest.answer} phase="complete" streamed={latest.streamed}/>
             {latest.source===RULE_SOURCE&&<small className="answer-source">{RULE_SOURCE}</small>}
             {latest.blocks?.slice(0,1).map((b,i)=><BlockView key={i} block={b} work={work} applied={applied}/>)}
           </>}
         </div>}
+        {!pending&&!latest&&(()=>{const cut=[...tasks.tasks].reverse().find(t=>t.interrupted&&t.state==="failed");return cut?<div className="task-resume" role="status">
+          <span>중단된 작업 · {cut.title}</span><button type="button" onClick={()=>{tasks.drop(cut.id);void send(cut.title);}}>다시 시도</button>
+          <button type="button" aria-label="중단된 작업 닫기" onClick={()=>tasks.drop(cut.id)}><PiX/></button></div>:null;})()}
         <FocusChat open={stage==='full'} close={()=>{field.current?.blur();setStage('peek');}} subtitle={work?.label} typing={!!draft.text} composer={composer}>
           <Conversation rows={exchanges} pending={pending} partial={partial} status={status} busy={busy} close={()=>setStage('peek')} navigate={go}
             apply={ids=>{const r=work?.actions?.applyOutfit?.(ids,work.revision);if(r)applied(r);return !!r?.ok;}}
@@ -229,4 +247,13 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
       </motion.div>
     </div>}
   </div>;
+}
+
+/** The real steps of one agent task, in order; nothing is shown that did not happen. */
+function TaskTrail({task,done}:{task?:TaskRecord;done?:boolean}){
+  if(!task||!task.steps.length||(done&&task.steps.length<2&&task.state==='completed'))return null;
+  return <ol className="task-trail" aria-label={'작업 · '+STATE_LABEL[task.state]} data-state={task.state}>
+    {task.steps.map((s,i)=><li key={i} data-status={s.status}>{s.label}{s.status==='failed'&&s.code==='pin_violation'?' · 고정됨':s.status==='failed'&&s.code==='needs_approval'?' · 확인 필요':''}</li>)}
+    {!done&&<li data-status="active" aria-hidden="true"/>}
+  </ol>;
 }

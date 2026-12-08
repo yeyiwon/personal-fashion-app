@@ -17,7 +17,7 @@ export interface ModelTurnFailure { failed: string; reason: string }
 
 export async function modelTurn(o: {
   router: ModelRouter; ctx: AgentContext; request: string; history: ChatMessage[]; signal: AbortSignal;
-  onStatus: (s: TurnStatus) => void; onText: (delta: string) => void; log?: (e: UsageEntry) => void; now?: () => number;
+  onStatus: (s: TurnStatus) => void; onText: (delta: string) => void; onTool?: (name: string, ok: boolean, code?: string) => void; log?: (e: UsageEntry) => void; now?: () => number;
 }): Promise<ModelTurn | ModelTurnFailure | null> {
   const now = o.now ?? (() => performance.now());
   const log = o.log ?? logUsage;
@@ -36,7 +36,7 @@ export async function modelTurn(o: {
       onEvent: e => {
         if (e.type === 'text') { if (firstText === null) { firstText = now() - started; o.onStatus('응답 생성 중'); } output += e.delta; o.onText(e.delta); }
         else if (e.type === 'tool_start') { tools.push(e.name); o.onStatus(statusForTool(e.name)); }
-        else if (e.type === 'tool') o.onStatus('요청 이해 중');
+        else if (e.type === 'tool') { o.onTool?.(e.name, e.ok, e.code); o.onStatus('요청 이해 중'); }
       },
     });
     log({ at: Date.now(), model: profile.adapter.label, kind: profile.kind, ms: Math.round(now() - started), firstTextMs: firstText === null ? null : Math.round(firstText),

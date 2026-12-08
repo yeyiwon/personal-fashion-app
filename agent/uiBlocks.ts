@@ -18,12 +18,25 @@ export type UIBlock=
   /** saved looks found by a search */
   |{type:'saved-looks';outfitIds:string[]}
   /** most worn pieces from the wear records */
-  |{type:'wear-summary';counts:Record<string,number>;days:number};
+  |{type:'wear-summary';counts:Record<string,number>;days:number}
+  /** a draft of the whole trip: one look per date and the packing list built from it */
+  |{type:'trip-plan';tripId:string;days:{date:string;ids:string[];locked:boolean}[];packing:{id:string;days:string[]}[];revision:string}
+  /** what the person packs for the trip's planned looks */
+  |{type:'packing';tripId:string;items:{id:string;days:string[]}[]}
+  /** style profile lines with their basis; stated and inferred stay apart and can be corrected */
+  |{type:'profile';lines:{section:string;text:string;basis:string;enough:boolean}[]};
 
-export const BLOCK_TYPES=['outfit','candidates','compare','palette','trip-day','purchase-fit','saved-looks','wear-summary'] as const;
+export const BLOCK_TYPES=['outfit','candidates','compare','palette','trip-day','purchase-fit','saved-looks','wear-summary','trip-plan','packing','profile'] as const;
 const HEX=/^#[0-9a-f]{6}$/i,DATE=/^\d{4}-\d{2}-\d{2}$/;
 const MAX=12;
 
+function packingList(v:unknown,known:Map<string,unknown>,dates?:string[]){
+  if(!Array.isArray(v)||v.length>40)return null;
+  const rows=v.flatMap(r=>{const x=r as Record<string,unknown>;const id=typeof x.id==='string'?x.id:'';const days=Array.isArray(x.days)?x.days.filter((d):d is string=>typeof d==='string'&&DATE.test(d)&&(!dates||dates.includes(d))):[];
+    return known.has(id)&&days.length?[{id,days:[...new Set(days)]}]:[];});
+  // no piece twice
+  return rows.length===v.length&&new Set(rows.map(r=>r.id)).size===rows.length?rows:null;
+}
 /** Returns the block if every ID exists and every field has the expected shape; otherwise null. */
 export function validateBlock(block:unknown,garments:readonly Pick<Garment,'id'|'category'|'ownership'>[],outfits:readonly {id:string;garmentIds:string[]}[]=[]):UIBlock|null{
   if(!block||typeof block!=='object')return null;
@@ -81,6 +94,28 @@ export function validateBlock(block:unknown,garments:readonly Pick<Garment,'id'|
       if(!b.counts||typeof b.counts!=='object'||typeof b.days!=='number')return null;
       const counts=Object.fromEntries(Object.entries(b.counts as Record<string,unknown>).filter(([k,v])=>known.has(k)&&typeof v==='number'&&v>0&&v<10000).slice(0,6)) as Record<string,number>;
       return Object.keys(counts).length?{type:'wear-summary',counts,days:Math.max(0,Math.floor(b.days))}:null;
+    }
+    case 'trip-plan':{
+      const trip=str(b.tripId,200),rev=str(b.revision,4000);
+      if(!trip||rev===null||!Array.isArray(b.days)||!b.days.length||b.days.length>14)return null;
+      const days=b.days.flatMap(d=>{const x=d as Record<string,unknown>;const date=str(x.date,10),list=ids(x.ids);
+        return date&&DATE.test(date)&&list?[{date,ids:list,locked:x.locked===true}]:[];});
+      if(days.length!==b.days.length||new Set(days.map(d=>d.date)).size!==days.length)return null;
+      const packing=packingList(b.packing,known,days.map(d=>d.date));
+      // The packing list must be exactly the pieces of the planned days, each once.
+      const planned=new Set(days.flatMap(d=>d.ids));
+      if(!packing||packing.length!==planned.size||!packing.every(p=>planned.has(p.id)))return null;
+      return {type:'trip-plan',tripId:trip,days,packing,revision:rev};
+    }
+    case 'packing':{
+      const trip=str(b.tripId,200),items=packingList(b.items,known);
+      return trip&&items&&items.length?{type:'packing',tripId:trip,items}:null;
+    }
+    case 'profile':{
+      if(!Array.isArray(b.lines))return null;
+      const lines=b.lines.flatMap(l=>{const x=l as Record<string,unknown>;const section=str(x.section,30),text=str(x.text,160),basis=str(x.basis,20);
+        return section&&text&&basis?[{section,text,basis,enough:x.enough===true}]:[];}).slice(0,8);
+      return lines.length?{type:'profile',lines}:null;
     }
     default:return null;
   }

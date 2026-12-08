@@ -68,11 +68,14 @@ export function publishWorkContext(owner:string,context:WorkContext|null,element
   if(prev&&prev.element===element&&JSON.stringify({...prev.context,actions:undefined})===JSON.stringify({...context,actions:undefined})){prev.context=context;return;}
   entries.set(owner,{context,element,at:++version});notify();
 }
-/** The newest visible publication wins: the wardrobe workspace over the wardrobe behind it. */
+/** The newest visible publication wins: the wardrobe workspace over the wardrobe behind it. A page's
+ *  generic context (owner `page:…`, published by the shared chat) is only a fallback: a screen that
+ *  publishes its own work (a trip day, a workspace) wins even when it published earlier. */
 export function currentWorkContext():WorkContext|null{
-  let best:Entry|null=null;
-  for(const e of entries.values())if(visible(e)&&(!best||e.at>best.at))best=e;
-  return best?.context??null;
+  let best:[string,Entry]|null=null;
+  const rank=(owner:string)=>owner.startsWith('page:')?0:1;
+  for(const [owner,e] of entries)if(visible(e)&&(!best||rank(owner)>rank(best[0])||(rank(owner)===rank(best[0])&&e.at>best[1].at)))best=[owner,e];
+  return best?.[1].context??null;
 }
 function subscribe(l:()=>void){listeners.add(l);return ()=>{listeners.delete(l);};}
 export function useCurrentWorkContext(){

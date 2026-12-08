@@ -38,6 +38,12 @@
 | Workspace state / Undo | `outfitHistory.ts` (`checkpoint`/`restore`, 라벨) | HYBRID | 스냅샷·라벨 기반 실행 취소는 범용, 스냅샷 내용(ids·layout·pins)은 패션. 다음 수정 때 제네릭 상태 타입으로. |
 | Calendar view | `ui/Calendar.tsx` (월/주 전환, `thumbForDay` 주입, 계획 표시) | HYBRID | 달력 격자·주/월 전환·선택 날짜 유지는 범용. 무엇을 그릴지는 `thumbForDay(date)→{node,planned}`로 주입받음 → 다른 제품(일정·기록 앱)에서 재사용 가능. 한국어 요일 문구만 고정. |
 | Packing aggregation | `journeys.ts` `packingIds` + `TripWorkspace` 준비물 | PRODUCT | 날짜별 코디 → 중복 제거 목록. 집계 로직 자체는 단순해 분리 이득이 작음(두 번째 프로젝트가 쓰면 분리). |
+| Task State Machine | `core/agent/taskState.ts` | CORE | 상태 전이표·멱등 키·재시작 복원(중단 → failed+interrupted, 자동 재실행 없음)·승인 위험 등급. `scripts/core-agent-check.mjs`. |
+| Plan Executor / Validator | `core/agent/executor.ts` | CORE | 최대 단계·시간·재시도·비용 한도, 같은 단계 1회 실행, 없는 도구 거부, 결정적 검사 러너·거짓 완료 문장 검출. |
+| Hybrid Retrieval | `core/agent/retrieval.ts` | CORE | BM25 + 한글 자모 3-gram 벡터, RRF 융합, 메타데이터 필터, 재정렬 훅, 컨텍스트 압축, 재현율/MRR 평가. 임베딩 모델 다운로드 없음. |
+| Knowledge Graph | `agent/knowledge.ts` | PRODUCT | 옷·코디·착용일·여행·취향 관계를 기존 저장소에서 계산(record/stated/inferred). 그래프 DB 없음. |
+| Run verification | `agent/verifyRun.ts` | PRODUCT | CORE 검증기 위의 BELLO 규칙(소유·고정·여행 날짜·준비물·가격·거짓 보고). |
+| Agent tasks UI | `agent/agentTasks.ts`, `ContextChat` TaskTrail | PRODUCT | |
 | Domain | `domain.ts`, `lookEngine.ts`, `shoppingIntelligence.ts`, `tripWeather.ts`, `journeys.ts`, `wardrobeIntelligence.ts` | PRODUCT | |
 
 ## 재사용 후보 프로젝트 (확인 전)

@@ -4,6 +4,8 @@ import { matchesOccasion, occasions, climates, type Conditions } from '../../loo
 import { analyzeShopping, purchaseFit } from '../../shoppingIntelligence';
 import { executeOutfit, garmentTerms, match, wardrobeTools, type OutfitMemory } from '../outfitAgent';
 import type { FieldSchema, ToolCall, ToolKind, ToolSchema, ToolSpec } from './contract';
+import { KnowledgeGraph, wardrobeIndex } from '../knowledge';
+import { stepKey } from '../../core/agent/taskState';
 
 /** What a tool may see and change. Built by the UI from the current studio state. */
 export interface AgentContext {
@@ -94,7 +96,22 @@ export const toolSpecs: ToolSpec[] = [
       occasion: { type: 'string', enum: occasions },
       weather: { type: 'string', enum: climates },
       keep_ids: ids('반드시 포함할 옷 id(search_wardrobe 결과)', 6),
+      exclude_recent_days: { type: 'string', enum: ['7', '14', '30'], description: '최근 n일 안에 입은 옷은 빼고 고른다(고정·keep_ids는 유지)' },
     } },
+  },
+  {
+    name: 'plan_trip',
+    kind: 'propose',
+    description: '보고 있는 여행의 날짜별 코디 초안과 준비물(중복 없이)을 만든다. 잠긴 날짜는 그대로 둔다. 적용은 사용자가 화면에서 한다.',
+    parameters: { type: 'object', properties: {
+      request: { type: 'string', maxLength: 280 },
+    } },
+  },
+  {
+    name: 'get_packing_list',
+    kind: 'read',
+    description: '여행 날짜별 코디에 들어간 옷을 중복 없이 모은 준비물과 각 옷을 입는 날짜.',
+    parameters: { type: 'object', properties: {} },
   },
   {
     name: 'replace_garment',
@@ -264,6 +281,14 @@ function validate(schema: ToolSchema, raw: string): { ok: true; value: Record<st
   return { ok: true, value: args };
 }
 
+/** Pieces across days, each once, in category order, with the dates it is worn. */
+function packingOf(days: { date: string; ids: string[] }[], byId: Map<string, Garment>) {
+  const order = ['아우터', '상의', '원피스', '하의', '신발', '가방', '기타'];
+  const map = new Map<string, string[]>();
+  for (const d of days) for (const id of new Set(d.ids)) if (byId.has(id)) (map.get(id) ?? map.set(id, []).get(id)!).push(d.date);
+  return [...map].map(([id, dates]) => ({ id, days: dates })).sort((a, b) => order.indexOf(byId.get(a.id)!.category) - order.indexOf(byId.get(b.id)!.category));
+}
+
 const brief = (g: Garment) => ({ id: g.id, name: g.name, category: g.category, color: fashionColor(g.color).name, condition: g.condition });
 
 /** Validated tool execution against one context. Keeps the latest verified proposal for the UI. */
@@ -280,10 +305,21 @@ export class ToolRegistry {
   private pins() { return this.proposal?.pins ?? this.ctx.pins; }
   private reject(code: Exclude<ToolResult, { ok: true }>['code'], error: string): ToolResult { return { ok: false, code, error }; }
   private missing(list: string[]) { return list.filter(x => !this.byId.has(x)); }
+  private _graph?: KnowledgeGraph; private _index?: ReturnType<typeof wardrobeIndex>;
+  /** Built once per run, only when a tool needs it. */
+  private graph() { return this._graph ??= new KnowledgeGraph({ garments: this.ctx.garments, outfits: this.ctx.outfits, wear: this.ctx.wear }); }
+  private index() { return this._index ??= wardrobeIndex({ garments: this.ctx.garments, outfits: this.ctx.outfits, wear: this.ctx.wear }); }
 
+  private done = new Map<string, ToolResult>();
   async execute(call: ToolCall): Promise<ToolResult> {
     const spec = specs.get(call.name);
+    // The same call (name + arguments) in one run is answered from the first result, never executed twice.
+    let key = call.name + ':' + call.arguments;
+    try { key = stepKey(call.name, call.arguments.trim() ? JSON.parse(call.arguments) : {}); } catch { /* invalid JSON is rejected by run() */ }
+    const repeat = this.done.get(key);
+    if (repeat) { this.log.push({ call, kind: spec?.kind ?? 'unknown', result: repeat }); return repeat; }
     const result = spec ? await this.run(spec, call) : this.reject('unknown_tool', `없는 도구: ${call.name}`);
+    if (result.ok || result.code !== 'needs_approval') this.done.set(key, result);
     this.log.push({ call, kind: spec?.kind ?? 'unknown', result });
     if (result.ok && spec?.kind === 'propose' && this.proposal) {
       // One look block per run: the latest verified proposal replaces earlier ones.
@@ -308,12 +344,21 @@ export class ToolRegistry {
         const wanted = terms.filter(t => !t.exclude);
         if (wanted.length) found = found.filter(g => wanted.some(t => match(g, t) || (!t.color && g.category === t.value)));
         // Words the vocabulary does not know (데님, 울, a brand) still narrow the result; nothing matching means none.
+        // Words the vocabulary does not know (데님, 울, a brand, a typo) go through the hybrid index
+        // (BM25 + n-gram vector over name·category·color·material·saved looks); hits keep their real ids.
+        let retrieved = false;
         if (!wanted.length && query.trim()) {
-          const words = query.split(/[\s,·]+/).map(w => w.replace(/(이|가|은|는|을|를|도|만|랑|하고)$/, '')).filter(w => w.length >= 2 && !/^(아이템|옷|뭐|있어|있었나|있어\?|찾아줘|보여줘|어떤|무슨|내|전부|다)$/.test(w.replace(/[?!.]/g, '')));
-          if (words.length) found = found.filter(g => words.some(w => [g.name, g.material, g.category, g.brand].some(f => f?.includes(w.replace(/[?!.]/g, '')))));
+          const words = query.split(/[\s,·]+/).map(w => w.replace(/(이|가|은|는|을|를|도|만|랑|하고)$/, '').replace(/[?!.]/g, '')).filter(w => w.length >= 1 && !/^(아이템|옷|뭐|있어|있었나|찾아줘|보여줘|어떤|무슨|내|전부|다|있나|있니|몇|벌|소재|좀|혹시)$/.test(w));
+          if (words.length) {
+            const pool = new Set(found.map(g => g.id));
+            const hits = this.index().search(words.join(' '), { k: 20, filter: m => m.ownership === 'owned' })
+              .filter(h => pool.has(h.id) && (h.bm25 > 0 || h.vector >= 0.25));
+            found = hits.map(h => this.byId.get(h.id)!);
+            retrieved = true;
+          }
         }
         if (a.category) found = found.filter(g => g.category === a.category);
-        return { ok: true, data: { count: found.length, garments: found.slice(0, 20).map(brief) } };
+        return { ok: true, data: { count: found.length, garments: found.slice(0, 20).map(brief), ...(retrieved ? { source: '옷장 검색(이름·분류·색·소재·저장 코디)' } : {}) } };
       }
       case 'get_preferences': {
         const signals = Object.entries(c.memory.signals).sort((x, y) => y[1] - x[1]).slice(0, 5)
@@ -326,11 +371,15 @@ export class ToolRegistry {
         if (unknown.length) return this.reject('unknown_garment', `옷장에 없는 id: ${unknown.join(', ')}. search_wardrobe 결과의 id만 쓸 수 있습니다.`);
         const conditions: Conditions = { occasion: (a.occasion as Conditions['occasion']) ?? c.conditions.occasion, weather: (a.weather as Conditions['weather']) ?? c.conditions.weather };
         const locked = [...new Set([...this.pins(), ...keep])];
-        const out = executeOutfit(String(a.request), c.garments, conditions, c.memory, { lockedIds: locked });
-        if (!out.ids.length) return this.reject('no_result', out.message);
+        // Recently worn pieces leave the pool (never a pinned or requested one); the graph reads the wear records.
+        const recent = a.exclude_recent_days ? this.graph().recentlyWorn(c.today ?? new Date().toISOString().slice(0, 10), Number(a.exclude_recent_days)).filter(x => !locked.includes(x)) : [];
+        const pool = recent.length ? c.garments.filter(g => !recent.includes(g.id)) : c.garments;
+        const out = executeOutfit(String(a.request), pool, conditions, c.memory, { lockedIds: locked });
+        if (!out.ids.length) return this.reject('no_result', recent.length ? `최근 ${a.exclude_recent_days}일 동안 입은 옷 ${recent.length}벌을 빼면 코디를 만들 옷이 부족합니다.` : out.message);
         if (!locked.every(x => out.ids.includes(x))) return this.reject('pin_violation', '고정한 옷을 유지하는 코디를 만들지 못했습니다.');
         this.proposal = { ids: out.ids, pins: this.pins(), source: 'recommend_outfit' };
-        return { ok: true, data: { garments: out.ids.map(x => brief(this.byId.get(x)!)), kept: locked } };
+        return { ok: true, data: { garments: out.ids.map(x => brief(this.byId.get(x)!)), kept: locked,
+          ...(recent.length ? { excluded_recent: recent.flatMap(x => this.byId.get(x)?.name ?? []), excluded_days: Number(a.exclude_recent_days) } : {}) } };
       }
       case 'replace_garment': {
         const look = this.look(), pins = this.pins();
@@ -398,6 +447,40 @@ export class ToolRegistry {
         const t = c.trip;
         return { ok: true, data: { destination: t.destination, start: t.start, end: t.end, selected: { date: t.date, period: t.period },
           locked_dates: t.locked, days: t.days.map((d, i) => ({ day: i + 1, date: d, garments: t.lookOn(d, 'day').flatMap(x => this.byId.get(x)?.name ?? []) })) } };
+      }
+      case 'plan_trip': {
+        if (!c.trip) return this.reject('not_allowed', '지금 보고 있는 여행이 없습니다. 여행 화면에서 요청해 주세요.');
+        const t = c.trip, owned = c.garments.filter(g => (g.ownership ?? 'owned') === 'owned' && g.condition !== '수선 필요');
+        const days: { date: string; ids: string[]; locked: boolean }[] = [];
+        let previous: string[] = [];
+        for (const date of t.days) {
+          if (t.locked.includes(date)) { days.push({ date, ids: t.lookOn(date, 'day').filter(x => this.byId.has(x)), locked: true }); continue; }
+          // Variety: tops, bottoms and dresses already planned step aside while the category has an unused piece;
+          // once every piece was used, only yesterday's step aside.
+          const used = new Set(days.filter(d => !d.locked).flatMap(d => d.ids));
+          const rest = owned.filter(g => {
+            if (!['상의', '하의', '원피스'].includes(g.category)) return true;
+            const same = owned.filter(o => o.category === g.category);
+            if (same.some(o => !used.has(o.id))) return !used.has(g.id);
+            return !previous.includes(g.id) || same.length < 2;
+          });
+          const out = executeOutfit(String(a.request ?? '여행 코디'), rest, c.conditions, c.memory, {});
+          if (!out.ids.length) return this.reject('no_result', `${date} 코디를 만들 옷이 부족합니다.`);
+          days.push({ date, ids: out.ids, locked: false });
+          previous = out.ids;
+        }
+        const packing = packingOf(days, this.byId);
+        this.blocks.push({ type: 'trip-plan', tripId: t.id, days: days.map(d => ({ date: d.date, ids: d.ids, locked: d.locked })), packing, revision: c.work?.revision ?? '' });
+        return { ok: true, data: { destination: t.destination, days: days.map((d, i) => ({ day: i + 1, date: d.date, locked: d.locked, garments: d.ids.map(x => this.byId.get(x)!.name) })),
+          packing: packing.map(p => ({ name: this.byId.get(p.id)!.name, days: p.days.length })), applied: false, note: '초안이다. 날짜에 적용하려면 사용자가 화면에서 적용을 눌러야 한다.' } };
+      }
+      case 'get_packing_list': {
+        if (!c.trip) return this.reject('not_allowed', '지금 보고 있는 여행이 없습니다.');
+        const t = c.trip;
+        const packing = packingOf(t.days.map(date => ({ date, ids: [...t.lookOn(date, 'day'), ...t.lookOn(date, 'night')].filter(x => this.byId.has(x)) })), this.byId);
+        if (!packing.length) return this.reject('no_result', '날짜별 코디가 아직 없어 준비물을 모을 수 없습니다.');
+        this.blocks.push({ type: 'packing', tripId: t.id, items: packing });
+        return { ok: true, data: { count: packing.length, items: packing.map(p => ({ id: p.id, name: this.byId.get(p.id)!.name, category: this.byId.get(p.id)!.category, days: p.days })) } };
       }
       case 'get_wishlist': {
         const list = c.garments.filter(g => g.ownership === 'candidate');
@@ -479,6 +562,7 @@ export class ToolRegistry {
       }
       case 'get_style_profile': {
         const lines = c.profile?.() ?? [];
+        if (lines.length) this.blocks.push({ type: 'profile', lines: lines.slice(0, 8).map(l => ({ section: l.section, text: l.text, basis: l.basis, enough: l.enough })) });
         return { ok: true, data: { lines, note: lines.some(l => !l.enough) ? '데이터가 부족한 항목은 추정하지 말 것' : undefined } };
       }
       case 'recall_memory': {

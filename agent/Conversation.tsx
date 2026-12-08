@@ -32,6 +32,8 @@ import {RULE_SOURCE} from './conversationAgent';
 export type Exchange = {reference?:ReferenceSession;shopping?:ShoppingSubject;shoppingWeather?:Conditions['weather'];id:string;question:string;answer:string;retry?:boolean;streamed?:boolean;source?:string;ids?:string[];reason?:string;weather?:string;method?:Method;colors?:string[];kind?:'outfit'|'wardrobe';followup?:'memory'|'register'|'candidates';products?:{title:string;url:string}[];
   /** where the person was when asking (STEP 02 context contract) */
   context?:{kind:string;label:string};scope?:'task'|'general';
+  /** the agent task this answer closed (agent/agentTasks.ts) */
+  taskId?:string;
   /** verified generative UI blocks (agent/uiBlocks.ts) */
   blocks?:UIBlock[]};
 const followups={memory:'기억 관리',register:'옷 등록하기',candidates:'위시리스트에서 보기'} as const;

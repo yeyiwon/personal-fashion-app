@@ -6,6 +6,7 @@ import {useStudio,type StudioGarment} from '../studio';
 import {GarmentPhoto} from '../presentation';
 import LookThumbnail from '../LookThumbnail';
 import {fashionColor} from '../fashionColors';
+import {dayParts} from '../lookEngine';
 import type {UIBlock} from './uiBlocks';
 import type {WorkContext,ApplyResult} from './workContext';
 
@@ -87,6 +88,48 @@ function WearBlock({block}:Props&{block:Extract<UIBlock,{type:'wear-summary'}>})
   </div>;
 }
 
+/** A whole-trip draft: days in a row, the packing list under it, one tap applies the open days. */
+function TripPlanBlock({block,work,applied}:Props&{block:Extract<UIBlock,{type:'trip-plan'}>}){
+  const {stylingGarments}=useStudio();
+  const [done,setDone]=useState(false);
+  const open=block.days.filter(d=>!d.locked);
+  const can=!!work?.actions?.applyToTrip&&work.trip?.id===block.tripId;
+  function applyAll(){
+    // The tap is the approval for exactly these dates and pieces; each date is applied and checked by the trip screen.
+    const results=open.map(d=>work!.actions!.applyToTrip!(d.date,'day',d.ids));
+    const failed=results.filter(r=>!r.ok);
+    setDone(!failed.length);
+    applied(failed.length?{ok:false,message:failed[0]!.message}:{ok:true,message:open.length+'일 코디를 적용했어요.'},open.flatMap(d=>d.ids));
+  }
+  return <div className="answer-block block-trip-plan">
+    <ol className="trip-plan-days" aria-label="날짜별 코디 초안">{block.days.map((d,i)=>{const p=dayParts(d.date);return <li key={d.date} data-locked={d.locked||undefined}>
+      <span className="trip-plan-date"><b>{i+1}일차</b><small>{p.date.replace(/^\d+월 /,"")} {p.short}</small></span>
+      <LookThumbnail items={pieces(d.ids,stylingGarments)}/>{d.locked&&<small className="trip-plan-lock">잠긴 날짜 · 그대로</small>}</li>;})}</ol>
+    <PackingRows items={block.packing} all={stylingGarments}/>
+    <div className="block-actions"><button type="button" disabled={!can||done||!open.length} onClick={applyAll}>
+      {!can?'여행 화면에서 적용할 수 있어요':done?'적용했어요':open.length+'일에 적용'}</button></div>
+  </div>;
+}
+function PackingRows({items,all}:{items:{id:string;days:string[]}[];all:StudioGarment[]}){
+  return <div className="trip-plan-packing"><h4>준비물 <small>{items.length}벌</small></h4>
+    <ul>{items.flatMap(it=>{const g=all.find(x=>x.id===it.id);return g?[<li key={it.id}><GarmentPhoto item={g} cutout/><span>{g.name}<small>{it.days.map(d=>dayParts(d).date.replace(/^\d+월 /,'')).join(' · ')}</small></span></li>]:[];})}</ul></div>;
+}
+function PackingBlock({block}:Props&{block:Extract<UIBlock,{type:'packing'}>}){
+  const {stylingGarments}=useStudio();
+  return <div className="answer-block block-trip-plan"><PackingRows items={block.items} all={stylingGarments}/></div>;
+}
+const BASIS:Record<string,string>={stated:'직접 말한 취향',record:'기록',inferred:'기록에서 추정'};
+/** Profile lines grouped by where they come from; the inferred ones say so and link to correction. */
+function ProfileBlock({block}:Props&{block:Extract<UIBlock,{type:'profile'}>}){
+  const groups=['stated','record','inferred'].map(b=>[b,block.lines.filter(l=>l.basis===b)] as const).filter(([,l])=>l.length);
+  const other=block.lines.filter(l=>!(l.basis in BASIS));
+  return <div className="answer-block block-profile">
+    {groups.map(([b,lines])=><section key={b} data-basis={b}><h4>{BASIS[b]}</h4><ul>{lines.map((l,i)=><li key={i}><small>{l.section}</small><span>{l.text}</span>{!l.enough&&<em>기록이 부족해요</em>}</li>)}</ul></section>)}
+    {other.length>0&&<section><ul>{other.map((l,i)=><li key={i}><small>{l.section}</small><span>{l.text}</span></li>)}</ul></section>}
+    <div className="block-actions"><button type="button" onClick={()=>{location.hash='#/memory';}}>잘못 기억한 것 고치기</button></div>
+  </div>;
+}
+
 export function BlockView(props:Props){
   const b=props.block;
   if(b.type==='outfit'||b.type==='trip-day')return <OutfitBlock {...props} block={b}/>;
@@ -96,5 +139,8 @@ export function BlockView(props:Props){
   if(b.type==='purchase-fit')return <PurchaseBlock {...props} block={b}/>;
   if(b.type==='saved-looks')return <SavedLooksBlock {...props} block={b}/>;
   if(b.type==='wear-summary')return <WearBlock {...props} block={b}/>;
+  if(b.type==='trip-plan')return <TripPlanBlock {...props} block={b}/>;
+  if(b.type==='packing')return <PackingBlock {...props} block={b}/>;
+  if(b.type==='profile')return <ProfileBlock {...props} block={b}/>;
   return null;
 }

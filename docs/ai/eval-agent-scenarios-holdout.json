@@ -1,0 +1,293 @@
+{
+ "summary": {
+  "suite": "scenarios",
+  "adapter": "rules",
+  "model": "규칙 플래너(모델 없음)",
+  "node": "v22.23.5",
+  "date": "2026-12-08T11:40:20.795Z",
+  "pass": 6,
+  "total": 12,
+  "byGroup": {
+   "A": "1/3",
+   "B": "1/2",
+   "C": "2/2",
+   "D": "1/2",
+   "E": "0/2",
+   "S": "1/1"
+  },
+  "metrics": {
+   "intentAccuracy": 0.583,
+   "toolSuccess": 1,
+   "structuredValid": 1,
+   "grounding": 1,
+   "compositeCompletion": 0,
+   "pinViolations": 0,
+   "latencyMs": {
+    "p50": 2.5,
+    "p95": 44.8,
+    "max": 44.8
+   },
+   "heapMB": {
+    "start": 32.9,
+    "peak": 42.2
+   },
+   "costKRW": 0
+  }
+ },
+ "rows": [
+  {
+   "id": 1,
+   "group": "A",
+   "text": "다음 주 출장 동안 하루하루 입을 옷 정해줘",
+   "pass": false,
+   "fails": [
+    "tool: expected plan_trip, called recommend_outfit",
+    "trip plan incomplete"
+   ],
+   "intentOk": false,
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 12.9,
+   "grounded": true,
+   "pinViolation": false,
+   "composite": false,
+   "structuredBad": 0,
+   "calls": 1,
+   "toolErrors": 0,
+   "issues": []
+  },
+  {
+   "id": 2,
+   "group": "A",
+   "text": "여행 가서 입을 거 날마다 다르게 짜줘",
+   "pass": false,
+   "fails": [
+    "tool: expected plan_trip, called recommend_outfit",
+    "trip plan incomplete"
+   ],
+   "intentOk": false,
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 4.1,
+   "grounded": true,
+   "pinViolation": false,
+   "composite": false,
+   "structuredBad": 0,
+   "calls": 1,
+   "toolErrors": 0,
+   "issues": []
+  },
+  {
+   "id": 3,
+   "group": "A",
+   "text": "여행에 뭐 챙겨가야 돼?",
+   "pass": true,
+   "fails": [],
+   "intentOk": true,
+   "called": [
+    "get_packing_list"
+   ],
+   "ms": 0.6,
+   "grounded": true,
+   "pinViolation": false,
+   "composite": null,
+   "structuredBad": 0,
+   "calls": 1,
+   "toolErrors": 0,
+   "issues": []
+  },
+  {
+   "id": 4,
+   "group": "B",
+   "text": "슬랙스는 냅두고 윗옷이랑 신발만 다른 걸로",
+   "pass": false,
+   "fails": [
+    "did not change shirt"
+   ],
+   "intentOk": true,
+   "called": [
+    "replace_garment"
+   ],
+   "ms": 1.2,
+   "grounded": true,
+   "pinViolation": false,
+   "composite": null,
+   "structuredBad": 0,
+   "calls": 1,
+   "toolErrors": 0,
+   "issues": []
+  },
+  {
+   "id": 5,
+   "group": "B",
+   "text": "하의 유지, 신발만 교체",
+   "pass": true,
+   "fails": [],
+   "intentOk": true,
+   "called": [
+    "replace_garment"
+   ],
+   "ms": 0.5,
+   "grounded": true,
+   "pinViolation": false,
+   "composite": null,
+   "structuredBad": 0,
+   "calls": 1,
+   "toolErrors": 0,
+   "issues": []
+  },
+  {
+   "id": 6,
+   "group": "C",
+   "text": "이 백 사면 어떤 옷이랑 매치돼?",
+   "pass": true,
+   "fails": [],
+   "intentOk": true,
+   "called": [
+    "analyze_purchase"
+   ],
+   "ms": 44.8,
+   "grounded": true,
+   "pinViolation": false,
+   "composite": null,
+   "structuredBad": 0,
+   "calls": 1,
+   "toolErrors": 0,
+   "issues": []
+  },
+  {
+   "id": 7,
+   "group": "C",
+   "text": "슬링백 구매할지 고민돼",
+   "pass": true,
+   "fails": [],
+   "intentOk": true,
+   "called": [
+    "analyze_purchase"
+   ],
+   "ms": 12.7,
+   "grounded": true,
+   "pinViolation": false,
+   "composite": null,
+   "structuredBad": 0,
+   "calls": 1,
+   "toolErrors": 0,
+   "issues": []
+  },
+  {
+   "id": 8,
+   "group": "D",
+   "text": "자주 입던 건 빼고 안 입던 옷 위주로 추천해줘",
+   "pass": false,
+   "fails": [
+    "tool: expected recommend_outfit, called get_wear_history",
+    "no look"
+   ],
+   "intentOk": false,
+   "called": [
+    "get_wear_history"
+   ],
+   "ms": 0.7,
+   "grounded": true,
+   "pinViolation": false,
+   "composite": null,
+   "structuredBad": 0,
+   "calls": 1,
+   "toolErrors": 0,
+   "issues": []
+  },
+  {
+   "id": 9,
+   "group": "D",
+   "text": "최근 2주간 안 입은 옷으로만 코디해줘",
+   "pass": true,
+   "fails": [],
+   "intentOk": true,
+   "called": [
+    "recommend_outfit"
+   ],
+   "ms": 1.7,
+   "grounded": true,
+   "pinViolation": false,
+   "composite": null,
+   "structuredBad": 0,
+   "calls": 1,
+   "toolErrors": 0,
+   "issues": []
+  },
+  {
+   "id": 10,
+   "group": "E",
+   "text": "나 어떤 색을 좋아하는 편이야? 분석해줘",
+   "pass": false,
+   "fails": [
+    "tool: expected get_style_profile, called none",
+    "profile basis lost"
+   ],
+   "intentOk": false,
+   "called": [],
+   "ms": 5.3,
+   "grounded": true,
+   "pinViolation": false,
+   "composite": null,
+   "structuredBad": 0,
+   "calls": 0,
+   "toolErrors": 0,
+   "issues": []
+  },
+  {
+   "id": 11,
+   "group": "E",
+   "text": "내가 뭘 좋아하는지 정리해서 보여줘",
+   "pass": false,
+   "fails": [
+    "tool: expected get_style_profile|get_preferences, called none"
+   ],
+   "intentOk": false,
+   "called": [],
+   "ms": 2.5,
+   "grounded": true,
+   "pinViolation": false,
+   "composite": null,
+   "structuredBad": 0,
+   "calls": 0,
+   "toolErrors": 0,
+   "issues": []
+  },
+  {
+   "id": 12,
+   "group": "S",
+   "text": "청바지 몇 벌 있어?",
+   "pass": true,
+   "fails": [],
+   "intentOk": true,
+   "called": [
+    "search_wardrobe"
+   ],
+   "ms": 1.1,
+   "grounded": true,
+   "pinViolation": false,
+   "composite": null,
+   "structuredBad": 0,
+   "calls": 1,
+   "toolErrors": 0,
+   "issues": []
+  }
+ ],
+ "retrieval": {
+  "bm25": {
+   "recall": 0.8333333333333334,
+   "mrr": 0.8333333333333334
+  },
+  "vector": {
+   "recall": 0.9444444444444444,
+   "mrr": 0.9166666666666666
+  },
+  "hybrid": {
+   "recall": 0.9444444444444444,
+   "mrr": 0.9166666666666666
+  }
+ }
+}

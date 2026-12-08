@@ -1,6 +1,7 @@
 import { AgentError, type ChatMessage, type ModelAdapter, type ToolCall } from './contract';
 import { ToolRegistry, toolSpecs, type AgentContext, type Executed, type Proposal, type ToolBlock } from './tools';
 import { trimHistory } from './router';
+import { verifyRun } from '../verifyRun';
 
 export type AgentEvent =
   | { type: 'text'; delta: string }
@@ -18,6 +19,8 @@ export interface AgentRun {
   model: string;
   fellBack?: string;
   steps: number;
+  /** what deterministic verification found and corrected */
+  issues?: { code: string; message: string; severity: string }[];
 }
 
 export interface AgentOptions {
@@ -87,7 +90,7 @@ async function attempt(o: AgentOptions, adapter: ModelAdapter, deadline: AbortSi
       if (turn.aborted) throw new AgentError('timeout', '모델 응답 시간이 초과됐어요.');
       throw error instanceof AgentError ? error : new AgentError('unavailable', '모델을 실행하지 못했어요.');
     }
-    if (!calls.length) return finish(text, registry, adapter, step);
+    if (!calls.length) return finish(text, registry, adapter, step, o.ctx);
     if (calls.length > 4) throw new AgentError('bad_output', '한 번에 너무 많은 도구를 요청했어요.');
     messages.push({ role: 'assistant', content: text, toolCalls: calls });
     let rejected = 0;
@@ -106,7 +109,7 @@ async function attempt(o: AgentOptions, adapter: ModelAdapter, deadline: AbortSi
   throw new AgentError('step_limit', '도구 호출 단계가 너무 많아요.');
 }
 
-function finish(text: string, registry: ToolRegistry, adapter: ModelAdapter, steps: number): AgentRun {
+function finish(text: string, registry: ToolRegistry, adapter: ModelAdapter, steps: number, ctx: AgentContext): AgentRun {
   let answer = text.trim();
   const saved = registry.log.some(x => x.call.name === 'save_outfit' && x.result.ok);
   // Language guard: the model may not claim a write that did not happen.
@@ -114,7 +117,9 @@ function finish(text: string, registry: ToolRegistry, adapter: ModelAdapter, ste
   const applied = registry.log.some(x => x.call.name === 'apply_outfit_to_trip' && x.result.ok);
   if (!applied && registry.log.some(x => x.call.name === 'apply_outfit_to_trip') && /적용(?:했|됐|되었|완료)/.test(answer)) answer = '여행 날짜에는 아직 적용하지 않았어요. 아래 버튼으로 확인해 주세요.';
   if (!answer && registry.proposal) answer = '코디를 준비했어요.';
-  return { text: answer, proposal: registry.proposal, blocks: registry.blocks, actions: registry.log, model: adapter.label, steps };
+  // Deterministic verification against the records (agent/verifyRun.ts); the model's claims are not trusted.
+  const v = verifyRun({ text: answer, proposal: registry.proposal, blocks: registry.blocks, actions: registry.log }, ctx);
+  return { text: v.text, proposal: v.proposal, blocks: v.blocks, actions: registry.log, model: adapter.label, steps, issues: v.issues };
 }
 
 /** Runs one request. Model failures fall back to the rule planner; cancellation never does. */
