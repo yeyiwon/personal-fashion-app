@@ -1,0 +1,154 @@
+/* Wardrobe, editorial pass (Visual Quality Recovery, 2026-12).
+   The photographs are the page: no cards, no tinted plates until a piece is chosen.
+   Sections follow how a look is read (outer → small things) and each frames its pieces by shape.
+   Selection lives in one ink tray that takes the navigation's place instead of stacking over it. */
+
+/* ── page ─────────────────────────────────────────────────────────────── */
+#root .route-layer>main.page-frame:is(.page-closet,.page-candidates){background:#F7F7F5;min-height:100dvh}
+#root main:is(.page-closet,.page-candidates) .wc>.wc-title{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:6px 0 2px;min-height:0}
+#root main:is(.page-closet,.page-candidates) .wc>.wc-title>div{display:flex;align-items:baseline;gap:10px;min-width:0}
+#root main:is(.page-closet,.page-candidates) .wc>.wc-title h1{margin:0;font-size:28px;line-height:1.1;font-weight:640;letter-spacing:-.045em;color:var(--brand-ink)}
+#root main:is(.page-closet,.page-candidates) .wc>.wc-title p{margin:0;font-size:12px;line-height:1;color:#6b6f73;letter-spacing:-.01em}
+
+/* collection: two words, not a switch */
+.closet-tabs{display:flex;gap:22px;margin:14px 0 12px;padding:0}
+.closet-tabs button{position:relative;display:inline-flex;align-items:baseline;gap:5px;min-height:40px;padding:0;border:0;background:none;
+  font:500 15px/1.2 var(--type-family);letter-spacing:-.02em;color:#7b7f83;cursor:pointer}
+.closet-tabs button small{font-size:12px;font-weight:500;color:#9a9ea2;font-variant-numeric:tabular-nums}
+.closet-tabs button[aria-current=page]{color:var(--brand-ink);font-weight:620}
+.closet-tabs button[aria-current=page] small{color:#5f6367}
+.closet-tabs button[aria-current=page]::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:1.5px;border-radius:1px;background:var(--brand-ink)}
+.closet-tabs button:focus-visible{outline:2px solid var(--brand-ink);outline-offset:3px;border-radius:4px}
+
+/* search: a quiet field, tools inside it */
+#root main:is(.page-closet,.page-candidates) .living-wardrobe .elastic-search{background:#EDECEF;border-radius:14px;box-shadow:none}
+#root main:is(.page-closet,.page-candidates) .living-wardrobe .elastic-search[data-expanded=true]{background:#EDECEF;border-radius:18px}
+#root main:is(.page-closet,.page-candidates) .living-wardrobe .elastic-bar{min-height:44px;padding:0 2px 0 6px}
+#root main:is(.page-closet,.page-candidates) .living-wardrobe .elastic-bar>button{color:#3d4043;font-size:19px;border-radius:12px}
+#root main:is(.page-closet,.page-candidates) .living-wardrobe .elastic-bar>button:active{background:#24262810}
+#root main:is(.page-closet,.page-candidates) .living-wardrobe .density-row{margin:14px 0 0}
+
+/* ── editorial shelf ──────────────────────────────────────────────────── */
+.editorial-shelf{position:relative;display:grid;gap:30px;margin-top:22px}
+.ed-section{display:grid;gap:14px;min-width:0}
+.editorial-shelf .ed-head,#root .editorial-shelf .ed-head{display:flex;align-items:baseline;gap:8px;margin:0;padding-top:12px;border-top:1px solid #2426281a;
+  font:600 19px/1.2 var(--type-family);letter-spacing:-.035em;color:var(--brand-ink)}
+.editorial-shelf .ed-head small,#root .editorial-shelf .ed-head small{font:500 12px/1 var(--type-family);color:#8a8e92;font-variant-numeric:tabular-nums;letter-spacing:0}
+.editorial-shelf>.ed-section:first-of-type .ed-head{border-top:0;padding-top:0}
+.ed-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}
+.ed-section[data-shape=small] .ed-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px}
+.ed-section[data-shape=small][data-pairs] .ed-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}
+.ed-section[data-shape=small][data-pairs] .ed-photo{aspect-ratio:5/4}
+.ed-cell{min-width:0;display:grid;gap:6px}
+.ed-cell[data-feature]{grid-column:1/-1}
+
+.ed-piece{all:unset;box-sizing:border-box;display:grid;gap:9px;width:100%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ed-piece:focus-visible{outline:2px solid var(--brand-ink);outline-offset:4px;border-radius:16px}
+.ed-photo{position:relative;display:block;aspect-ratio:1/1;border-radius:18px;isolation:isolate;
+  transition:background-color .28s var(--soft-easing,ease),box-shadow .28s var(--soft-easing,ease)}
+.ed-section[data-shape=tall] .ed-photo{aspect-ratio:3/4}
+.ed-section[data-shape=tall] .ed-cell[data-feature] .ed-photo{aspect-ratio:5/4}
+.ed-section[data-shape=wide] .ed-photo{aspect-ratio:4/5}
+.ed-section[data-shape=wide] .ed-cell[data-feature] .ed-photo{aspect-ratio:16/10}
+#root .ed-photo .collection-photo{position:absolute;inset:0;display:block;z-index:1}
+#root .ed-photo img{width:100%;height:100%;object-fit:contain;box-sizing:border-box;padding:6% 7% 9%;filter:none;
+  transition:translate .32s var(--soft-easing,ease),scale .32s var(--soft-easing,ease)}
+/* small things need less air to read at the same visual weight as a coat */
+#root .ed-section[data-shape=small] .ed-photo img{padding:9% 9% 13%}
+#root .ed-section[data-shape=tall] .ed-photo img{padding:4% 9% 9%}
+.ed-floor{position:absolute;z-index:0;left:22%;right:22%;bottom:5%;height:7%;border-radius:50%;
+  background:radial-gradient(closest-side,#2426281f,#24262800);transition:left .3s,right .3s,background .3s}
+.ed-caption{display:flex;align-items:center;gap:7px;min-width:0;padding-left:2px;
+  font:500 13px/1.35 var(--type-family);letter-spacing:-.02em;color:#3a3d40}
+.ed-caption i{flex:none;width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 .75px #00000026}
+.ed-caption span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-section[data-shape=small] .ed-caption{font-size:12px}
+
+/* chosen: an opal plate appears behind the piece and it lifts; nothing is outlined */
+.ed-piece[aria-pressed=true] .ed-photo{background:#E9E7EC;box-shadow:inset 0 0 0 .75px #2426281f}
+.ed-piece[aria-pressed=true] img{translate:0 -4px;scale:1.02}
+.ed-piece[aria-pressed=true] .ed-floor{left:16%;right:16%;background:radial-gradient(closest-side,#24262844,#24262800)}
+.ed-piece[aria-pressed=true] .ed-caption{color:var(--brand-ink);font-weight:620}
+.ed-piece:active .ed-photo img{scale:.975}
+/* a companion the style engine suggests for what is chosen: one small mark, tap adds it */
+.ed-hint{position:absolute;z-index:2;top:8px;right:8px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;
+  background:var(--brand-ink);color:var(--brand-pearl);font-size:13px;box-shadow:0 0 0 2px #F7F7F5}
+.ed-piece[data-entering] .ed-photo{animation:ed-arrive .9s var(--soft-easing,ease) both}
+@keyframes ed-arrive{from{background:#E9E7EC}to{background:transparent}}
+
+.editorial-shelf[data-category-zoom]{padding:0}
+.editorial-shelf[data-category-zoom]>.category-frame{display:none}
+
+@media (min-width:600px){
+  .ed-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ed-section[data-shape=small] .ed-grid,.ed-section[data-shape=small][data-pairs] .ed-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ed-section[data-shape=small][data-pairs] .ed-photo{aspect-ratio:1/1}
+  .ed-cell[data-feature]{grid-column:auto}
+  .ed-section[data-shape=tall] .ed-cell[data-feature] .ed-photo{aspect-ratio:3/4}
+  .ed-section[data-shape=wide] .ed-cell[data-feature] .ed-photo{aspect-ratio:4/5}
+}
+@media (min-width:960px){
+  .ed-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ed-section[data-shape=small] .ed-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+
+/* ── selection tray: takes the navigation's place ─────────────────────── */
+#root:has(.route-layer:not([hidden]) .wardrobe-workspace) .bottom-navigation{
+  visibility:hidden;opacity:0;translate:0 10px;
+  transition:opacity .24s var(--soft-easing,ease),translate .3s var(--soft-easing,ease),visibility 0s .3s}
+#root .wardrobe-workspace[data-stage=focus]{
+  bottom:calc(env(safe-area-inset-bottom,0px) + 10px);
+  color:#F4F3F1;background-color:#242628;background-image:linear-gradient(180deg,#2d2f32,#222426);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  box-shadow:0 0 0 .5px #ffffff14 inset,0 18px 40px -18px #14161a99,0 2px 8px #14161a26;
+  transition:background-color .3s var(--soft-easing,ease),color .3s}
+#root main.page-closet:has(.wardrobe-workspace[data-stage=focus]) .living-wardrobe{padding-bottom:170px}
+.tray{display:grid;gap:8px;padding:10px}
+.tray-row{display:flex;align-items:center;gap:12px;min-width:0}
+.tray-title{flex:1;min-width:0;display:grid;gap:3px}
+.tray-title h2{margin:0;font:600 15px/1.25 var(--type-family);letter-spacing:-.025em;color:#FAFAF8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tray-title small{display:flex;align-items:center;gap:6px;min-width:0;font:400 12px/1.3 var(--type-family);color:#f4f3f1a3;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tray-title small i{flex:none;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1px #ffffff40}
+.tray-title small[data-tone=caution]{color:#e8c4b4}
+.tray-icon{flex:none;width:40px;height:40px;display:grid;place-items:center;padding:0;border:0;border-radius:12px;background:none;color:#F4F3F1;font-size:19px}
+.tray-icon svg{width:20px;height:auto}
+.tray-icon:active{background:#ffffff14}
+.tray-icon:focus-visible,.tray-actions button:focus-visible,.tray-thumb:focus-visible{outline:2px solid #FAFAF8;outline-offset:2px}
+.tray-thumb{flex:none;position:relative;width:52px;height:52px;display:grid;place-items:center;padding:0;border:0;border-radius:14px;
+  background:#E9E7EC;box-shadow:inset 0 0 0 .5px #ffffff80}
+#root .tray-thumb img{width:84%;height:84%;object-fit:contain;filter:none}
+.wardrobe-workspace[data-stage=focus] .tray-thumb.ws-hero{width:52px;height:52px;border-radius:14px;background:#E9E7EC}
+.tray-pair{display:flex;flex:none}
+.tray-pair .tray-thumb+.tray-thumb{margin-left:-12px;box-shadow:0 0 0 2px #26282b}
+.tray-strip{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0;scroll-snap-type:x proximity}
+.tray-strip::-webkit-scrollbar{display:none}
+.tray-strip .tray-thumb{width:48px;height:48px;scroll-snap-align:start}
+.tray-strip .tray-thumb i{position:absolute;top:5px;right:5px;width:9px;height:1.5px;border-radius:1px;background:#24262899}
+.tray-strip .tray-thumb[data-focus]{box-shadow:inset 0 0 0 1.5px #FAFAF8}
+.tray-note{margin:0 2px;font:400 12.5px/1.35 var(--type-family);color:#f4f3f1b8;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tray-note b{font-weight:620;color:#FAFAF8;margin-right:7px}
+.tray-note[data-tone=caution]{color:#e8c4b4}
+.tray-actions{display:grid;grid-template-columns:1.25fr 1fr .8fr;gap:4px}
+.tray-actions[data-count="2"]{grid-template-columns:1.2fr 1fr}
+.tray-actions button{min-height:46px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 10px;border:0;border-radius:14px;
+  background:none;color:#F4F3F1;font:500 14px/1.1 var(--type-family);letter-spacing:-.02em;white-space:nowrap;transition:background-color .16s,scale .16s}
+.tray-actions button svg{flex:none;font-size:18px}
+.tray-actions button:active{background:#ffffff14;scale:.98}
+.tray-actions .tray-primary{background:#FAFAF8;color:#242628;font-weight:620}
+.tray-actions .tray-primary:active{background:#e9e8e6}
+@media (prefers-reduced-motion:reduce){.ed-photo,.ed-photo img,.ed-floor,.tray-actions button{transition:none}.ed-piece[aria-pressed=true] img{translate:none;scale:none}.ed-piece[data-entering] .ed-photo{animation:none}}
+@media (prefers-contrast:more){.ed-piece[aria-pressed=true] .ed-photo{box-shadow:inset 0 0 0 2px var(--brand-ink)}}
+
+/* overview (category map): the same language — photographs on the page, a word and a number under them */
+#root main:is(.page-closet,.page-candidates) .living-wardrobe .wardrobe-map .category-frame{background:none;box-shadow:none}
+#root main:is(.page-closet,.page-candidates) .living-wardrobe .wardrobe-map{margin-top:22px;gap:26px 14px}
+#root main:is(.page-closet,.page-candidates) .living-wardrobe .wardrobe-map .collection-caption{display:flex;justify-content:flex-start;text-align:left;align-items:baseline;flex-direction:row;gap:7px;padding-left:4px;
+  font:600 16px/1.2 var(--type-family);letter-spacing:-.03em;color:var(--brand-ink)}
+#root main:is(.page-closet,.page-candidates) .living-wardrobe .wardrobe-map .collection-caption small{font:500 12px/1 var(--type-family);color:#8a8e92}
+/* the bello mark keeps its black frame: it sits on a pearl disc on the ink tray */
+.tray-icon .bello-symbol{width:34px;height:34px;padding:7px 4px;box-sizing:border-box;border-radius:50%;background:#FAFAF8}
+.pick-tray{position:fixed;z-index:40;left:max(12px,calc(50% - 280px));right:max(12px,calc(50% - 280px));border-radius:26px;overflow:hidden}
+#root:has(.route-layer:not([hidden]) .pick-tray) .bottom-navigation{visibility:hidden;opacity:0;translate:0 10px}
+#root main.page-closet:has(.pick-tray) .living-wardrobe{padding-bottom:150px}
+.tray-actions[data-count="1"]{grid-template-columns:1fr}
+.tray-actions .tray-primary:disabled{background:#ffffff1f;color:#f4f3f19c}

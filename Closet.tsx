@@ -1,5 +1,5 @@
 import PurchaseCandidates,{useWishlistCollection} from './PurchaseCandidates';
-import { Button, Disclosure, SegmentedControl } from "./ui/controls";
+import { Button, Disclosure } from "./ui/controls";
 
 import WardrobeAnalysis from './WardrobeAnalysis';
 import WardrobeTools from './ui/WardrobeTools';
@@ -103,6 +103,7 @@ function Shelf({ page, go }: PageProps) {
   const wishlist=useWishlistCollection();
   const [picked,setPicked]=useScopedState<string[]|null>('closet.composeSelection',null);
   const [tools,setTools]=useState<{item:StudioGarment;anchor:HTMLButtonElement}|null>(null);
+  const [suggested,setSuggested]=useState<string[]>([]);
   useEffect(()=>setTools(null),[page,mode]);
   const deepLink=['register','recognition','camera','purchases','purchase-link'].includes(page);
   const [register,setRegister]=useState(false);
@@ -166,10 +167,8 @@ function Shelf({ page, go }: PageProps) {
     <div className="wc" ref={setShelf}>
       <div className="wc-title">
         <div>
-          <h1>{wish?'위시리스트':'내 옷장'}</h1>
-          <p>
-            {mode==='sample'?'샘플 · ':''}{wish?wishlist.items.length:empty?0:garments.length}벌
-          </p>
+          <h1>내 옷장</h1>
+          {mode==='sample'&&<p>샘플</p>}
         </div>
         <WardrobeTools choose={key=>{
           if(key==='register')setRegister(true);
@@ -177,7 +176,10 @@ function Shelf({ page, go }: PageProps) {
           else go(key);
         }}/>
       </div>
-      <SegmentedControl label="옷장 컬렉션" value={wish?'candidates':'closet'} change={go} options={[{value:'closet',label:'내가 가진 옷'},{value:'candidates',label:'위시리스트'}]}/>
+      <nav className="closet-tabs" aria-label="옷장 컬렉션">
+        {([['closet','가진 옷',empty?0:garments.length],['candidates','위시리스트',wishlist.items.length]] as const).map(([value,label,count])=>
+          <button key={value} aria-current={(wish?'candidates':'closet')===value?'page':undefined} onClick={()=>go(value)}>{label}<small>{count}</small></button>)}
+      </nav>
       {testWardrobe && <div className="wc-switch" aria-label="옷장 선택">
         {(['sample', 'personal'] as const).map((m) => (
           <Button variant="custom"
@@ -200,18 +202,27 @@ function Shelf({ page, go }: PageProps) {
           </Button>
         </div>
       ) : (
-        <LivingWardrobe items={garments} key={mode} selecting={picked!==null} arrival={arrival} marked={picked??(!wish&&workspace&&workspace.stage!=='compose'&&workspace.ids.length>1?workspace.ids:undefined)}
+        <LivingWardrobe items={garments} key={mode} selecting={picked!==null} suggested={workspace?suggested:undefined} arrival={arrival} marked={picked??(!wish&&workspace&&workspace.stage!=='compose'?workspace.ids:undefined)}
           onPick={pick}
         />
       )}
       {tools&&<GarmentActions {...tools} go={go} close={()=>setTools(null)}/>}
-      {workspace&&current&&!wish&&<WardrobeWorkspace item={current} items={gathered} anchor={anchorOf(current.id)} stage={workspace.stage}
+      {workspace&&current&&!wish&&<WardrobeWorkspace item={current} items={gathered} anchor={anchorOf(current.id)} stage={workspace.stage} suggest={setSuggested}
         setStage={stage=>setWorkspace(old=>old&&{...old,stage})} close={()=>setWorkspace(null)} go={go}
-        add={id=>setWorkspace(old=>old&&{...old,ids:toggleShelf(old.ids.filter(x=>x!==id),id).ids??old.ids,focus:id})}
         remove={id=>setWorkspace(old=>{if(!old)return old;const ids=old.ids.filter(x=>x!==id);return ids.length?{...old,ids,focus:ids.includes(old.focus)?old.focus:ids.at(-1)!}:null;})}
         fold={ids=>setWorkspace(old=>{const kept=ids.filter(id=>garments.some(g=>g.id===id)).slice(0,SHELF_LIMIT);return kept.length?{ids:kept,focus:kept.includes(old?.focus??'')?old!.focus:kept[0]!,stage:'focus'}:old&&{...old,stage:'focus'};})}/>}
-      {picked&&<button className="identity-action" onClick={()=>setPicked(null)}>선택 취소</button>}
-      {picked && picked.length>0 && <div className="closet-compose"><Button variant="primary" onClick={()=>{setEditLookId(null);setSelectedIds(picked);setPicked(null);go('direct');}}>선택한 {picked.length}벌로 코디하기</Button></div>}
+      {picked&&<section className="wardrobe-workspace pick-tray" data-stage="focus" aria-label="직접 코디할 옷 고르기">
+        <div className="tray">
+          <div className="tray-row">
+            {picked.length?<div className="tray-strip" role="list" aria-label={'고른 옷 '+picked.length+'벌'}>{picked.map(id=>{const g=[...garments,...stylingGarments].find(x=>x.id===id);return g&&<button key={id} role="listitem" className="tray-thumb" aria-label={g.name+' 빼기'} onClick={()=>setPicked(picked.filter(x=>x!==id))}><GarmentPhoto item={g} cutout/><i aria-hidden="true"/></button>;})}</div>
+              :<div className="tray-title"><h2>직접 코디</h2><small>코디할 옷을 옷장에서 골라 주세요</small></div>}
+            <button className="tray-icon" aria-label="고르기 취소" onClick={()=>setPicked(null)}><Icon name="close" size={19}/></button>
+          </div>
+          <div className="tray-actions" data-count="1">
+            <button className="tray-primary" disabled={!picked.length} onClick={()=>{setEditLookId(null);setSelectedIds(picked);setPicked(null);go('direct');}}>{picked.length?picked.length+'벌로 코디하기':'옷을 골라 주세요'}</button>
+          </div>
+        </div>
+      </section>}
       {(register || deepLink) && <RegistrationSheet destination={wish?'candidate':'owned'} go={go} initialMethod={page==='purchase-link'?'link':undefined} camera={page==="camera"} onClose={()=>{setRegister(false);if(deepLink)go("closet");}}/>}
     </div>
   );
