@@ -150,3 +150,9 @@
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
   #root .living-wardrobe .elastic-search {background:var(--brand-pearl)}
 }
+
+/* Small pieces (shoes, bags, accessories) get less air in their tile so they read at the same visual weight
+   as a coat; long pieces keep more top and bottom air. Same grid, same tile size. */
+#root .density-grid .wc-piece[data-category=기타] .wc-piece-photo img{padding:3%}
+#root .density-grid .wc-piece:is([data-category=가방],[data-category=신발]) .wc-piece-photo img{padding:7%}
+#root .density-grid .wc-piece:is([data-category=원피스],[data-category=하의]) .wc-piece-photo img{padding:4% 10%}

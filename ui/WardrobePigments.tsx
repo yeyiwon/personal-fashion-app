@@ -41,7 +41,7 @@ export function WardrobePigments({groups,selected,choose}:{groups:Group[];select
     style={{aspectRatio:map.ratio,maxWidth:'min(100%, '+(Math.min(340,map.ratio*245))+'px)'}}>
     {groups.map((g,i)=><motion.button type="button" key={g.name} aria-pressed={selected===g.name}
       aria-label={g.name+' '+g.items.length+'벌'} style={map.dabs[i]} onClick={()=>choose(g.name)}
-      initial={false} animate={{scale:selected===g.name?1.045:1}} whileTap={reduced?undefined:{scale:.97}}
+      initial={false} animate={{scale:selected===g.name?1.045:1}}
       transition={reduced?{duration:0}:interactionSpring}>
       <PaintField preset="wardrobe" variant={i%5} colors={[g.hex]}/>
       {selected===g.name && <span className="paint-check"><PiCheckBold/></span>}

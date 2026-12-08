@@ -267,18 +267,8 @@ dialog:has(.sheet)::backdrop, dialog:has(.styling-sheet)::backdrop { background:
   .page-frame .styling-gallery { padding-top: 11px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .space.far .hanger-glyph { animation: hanger-settle 460ms ease-out; }
   .space .keep[data-saved] path { stroke-dasharray: 30; animation: stitch-check 340ms ease-out both; }
-  .page-frame :is(.wc-piece-photo img, .at-product-image img, .at-detail-photo img) {
-    transition: translate 240ms cubic-bezier(.2,.75,.3,1), filter 240ms;
-  }
-  .page-frame :is(.wc-piece, .at-product-image):active img { translate: 0 -3px; }
-  .masthead button:active svg, .studio-dock a:active svg { scale: .91; }
-  .masthead button svg, .studio-dock a svg { transition: scale 150ms ease-out; }
-  .studio-dock .dock-track b { animation: lens-arrive 340ms cubic-bezier(.2,.78,.25,1); }
-  @keyframes hanger-settle { 0% { rotate: -12deg; } 55% { rotate: 5deg; } 100% { rotate: 0deg; } }
   @keyframes stitch-check { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
-  @keyframes lens-arrive { 0% { scale: .94 1; } 50% { scale: 1.06 .99; } 100% { scale: 1; } }
 }
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
   :root { --glass: #f8fafb; --line: #85919b; }

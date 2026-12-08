@@ -4,8 +4,8 @@ import {spring} from 'motion';
 // Product timings are shared across surfaces. They never gate data or keyboard input.
 export const livingMaterial = {
   characterInterval: 20,
-  initialBlur: 1.5,
-  revealDuration: 550,
+  initialBlur: 0,
+  revealDuration: 180,
   dateTravel: 360,
   dateStretch: 1.025,
   surfaceTravel: 625,
@@ -16,18 +16,18 @@ export const livingMaterial = {
   organic: .65,
 } as const;
 
-// Elasticity 40 keeps one visible overshoot within a half-second gesture.
-export const lensSpring={type:"spring",stiffness:405,damping:33-20*.40,mass:.9} as const;
+// Critically damped: the lens arrives and stops, with no overshoot (Motion Subtraction 2026-12; was damping 25).
+export const lensSpring={type:"spring",stiffness:405,damping:38,mass:.9} as const;
 export const lightParallax=.46;
-// The navigation lens is more elastic than ordinary controls.
-export const dockLensSpring={...lensSpring,damping:33-20*.59} as const;
+// The navigation lens moves like every other lens (was more elastic: damping 21).
+export const dockLensSpring=lensSpring;
 export const softEase=[.2,.75,.25,1] as const;
 export const softTransition={duration:.36,ease:softEase} as const;
 export const softTiming='cubic-bezier(.2,.75,.25,1)';
 
 export const surfaceSpring = {
   type: 'spring', duration: livingMaterial.surfaceTravel / 1000,
-  bounce: livingMaterial.surfaceElasticity * .12,
+  bounce: 0,   // surfaces settle without rebound
 } as const;
 
 export const sheetResizeTransition = 'height ' + spring({

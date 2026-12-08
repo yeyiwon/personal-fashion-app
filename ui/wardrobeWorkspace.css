@@ -136,3 +136,14 @@ main.page-closet:has(.wardrobe-workspace[data-purpose=piece]) .living-wardrobe {
 @media (prefers-reduced-motion: reduce) { .ws-gather-actions button { transition: none; } .living-wardrobe .wc-piece.marked .wc-piece-photo img { translate: none; } }
 
 .ws-hero[hidden] { display: none; }
+
+/* The focus/detail panel takes the navigation's place instead of floating above it (one bottom layer, not three).
+   The navigation returns as soon as the panel closes. */
+#root:has(.route-layer:not([hidden]) .wardrobe-workspace:is([data-stage=focus],[data-stage=detail])) .bottom-navigation {
+  visibility: hidden; opacity: 0; translate: 0 7px;
+  transition: opacity .2s var(--soft-easing, ease), translate .26s var(--soft-easing, ease), visibility 0s .26s;
+}
+.wardrobe-workspace:is([data-stage=focus],[data-stage=detail]) { bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
+/* The panel has its own bello button; the floating entry would sit on top of it. */
+#root .route-layer:has(.wardrobe-workspace:is([data-stage=focus],[data-stage=detail])) .context-entry { visibility: hidden; }
+main.page-closet:has(.wardrobe-workspace[data-purpose=piece]) .living-wardrobe { padding-bottom: 150px; }

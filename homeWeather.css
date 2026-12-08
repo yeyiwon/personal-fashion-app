@@ -48,16 +48,8 @@
   width: 18px;
   height: 18px;
 }
-.weather-rays {
-  transform-origin: 12px 12px;
-  animation: weather-turn 30s linear infinite;
-}
-.weather-cloud {
-  animation: weather-drift 5s ease-in-out infinite alternate;
-}
-.weather-fall {
-  animation: weather-fall 1.8s ease-out infinite;
-}
+/* Weather glyphs are static: an endless turning sun or drifting cloud carried no information (Motion Subtraction 2026-12). */
+.weather-rays { transform-origin: 12px 12px; }
 @keyframes weather-turn {
   to {
     transform: rotate(90deg);

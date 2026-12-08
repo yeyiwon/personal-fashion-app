@@ -187,7 +187,6 @@ export function WardrobeWorkspace({item,items,anchor,stage,setStage,close,go,add
         {stage==='focus'&&purpose==='piece'&&companions.length>0&&<motion.div key="companions" className="ws-companions" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:reduced?0:.2}}>
           <span>함께 담기</span>
           {companions.map(g=><button key={g.id} onClick={()=>add(g.id)} aria-label={g.name+' 함께 담기'}><GarmentPhoto item={g} cutout/><PiPlus aria-hidden="true"/></button>)}
-          <small>옷장에서 다른 옷을 눌러도 함께 담겨요.</small>
         </motion.div>}
         {stage==='focus'&&purpose!=='piece'&&<motion.div key="gather" className="ws-gather" data-purpose={purpose} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:reduced?0:.2}}>
           <div className="ws-shelf" ref={shelf} role="list" aria-label="담은 옷">

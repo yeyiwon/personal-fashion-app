@@ -480,7 +480,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
           <div
             className="wc-board composed-board"
             ref={board}
-            aria-label="코디 캔버스" data-drawer={drawer} data-replacing={!!replacement}
+            aria-label="코디 캔버스" data-drawer={drawer} data-replacing={!!replacement} data-dragging={dragLayout?true:undefined}
           >
             {replacement&&<div className="wc-board-label">교체 미리보기</div>}
             {members.length ? (
@@ -557,6 +557,13 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
               </div>
             )}
           </div>
+          {/* The adjust row keeps its place even with nothing chosen, so tapping a piece never pushes the
+              controls below it (they used to slide under the composer). */}
+          {!!members.length && !replacement && !(focused && toolAnchor) && (
+            <div className="canvas-context" data-idle="">
+              <span>옷을 누르면 크기와 회전을 바꿀 수 있어요</span>
+            </div>
+          )}
           {focused && toolAnchor && !replacement && (
             <div className="canvas-context">
               <b>{focused.name}</b>

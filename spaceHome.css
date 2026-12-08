@@ -4,7 +4,7 @@
   --slate: #293244;
   --ink: #101520;
   /* 목표를 살짝 지나쳤다 돌아오는 움직임 */
-  --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --spring: cubic-bezier(0.2, 0.7, 0.2, 1);   /* settles without overshoot (was 0.3,1.5,…) */
   position: fixed;
   inset: 0;
   z-index: 5;

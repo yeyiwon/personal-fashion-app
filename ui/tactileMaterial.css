@@ -14,7 +14,7 @@ html:not([data-tactile=a]):not([data-optics=a]) :is(
   #root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,
   .garment-tools-position .garment-tools.garment-tools,
   #root .context-chat .context-entry)[data-touch]{
-  scale:.985;transition:scale var(--motion-press),box-shadow var(--motion-press),--touch var(--motion-press);
+  transition:box-shadow var(--motion-press),--touch var(--motion-press);   /* no shrinking of whole bars: the press reads in the shadow only */
   box-shadow:var(--o-rim),var(--border-outline),var(--shadow-rest);   /* pressed: it settles onto the page */
 }
 
@@ -28,7 +28,7 @@ html:not([data-tactile=a]):not([data-optics=a]) :is(
 html:not([data-tactile=a]):not([data-optics=a]) :is(
   #root.bello-app-shell .agent-composer.agent-composer,
   .wardrobe-pocket .pocket-surface)[data-touch]{
-  translate:0 .5px;transition:translate var(--motion-press),--touch var(--motion-press);
+  transition:--touch var(--motion-press);
 }
 
 /* Ink (save, apply, confirm): pressed in, not just scaled. Framer handles scale/y; this deepens the well. */
@@ -36,15 +36,7 @@ html:not([data-tactile=a]):not([data-optics=a]) :is(#root,.ui-dialog) button[dat
   box-shadow:inset 0 1px 2px #00000038;
 }
 
-/* Active Lens — Living Iconography, only where the icon carries meaning.
-   Pin: the pin drops into place once when it becomes pinned (no loop, no unpin animation). */
-@keyframes bello-pin-settle{
-  0%{translate:0 -1.5px;rotate:-8deg}
-  100%{translate:0 0;rotate:0deg}
-}
-html:not([data-tactile=a]) .garment-tools button[aria-pressed=true] svg{
-  animation:bello-pin-settle .2s cubic-bezier(.2,0,0,1) both;transform-origin:50% 90%;   /* settles, no rebound */
-}
+/* Pin: the icon simply changes state; the drop-and-rebound wiggle was removed (Motion Subtraction 2026-12). */
 @media (prefers-reduced-motion:reduce){
   html:not([data-tactile=a]) :is(
     #root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,
@@ -52,5 +44,4 @@ html:not([data-tactile=a]) .garment-tools button[aria-pressed=true] svg{
     #root .context-chat .context-entry,
     #root.bello-app-shell .agent-composer.agent-composer,
     .wardrobe-pocket .pocket-surface)[data-touch]{scale:1;translate:none}
-  html:not([data-tactile=a]) .garment-tools button[aria-pressed=true] svg{animation:none}
 }

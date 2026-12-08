@@ -86,6 +86,8 @@
 #root .wc .composed-board[data-drawer=false]{height:clamp(320px,52dvh,535px)}#root .wc .composed-board[data-drawer=true]{height:clamp(230px,34dvh,360px)}
 .wc-board-empty{position:relative}.wc-editor .wardrobe-tray-trigger{width:100%;display:flex;align-items:center;justify-content:center;gap:9px}
 #root .wc-cutout:not(:active){transition:left .32s ease,top .32s ease,width .32s ease,height .32s ease}
+/* Direct manipulation: while a piece is dragged every piece follows the finger at once (touch does not keep :active). */
+#root .composed-board[data-dragging] .wc-cutout{transition:none}
 .wardrobe-analysis h1{font:var(--type-page)}.analysis-summary{padding:8px 0 0}.analysis-summary strong{display:block;font-size:42px;letter-spacing:-.055em}.analysis-summary strong small{font-size:19px}.analysis-summary p{margin:3px 0 12px}
 .analysis-cats{margin:20px 0 12px}
 .distribution-band{display:flex;min-height:10px;overflow:hidden;border-radius:8px;gap:2px}.distribution-band i{flex-basis:0;transition:opacity var(--soft-duration,360ms)}

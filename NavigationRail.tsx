@@ -65,7 +65,7 @@ export default function NavigationRail({ active, follow, homeColors, homePieces=
         return <motion.a key={page} href={hrefFor?.(page)??('#/' + page)} data-tab={page} data-segment={page}
           aria-label={label} aria-current={selected ? 'page' : undefined} onClick={e=>{if(!selected)tactile('selection');follow(e,page);}}
           initial={false} style={reduced?{flexGrow:selected?1.52:1}:undefined} animate={reduced?undefined:{flexGrow:selected?1.52:1}}
-          transition={spring} whileTap={reduced ? undefined : {scale:.974}}>
+          transition={spring}>
 
           {page==='home'?<BelloSymbol/>:<Icon name={glyph} size={24}/>}
           {reduced ? (selected && <span className="dock-label"><span>{label}</span></span>) : <AnimatePresence initial={false}>
@@ -83,7 +83,7 @@ export default function NavigationRail({ active, follow, homeColors, homePieces=
       {homeColors ? <a className="dock-color-tool" href={hrefFor?.('palette')??'#/palette'} aria-label="컬러 스타일링 열기" onClick={e=>follow(e,'palette')}>
         <svg width="48" height="48" viewBox="0 0 64 64" aria-hidden="true">{homeColors.slice(0,3).map((hex,i)=><rect key={i} x={13+i*11} y={9+i*3} width="17" height="43" rx="7" fill={hex} transform="rotate(-24 32 32)"/>)}</svg>
       </a> : <motion.button ref={paletteLink} className="dock-color-tool" aria-label="코디 색상 펼치기" aria-expanded={open}
-        onClick={()=>setOpen(value=>!value)} whileTap={reduced?undefined:{scale:.95}} transition={spring}>
+        onClick={()=>setOpen(value=>!value)} transition={spring}>
         <svg aria-hidden="true" width="46" height="46" viewBox="0 0 64 64">
           {colors.slice(0,3).map((piece,i)=><rect key={piece.id} x={15+i*10} y={11+i*2} width="16" height="39" rx="5"
             transform={`rotate(${-23+i*4} 32 32)`} fill={piece.color} stroke="currentColor" strokeOpacity=".14"/>)}

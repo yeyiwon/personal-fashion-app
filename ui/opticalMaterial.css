@@ -192,7 +192,7 @@ html:not([data-optics=a]) :is(
   #root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,
   .garment-tools-position .garment-tools.garment-tools,
   #root .context-chat .context-entry)[data-touch]{
-  scale:.988;transform-origin:var(--optic-x) var(--optic-y);transition-duration:.07s;
+  transition-duration:.07s;
 }
 html:not([data-optics=a]) :is(
   #root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,
@@ -275,16 +275,7 @@ html[data-intelligence=responding] #root.bello-app-shell .agent-composer.agent-c
 html[data-intelligence=error] #root.bello-app-shell :is(.agent-composer.agent-composer,.bottom-navigation .studio-dock.dock.adaptive-dock){
   --intel-edge:0 0 0 1px #d9b3a6b3;
 }
-/* Done: one pass of light along the top edge, once. */
-html[data-intelligence=done] #root.bello-app-shell .agent-composer.agent-composer{
-  background-image:linear-gradient(100deg,transparent 30%,#ffffffb3 50%,transparent 70%),var(--hybrid-film);
-  background-size:260% 100%,auto;background-repeat:no-repeat;
-  animation:bello-done-glint .8s cubic-bezier(.2,.7,.3,1) 1 both;
-}
-@keyframes bello-done-glint{from{background-position:120% 0,0 0}to{background-position:-60% 0,0 0}}
-@media (prefers-reduced-motion:reduce){
-  html[data-intelligence=done] #root.bello-app-shell .agent-composer.agent-composer{animation:none;background-image:var(--hybrid-film)}
-}
+/* Done: no sweep of light. The working edge simply goes out when the answer is in (Motion Subtraction 2026-12). */
 
 
 /* ── Sheets and focus ──────────────────────────────────────────────────────────

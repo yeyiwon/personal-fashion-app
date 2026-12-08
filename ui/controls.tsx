@@ -8,14 +8,13 @@ import { PiCaretDown, PiCaretRight, PiPencilSimple } from 'react-icons/pi';
 import {softTransition} from './livingMaterial';
 import {tactileMode} from './haptics';
 export const interactionSpring = softTransition;
-// STEP 08 Optical Press: each role presses differently (research start values: scale .98–.99, depth .5–1.5px,
-// press 60–90ms, release 120–200ms). ?tactile=a restores the previous single .97 scale for comparison.
-const pressSpring={type:'spring',stiffness:560,damping:38,mass:.8} as const;
+// Press (Motion Subtraction 2026-12): labelled buttons dip by 1.5% over a short tween; icon buttons do not
+// shrink at all — their pressed background (CSS :active) is the feedback. No spring for a 90 ms state change.
+const pressTween={duration:.09,ease:[.2,0,0,1]} as const;
 function pressFor(variant:string){
   if(tactileMode()==='a')return {scale:.97};
-  if(variant==='primary')return {scale:.988,y:1};       // Ink: settles down and in
-  if(variant==='secondary')return {scale:.985};
-  return {scale:.97};                                    // quiet icon buttons keep the approved press
+  if(variant==='primary'||variant==='secondary')return {scale:.985};
+  return undefined;
 }
 type ButtonProps = ComponentPropsWithoutRef<'button'> & {
   variant?: 'primary' | 'secondary' | 'quiet' | 'custom';
@@ -29,7 +28,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   // The wardrobe engine owns the transforms of draggable garments.
   if(variant==='custom')return <button {...props} {...state} ref={ref}>{content}</button>;
   return <motion.button {...props as HTMLMotionProps<'button'>} {...state} ref={ref}
-    whileTap={pressFor(variant)} transition={pressSpring}>{content}</motion.button>;
+    whileTap={pressFor(variant)} transition={pressTween}>{content}</motion.button>;
 });
 export const IconButton = forwardRef<HTMLButtonElement, ButtonProps>(function IconButton(
   { variant = 'quiet', type='button', ...props }, ref,

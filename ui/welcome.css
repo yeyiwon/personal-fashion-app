@@ -24,9 +24,8 @@
 .welcome-shadow {
   position:absolute;bottom:0;left:23%;width:49%;height:9%;
   background:radial-gradient(ellipse closest-side,rgba(50,95,96,.28),rgba(88,128,123,.09) 72%,transparent);
-  filter:blur(3px);animation:welcome-ground 7.8s ease-in-out infinite;
+  filter:blur(3px);
 }
-.welcome-pearl .pearl-sheen {animation:welcome-sheen 7.8s ease-in-out infinite}
 .welcome-copy {
   position:absolute;top:calc(43% + var(--pearl-size) * .57);left:50%;transform:translateX(-50%);
   width:min(100%,320px);text-align:center;transition:top 580ms var(--soft-easing);

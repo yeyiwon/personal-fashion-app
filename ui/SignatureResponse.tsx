@@ -4,10 +4,6 @@ import {livingMaterial} from './livingMaterial';
 import './signature.css';
 
 const seen=new Map<string,string>();
-const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('ko',{granularity:'grapheme'}):null;
-function units(value:string){
-  return segmenter?Array.from(segmenter.segment(value),part=>part.segment):Array.from(value.normalize('NFC'));
-}
 type Props={text:string;phase?:'idle'|'thinking'|'streaming'|'complete';identity:string;historical?:boolean;streamed?:boolean;className?:string};
 export function SignatureResponse({text,phase='idle',identity,historical=false,streamed=false,className=''}:Props){
   const host=useRef<HTMLSpanElement>(null);
@@ -23,8 +19,9 @@ export function SignatureResponse({text,phase='idle',identity,historical=false,s
     const delta=text.slice(start);
     if(!animate)target.append(document.createTextNode(delta));
     else{
-      // Streaming chunks enter immediately. Only short, already composed summaries stagger.
-      const parts=phase==='streaming'||delta.length>100?[delta]:units(delta);
+      // A composed answer appears at once with one short fade. The old letter-by-letter stagger imitated typing
+      // and kept a ready answer from being read for up to two seconds (Motion Subtraction 2026-12).
+      const parts=[delta];
       const fragment=document.createDocumentFragment();
       parts.forEach((part,i)=>{const span=document.createElement('span');span.className='soft-reveal-ink';
         span.textContent=part;span.style.animationDelay=i*livingMaterial.characterInterval+'ms';fragment.append(span);});
