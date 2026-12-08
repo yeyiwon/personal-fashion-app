@@ -296,3 +296,11 @@
 - 변경 파일: Closet.tsx, OutfitCanvas.tsx, ui/LivingWardrobe.tsx, ui/RecordStack.tsx, ui/StylingDock.tsx, ui/garmentTools.css, ui/liquidGlass.css, ui/livingMaterial.ts.
 - 검증: lint/test/typecheck/build 통과. 의류 위치 회귀 0px(탭·고정·닫기), 서랍은 기존대로 한 장 축소. 전후 화면 refine-before-after.png, 동선 영상 refine-before/after.mp4. iPhone 실기기 미검증.
 - 남은 것: 떠 있는 옷 도구(고정·교체·제거·AI 수정)가 옆 옷을 일부 가림, 조절(작게·크게·회전)은 아래 줄에 따로 있음 — 하나로 합칠지 검토. MY·여행 화면에는 공통 원칙만 적용(구조 변경 없음).
+
+### Additional UI References 반영 (design/liquid-polish)
+- Bento: 옷장 전체 조망에서 제거(일반 탐색은 균일한 유리 트레이 2열, 큰 숫자 캡션만 유지) → 저장 코디 갤러리에 적용(5개마다 가장 최근 코디가 가로 전체·16:10, 나머지는 2열).
+- Coverflow: 회전 축소(저장 코디 34°→14°, 교체 후보 30°→12°), 반발 없음. 스택 보기·가로 스와이프와 같은 구조 위에서 동작.
+- Glass: Chromium 굴절(#bello-hybrid) 제거, saturate 1.9→1.45, 베일·림·스페큘러 약화, Pearl/Iris로 색 확산. Composer·Dock·Floating Tools·시트 동일 재질 유지.
+- 데이터 시각화: 옷장 분석 '옷장 활용도'에 원형 게이지(실제 착장 기록 ÷ 보유 의류, 두꺼운 둥근 끝 선, Ink on Opal, 호 끝에만 옅은 Iris glow). 기록이 없으면 기존 안내 문구 유지.
+- 보류: 여행 준비 상태 게이지 — `packed` 필드는 저장되지만 화면·입력 흐름이 없어 측정값이 없음(임의 진행률 표시 금지). Stacked Task Objects — 현재 AI 작업은 한 번에 하나이고 실제 단계 상태가 노출되지 않아 쌓을 대상이 없음. 동시 작업(여러 코디 생성·분석 대기열)이 생기면 재검토.
+- 검증: lint/test/typecheck/build 통과, 의류 위치 회귀 0px, 전후 refine2-before-after.png, 동선 영상 refine2-after.mp4. 활용도 게이지는 샘플 옷장에 착장 기록 3건을 주입해 확인(브라우저 에뮬레이션). iPhone 미검증.

@@ -12,9 +12,9 @@ function Layer({id,index,activeIndex,gallery,position,fold,label,activate,childr
 }){
   const reduced=useReducedMotion(),front=index===activeIndex,adjacent=Math.abs(index-activeIndex)===1;
   const x=useTransform(()=>clamp(index-position.get(),-2,2)*cardStep*100*fold.get()+'%');
-  // Coverflow: the look in the middle faces you; its neighbours turn away on their vertical axis and step
+  // Coverflow, restrained: the look in the middle faces you; its neighbours turn only slightly (14°) and step
   // back, so you read the one you are on and still see what is next on either side.
-  const rotateY=useTransform(()=>clamp(index-position.get(),-1,1)*-34*fold.get());
+  const rotateY=useTransform(()=>clamp(index-position.get(),-1,1)*-14*fold.get());
   const scale=useTransform(()=>1-.13*Math.min(1.6,Math.abs(index-position.get()))*fold.get());
   const opacity=useTransform(()=>{
     const depth=Math.abs(index-position.get());

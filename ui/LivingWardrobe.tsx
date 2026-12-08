@@ -19,21 +19,6 @@ type Density='전체 조망'|'갤러리'|'확대';
 export type DraftPiece=Pick<StudioGarment,'id'|'name'|'color'|'image'|'brand'|'material'|'season'> & {legacy:true;category:Category|''};
 type Piece=StudioGarment|DraftPiece;
 const categoryName=(category:string)=>category==='기타'?'소품':category || '미분류';
-// Bento: the size of a cell says how much of the closet it holds. The largest category leads across the
-// full width, the next stands tall beside two ordinary cells, and if one cell would be left alone at the
-// end it widens instead of leaving a hole.
-function bentoCells(groups:{category:string;items:unknown[]}[]){
-  const cells:Record<string,'hero'|'tall'|'wide'|undefined>={};
-  if(groups.length<3)return cells;
-  const ranked=[...groups].sort((x,y)=>y.items.length-x.items.length);
-  cells[ranked[0].category]='hero';
-  const tall=ranked[1]&&ranked[1].items.length>=3&&groups.length>=4?ranked[1].category:undefined;
-  if(tall!==undefined)cells[tall]='tall';
-  const rest=groups.filter(g=>cells[g.category]===undefined);
-  if((rest.length+(tall!==undefined?2:0))%2===1)cells[rest.at(-1)!.category]='wide';
-  return cells;
-}
-
 export default function LivingWardrobe<T extends Piece>({items:garments,scope='closet',onPick,marked,arrival,selecting,extra}:{
   items:T[];scope?:'closet'|'wish';onPick:(g:T,el:HTMLButtonElement)=>void;marked?:string[];arrival?:string;selecting:boolean;extra?:(g:T)=>ReactNode;
 }){
@@ -115,8 +100,7 @@ export default function LivingWardrobe<T extends Piece>({items:garments,scope='c
         const key=category||'미분류';
         // Bento: the size of a cell says how much of the closet it holds. The largest category leads
         // across the full width, the next stands tall, the rest share the grid evenly.
-        const bento=bentoCells(groups)[category];
-        return <button key={key} data-bento={bento} ref={el=>{if(el)covers.current.set(key,el);else covers.current.delete(key);}} aria-label={categoryName(category)+' '+items.length+'벌 보기'}
+        return <button key={key} ref={el=>{if(el)covers.current.set(key,el);else covers.current.delete(key);}} aria-label={categoryName(category)+' '+items.length+'벌 보기'}
           onClick={()=>{setDrill(key);zoom('갤러리');}}>
           {categoryFrame(key)}
           <div className="collection-stack" data-pair={!!back}>
