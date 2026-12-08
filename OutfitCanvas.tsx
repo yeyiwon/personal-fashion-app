@@ -10,7 +10,7 @@ import {motion,useReducedMotion,LayoutGroup} from 'motion/react';
 import {tryOnHome} from './agent/homeSelection';
 import {lookTitle} from './styleJournal';
 import {localDate,shuffleLook} from './lookEngine';
-import {PiCardsThree,PiSquaresFour,PiSortAscending,PiDotsThree,PiBookmarkSimple,PiArrowCounterClockwise,PiArrowClockwise,PiShuffle,PiCoatHanger} from 'react-icons/pi';
+import {PiCardsThree,PiSquaresFour,PiSortAscending,PiDotsThree,PiBookmarkSimple,PiArrowCounterClockwise,PiArrowClockwise,PiShuffle,PiCoatHanger,PiPushPinFill} from 'react-icons/pi';
 import { Button, TextField } from "./ui/controls";
 import { BottomSheet, DropdownMenu } from './ui/choices';
 import LookThumbnail from './LookThumbnail';
@@ -229,7 +229,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
   function toggleLock() {
     if (!focused) return;
     history.checkpoint('의류 고정');
-    if(!locked.includes(focused.id))setLayout({...layout,[focused.id]:arranged(focused.id)});
+    // Pinning changes what AI and shuffle may touch, never where anything stands: no re-layout here.
     setSharedPins(prev=>prev.includes(focused.id)?prev.filter(id=>id!==focused.id):[...prev,focused.id]);
     tactile(locked.includes(focused.id)?'selection':'commit'); // pin settles with a firm tick, unpin is lighter
     recordInGroup(mode,'canvas',locked.includes(focused.id)?'unpinned':'pinned',{ids:[focused.id]});
@@ -243,6 +243,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
       return;
     history.checkpoint('부분 교체');
     const positions = { ...layout };
+    locked.forEach((id) => { if (!positions[id] && auto[id]) positions[id] = arranged(id); });
     if (layout[focused.id]) positions[next] = layout[focused.id]!;
     delete positions[focused.id];
     setIds(ids.map((id) => (id === focused.id ? next : id)));
@@ -267,16 +268,27 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
     scale: design.scale,
   });
   const [shapes, setShapes] = useState<Record<string, Silhouette>>({});
+  // The composition is laid out once at the board's full size. When the board gets shorter (the wardrobe drawer
+  // or a replacement preview opens), the same composition is scaled down as one picture instead of being
+  // re-arranged, so no piece jumps to a new place while the interface around it grows or shrinks.
+  const stageEl = useRef<HTMLDivElement>(null);
+  const full = useRef({ w: 340, h: 410 });
+  const [fit, setFit] = useState(1);
   useEffect(() => {
     const el = board.current;
     if (!el) return;
-    const measure = () =>
+    const measure = () => {
+      const w = el.clientWidth || 340, h = el.clientHeight || 410;
+      const shrunk = el.dataset.drawer === 'true' || el.dataset.replacing === 'true';
+      if (!shrunk) full.current = { w, h };
+      setFit(shrunk ? Math.min(1, h / full.current.h, w / full.current.w) : 1);
       setStage({
-        w: el.clientWidth || 340,
-        h: el.clientHeight || 410,
+        w: shrunk ? full.current.w : w,
+        h: shrunk ? full.current.h : h,
         spread: design.spread,
         scale: design.scale,
       });
+    };
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     window.addEventListener('bello-design-change', measure);
@@ -318,6 +330,8 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
     if(next.every((g,i)=>g.id===ids[i])){notify('교체할 수 있는 다른 옷이 없어요.');return;}
     history.checkpoint('다른 코디');
     const positions={...layout};
+    // Pinned pieces keep the exact place they have now while the others change around them.
+    locked.forEach(id=>{if(!positions[id]&&auto[id])positions[id]=arranged(id);});
     next.forEach((g,i)=>{if(g.id!==ids[i]&&layout[ids[i]]){positions[g.id]=layout[ids[i]];delete positions[ids[i]];}});
     setLayout(positions);setIds(next.map(g=>g.id));setToolAnchor(null);setActive('');
     // ML 02: a shuffle on the canvas is a recommendation; the outfit before it was skipped, not disliked.
@@ -392,7 +406,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
     if (!d || !board.current) return;
     if(!dragged.current&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<4)return;
     if(!dragged.current){dragged.current=true;setActive(d.id);setToolAnchor(null);tactile('lightImpact');}
-    const { width, height } = board.current.getBoundingClientRect();
+    const { width, height } = (stageEl.current ?? board.current).getBoundingClientRect();
     move(d.id, {
       x: d.spot.x + ((e.clientX - d.x) * 100) / width,
       y: d.spot.y + ((e.clientY - d.y) * 100) / height,
@@ -484,7 +498,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
           >
             {replacement&&<div className="wc-board-label">교체 미리보기</div>}
             {members.length ? (
-              members.map((g) => {
+              <div className="board-stage" ref={stageEl} style={{width:stage.w,height:stage.h,transform:`translateX(-50%) scale(${fit})`}}>{members.map((g) => {
                 const displayed=replacement?.target===g.id?alternatives.find(item=>item.id===replacement.candidate)??g:g;
                 const spot = arranged(g.id),
                   pose = auto[g.id]!;
@@ -544,13 +558,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
                     <GarmentPhoto item={displayed} cutout shared />
                   </Button>
                 );
-              }).concat(members.filter(g=>locked.includes(g.id)).map(g=>{
-                // Pin marks sit above every piece (a piece's own layer could hide them under its neighbour),
-                // at the piece's lower inner corner (cutouts are centred on their spot) so the mark reads as belonging to it.
-                const spot=arranged(g.id),pose=auto[g.id]!,w=pose.width*(spot.scale??1)*stage.scale,h=pose.height*(spot.scale??1)*stage.scale;
-                return <span key={'pin-'+g.id} className="piece-pin board-pin" aria-hidden="true"
-                  style={{left:`calc(${spot.x}% + ${Math.round(w*.32)}px)`,top:`calc(${spot.y}% + ${Math.round(h*.36)}px)`}}><Icon name="pin" size={11}/></span>;
-              }))
+              })}</div>
             ) : (
               <div className="wc-board-empty">
                 <PiCoatHanger aria-hidden="true"/>
@@ -561,7 +569,10 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
               controls below it (they used to slide under the composer). */}
           {!!members.length && !replacement && !(focused && toolAnchor) && (
             <div className="canvas-context" data-idle="">
-              <span>옷을 누르면 크기와 회전을 바꿀 수 있어요</span>
+              {/* Pinned pieces are named here instead of marking the photographs. */}
+              {locked.length
+                ? <span className="pinned-note"><PiPushPinFill aria-hidden="true"/>고정 · {members.filter(g=>locked.includes(g.id)).map(g=>g.name).join(', ')}</span>
+                : <span>옷을 누르면 크기와 회전을 바꿀 수 있어요</span>}
             </div>
           )}
           {focused && toolAnchor && !replacement && (

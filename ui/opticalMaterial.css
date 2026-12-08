@@ -238,8 +238,9 @@ html[data-optics=a] .organic-selection::after{content:none}
 
 /* A tool that is on (pinned) is an Ink lens with the same thickness as the selection lens. */
 html:not([data-optics=a]) .garment-tools-position .garment-tools button[aria-pressed=true]:not(.stack-piece){
-  background:var(--state-selected);color:var(--state-on-selected);
-  box-shadow:inset 0 1px 0 #ffffff1f;
+  /* Pinned reads in the icon (filled) and the word (고정됨), not in a black block that changes the tool's shape. */
+  background:none;color:var(--brand-ink);
+  box-shadow:none;
 }
 /* The garment being edited sits on a contact shadow instead of only scaling up. */
 html:not([data-optics=a]) [data-tool-target][data-tools-open] img{filter:drop-shadow(0 6px 6px #2420282a)}

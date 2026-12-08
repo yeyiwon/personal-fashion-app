@@ -606,7 +606,6 @@ export default function SpaceHome({ go, paletteOpen=false, active=true, directSl
           }}
         >
           <GarmentPhoto item={g} cutout shared={worn.includes(g.id)} />
-          {pins.includes(g.id)&&worn.includes(g.id)&&<span className="piece-pin" aria-hidden="true"><Icon name="pin" size={11}/></span>}
         </Button>
       ))}
 
