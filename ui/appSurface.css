@@ -2,15 +2,15 @@
 :root {
   --spatial-depth:.61;
   --shell-ivory: var(--brand-pearl);
-  --hybrid-rim: inset 0 1.4px 1px #fff, inset 1px 0 1.5px #fffc, inset -1px -1px 1px #b0afbb70, inset 0 -3px 5px #e9edf052;
-  --hybrid-shadow: 0 9px 18px -14px #38364475;
-  --hybrid-film: linear-gradient(115deg,#fffc 0%,#f6f5f680 39%,#e6e5eb5c 68%,#f4f8fa99 90%,#fff9);
-  --shell-press: .9779;
+  --hybrid-rim: var(--highlight-edge), var(--border-hairline);
+  --hybrid-shadow: var(--shadow-float);
+  --hybrid-film: linear-gradient(180deg, rgb(255 255 255 / .28), rgb(255 255 255 / .1));
+  --shell-press: var(--state-press-scale);
   --shell-surface: rgb(250 250 248 / .52);
   --shell-floating: rgb(250 250 248 / .82);
   --shell-focus: rgb(250 250 248 / .96);
-  --shell-rim: 0 0 0 1px rgb(70 90 82 / .143), inset 0 1px 0 rgb(255 255 255 / .8);
-  --shell-lift: 0 3px 6px -5px #23483e48, 0 8.4px 24px -8px #29453f26;
+  --shell-rim: var(--border-outline), var(--highlight-edge), var(--border-hairline);
+  --shell-lift: var(--shadow-float);
   --shell-gutter: clamp(20px, 4vw, 56px);
   --shell-width: 1160px;
 }
@@ -88,7 +88,7 @@
 .range-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:3px;text-align:center}
 .range-grid small {font-size:11px;padding:6px;color:#576667}
 .range-grid button {min-width:0;min-height:44px;padding:0;border-radius:0;font-size:15px;transition:background-color .18s}
-.range-grid button[aria-pressed=true] {background:#d9edeb}
+.range-grid button[aria-pressed=true] {background:var(--state-selected-soft)}
 .range-grid button[data-edge] {background:var(--brand-opal);font-weight:650}
 .range-grid [data-edge=first] {border-radius:16px 0 0 16px}
 .range-grid [data-edge=last] {border-radius:0 16px 16px 0}
@@ -105,7 +105,7 @@
 .elastic-select-options {max-height:240px;overflow:auto;outline:none;padding:4px;transition:max-height .25s,opacity .2s}
 .elastic-select-options[data-closed] {max-height:0;opacity:0}
 .elastic-select-options .ui-option {min-height:44px;border:0;border-radius:10px;color:#252527}
-.elastic-select-options [data-selected],.select-results [aria-pressed=true] {background:#ddf3f1}
+.elastic-select-options [data-selected],.select-results [aria-pressed=true] {background:var(--state-selected-soft)}
 .elastic-select-options [data-focus] {outline:1px solid var(--brand-ink);outline-offset:-2px}
 .select-query {width:100%;min-height:44px;font-size:16px}
 .elastic-fields {grid-template-columns:minmax(0,1fr);gap:16px}
@@ -139,7 +139,8 @@
 #root.bello-app-shell .adaptive-dock .organic-selection {background:var(--pearl-charcoal);border:0;box-shadow:none}
 #root.bello-app-shell .adaptive-dock .organic-selection::before,#root.bello-app-shell .adaptive-dock .organic-selection::after {content:none}
 #root.bello-app-shell .adaptive-dock a[aria-current=page] {color:white}
-#root.bello-app-shell .agent-composer .brief-input .composer-send .send-disc {display:grid;place-items:center;width:28px;height:28px;background:var(--soft-opal);color:var(--pearl-icon);border:0;border-radius:50%;box-shadow:none}
+/* Send: one disc in every state. Only fill and icon contrast change, over --motion-state; size, shape, position and shadow stay. */
+#root.bello-app-shell .agent-composer .brief-input .composer-send .send-disc {display:grid;place-items:center;width:28px;height:28px;background:var(--state-disabled-fill);color:var(--state-disabled-ink);border:0;border-radius:50%;box-shadow:none;transition:background-color var(--motion-state),color var(--motion-state)}
 #root.bello-app-shell .agent-composer .brief-input .send-disc svg {width:12px;height:12px;filter:none}
 #root.bello-app-shell .agent-composer textarea {color:var(--pearl-charcoal);caret-color:var(--pearl-icon);border:0;box-shadow:none}
 #root.bello-app-shell .agent-composer textarea::placeholder {color:var(--pearl-muted);opacity:1}
@@ -260,10 +261,10 @@
 }
 #root.bello-app-shell :is(.profile-link,.home-profile,.identity-settings):active {scale:var(--shell-press)}
 .ui-dialog .sheet.ui-dialog-panel {
-  background:var(--shell-focus);box-shadow:var(--shell-rim),0 -12px 60px -22px #29443f4d;
+  background:var(--shell-focus);box-shadow:var(--shell-rim),var(--shadow-sheet);
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(update:slow) {
-  :root {--shell-floating:#f5f8f2;--shell-surface:#eaf0e8}
+  :root {--shell-floating:var(--material-solid);--shell-surface:#eeedf0}
   #root.bello-app-shell :is(.agent-composer.agent-composer,.bottom-navigation .studio-dock.dock.adaptive-dock) {backdrop-filter:none;-webkit-backdrop-filter:none}
 }
 @media(min-width:760px) {
@@ -374,7 +375,8 @@
 }
 #root .focus-layer[data-open=true] .focus-glass{box-shadow:inset 0 1px #fff9}
 
-#root.bello-app-shell .agent-composer .brief-input .composer-send:enabled .send-disc {background:var(--brand-ink);color:var(--brand-pearl)}
+#root.bello-app-shell .agent-composer .brief-input .composer-send:enabled .send-disc {background:var(--state-selected);color:var(--state-on-selected)}
+#root.bello-app-shell .agent-composer .brief-input .composer-send:enabled:active .send-disc {background:#3a3c3f}
 #root.bello-app-shell .agent-composer .brief-input :is(.composer-photo,.composer-send) {width:44px;min-width:44px;height:44px;background:transparent;border:none;color:var(--brand-ink)}
 #root .focus-thread .dialogue-scroll {display:flex;flex-direction:column}
 #root .focus-thread .dialogue-scroll>[role=log] {flex:none;margin:0}
@@ -389,8 +391,8 @@
 /* Floating controls use a rounded native sampling region. A fixed-aspect SVG displacement
    map cuts the rim when applied to long controls or nested search fields. */
 :root{
-  --control-edge:inset 0 1px 1px #fff,inset 1px 0 1px #ffffffa8,inset 0 -1px 1px #817e923f;
-  --control-lift:0 2px 4px -2px #403b4b35,0 9px 18px -9px #3c344e48;
+  --control-edge:var(--highlight-edge),var(--border-hairline);
+  --control-lift:var(--shadow-float);
 }
 #root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,
 #root.bello-app-shell .agent-composer.agent-composer,.garment-tools-position .garment-tools{
@@ -448,4 +450,4 @@
 .focus-layer[data-exiting] .focus-glass{visibility:visible;pointer-events:none}
 #root .focus-layer[data-exiting] .focus-input{transition:top .36s var(--soft-easing),left .36s var(--soft-easing),width .36s var(--soft-easing)}
 .intake-dialog:has(.intake-panel[data-closing]) .ui-backdrop{opacity:0;transition:opacity .28s ease-out}
-#root.bello-app-shell .agent-composer .brief-input .composer-send:enabled .send-disc{background:linear-gradient(145deg,#f5f3f6 0%,#d8d6dc 78%);color:var(--brand-ink);box-shadow:inset 0 1px rgb(255 255 255 / 22%)}
+

@@ -37,3 +37,12 @@
 .garment-tools-position .tool-swap .stack-caption button{padding:0;min-width:32px}
 .garment-tools-position .tool-swap .swap-confirm button{display:inline-flex;min-height:38px;align-items:center;justify-content:center;padding:4px 8px;font:var(--type-button)}
 .garment-tools-position .tool-swap .swap-confirm button:last-child{background:var(--brand-ink);color:var(--brand-pearl)}
+/* Pinned piece: one small mark at the piece's upper edge, in the same material as other controls.
+   The photograph itself is not outlined, tinted or lifted, so the look stays the subject. */
+.piece-pin {position:absolute;top:4%;right:6%;z-index:3;width:20px;height:20px;display:grid;place-items:center;pointer-events:none;
+  border-radius:50%;background:var(--material-solid,#fafaf8);color:var(--brand-ink,#242628);box-shadow:var(--elevation-control);
+  animation:piece-pin-in var(--motion-reveal,220ms cubic-bezier(.2,.7,.2,1)) both}
+.piece-pin svg {width:11px;height:11px}
+@keyframes piece-pin-in {from{opacity:0;scale:.8}to{opacity:1;scale:1}}
+@media (prefers-reduced-motion:reduce){.piece-pin{animation:none}}
+.board-pin {right:auto;z-index:60;translate:-50% -50%}

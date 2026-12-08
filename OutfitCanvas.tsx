@@ -492,7 +492,8 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
                   <Button variant="custom"
                     key={g.id}
                     className={'wc-cutout' + (active === g.id ? ' active' : '')}
-                    aria-label={g.name + ' 위치 조절'}
+                    data-pinned={locked.includes(g.id)||undefined}
+                    aria-label={g.name + (locked.includes(g.id)?', 고정됨':'') + ' 위치 조절'}
                     aria-pressed={active === g.id}
                     style={
                       {
@@ -543,7 +544,13 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
                     <GarmentPhoto item={displayed} cutout shared />
                   </Button>
                 );
-              })
+              }).concat(members.filter(g=>locked.includes(g.id)).map(g=>{
+                // Pin marks sit above every piece (a piece's own layer could hide them under its neighbour),
+                // at the piece's lower inner corner (cutouts are centred on their spot) so the mark reads as belonging to it.
+                const spot=arranged(g.id),pose=auto[g.id]!,w=pose.width*(spot.scale??1)*stage.scale,h=pose.height*(spot.scale??1)*stage.scale;
+                return <span key={'pin-'+g.id} className="piece-pin board-pin" aria-hidden="true"
+                  style={{left:`calc(${spot.x}% + ${Math.round(w*.32)}px)`,top:`calc(${spot.y}% + ${Math.round(h*.36)}px)`}}><Icon name="pin" size={11}/></span>;
+              }))
             ) : (
               <div className="wc-board-empty">
                 <PiCoatHanger aria-hidden="true"/>

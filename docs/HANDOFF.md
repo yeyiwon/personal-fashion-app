@@ -43,6 +43,17 @@
 
 ## 작업 기록
 
+### 2026-12-08 · Design Consistency & Optical Calibration (`design/optical-calibration`, 검수 대기)
+
+- 지시: 전면 디자인 리셋(`design/visual-recovery`)은 보류. 기준 브랜치 `feature/learning-pipeline` 위에서 컴포넌트 사이 재질·상태·모션 불일치만 보정.
+- 감사: 같은 역할에 서로 다른 값(테두리 3~5겹, 흰 반사광 #ffffff 1px+Fresnel 원뿔 그라디언트, saturate 1.45·brightness 1.04, 왼쪽 위 조명과 수직 조명 혼재, 초록 기가 남은 그림자 #23483e/#29443f, Aqua 선택 배경 #d9edeb/#ddf3f1, 반동 곡선 cubic-bezier(.3,1.4,…)).
+- 토큰: `ui/brand.css`에 Material·Highlight·Border·Shadow·Elevation·Interaction State·Motion·Icon·Spacing 한 벌. 기존 토큰(--shell-rim/lift, --control-edge/lift, --hybrid-*, --glass-outline, --field-rim/glow, --empty-*, --o-rim/float/crescent)을 새 토큰으로 연결. `--material-blur`는 focused.css와 이름이 겹쳐 `--material-backdrop`으로.
+- 보정: 이중 테두리(Fresnel ::before, 렌즈 무지개 테두리) 제거, 반사광 축소, 그림자 수직·무채색, 유리 채움 상향(가독성), Ink 기본 버튼·고정 버튼·선택 렌즈 평면 잉크로 통일, AI 동사만 다른 재질이던 것 통일, 반동 없는 짧은 상태 전환(90·140·160ms).
+- 전송 버튼: 크기·모양·위치 고정, 비활성(옅은 채움+흐린 아이콘) → 활성(잉크) 색만 140ms 전환, 재마운트 제거. 입력·삭제·전송·생성 중(정지 버튼)·중단 실제 확인(로컬 모델 응답 지연을 테스트에서 흉내).
+- 결함 수정: 대화 열기 입력창이 열리는 애니메이션 도중 폭을 재서 80px로 찌그러지던 문제(`agent/FocusChat.tsx`, 그려진 폭과 레이아웃 폭이 같아질 때까지 다시 잼). 고정한 옷이 도구를 닫으면 표시가 없던 문제 → 옷 아래쪽 모서리에 작은 핀 표시(캔버스는 모든 조각 위 레이어, 홈은 조각 안).
+- 검증: lint·typecheck·test·build 통과. headless Chrome 390px 전후 비교(채팅 입력 전후, 대화 열기, 1·2벌 선택, 필터, 고정 직후·도구 닫기, 시트), 옷장→bello 대화→기록→코디 연속 조작 영상. 콘솔 오류 0.
+- 미검증: 실제 iPhone(블러·반투명 체감), 실제 언어 모델 응답 스트리밍(지연만 흉내).
+
 ### 2026-12-08 · ML 02 실제 데이터 파이프라인과 지속 선호 학습 (`feature/learning-pipeline`, 검수 대기)
 
 - 기준: `research/first-principles` 위(운영 미반영). 계약 `docs/ai/learning-pipeline.md`, 연구 `research/ml02-learning-pipeline/README.md`.

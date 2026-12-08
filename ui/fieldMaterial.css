@@ -6,14 +6,13 @@
   --field-font: 400 16px/1.4 var(--type-family);
   --field-fill: rgba(252, 252, 250, .77);
   --field-line: #8e8c9a80;
-  --field-rim: inset 0 1px 1px #fff, inset 0 -1px 2px #86809813;
+  --field-rim: var(--highlight-edge);
   --field-focus: #555173;
   --field-line-active: #a49cb4b8;
-  --field-glow: 0 0 0 3px #dcd1df66, 0 6px 16px -10px #5b4f6e59;
+  --field-glow: var(--state-field-focus);
   --field-fill-active: rgba(253, 253, 252, .92);
-  --empty-fill: linear-gradient(152deg, #ffffffed 0%, #faf9fbcb 43%, #e7e6eeae 76%, #f7f9faeb);
-  --empty-rim: inset 0 1px 1px #fff, inset 1px 0 1px #ffffffc9, inset 0 -1px 1px #82778954,
-    0 2px 3px -2px #37304148, 0 8px 16px -10px #44384d68;
+  --empty-fill: var(--material-opal);
+  --empty-rim: var(--elevation-control);
 }
 
 /* Search, chat and quantity inputs have a single field surface on their containing element. */
@@ -146,7 +145,7 @@
   border-color: var(--field-line-active);
   background-color: var(--field-fill-active);
   box-shadow: var(--field-rim), var(--field-glow);
-  transition: border-color .18s ease, box-shadow .24s ease, background-color .18s ease;
+  transition: border-color var(--motion-state), box-shadow var(--motion-state), background-color var(--motion-state);
 }
 #root.bello-app-shell .agent-composer:focus-within { box-shadow: var(--shell-rim), var(--field-glow), var(--shell-lift) }
 @media (prefers-reduced-motion: reduce) {

@@ -43,7 +43,7 @@ export default function Composer({photoField,field,text,change,expanded,open,bus
         if(e.key==='Enter'&&!e.shiftKey&&!composing.current&&!e.nativeEvent.isComposing&&e.nativeEvent.keyCode!==229){e.preventDefault();e.currentTarget.form?.requestSubmit();}
       }} aria-label="bello에게 코디 요청" maxLength={2300} autoComplete="off" enterKeyHint="send" onFocus={open} placeholder={placeholder??"bello에게 물어보세요."} value={text} onChange={e=>change(e.target.value)}/></label>
       <div className="ask-tools">{voice&&<IconButton aria-label={listening?'음성 입력 중지':'음성으로 요청'} aria-pressed={listening} onClick={voice}><Icon name="mic"/></IconButton>}
-        <IconButton className="composer-send" key={busy?'stop':'send'} type={busy?'button':'submit'} onClick={busy?cancel:undefined} disabled={!busy&&(reading||!canSend)} aria-label={busy?'응답 생성 취소':'메시지 전송'}><span className="send-disc"><Icon name={busy?'stop':'send'} size={12}/></span></IconButton></div>
+        <IconButton className="composer-send" type={busy?'button':'submit'} onClick={busy?cancel:undefined} disabled={!busy&&(reading||!canSend)} aria-label={busy?'응답 생성 취소':'메시지 전송'}><span className="send-disc"><Icon name={busy?'stop':'send'} size={12}/></span></IconButton></div>
     </form>
     {[album,camera].map((ref,i)=><input key={i} hidden ref={ref} type="file" accept={IMAGE_ACCEPT} capture={i?'environment':undefined} onChange={e=>{const file=e.target.files?.[0];if(file)attach?.(file);e.target.value='';}}/>)}
     {tools&&<BottomSheet title="첨부하기" onClose={()=>setTools(false)}><div className="attachment-options">

@@ -578,13 +578,14 @@ export default function SpaceHome({ go, paletteOpen=false, active=true, directSl
           data-gid={g.id} data-tool-target=""
           data-inspected={target?.id===g.id || undefined}
           data-garment-category={g.category}
+          data-pinned={pins.includes(g.id)||undefined}
           inert={inChat || paletteOpen || undefined}
           ref={(el) => {
             if (el) nodes.current.set(g.id, el);
             else nodes.current.delete(g.id);
           }}
           aria-pressed={worn.includes(g.id)}
-          aria-label={`${g.name}, ${g.category}, ${worn.includes(g.id) ? '입는 중' : '옷장'}`}
+          aria-label={`${g.name}, ${g.category}, ${worn.includes(g.id) ? '입는 중' : '옷장'}${pins.includes(g.id)?', 고정됨':''}`}
           onClick={(e) => {
             // 손가락과 마우스는 공간 쪽에서 처리하고, 여기서는 키보드로 누른 경우만 받는다.
             if (e.detail === 0 && !(worn.includes(g.id) && openNearby(g.id)))
@@ -605,6 +606,7 @@ export default function SpaceHome({ go, paletteOpen=false, active=true, directSl
           }}
         >
           <GarmentPhoto item={g} cutout shared={worn.includes(g.id)} />
+          {pins.includes(g.id)&&worn.includes(g.id)&&<span className="piece-pin" aria-hidden="true"><Icon name="pin" size={11}/></span>}
         </Button>
       ))}
 

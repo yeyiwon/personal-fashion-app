@@ -52,10 +52,14 @@ export function FocusChat({open,close,subtitle,composer,suggestions,children,typ
   useLayoutEffect(()=>{
     const slot=anchor.current,layer=surface,bar=input.current;
     if(!host||!slot||!layer||!bar)return;
+    let frame=0;
     function place(){
       const r=slot!.getBoundingClientRect(),h=bar!.offsetHeight||48,v=window.visualViewport;
       const top=v?.offsetTop??0;
       if (!r.width || host?.hidden) { delete layer!.dataset.placed; return; }
+      // Still being scaled into place (a JS-driven open has no layout resize or transition event):
+      // measure again next frame until the drawn width matches the laid-out width.
+      if (Math.abs(r.width - slot!.offsetWidth) > 1) { cancelAnimationFrame(frame); frame = requestAnimationFrame(place); }
       slot!.style.height=h+'px';
       if(slot!.closest('#direct-composer-slot,#travel-composer-slot'))host!.style.setProperty('--record-field-height',h+'px');
       layer!.style.setProperty('--focus-top',top+'px');
@@ -74,7 +78,6 @@ export function FocusChat({open,close,subtitle,composer,suggestions,children,typ
     }
     const observer=new ResizeObserver(place);observer.observe(slot);observer.observe(bar);
     const dock=document.querySelector('.bottom-navigation');
-    let frame=0;
     const dockObserver=new ResizeObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(place);});
     if(dock)dockObserver.observe(dock);
     place();
