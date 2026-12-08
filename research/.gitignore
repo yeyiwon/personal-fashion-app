@@ -1,3 +1,8 @@
 __pycache__/
 .venv/
 .ipynb_checkpoints/
+# ML 02: personal learning exports never go to the public repository
+data/
+bello-학습기록*.json
+*.export.json
+ml02-learning-pipeline/.pool.json

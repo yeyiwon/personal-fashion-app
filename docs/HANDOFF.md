@@ -36,12 +36,23 @@
 0. **STEP 08 실기기**: `poc/native-capacitor`에 `@capacitor/haptics` 설치·Xcode 빌드 후 진동 확인(사용자 Mac 필요).
 1. **STEP 06 Optical Precision & Living Material** (진행 중, `feature/optical-material`, Preview 검수 대기). 기록 `docs/product/optical-material.md`.
 1-1. STEP 05 iPhone 실기기 검증(완료 아님): 촬영·등록, 배경 제거, 대표색·보조색, 저장, 재실행.
-2. 실사용 데이터로 취향 학습 가중치 보정과 개인화 품질 검증.
+2. 실사용 데이터로 취향 학습 가중치 보정과 개인화 품질 검증. ML 02로 노출·반응 기록이 기기 안에 쌓인다(`feature/learning-pipeline`). 40세션 이후 `research/ml02-learning-pipeline/experiment.py --real`.
 3. Mac에서 실제 LLM eval(STEP 03 명령), 외부 모델 사용 여부 결정.
 4. STEP 09 후속: 4x Dock 전환(스타일 재계산·전체 렌더), 첫 로딩 JS 405KB, 실기기 품질 단계 효과 확인.
 5. 비전 후속: 실사진 정답 세트, WebGPU 실기기 측정, Mac 로컬 FashionSigLIP 일괄 임베딩, OCR을 런타임 라우터·프로파일러에 연결.
 
 ## 작업 기록
+
+### 2026-12-08 · ML 02 실제 데이터 파이프라인과 지속 선호 학습 (`feature/learning-pipeline`, 검수 대기)
+
+- 기준: `research/first-principles` 위(운영 미반영). 계약 `docs/ai/learning-pipeline.md`, 연구 `research/ml02-learning-pipeline/README.md`.
+- 운영 앱 기록(승인 범위, 기기 안만): 홈 자동 추천·다른 코디·코디 띠·대화 적용·직접 코디 섞기에서 후보와 **실제로 600ms 이상 보인 후보**, 선택·넘김·고정·교체·삭제·되돌리기·저장·착용·거절/좋아요. IndexedDB `bello-learning-<옷장><모드>`, 중복 방지, 무결성 검사, 스키마 버전, 내보내기·가져오기(병합)·초기화·기록 끄기(설정 › 데이터 관리 › 취향 학습 기록). 옷 이름·사진·신체·대화 원문 없음(테스트로 단언).
+- 특징 계약 f1 37개, TS↔Python 차이 0. 모델 레지스트리(Shadow → 승인 → 폐기, 롤백), **합성 데이터 모델 승인은 코드로 거절**. Shadow는 점수만 남기고 추천 순서·고정 의류 불변. 개발자 진단 `?debug=perf`.
+- 연구(전부 시뮬레이션, 실제 취향 학습 아님): 40세션 전에는 베이즈 pairwise(규칙 사전)가 가장 안정, MLP는 선형보다 낫지 않음, 보지 않은 후보를 부정으로 쓰면 NDCG@3 .79→.66, 취향 변화는 온라인 갱신이 가장 빨리 회복, 탐색은 Thompson 후회 최소. 내보낸 모델 TS 점수 차이 1.8e-15. 노트북 실행 완료.
+- 검증: lint·test(learning-check 포함)·typecheck·build:alpha 통과. headless Chrome 390px 샘플 옷장: 노출·넘김·저장 기록, 무결성 정상, 설정 블록·내보내기·초기화 확인, 앱이 내보낸 파일을 Python 로더·특징 일치 검사·`--real` 평가까지 통과. 4x CPU에서 다른 코디 6회 긴 작업 합계 기록 켬 436ms vs 끔 520ms(3회 평균, 차이 없음 — 기존 비용), 스냅숏 최대 21ms(유휴 시간).
+- 수정: Observatory 학습 행의 `$` 표시 버그.
+- **미검증**: 실제 iPhone, 개인 옷장 실사용 기록(아직 없음), 실데이터 학습 효과.
+- 다음: ML 03 콜드 스타트·하이브리드. 실제 기록 40세션 이후 `experiment.py --real`.
 
 ### 2026-12-08 · 자체 기술 R&D 지시 · 첫 연구 스프린트 (`research/first-principles`)
 

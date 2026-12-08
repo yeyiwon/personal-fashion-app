@@ -1,0 +1,60 @@
+study 1: models × data size × misspecification
+  models: latent share 0.0 done
+  models: latent share 0.5 done
+  models: latent share 0.8 done
+study 2: drift
+study 3: bias
+study 4: exploration
+export
+
+── done in 12s ── (SIMULATED people; real-data numbers come only from --real)
+
+NDCG@3 on later sessions, latent share 0.0 (mean over seeds)
+                                 5      15      40      80     150
+A rules                      0.450   0.450   0.450   0.450   0.450
+B rules+prior                0.450   0.450   0.450   0.450   0.450
+C linear BCE                 0.590   0.756   0.752   0.817   0.846
+D linear pairwise            0.577   0.780   0.709   0.824   0.850
+E MLP pairwise               0.586   0.718   0.675   0.763   0.806
+G Bayes (rule prior)         0.604   0.777   0.828   0.876   0.866
+H blend α=n/(n+30)           0.526   0.613   0.633   0.830   0.858
+
+NDCG@3 on later sessions, latent share 0.5 (mean over seeds)
+                                 5      15      40      80     150
+A rules                      0.429   0.429   0.429   0.429   0.429
+B rules+prior                0.429   0.429   0.429   0.429   0.429
+C linear BCE                 0.642   0.700   0.660   0.756   0.771
+D linear pairwise            0.614   0.710   0.688   0.746   0.809
+E MLP pairwise               0.604   0.701   0.676   0.748   0.757
+G Bayes (rule prior)         0.628   0.737   0.763   0.769   0.823
+H blend α=n/(n+30)           0.440   0.532   0.594   0.724   0.815
+
+NDCG@3 on later sessions, latent share 0.8 (mean over seeds)
+                                 5      15      40      80     150
+A rules                      0.422   0.422   0.422   0.422   0.422
+B rules+prior                0.422   0.422   0.422   0.422   0.422
+C linear BCE                 0.625   0.650   0.674   0.698   0.718
+D linear pairwise            0.555   0.628   0.659   0.697   0.712
+E MLP pairwise               0.534   0.643   0.705   0.709   0.680
+G Bayes (rule prior)         0.516   0.645   0.664   0.691   0.728
+H blend α=n/(n+30)           0.425   0.496   0.579   0.633   0.696
+
+drift (NDCG@3 per 20-day block after the change at day 100)
+A rules                           0.370  0.448  0.414  0.411  0.407
+batch (all history)               0.533  0.538  0.618  0.607  0.651
+online SGD (1 step / session)     0.606  0.625  0.649  0.674  0.703
+periodic window (last 40)         0.475  0.510  0.546  0.536  0.543
+recency-weighted (½-life 20d)     0.535  0.564  0.594  0.643  0.673
+
+bias (NDCG@3)
+  naive (exposed only)               0.788 ± 0.098
+  IPS (exposed, 1/P(examined))       0.794 ± 0.107
+  WRONG: all unchosen = negative     0.664 ± 0.103
+
+exploration (regret of what was shown, last 50 days; lower is better)
+  rules only           0.403 ± 0.102
+  greedy               0.060 ± 0.077
+  thompson             0.016 ± 0.013
+  limited (slot 3)     0.059 ± 0.076
+
+exported pairwise-mlp ml02-sim-1 data: synthetic trainingMs 75
