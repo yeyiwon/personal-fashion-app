@@ -225,7 +225,7 @@ function summarize(results: ChatMessage[]) {
     case 'find_products': {
       const items = (d.items as { name: string; reason: string }[] | undefined) ?? [];
       const ext = d.external as { available: boolean; reason: string };
-      return (items.length ? `${d.searched}에서 ${items.length}개를 찾았어요. ${items.slice(0, 3).map(i => i.name).join(' · ')}` : `${d.searched}에서는 조건에 맞는 상품이 없어요.`) + (ext && !ext.available ? ' ' + ext.reason : '') + (Array.isArray(d.notes) && d.notes.length ? ' ' + d.notes.join(' ') : '');
+      return (items.length ? `${d.searched}에서 ${items.length}개를 찾았어요: ${items.slice(0, 3).map(i => i.name).join(' · ')}.` : `${d.searched}에서는 조건에 맞는 상품이 없어요.`) + (ext && !ext.available ? ' ' + ext.reason : '') + (Array.isArray(d.notes) && d.notes.length ? ' ' + d.notes.join(' ') : '');
     }
     case 'check_owned_similar': {
       const items = (d.items as { name: string; relation: string }[] | undefined) ?? [];

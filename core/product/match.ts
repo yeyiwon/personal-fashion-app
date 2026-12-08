@@ -69,6 +69,7 @@ export function imageFeatures(rgba: ArrayLike<number>, w: number, h: number): Im
 export function hamming(a: string, b: string) { let d = 0; for (let i = 0; i < Math.min(a.length, b.length); i++) { let x = parseInt(a[i], 16) ^ parseInt(b[i], 16); while (x) { d += x & 1; x >>= 1; } } return d; }
 export const histIntersection = (a: number[], b: number[]) => a.reduce((s, v, i) => s + Math.min(v, b[i] ?? 0), 0);
 
+const COLOR_WORDS = /\b(black|white|ivory|cream|beige|navy|grey|gray|charcoal|brown|khaki|olive|green|blue|pale blue|sky blue|red|burgundy|wine|pink|purple|yellow|orange|camel|tan|espresso|midnight)\b|블랙|화이트|아이보리|크림|베이지|네이비|그레이|차콜|브라운|카키|올리브|그린|블루|레드|버건디|와인|핑크|퍼플|옐로|오렌지|카멜/g;
 export interface ProductSignal { url?: string; brand?: string; sku?: string; title?: string; category?: string; color?: string; image?: ImageFeatures }
 export type MatchKind = 'same' | 'same_other_color' | 'similar' | 'same_category' | 'different';
 export interface MatchResult { kind: MatchKind; reasons: string[]; signals: { sku?: boolean; url?: boolean; dhash?: number; mask?: number; edges?: number; hist?: number; text?: number } }
@@ -88,6 +89,10 @@ export function matchProducts(a: ProductSignal, b: ProductSignal): MatchResult {
   }
   if (a.url && b.url && canonicalUrl(a.url) && canonicalUrl(a.url) === canonicalUrl(b.url)) { signals.url = true; reasons.push('같은 상품 페이지'); return { kind: colorDiffers ? 'same_other_color' : 'same', reasons, signals }; }
   const text = a.title && b.title ? textSimilarity(a.title, b.title) : 0; signals.text = +text.toFixed(2);
+  // Same brand and the same name once colour words and bracketed colour labels are removed → a colourway.
+  const bare = (t?: string) => (t ?? '').normalize('NFKC').toLowerCase().replace(/[(\[（【][^)\]）】]*[)\]）】]/g, ' ').replace(COLOR_WORDS, ' ').replace(/[_\-–·,/]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const sameBrandText = !!a.brand && !!b.brand && normalizeBrand(a.brand) === normalizeBrand(b.brand);
+  if (sameBrandText && bare(a.title).length >= 6 && bare(a.title) === bare(b.title) && a.title !== b.title) { reasons.push('같은 브랜드·같은 상품명(색상 표기만 다름)'); return { kind: 'same_other_color', reasons, signals }; }
   if (a.image && b.image) {
     if (a.image.exact === b.image.exact) { reasons.push('같은 사진'); return { kind: 'same', reasons, signals }; }
     const dh = hamming(a.image.dhash, b.image.dhash), mk = hamming(a.image.mask, b.image.mask), hi = histIntersection(a.image.hist, b.image.hist);

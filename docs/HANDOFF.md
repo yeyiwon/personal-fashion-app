@@ -345,3 +345,11 @@
 - UI: 실제 도구 단계만 보여주는 작업 흐름(TaskTrail), 재시작 후 "중단된 작업 · 다시 시도", 여행 초안 블록(날짜별 코디 + 준비물 + "N일에 적용"), 취향 블록(명시/기록/추정 분리 + 고치기).
 - 버그 수정: 여행 화면에서 공용 채팅의 일반 '여행' 컨텍스트가 여행 날짜 컨텍스트를 덮던 문제(`currentWorkContext`가 `page:` 발행을 후순위로). "최근 입은 옷 빼고" 요청이 제외를 모르는 옛 규칙 답변으로 가던 문제.
 - 검증: 시나리오 36/36(표본 내), 홀드아웃 12개 6/12(미조정, 안전 규칙 위반 0), 기존 50/50·54/54, 기존 홀드아웃 10/20(변경 전과 동일). 브라우저(390×844, 샘플)에서 A 여행 초안→적용→여행 화면 준비물 9벌 일치, C 구매 분석, D 최근 14일 8벌 제외, E 취향 분리, 중단 작업 복원 확인. **실제 LLM·iPhone 미검증.**
+
+## 2026-12-08 · MCP · Product Intelligence · Semantic Shopping (+ 요일 표시 복원)
+- 요일: 괄호만 없애고 요일은 유지. 제목 너비 고정 때문에 요일이 잘릴 수 있던 문제 수정(375·390·430에서 잘림 0 측정), 여행 기간·날씨 제목·준비물에 요일 추가.
+- 상세: `docs/ai/product-intelligence.md`. 외부 정보원 조사(무신사 MCP는 파트너 전용, 네이버 쇼핑 검색 API 2026-07-31 종료), 실제 링크 22개(29CM 6/6, Taylor Stitch 5/5, 무신사 0/6, W컨셉 0/5 — 우회 안 함).
+- CORE: `core/product/{entity,price,match,query}.ts`, `core/mcp/{schema,server,client}.ts`. PRODUCT: `agent/{mcpTools,priceLog,shoppingQuery}.ts`, `scripts/bello-mcp.mjs`.
+- 에이전트 도구: find_products / check_owned_similar / compare_prices / add_purchase_to_wardrobe(승인). UI: 상품 스트립·가격 행·옷장 추가 블록, 구매 판단 화면 에디토리얼 재구성.
+- 수정: 추천이 위시리스트 상품을 보유 옷처럼 쓰던 문제, 위시리스트 선택이 대화에서 사라지던 문제, 링크 수집 소재 누락.
+- 검증: 테스트 체인에 core-agent / agent-scenarios(44/44) / product-core / product-links-eval / mcp-check 추가, 공식 MCP SDK 클라이언트 호환 확인, 모바일 쇼핑 흐름 A·C·D·E 촬영. **실제 LLM·iPhone·외부 AI 앱 등록 미검증.**

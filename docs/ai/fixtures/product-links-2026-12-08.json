@@ -1,0 +1,751 @@
+{
+ "note": "Preview api/product responses for real product pages, 2026-12-08 (Vercel iad1). Descriptions trimmed, image URLs abbreviated. Musinsa/W컨셉 returned 502 from the server (not retried, not bypassed).",
+ "rows": [
+  {
+   "url": "https://www.29cm.co.kr/products/4277306",
+   "status": 200,
+   "response": {
+    "url": "https://www.29cm.co.kr/products/4277306",
+    "title": "COTTON RAGLAN COAT (PALE BLUE)",
+    "brand": "포코포스카",
+    "vendor": "포코포스카",
+    "type": "여성의류 > 아우터 > 트렌치 코트",
+    "description": "포코포스카(poko.fosca)의 COTTON RAGLAN COAT (PALE BLUE). 여성의류 > 아우터 > 트렌치 코트 상품입니다. 소재: SHELL: COTTON 100 LINING: COTTON 100. 제조국: Republic of Korea.",
+    "options": [
+     {
+      "id": "0",
+      "label": "상품 페이지 옵션",
+      "sku": "4277306",
+      "price": 480000,
+      "currency": "KRW",
+      "stock": "in"
+     }
+    ],
+    "images": [
+     {
+      "url": "https://img.29cm.co.kr/item/x/4277306_0.jpg",
+      "alt": ""
+     },
+     {
+      "url": "https://img.29cm.co.kr/item/x/4277306_1.jpg",
+      "alt": ""
+     }
+    ],
+    "checkedAt": "2026-12-08T12:50:40.586Z"
+   }
+  },
+  {
+   "url": "https://www.29cm.co.kr/products/4344725",
+   "status": 200,
+   "response": {
+    "url": "https://www.29cm.co.kr/products/4344725",
+    "title": "loop toggle half coat (navy)",
+    "brand": "아우브아워",
+    "vendor": "아우브아워",
+    "type": "여성의류 > 단독 > 아우터",
+    "description": "아우브아워(AUBOUR)의 loop toggle half coat (navy). 여성의류 > 단독 > 아우터 상품입니다. 소재: wool 62, polyester 15, nylon 13, acrylic 10. 제조국: 대한민국.",
+    "options": [
+     {
+      "id": "0",
+      "label": "상품 페이지 옵션",
+      "sku": "4344725",
+      "price": 378000,
+      "currency": "KRW",
+      "stock": "in"
+     }
+    ],
+    "images": [
+     {
+      "url": "https://img.29cm.co.kr/item/x/4344725_0.jpg",
+      "alt": ""
+     },
+     {
+      "url": "https://img.29cm.co.kr/item/x/4344725_1.jpg",
+      "alt": ""
+     },
+     {
+      "url": "https://img.29cm.co.kr/item/x/4344725_2.jpg",
+      "alt": ""
+     },
+     {
+      "url": "https://img.29cm.co.kr/item/x/4344725_3.jpg",
+      "alt": ""
+     }
+    ],
+    "checkedAt": "2026-12-08T12:50:50.597Z"
+   }
+  },
+  {
+   "url": "https://www.29cm.co.kr/products/1256092",
+   "status": 200,
+   "response": {
+    "url": "https://www.29cm.co.kr/products/1256092",
+    "title": "[묵화PICK] handmade wool trench coat(6color)",
+    "brand": "링서울",
+    "vendor": "링서울",
+    "type": "여성의류 > 아우터 > 트렌치 코트",
+    "description": "링서울(LINGSEOUL)의 [묵화PICK] handmade wool trench coat(6color). 여성의류 > 아우터 > 트렌치 코트 상품입니다. 소재: merino wool 90 / nylon 10. 제조국: 원단생산 made in KOREA / 제품제조 made in CHINA.",
+    "options": [
+     {
+      "id": "0",
+      "label": "상품 페이지 옵션",
+      "sku": "1256092",
+      "price": 335440,
+      "currency": "KRW",
+      "stock": "in"
+     }
+    ],
+    "images": [
+     {
+      "url": "https://img.29cm.co.kr/item/x/1256092_0.jpg",
+      "alt": ""
+     },
+     {
+      "url": "https://img.29cm.co.kr/item/x/1256092_1.jpg",
+      "alt": ""
+     },
+     {
+      "url": "https://img.29cm.co.kr/item/x/1256092_2.jpg",
+      "alt": ""
+     },
+     {
+      "url": "https://img.29cm.co.kr/item/x/1256092_3.jpg",
+      "alt": ""
+     }
+    ],
+    "checkedAt": "2026-12-08T12:50:52.475Z"
+   }
+  },
+  {
+   "url": "https://www.29cm.co.kr/products/4370593",
+   "status": 200,
+   "response": {
+    "url": "https://www.29cm.co.kr/products/4370593",
+    "title": "WHJ-02 트윌 하프 코트_브라운",
+    "brand": "와르",
+    "vendor": "와르",
+    "type": "여성의류 > 아우터 > 하프코트",
+    "description": "와르(WAAR)의 WHJ-02 트윌 하프 코트_브라운. 여성의류 > 아우터 > 하프코트 상품입니다. 제조국: 대한민국.",
+    "options": [
+     {
+      "id": "0",
+      "label": "상품 페이지 옵션",
+      "sku": "4370593",
+      "price": 107100,
+      "currency": "KRW",
+      "stock": "in"
+     }
+    ],
+    "images": [
+     {
+      "url": "https://img.29cm.co.kr/item/x/4370593_0.jpg",
+      "alt": ""
+     },
+     {
+      "url": "https://img.29cm.co.kr/item/x/4370593_1.jpg",
+      "alt": ""
+     },
+     {
+      "url": "https://img.29cm.co.kr/item/x/4370593_2.jpg",
+      "alt": ""
+     },
+     {
+      "url": "https://img.29cm.co.kr/item/x/4370593_3.jpg",
+      "alt": ""
+     }
+    ],
+    "checkedAt": "2026-12-08T12:50:54.053Z"
+   }
+  },
+  {
+   "url": "https://www.29cm.co.kr/products/4363239",
+   "status": 200,
+   "response": {
+    "url": "https://www.29cm.co.kr/products/4363239",
+    "title": "코지 울 핸드메이드 코트 Cozy Wool handmade coat",
+    "brand": "티백",
+    "vendor": "티백",
+    "type": "여성의류 > 아우터 > 롱코트",
+    "description": "티백(TIBAEG)의 코지 울 핸드메이드 코트 Cozy Wool handmade coat. 여성의류 > 아우터 > 롱코트 상품입니다. 소재: 모 90%, 나일론 10%. 제조국: 대한민국.",
+    "options": [
+     {
+      "id": "0",
+      "label": "상품 페이지 옵션",
+      "sku": "4363239",
+      "price": 420420,
+      "currency": "KRW",
+      "stock": "in"
+     }
+    ],
+    "images": [
+     {
+      "url": "https://img.29cm.co.kr/item/x/4363239_0.jpg",
+      "alt": ""
+     },
+     {
+      "url": "https://img.29cm.co.kr/item/x/4363239_1.jpg",
+      "alt": ""
+     },
+     {
+      "url": "https://img.29cm.co.kr/item/x/4363239_2.jpg",
+      "alt": ""
+     },
+     {
+      "url": "https://img.29cm.co.kr/item/x/4363239_3.jpg",
+      "alt": ""
+     }
+    ],
+    "checkedAt": "2026-12-08T12:50:55.477Z"
+   }
+  },
+  {
+   "url": "https://www.29cm.co.kr/products/4277347",
+   "status": 200,
+   "response": {
+    "url": "https://www.29cm.co.kr/products/4277347",
+    "title": "COTTON RAGLAN COAT (PURPLE)",
+    "brand": "포코포스카",
+    "vendor": "포코포스카",
+    "type": "여성의류 > 아우터 > 트렌치 코트",
+    "description": "포코포스카(poko.fosca)의 COTTON RAGLAN COAT (PURPLE). 여성의류 > 아우터 > 트렌치 코트 상품입니다. 소재: SHELL: POLYESTER 43 NYLON 18 COTTON 39 LINING: COTTON 100. 제조국: Republic of Korea.",
+    "options": [
+     {
+      "id": "0",
+      "label": "상품 페이지 옵션",
+      "sku": "4277347",
+      "price": 330000,
+      "currency": "KRW",
+      "stock": "in"
+     }
+    ],
+    "images": [
+     {
+      "url": "https://img.29cm.co.kr/item/x/4277347_0.jpg",
+      "alt": ""
+     },
+     {
+      "url": "https://img.29cm.co.kr/item/x/4277347_1.jpg",
+      "alt": ""
+     }
+    ],
+    "checkedAt": "2026-12-08T12:50:57.711Z"
+   }
+  },
+  {
+   "url": "https://www.musinsa.com/products/4343114",
+   "status": 502,
+   "response": {
+    "error": "판매처에서 상품 정보를 가져오지 못했어요."
+   }
+  },
+  {
+   "url": "https://www.musinsa.com/products/2731580",
+   "status": 502,
+   "response": {
+    "error": "판매처에서 상품 정보를 가져오지 못했어요."
+   }
+  },
+  {
+   "url": "https://www.musinsa.com/products/5847878",
+   "status": 502,
+   "response": {
+    "error": "판매처에서 상품 정보를 가져오지 못했어요."
+   }
+  },
+  {
+   "url": "https://www.musinsa.com/products/4928458",
+   "status": 502,
+   "response": {
+    "error": "판매처에서 상품 정보를 가져오지 못했어요."
+   }
+  },
+  {
+   "url": "https://www.musinsa.com/products/4681014",
+   "status": 502,
+   "response": {
+    "error": "판매처에서 상품 정보를 가져오지 못했어요."
+   }
+  },
+  {
+   "url": "https://www.musinsa.com/products/6808530",
+   "status": 502,
+   "response": {
+    "error": "판매처에서 상품 정보를 가져오지 못했어요."
+   }
+  },
+  {
+   "url": "https://www.wconcept.co.kr/Product/301700983",
+   "status": 502,
+   "response": {
+    "error": "판매처에서 상품 정보를 가져오지 못했어요."
+   }
+  },
+  {
+   "url": "https://www.wconcept.co.kr/Product/301681399",
+   "status": 502,
+   "response": {
+    "error": "판매처에서 상품 정보를 가져오지 못했어요."
+   }
+  },
+  {
+   "url": "https://www.wconcept.co.kr/Product/301683080",
+   "status": 502,
+   "response": {
+    "error": "판매처에서 상품 정보를 가져오지 못했어요."
+   }
+  },
+  {
+   "url": "https://www.wconcept.co.kr/Product/301485355",
+   "status": 502,
+   "response": {
+    "error": "판매처에서 상품 정보를 가져오지 못했어요."
+   }
+  },
+  {
+   "url": "https://www.wconcept.co.kr/Product/306075541",
+   "status": 502,
+   "response": {
+    "error": "판매처에서 상품 정보를 가져오지 못했어요."
+   }
+  },
+  {
+   "url": "https://www.taylorstitch.com/products/workhorse-jacket-in-navy-chipped-canvas-2311",
+   "status": 200,
+   "response": {
+    "url": "https://www.taylorstitch.com/products/workhorse-jacket-in-navy-chipped-canvas-2311",
+    "title": "The Workhorse Jacket in Navy Chipped Canvas",
+    "brand": "Taylor Stitch",
+    "vendor": "Taylor Stitch",
+    "type": "Outerwear",
+    "description": "The Workhorse Jacket in Navy Chipped Canvas from Taylor Stitch 13-oz. 100% organic cotton. Custom developed for Taylor Stitch. 8.5-oz. 100% organic cotton corduroy on the collar and inside cuffs.",
+    "options": [
+     {
+      "id": "0",
+      "label": "XS - 36",
+      "size": "XS - 36",
+      "sku": "2311WJNCC36",
+      "price": 148.8,
+      "currency": "USD"
+     },
+     {
+      "id": "1",
+      "label": "S - 38",
+      "size": "S - 38",
+      "sku": "2311WJNCC38",
+      "price": 148.8,
+      "currency": "USD"
+     },
+     {
+      "id": "2",
+      "label": "M - 40",
+      "size": "M - 40",
+      "sku": "2311WJNCC40",
+      "price": 148.8,
+      "currency": "USD"
+     },
+     {
+      "id": "3",
+      "label": "L - 42",
+      "size": "L - 42",
+      "sku": "2311WJNCC42",
+      "price": 148.8,
+      "currency": "USD"
+     },
+     {
+      "id": "4",
+      "label": "XL - 44",
+      "size": "XL - 44",
+      "sku": "2311WJNCC44",
+      "price": 148.8,
+      "currency": "USD"
+     },
+     {
+      "id": "5",
+      "label": "XXL - 46",
+      "size": "XXL - 46",
+      "sku": "2311WJNCC46",
+      "price": 148.8,
+      "currency": "USD"
+     }
+    ],
+    "images": [
+     {
+      "url": "https://cdn.shopify.com/s/files/1/0070/1922/files/workhorse-jacket-in-navy-chipped-canvas-2311_0.jpg",
+      "alt": "flatlay of The Workhorse Jacket in Navy Chipped Canvas"
+     },
+     {
+      "url": "https://cdn.shopify.com/s/files/1/0070/1922/files/workhorse-jacket-in-navy-chipped-canvas-2311_1.jpg",
+      "alt": "flatlay of The Workhorse Jacket in Navy Chipped Canvas, shown open"
+     },
+     {
+      "url": "https://cdn.shopify.com/s/files/1/0070/1922/files/workhorse-jacket-in-navy-chipped-canvas-2311_2.jpg",
+      "alt": ""
+     },
+     {
+      "url": "https://cdn.shopify.com/s/files/1/0070/1922/files/workhorse-jacket-in-navy-chipped-canvas-2311_3.jpg",
+      "alt": "material shot of the YKK zipper"
+     }
+    ],
+    "checkedAt": "2026-12-08T12:51:34.411Z"
+   }
+  },
+  {
+   "url": "https://www.taylorstitch.com/products/hangar-jacket-in-espresso",
+   "status": 200,
+   "response": {
+    "url": "https://www.taylorstitch.com/products/hangar-jacket-in-espresso",
+    "title": "The Hangar Jacket in Espresso",
+    "brand": "Taylor Stitch",
+    "vendor": "Taylor Stitch",
+    "type": "Outerwear",
+    "description": "The Hangar Jacket in Espresso from Taylor Stitch 3-oz. cowhide. Cotton twill lining in the torso Viscose sleeve lining.",
+    "options": [
+     {
+      "id": "0",
+      "label": "XS - 36",
+      "size": "XS - 36",
+      "sku": "2109HJE36",
+      "price": 798.4,
+      "currency": "USD"
+     },
+     {
+      "id": "1",
+      "label": "S - 38",
+      "size": "S - 38",
+      "sku": "2109HJE38",
+      "price": 798.4,
+      "currency": "USD"
+     },
+     {
+      "id": "2",
+      "label": "M - 40",
+      "size": "M - 40",
+      "sku": "2109HJE40",
+      "price": 798.4,
+      "currency": "USD"
+     },
+     {
+      "id": "3",
+      "label": "L - 42",
+      "size": "L - 42",
+      "sku": "2109HJE42",
+      "price": 798.4,
+      "currency": "USD"
+     },
+     {
+      "id": "4",
+      "label": "XL - 44",
+      "size": "XL - 44",
+      "sku": "2109HJE44",
+      "price": 798.4,
+      "currency": "USD"
+     },
+     {
+      "id": "5",
+      "label": "XXL - 46",
+      "size": "XXL - 46",
+      "sku": "2109HJE46",
+      "price": 798.4,
+      "currency": "USD"
+     }
+    ],
+    "images": [
+     {
+      "url": "https://cdn.shopify.com/s/files/1/0070/1922/files/hangar-jacket-in-espresso_0.jpg",
+      "alt": "flatlay"
+     },
+     {
+      "url": "https://cdn.shopify.com/s/files/1/0070/1922/files/hangar-jacket-in-espresso_1.jpg",
+      "alt": "open flatlay"
+     },
+     {
+      "url": "https://cdn.shopify.com/s/files/1/0070/1922/files/hangar-jacket-in-espresso_2.jpg",
+      "alt": "back flatlay"
+     },
+     {
+      "url": "https://cdn.shopify.com/s/files/1/0070/1922/files/hangar-jacket-in-espresso_3.jpg",
+      "alt": "material shot of collar"
+     }
+    ],
+    "checkedAt": "2026-12-08T12:51:35.622Z"
+   }
+  },
+  {
+   "url": "https://www.taylorstitch.com/products/shifter-jacket-in-dark-grey-pigment-canvas-2602",
+   "status": 200,
+   "response": {
+    "url": "https://www.taylorstitch.com/products/shifter-jacket-in-dark-grey-pigment-canvas-2602",
+    "title": "The Shifter Jacket in Dark Grey Pigment Canvas",
+    "brand": "Taylor Stitch",
+    "vendor": "Taylor Stitch",
+    "type": "Outerwear",
+    "description": "The Shifter Jacket in Dark Grey Pigment Canvas from Taylor Stitch 10.5-oz. 100% organic cotton canvas. Stone washed for a worn in look and feel.",
+    "options": [
+     {
+      "id": "0",
+      "label": "XS - 36",
+      "size": "XS - 36",
+      "sku": "2602SJDGPC36",
+      "price": 145.6,
+      "currency": "USD"
+     },
+     {
+      "id": "1",
+      "label": "S - 38",
+      "size": "S - 38",
+      "sku": "2602SJDGPC38",
+      "price": 145.6,
+      "currency": "USD"
+     },
+     {
+      "id": "2",
+      "label": "M - 40",
+      "size": "M - 40",
+      "sku": "2602SJDGPC40",
+      "price": 145.6,
+      "currency": "USD"
+     },
+     {
+      "id": "3",
+      "label": "L - 42",
+      "size": "L - 42",
+      "sku": "2602SJDGPC42",
+      "price": 145.6,
+      "currency": "USD"
+     },
+     {
+      "id": "4",
+      "label": "XL - 44",
+      "size": "XL - 44",
+      "sku": "2602SJDGPC44",
+      "price": 145.6,
+      "currency": "USD"
+     },
+     {
+      "id": "5",
+      "label": "XXL - 46",
+      "size": "XXL - 46",
+      "sku": "2602SJDGPC46",
+      "price": 145.6,
+      "currency": "USD"
+     }
+    ],
+    "images": [
+     {
+      "url": "https://cdn.shopify.com/s/files/1/0070/1922/files/shifter-jacket-in-dark-grey-pigment-canvas-2602_0.jpg",
+      "alt": "flatlay of The Shifter Jacket in Dark Grey Pigment Canvas"
+     },
+     {
+      "url": "https://cdn.shopify.com/s/files/1/0070/1922/files/shifter-jacket-in-dark-grey-pigment-canvas-2602_1.jpg",
+      "alt": ""
+     },
+     {
+      "url": "https://cdn.shopify.com/s/files/1/0070/1922/files/shifter-jacket-in-dark-grey-pigment-canvas-2602_2.jpg",
+      "alt": "material shot of the collar"
+     }
+    ],
+    "checkedAt": "2026-12-08T12:51:36.721Z"
+   }
+  },
+  {
+   "url": "https://www.taylorstitch.com/products/ojai-jacket-in-organic-navy-foundation-twill-2307",
+   "status": 200,
+   "response": {
+    "url": "https://www.taylorstitch.com/products/ojai-jacket-in-organic-navy-foundation-twill-2307",
+    "title": "The Ojai Jacket in Organic Navy Foundation Twill",
+    "brand": "Taylor Stitch",
+    "vendor": "Taylor Stitch",
+    "type": "Outerwear",
+    "description": "The Ojai Jacket in Organic Navy Foundation Twill from Taylor Stitch 8-oz. 100% organic cotton. Washed for a soft, lived-in feel.",
+    "options": [
+     {
+      "id": "0",
+      "label": "XS - 36",
+      "size": "XS - 36",
+      "sku": "2307OJON36",
+      "price": 198,
+      "currency": "USD"
+     },
+     {
+      "id": "1",
+      "label": "S - 38",
+      "size": "S - 38",
+      "sku": "2307OJON38",
+      "price": 198,
+      "currency": "USD"
+     },
+     {
+      "id": "2",
+      "label": "M - 40",
+      "size": "M - 40",
+      "sku": "2307OJON40",
+      "price": 198,
+      "currency": "USD"
+     },
+     {
+      "id": "3",
+      "label": "L - 42",
+      "size": "L - 42",
+      "sku": "2307OJON42",
+      "price": 198,
+      "currency": "USD"
+     },
+     {
+      "id": "4",
+      "label": "XL - 44",
+      "size": "XL - 44",
+      "sku": "2307OJON44",
+      "price": 198,
+      "currency": "USD"
+     },
+     {
+      "id": "5",
+      "label": "XXL - 46",
+      "size": "XXL - 46",
+      "sku": "2307OJON46",
+      "price": 198,
+      "currency": "USD"
+     }
+    ],
+    "images": [
+     {
+      "url": "https://cdn.shopify.com/s/files/1/0070/1922/files/ojai-jacket-in-organic-navy-foundation-twill-2307_0.jpg",
+      "alt": "flatlay of The Ojai Chore Jacket in Navy Foundation Twill"
+     },
+     {
+      "url": "https://cdn.shopify.com/s/files/1/0070/1922/files/ojai-jacket-in-organic-navy-foundation-twill-2307_1.jpg",
+      "alt": ""
+     },
+     {
+      "url": "https://cdn.shopify.com/s/files/1/0070/1922/files/ojai-jacket-in-organic-navy-foundation-twill-2307_2.jpg",
+      "alt": "material shot of the collar"
+     }
+    ],
+    "checkedAt": "2026-12-08T12:51:39.182Z"
+   }
+  },
+  {
+   "url": "https://www.taylorstitch.com/products/station-jacket-in-petrol-blue-broken-twill-2603",
+   "status": 200,
+   "response": {
+    "url": "https://www.taylorstitch.com/products/station-jacket-in-petrol-blue-broken-twill-2603",
+    "title": "The Station Jacket in Petrol Blue Broken Twill",
+    "brand": "Taylor Stitch",
+    "vendor": "Taylor Stitch",
+    "type": "Outerwear",
+    "description": "The Station Jacket in Petrol Blue Broken Twill from Taylor Stitch 9.5-oz. 100% organic cotton broken twill. 6-oz. 100% organic cotton SF map pocketing.",
+    "options": [
+     {
+      "id": "0",
+      "label": "XS - 36",
+      "size": "XS - 36",
+      "sku": "2603SJPBBT36",
+      "price": 159.6,
+      "currency": "USD"
+     },
+     {
+      "id": "1",
+      "label": "S - 38",
+      "size": "S - 38",
+      "sku": "2603SJPBBT38",
+      "price": 159.6,
+      "currency": "USD"
+     },
+     {
+      "id": "2",
+      "label": "M - 40",
+      "size": "M - 40",
+      "sku": "2603SJPBBT40",
+      "price": 159.6,
+      "currency": "USD"
+     },
+     {
+      "id": "3",
+      "label": "L - 42",
+      "size": "L - 42",
+      "sku": "2603SJPBBT42",
+      "price": 159.6,
+      "currency": "USD"
+     },
+     {
+      "id": "4",
+      "label": "XL - 44",
+      "size": "XL - 44",
+      "sku": "2603SJPBBT44",
+      "price": 159.6,
+      "currency": "USD"
+     },
+     {
+      "id": "5",
+      "label": "XXL - 46",
+      "size": "XXL - 46",
+      "sku": "2603SJPBBT46",
+      "price": 159.6,
+      "currency": "USD"
+     }
+    ],
+    "images": [
+     {
+      "url": "https://cdn.shopify.com/s/files/1/0070/1922/files/station-jacket-in-petrol-blue-broken-twill-2603_0.jpg",
+      "alt": "flatlay of The Station Jacket in Petrol Blue Broken Twill"
+     },
+     {
+      "url": "https://cdn.shopify.com/s/files/1/0070/1922/files/station-jacket-in-petrol-blue-broken-twill-2603_1.jpg",
+      "alt": "material shot of the collar"
+     }
+    ],
+    "checkedAt": "2026-12-08T12:51:41.187Z"
+   }
+  }
+ ],
+ "truth": {
+  "https://www.29cm.co.kr/products/4277306": {
+   "title": "COTTON RAGLAN COAT (PALE BLUE)",
+   "brand": "포코포스카",
+   "list": 480000,
+   "material": true
+  },
+  "https://www.29cm.co.kr/products/4344725": {
+   "title": "loop toggle half coat (navy)",
+   "brand": "아우브아워",
+   "list": 378000,
+   "material": true
+  },
+  "https://www.29cm.co.kr/products/1256092": {
+   "material": true
+  },
+  "https://www.29cm.co.kr/products/4363239": {
+   "material": true
+  },
+  "https://www.29cm.co.kr/products/4277347": {
+   "material": true
+  },
+  "https://www.29cm.co.kr/products/4370593": {
+   "material": false
+  },
+  "https://www.taylorstitch.com/products/workhorse-jacket-in-navy-chipped-canvas-2311": {
+   "title": "The Workhorse Jacket in Navy Chipped Canvas",
+   "material": true,
+   "style": "2311WJNCC"
+  },
+  "https://www.taylorstitch.com/products/hangar-jacket-in-espresso": {
+   "title": "The Hangar Jacket in Espresso",
+   "material": true,
+   "style": "2109HJE"
+  },
+  "https://www.taylorstitch.com/products/shifter-jacket-in-dark-grey-pigment-canvas-2602": {
+   "title": "The Shifter Jacket in Dark Grey Pigment Canvas",
+   "material": true,
+   "style": "2602SJDGPC"
+  },
+  "https://www.taylorstitch.com/products/ojai-jacket-in-organic-navy-foundation-twill-2307": {
+   "material": true,
+   "style": "2307OJON"
+  },
+  "https://www.taylorstitch.com/products/station-jacket-in-petrol-blue-broken-twill-2603": {
+   "title": "The Station Jacket in Petrol Blue Broken Twill",
+   "material": true,
+   "style": "2603SJPBBT"
+  }
+ }
+}

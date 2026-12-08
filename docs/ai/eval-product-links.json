@@ -1,0 +1,68 @@
+{
+ "date": "2026-12-08T13:00:23.505Z",
+ "source": "Preview api/product responses for real product pages, 2026-12-08 (Vercel iad1). Descriptions trimmed, image URLs abbreviated. Musinsa/W컨셉 returned 502 from the server (not retried, not bypassed).",
+ "shops": {
+  "www.29cm.co.kr": {
+   "tried": 6,
+   "ok": 6
+  },
+  "www.musinsa.com": {
+   "tried": 6,
+   "ok": 0
+  },
+  "www.wconcept.co.kr": {
+   "tried": 5,
+   "ok": 0
+  },
+  "www.taylorstitch.com": {
+   "tried": 5,
+   "ok": 5
+  }
+ },
+ "accuracy": {
+  "title": "6/6",
+  "brand": "2/2",
+  "list": "2/2",
+  "material": "11/11",
+  "style": "5/5",
+  "image": "5/5"
+ },
+ "matching": [
+  {
+   "a": "4277306",
+   "b": "4277347",
+   "expect": "same_other_color",
+   "got": "same_other_color",
+   "reasons": [
+    "같은 브랜드·같은 상품명(색상 표기만 다름)"
+   ]
+  },
+  {
+   "a": "4277306",
+   "b": "4344725",
+   "expect": "same_category",
+   "got": "same_category",
+   "reasons": [
+    "같은 분류"
+   ]
+  },
+  {
+   "a": "workhorse-jacket-in-navy-chipped-canvas-2311",
+   "b": "workhorse-jacket-in-navy-chipped-canvas-2311",
+   "expect": "same",
+   "got": "same",
+   "reasons": [
+    "품번 일치"
+   ]
+  },
+  {
+   "a": "shifter-jacket-in-dark-grey-pigment-canvas-2602",
+   "b": "station-jacket-in-petrol-blue-broken-twill-2603",
+   "expect": "same_category",
+   "got": "same_category",
+   "reasons": [
+    "같은 분류"
+   ]
+  }
+ ]
+}

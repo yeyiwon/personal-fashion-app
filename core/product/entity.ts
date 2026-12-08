@@ -56,6 +56,26 @@ export function parsePrice(text: unknown, fallbackCurrency = 'KRW'): { amount: n
   return Number.isFinite(amount) ? { amount, currency } : null;
 }
 
+/** Size suffixes on per-variant SKUs (…36, …-M, …XL) → the shared style code, when at least 6 characters are common. */
+export function styleCode(skus: string[]) {
+  const n = [...new Set(skus.map(normalizeSku).filter(Boolean))];
+  if (n.length <= 1) return n[0] ?? '';
+  let p = n[0];
+  for (const s of n) while (!s.startsWith(p)) p = p.slice(0, -1);
+  // Drop a trailing partial size token (e.g. "2311WJNCC3" from 36/38 → keep letters before digits of the size).
+  return p.length >= 6 ? p.replace(/\d$/, m => (n.every(s => /\d{2}$/.test(s)) ? '' : m)) : '';
+}
+/** Material from free text: Korean "소재: …" or English fibre percentages ("100% organic cotton"). */
+export function materialFromText(text?: string | null) {
+  const t = (text ?? '').replace(/\s+/g, ' ');
+  const ko = t.match(/(?:소재|혼용률|원단)\s*[:：]\s*([^.。\n]{3,80})/);
+  if (ko) return ko[1].trim();
+  const en = t.match(/\b(\d{1,3}%\s*(?:organic |recycled |merino |lambs?wool |virgin )?(?:cotton|wool|linen|silk|cashmere|nylon|polyester|viscose|leather|cowhide|alpaca|mohair)[^.]{0,40})/i);
+  if (en) return en[1].trim();
+  const hide = t.match(/\b(\d+(?:\.\d+)?-oz\.?\s*(?:cowhide|leather|suede))/i);
+  return hide ? hide[1].trim() : '';
+}
+
 /** Raw catalog/extraction output (any connector) → entity with per-field evidence. */
 export interface RawProduct {
   url?: string; title?: string; brand?: string; vendor?: string; sku?: string; type?: string; category?: string; color?: string; material?: string;
@@ -67,8 +87,10 @@ export interface RawProduct {
 export function normalizeProduct(raw: RawProduct, source: EvidenceSource, checkedAt = new Date().toISOString()): ProductEntity {
   const opts = (raw.options ?? []).slice(0, 250).map(o => ({ label: (o.label ?? '').trim(), sku: normalizeSku(o.sku) || null, color: o.color?.trim() || null, size: o.size?.trim() || null,
     price: typeof o.price === 'number' && Number.isFinite(o.price) ? o.price : null, currency: o.currency?.trim() || null }));
-  const skus = [...new Set(opts.map(o => o.sku).filter(Boolean))];
-  const sku = normalizeSku(raw.sku) || (skus.length === 1 ? skus[0]! : '');
+  // A page number reported as "sku" (29CM) identifies the page, not the style; it is not a style code.
+  const pageId = (() => { try { return new URL(raw.url ?? '').pathname.split('/').filter(Boolean).pop() ?? ''; } catch { return ''; } })();
+  const notPage = (x: string | null | undefined) => (x && normalizeSku(x) !== normalizeSku(pageId) ? x : '');
+  const sku = normalizeSku(notPage(raw.sku)) || styleCode(opts.map(o => notPage(o.sku)).filter(Boolean));
   const prices = opts.filter(o => o.price !== null).map(o => ({ amount: o.price!, currency: o.currency ?? raw.currency ?? 'KRW' }));
   // One list price only when all options agree; differing option prices stay per option.
   const one = prices.length && prices.every(p => p.amount === prices[0].amount && p.currency === prices[0].currency) ? prices[0] : null;
@@ -84,7 +106,8 @@ export function normalizeProduct(raw: RawProduct, source: EvidenceSource, checke
     sku: confirmed(sku || null, source, checkedAt),
     category: confirmed((raw.category ?? raw.type)?.trim(), source, checkedAt),
     color: confirmed(raw.color?.trim() || (colors.length === 1 ? colors[0] : null), source, checkedAt),
-    material: confirmed(raw.material?.trim(), source, checkedAt),
+    // Material stated by the seller in the description counts as the seller's statement (same source).
+    material: confirmed(raw.material?.trim() || materialFromText(raw.description) || null, source, checkedAt),
     pattern: confirmed(raw.pattern?.trim(), source, checkedAt),
     silhouette: confirmed(raw.silhouette?.trim(), source, checkedAt),
     options: opts,

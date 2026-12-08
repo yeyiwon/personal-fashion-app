@@ -129,7 +129,12 @@ function Shelf({ page, go }: PageProps) {
   // on the wishlist, the chosen product is the selection and a look opens in direct styling.
   const [shelf,setShelf]=useState<HTMLDivElement|null>(null);
   const [,setPins]=useScopedState<string[]>('look.pinned',[]);
-  const chosen=wish&&tools?tools.item:null;
+  // The last tapped wishlist piece stays the conversation's subject after its floating tools close
+  // (opening the chat closes them); the chat header names it, and a page change clears it.
+  const [focusItem,setFocusItem]=useState<typeof stylingGarments[number]|null>(null);
+  useEffect(()=>setFocusItem(null),[page,mode]);
+  useEffect(()=>{if(tools?.item)setFocusItem(tools.item);},[tools]);
+  const chosen=wish?(tools?.item??(focusItem&&stylingGarments.some(g=>g.id===focusItem.id&&g.ownership==='candidate')?focusItem:null)):null;
   useWorkContext('closet-shelf',wish?{kind:'wishlist',label:chosen?'위시리스트 · '+chosen.name:'위시리스트',
       selection:chosen?{garmentId:chosen.id}:undefined,wishlist:{ids:stylingGarments.filter(g=>g.ownership==='candidate').map(g=>g.id).slice(0,24)},revision:revisionOf([]),
       actions:{applyOutfit:ids=>{setTools(null);setEditLookId(null);setPins([]);setSelectedIds(ids);go('direct');return {ok:true,message:'직접 코디에서 입어 볼 수 있어요. 위시리스트 상품은 구매 후보로 표시돼요.'};}}}

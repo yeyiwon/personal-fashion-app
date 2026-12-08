@@ -44,6 +44,12 @@
 | Knowledge Graph | `agent/knowledge.ts` | PRODUCT | 옷·코디·착용일·여행·취향 관계를 기존 저장소에서 계산(record/stated/inferred). 그래프 DB 없음. |
 | Run verification | `agent/verifyRun.ts` | PRODUCT | CORE 검증기 위의 BELLO 규칙(소유·고정·여행 날짜·준비물·가격·거짓 보고). |
 | Agent tasks UI | `agent/agentTasks.ts`, `ContextChat` TaskTrail | PRODUCT | |
+| Product Entity / Evidence | `core/product/entity.ts` | CORE | 필드별 출처·확인 시각·상태, 정규화(품번·브랜드·URL·가격·스타일 코드·소재 문장). |
+| Price Intelligence | `core/product/price.ts` | CORE | 같은 상품 키만 비교, 신선도·배송비·품절·이력. |
+| Product Matching | `core/product/match.ts` | CORE | 이미지 해시·히스토그램·마스크·에지 + 텍스트 규칙 결합. 모델 다운로드 없음. |
+| Shopping Query | `core/product/query.ts` (어휘는 `agent/shoppingQuery.ts` PRODUCT) | CORE | 가격 범위·제외·관계 표현 파서. |
+| MCP Server / Client / Schema | `core/mcp/*` | CORE | 인증·권한·검증·감사·비신뢰 결과·주입 감지. |
+| BELLO MCP tools | `agent/mcpTools.ts`, `scripts/bello-mcp.mjs` | PRODUCT | |
 | Domain | `domain.ts`, `lookEngine.ts`, `shoppingIntelligence.ts`, `tripWeather.ts`, `journeys.ts`, `wardrobeIntelligence.ts` | PRODUCT | |
 
 ## 재사용 후보 프로젝트 (확인 전)

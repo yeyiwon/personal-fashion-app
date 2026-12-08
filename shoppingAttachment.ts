@@ -1,4 +1,5 @@
 import {recordProductPrices} from './agent/priceLog';
+import {materialFromText} from './core/product/entity';
 import {CATEGORIES,type Category} from './domain';
 import {matchingOption,catalogSwatch} from './captureSearch';
 import {swatches} from './fashionColors';
@@ -30,7 +31,7 @@ export async function readShoppingLink(url:string,signal:AbortSignal):Promise<Sh
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data.url));
   const id='link-'+Array.from(new Uint8Array(digest).slice(0,16),n=>n.toString(16).padStart(2,'0')).join('');
   return {id,name:String(data.title).slice(0,80),at:new Date().toISOString(),url:data.url,
-    brand:data.brand||data.vendor,material:data.material?.slice(0,80),category:categoryFromText([data.type,data.title].join(' ')),
+    brand:data.brand||data.vendor,material:(data.material||materialFromText(data.description))?.slice(0,80)||undefined,category:categoryFromText([data.type,data.title].join(' ')),
     image:source?.file,merchantImages:(Array.isArray(data.images)?data.images:[]).map((img:{url?:string})=>img.url).filter((url:unknown)=>typeof url==='string').slice(0,60),options,optionId:matchingOption(options,url,'')?.id,sizeChart:data.sizeChart};
 }
 export async function readShoppingPhoto(blob:Blob,color:string,mode:Mode,signal:AbortSignal):Promise<ShoppingAttachment>{

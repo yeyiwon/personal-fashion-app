@@ -18,3 +18,47 @@
 .shopping-review .purchase-facts dt{color:rgb(36 38 40 / .5)}
 .shopping-review .purchase-facts dd{margin:0;color:rgb(36 38 40 / .9)}
 .shopping-review .purchase-facts>div[data-unknown] dd{color:rgb(36 38 40 / .46)}
+/* ---- Purchase review, editorial composition (2026-12): the product photo leads, relations and looks follow. */
+.shopping-review header.shopping-hero{display:grid;grid-template-columns:1fr;gap:12px;align-items:stretch}
+.shopping-review .shopping-hero-stage{display:grid;place-items:center;height:clamp(220px,38dvh,340px);border-radius:26px;
+  background:radial-gradient(110% 80% at 50% 18%,rgb(255 255 255 / .96),rgb(238 236 245 / .72) 70%);box-shadow:0 0 0 .5px rgb(44 36 64 / .08),0 24px 48px -36px rgb(44 36 64 / .45)}
+.shopping-review .shopping-hero-stage>*{width:72%;height:86%}
+.shopping-review .shopping-hero-stage img{width:100%;height:100%;object-fit:contain}
+.shopping-review header.shopping-hero>div{display:grid;gap:4px}
+.shopping-review header.shopping-hero small{font-size:12px;color:rgb(36 38 40 / .52)}
+.shopping-review header.shopping-hero strong{font-size:22px;line-height:1.25;letter-spacing:-.01em}
+.shopping-review .shopping-palette{display:flex;gap:0;margin-top:6px;height:10px;border-radius:5px;overflow:hidden;width:min(220px,60%);box-shadow:0 0 0 .5px rgb(44 36 64 / .1)}
+.shopping-review .shopping-palette i{flex:1}
+.shopping-review .shopping-palette i[data-lead]{flex:2}
+.shopping-review .shopping-verdict{margin:16px 0 6px;padding:0 0 0 14px;border-left:2px solid rgb(36 38 40 / .85)}
+.shopping-review .shopping-verdict h3{margin:0 0 4px;font-size:17px}
+.shopping-review .shopping-verdict p{margin:0;color:rgb(36 38 40 / .72);line-height:1.5}
+.shopping-review .shopping-relations h4,.shopping-review .shopping-looks-compare h4,.shopping-review .shopping-prices h4{margin:18px 0 8px;font-size:13px;font-weight:600;color:rgb(36 38 40 / .6)}
+.shopping-review .shopping-relations ol{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,46%);gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0;padding:0 0 4px;list-style:none}
+.shopping-review .shopping-relations li{scroll-snap-align:start;display:grid;gap:6px;padding:10px;border-radius:18px;background:rgb(255 255 255 / .5);box-shadow:0 0 0 .5px rgb(44 36 64 / .08)}
+.shopping-review .shopping-relations li[data-kind=duplicate]{box-shadow:inset 0 0 0 1.5px rgb(36 38 40 / .7)}
+.shopping-review .shopping-relations .relation-photo{display:grid;place-items:center;height:96px}
+.shopping-review .shopping-relations .relation-photo>*{height:100%;width:auto;max-width:100%}
+.shopping-review .shopping-relations li>span:last-child{display:grid;gap:2px}
+.shopping-review .shopping-relations small{font-size:11.5px;color:rgb(36 38 40 / .5)}
+.shopping-review .shopping-relations strong{font-size:13.5px}
+.shopping-review .shopping-relations em{font-style:normal;font-size:12px;line-height:1.35;color:rgb(36 38 40 / .65)}
+.shopping-review .shopping-looks-compare{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shopping-review .shopping-looks-compare .shopping-look{display:grid;gap:6px;align-content:start;padding:10px;border-radius:20px;background:rgb(255 255 255 / .42);box-shadow:0 0 0 .5px rgb(44 36 64 / .07)}
+.shopping-review .shopping-looks-compare .shopping-look[data-with]{background:rgb(255 255 255 / .78);box-shadow:0 0 0 .5px rgb(44 36 64 / .1),0 14px 30px -24px rgb(44 36 64 / .5)}
+.shopping-review .shopping-looks-compare h4{grid-column:1/-1;margin:0}
+.shopping-review .shopping-looks-compare .shopping-look h4{margin:0;font-size:12.5px}
+.shopping-review .shopping-looks-compare .look-thumbnail{height:150px}
+.shopping-review .shopping-looks-compare p{margin:0;font-size:12px;color:rgb(36 38 40 / .6)}
+.shopping-review .shopping-looks-compare button{font-size:12.5px}
+.shopping-review .shopping-prices ul{margin:0;padding:0;list-style:none;display:grid}
+.shopping-review .shopping-prices li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-top:.5px solid rgb(44 36 64 / .08)}
+.shopping-review .shopping-prices li:first-child{border-top:0}
+.shopping-review .shopping-prices li small{grid-column:1/-1;font-size:11.5px;color:rgb(36 38 40 / .5)}
+.shopping-review .shopping-prices li[data-fresh=expired]{opacity:.5}
+.shopping-review .shopping-prices h4 small{font-weight:500;color:rgb(36 38 40 / .45)}
+/* GarmentPhoto brings its own box; inside these frames it must fit. */
+.shopping-review .shopping-hero-stage,.shopping-review .shopping-relations .relation-photo{overflow:hidden;position:relative}
+.shopping-review .shopping-hero-stage>*,.shopping-review .shopping-relations .relation-photo>*{position:absolute!important;inset:8%;width:auto!important;height:auto!important;max-width:none;min-height:0!important}
+.shopping-review .shopping-hero-stage img,.shopping-review .shopping-relations .relation-photo img{width:100%!important;height:100%!important;object-fit:contain;position:static}
+.shopping-review header.shopping-hero>.shopping-hero-stage img{flex:none}
