@@ -1,0 +1,6 @@
+{
+  "appId": "com.yeyiwon.bello.poc",
+  "appName": "bello PoC",
+  "webDir": "dist",
+  "ios": { "contentInset": "never", "limitsNavigationsToAppBoundDomains": false }
+}
