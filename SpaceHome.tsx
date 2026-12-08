@@ -24,6 +24,7 @@ import SearchField from './ui/SearchField';
 import { matchesGarment } from './fashionColors';
 import { firstConditions, arrange, suggestions, shuffleLook,localDate,dayText,recommendLooks,type Feedback,type Conditions,type LookOptions } from './lookEngine';
 import { lookKey as outfitKey, type WearRow } from './outfitHarmony';
+import { personalOrder, refreshRanker } from './learning/apply';
 import { openSession, addToSession, record, recordInGroup, exposeWhenSeen, currentSession } from './learning/recorder';
 import { recordSwap } from './styleMemory';
 import { useStyleMemory } from './useStyleMemory';
@@ -169,6 +170,8 @@ export default function SpaceHome({ go, paletteOpen=false, active=true, directSl
   // The look strip lists several candidates at once: each counts as exposed only when it was in view.
   const stripSession=useRef<string|null>(null);
   const choiceKeys=choices.map(c=>outfitKey(c.map(g=>g.id))).join(',');
+  // Personal ranking: load the applied model (and retrain when enough new records arrived) without blocking the page.
+  useEffect(()=>{if(productHome)void refreshRanker(wardrobeMode).catch(()=>{});},[productHome,wardrobeMode]);
   useEffect(()=>{
     stripSession.current=showLooks?openSession(wardrobeMode,{surface:'home-strip',candidates:choices.map(c=>c.map(g=>g.id)),...learnInput(firstConditions,{},'default')}):null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -340,13 +343,18 @@ export default function SpaceHome({ go, paletteOpen=false, active=true, directSl
       const climate=weather?homeClimate(weather):undefined;
       const eligible=items.filter(g=>!g.ownership || g.ownership==='owned' || pins.includes(g.id));
       const cond={...conditions,weather:climate??conditions.weather},options=homeOptions(climate);
-      ids=eligible.length===1 ? [eligible[0].id] : arrange(eligible,cond,options).map(g=>g.id);
-      automatic.current=[...ids].sort().join('|');
+      const top=eligible.length===1 ? [eligible[0].id] : arrange(eligible,cond,options).map(g=>g.id);
+      ids=top;
       if(eligible.length>1){
         // The policy's other top looks are candidates the person did not see; only the staged one is exposed.
-        const shown=ids,others=recommendLooks(eligible,cond,options,5).map(l=>l.ids).filter(o=>outfitKey(o)!==outfitKey(shown));
-        showOnStage(openSession(wardrobeMode,{surface:'home-auto',candidates:[shown,...others],...learnInput(cond,options,climate?'forecast':'default')}),shown);
+        // With the personal ranking switched on (MY), the person's own model re-orders the engine's candidates.
+        const engine=[top,...recommendLooks(eligible,cond,options,5).map(l=>l.ids).filter(o=>outfitKey(o)!==outfitKey(top))];
+        const input=learnInput(cond,options,climate?'forecast':'default');
+        const ranked=personalOrder(wardrobeMode,engine,input);
+        const chosen=ranked.order[0]??top;ids=chosen;
+        showOnStage(openSession(wardrobeMode,{surface:'home-auto',candidates:ranked.order,...input,modelVersion:ranked.model}),chosen);
       }
+      automatic.current=[...(ids??top)].sort().join('|');
     }else if(incoming)automatic.current=null;
     engine.current?.setItems(items, nodes.current, ids??[],productHome);
     // 옷 목록이 바뀔 때만 다시 구성한다. 저장된 코디는 첫 구성에만 쓴다.

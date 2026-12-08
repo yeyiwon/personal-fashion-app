@@ -60,3 +60,20 @@
 .rhythm-bars>span{height:100%;border-radius:3px;background:rgb(36 38 40 / .2);transform-origin:bottom}
 .rhythm-bars>span[data-now]{background:var(--brand-ink,#242628)}
 .wear-rhythm figcaption{justify-content:space-between}
+
+/* MY · personal ranking: one sentence of evidence, two bars that are the actual measured rates. */
+#root .ranker{display:grid;gap:12px;padding:12px 0 6px}
+#root .ranker-head{display:flex;align-items:center;gap:12px}
+#root .ranker-head>div{flex:1;min-width:0;display:grid;gap:3px}
+#root .ranker-head strong{font-size:14px;font-weight:600;color:var(--brand-ink)}
+#root .ranker-head small,#root .ranker-note{font-size:12.5px;color:rgb(36 38 40 / .62);line-height:1.45}
+#root .ranker-compare{display:grid;gap:7px}
+#root .ranker-compare>div{display:grid;grid-template-columns:76px 1fr 38px;align-items:center;gap:8px;font-size:12.5px;color:rgb(36 38 40 / .72)}
+#root .ranker-compare i{height:8px;border-radius:4px;background:rgb(36 38 40 / .07);position:relative;overflow:hidden}
+#root .ranker-compare i::after{content:"";position:absolute;inset:0 auto 0 0;width:calc(var(--v) * 100%);border-radius:inherit;background:rgb(36 38 40 / .28);
+  transform-origin:left;animation:ranker-grow .7s cubic-bezier(.3,.7,.2,1) both}
+#root .ranker-compare [data-model] i::after{background:var(--brand-ink)}
+#root .ranker-compare b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right;color:var(--brand-ink)}
+#root .ranker-compare>small{font-size:11.5px;color:rgb(36 38 40 / .5)}
+@keyframes ranker-grow{from{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){#root .ranker-compare i::after{animation:none}}

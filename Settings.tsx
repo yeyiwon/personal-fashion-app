@@ -1,4 +1,5 @@
 import {deviceStylistAvailable} from './stylistActions';
+import PersonalRanking from './ui/PersonalRanking';
 import {PaletteRibbon,WearRhythm} from './ui/StyleSignals';
 import RollingNumber from './ui/RollingNumber';
 import {ProactiveSettings} from './agent/ProactiveSettings';
@@ -206,6 +207,7 @@ function Account({go}:Pick<PageProps,'go'>){
           {!!activeLooks.length&&<span>기억한 코디 {activeLooks.length}개</span>}
           {!recentNotes.length&&!activeLooks.length&&<span>{chosen?'직접 고른 옷 · '+chosen.name:'아직 추천에 반영할 기억이 없어요.'}</span>}
     </>}>
+      <PersonalRanking/>
       <FlowLinks page="memory" go={go}/>
     </SettingSection>
     <section className="my-insights" aria-label="취향과 체형">

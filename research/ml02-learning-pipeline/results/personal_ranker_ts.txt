@@ -1,0 +1,6 @@
+TS personal ranker on simulated people (150 sessions, time split 70/30, 5 seeds)
+NumPy weight parity max diff 9.33e-15
+  latent 0: pairwise rule 0.512 → model 0.918, hit@1 0.543 → 0.889, NDCG@3 0.488 → 0.895, gate 5/5, train 26ms
+  latent 0.5: pairwise rule 0.494 → model 0.862, hit@1 0.459 → 0.818, NDCG@3 0.437 → 0.772, gate 5/5, train 9ms
+  latent 0.8: pairwise rule 0.554 → model 0.852, hit@1 0.558 → 0.823, NDCG@3 0.455 → 0.742, gate 5/5, train 8ms
+  null people false pass 2/60; gate opens (latent .5): 20일 0/5, 30일 4/5, 45일 2/5, 60일 4/5, 90일 5/5, 150일 5/5

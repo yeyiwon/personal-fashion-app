@@ -6,3 +6,4 @@ data/
 bello-학습기록*.json
 *.export.json
 ml02-learning-pipeline/.pool.json
+ml02-learning-pipeline/results/sim_exports/
