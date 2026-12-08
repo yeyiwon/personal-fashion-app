@@ -1,3 +1,4 @@
+import { chooseComposition, type Box, type Frame } from './core/layout/composition.ts';
 // HYBRID (see docs/core/core-inventory.md): collision search, balance and fit are generic; anchors and layering rules are fashion.
 // Work in physical stage pixels. The returned rectangle includes transparent image padding.
 export type Silhouette = {
@@ -237,4 +238,33 @@ export function composeLayout(
     }
   }
   return result;
+}
+
+/** Visible boxes of a layout (image boxes cut down to their silhouettes), for composition scoring. */
+export function visibleBoxes(items: Piece[], poses: Record<string, Pose>): Box[] {
+  return items.flatMap(p => { const q = poses[p.id]; if (!q) return []; const s = p.shape ?? fullShape();
+    const w = q.width * s.width, h = q.height * s.height;
+    const x = q.x + (s.left + s.width / 2 - .5) * q.width, y = q.y + (s.top + s.height / 2 - .5) * q.height;
+    return [{ id: p.id, x, y, w, h, overlapAllowance: p.category === '아우터' || p.category === '상의' || p.category === '원피스' ? .26 : .05 }]; });
+}
+/**
+ * Composition engine: score several candidate layouts and keep the best. Candidates are the anchored layout at
+ * three spreads and, when a previous layout exists, a CONTINUITY candidate where every piece that was already on
+ * the stage stays exactly where it was (only new pieces are placed). Changing the layout has a cost, so a swap
+ * moves the rest only when keeping them in place would look clearly worse.
+ */
+export function composeBest(items: Piece[], width: number, height: number, spread = 1, fixed: Record<string, { x: number; y: number }> = {},
+  composition: 'studio' | 'home' = 'studio', previous?: Record<string, Pose>, reserved: Frame['reserved'] = [], weights?: Partial<import('./core/layout/composition.ts').Weights>) {
+  const frame: Frame = { w: width, h: height, reserved };
+  const prevBoxes = previous ? visibleBoxes(items.filter(p => previous[p.id]), previous) : undefined;
+  const candidates: { layout: Record<string, Pose>; boxes: Box[]; name: string }[] = [];
+  if (previous && items.some(p => previous[p.id])) {
+    const keep = { ...Object.fromEntries(items.filter(p => previous[p.id]).map(p => [p.id, { x: previous[p.id]!.x, y: previous[p.id]!.y }])), ...fixed };
+    const kept = composeLayout(items, width, height, spread, keep, composition);
+    for (const p of items) if (previous[p.id] && !fixed[p.id]) kept[p.id] = { ...previous[p.id]! };
+    candidates.push({ layout: kept, boxes: visibleBoxes(items, kept), name: 'continuity' });
+  }
+  for (const s of [spread, spread * .92, spread * 1.08]) { const l = composeLayout(items, width, height, s, fixed, composition); candidates.push({ layout: l, boxes: visibleBoxes(items, l), name: 'spread ' + s.toFixed(2) }); }
+  const r = chooseComposition(candidates, frame, prevBoxes, weights);
+  return { layout: r.layout, chosen: candidates[r.index]!.name, scores: r.scores };
 }

@@ -15,7 +15,7 @@ import {PiCardsThree,PiSquaresFour,PiSortAscending,PiDotsThree,PiBookmarkSimple,
 import { Button, TextField } from "./ui/controls";
 import { BottomSheet, DropdownMenu } from './ui/choices';
 import LookThumbnail from './LookThumbnail';
-import { composeLayout, silhouette, type Silhouette } from './outfitLayout';
+import { composeBest, silhouette, type Silhouette } from './outfitLayout';
 import { design } from './design/runtime';
 import {
   useEffect,
@@ -321,22 +321,35 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
       window.removeEventListener('bello-design-change', measure);
     };
   }, []);
-  const auto = useMemo(
-    () =>
-      composeLayout(
-        members.map((g) => ({ ...g, shape: shapes[g.id] })),
-        stage.w,
-        stage.h,
-        stage.spread,
-        Object.fromEntries(
-          Object.entries(layout).map(([id, p]) => [
-            id,
-            { x: (p.x * stage.w) / 100, y: (p.y * stage.h) / 100 },
-          ]),
-        ),
-      ),
-    [members, shapes, stage, layout],
-  );
+  // Composition engine: the previous automatic layout is a candidate too, so a swap or an added piece keeps
+  // everything else where it was unless that would clearly look worse (outfitLayout.composeBest).
+  const compositionChoice = useRef('');
+  const previousAuto = useRef<{ w: number; h: number; spread: number; poses: Record<string, import('./outfitLayout').Pose>; shapes: Record<string, unknown> } | null>(null);
+  const reference = useRef({ w: 0, h: 0 });
+  const auto = useMemo(() => {
+    // Compose in a reference frame (the largest board seen at this width) and scale that picture into the
+    // current board. Panels that briefly shrink the board then only scale the composition, never re-plan it,
+    // and the previous composition (same frame) is a continuity candidate for the next change.
+    if (reference.current.w !== stage.w || stage.h > reference.current.h) reference.current = { w: stage.w, h: Math.max(stage.h, reference.current.w === stage.w ? reference.current.h : 0) };
+    const W = reference.current.w, H = reference.current.h;
+    const pa = previousAuto.current;
+    // A pose only carries over while its piece's measured silhouette is the one it was placed with.
+    const kept = pa && pa.w === W && pa.h === H && pa.spread === stage.spread ? Object.entries(pa.poses).filter(([id]) => pa.shapes[id] === shapes[id]) : [];
+    const prev = kept.length ? Object.fromEntries(kept) : undefined;
+    const k = Math.min(stage.w / W, stage.h / H);
+    const toRef = (p: Spot) => ({ x: W / 2 + ((p.x * stage.w) / 100 - stage.w / 2) / k, y: H / 2 + ((p.y * stage.h) / 100 - stage.h / 2) / k });
+    const r = composeBest(
+      members.map((g) => ({ ...g, shape: shapes[g.id] })),
+      W, H, stage.spread,
+      Object.fromEntries(Object.entries(layout).map(([id, p]) => [id, toRef(p)])),
+      'studio', prev, [], { change: 4 },
+    );
+    previousAuto.current = { w: W, h: H, spread: stage.spread, poses: { ...prev, ...r.layout }, shapes: { ...shapes } };
+    const scaled = Object.fromEntries(Object.entries(r.layout).map(([id, q]) => [id, { ...q, x: stage.w / 2 + (q.x - W / 2) * k, y: stage.h / 2 + (q.y - H / 2) * k, width: q.width * k, height: q.height * k }]));
+    compositionChoice.current = r.chosen;
+    if (typeof window !== 'undefined' && (window as unknown as { __belloDebug?: boolean }).__belloDebug) console.log('composition', r.chosen, stage.w, stage.h, JSON.stringify(Object.fromEntries(Object.entries(r.layout).map(([k, q]) => [k.slice(-6), [Math.round(q.x), Math.round(q.y), Math.round(q.width)]]))));
+    return scaled;
+  }, [members, shapes, stage, layout]);
   function arranged(id: string): Spot {
     return (
       layout[id] ?? {
@@ -518,7 +531,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
           <div
             className="wc-board composed-board"
             ref={board}
-            aria-label="코디 캔버스" data-drawer={drawer} data-replacing={!!replacement} data-dragging={dragLayout?true:undefined}
+            aria-label="코디 캔버스" data-composition={compositionChoice.current} data-drawer={drawer} data-replacing={!!replacement} data-dragging={dragLayout?true:undefined}
             onClick={e=>{if(!(e.target as HTMLElement).closest('[data-tool-target]')){setToolAnchor(null);setActive('');setAdjusting(false);}}}
           >
             {replacement&&<div className="wc-board-label">교체 미리보기</div>}
