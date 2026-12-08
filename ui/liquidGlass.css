@@ -1,0 +1,189 @@
+/* ══ Liquid Glass (2026-12) ══════════════════════════════════════════════════════
+   One material for everything that floats over content: Dock, Composer, search, segmented tracks,
+   floating tools, the bello entry, sheets. Content (garments, looks, cards) stays content.
+
+   Glass only reads as glass when there is something behind it, so the shell first gets depth:
+   a quiet iridescent field (Pearl, Opal, Iris) instead of a near-white flat page.
+
+   Recipe, from back to front:
+     backdrop    blur + saturation (Chromium also refracts the edge through #bello-hybrid)
+     body        a thin white veil that is brighter at the top, like light entering the glass
+     rim         a 1px gradient edge: bright where the light hits (top-left), almost gone at the sides
+     edges       a specular top line, a faint caustic bottom line, an outer hairline
+     shadow      a soft contact shadow and a wide ambient one, tinted with Iris, never grey-black
+   Selection is a brighter, thicker drop of the same glass (the lens), not a black slab. Ink stays
+   for the single primary action of a screen. */
+
+:root{
+  --lg-back:blur(18px) saturate(1.9) brightness(1.04);
+  --lg-veil:linear-gradient(180deg,rgb(255 255 255 / .58) 0%,rgb(255 255 255 / .16) 46%,rgb(255 255 255 / .26) 100%);
+  --lg-rim:linear-gradient(158deg,rgb(255 255 255 / .98) 0%,rgb(255 255 255 / .38) 22%,rgb(255 255 255 / 0) 48%,
+    rgb(255 255 255 / .08) 70%,rgb(255 255 255 / .62) 100%);
+  --lg-edges:inset 0 1px 0 rgb(255 255 255 / .9),inset 0 -1px 1px rgb(255 255 255 / .32),
+    0 0 0 .5px rgb(44 36 64 / .09);
+  --lg-shadow:0 1px 2px rgb(44 36 64 / .07),0 10px 28px -10px rgb(52 42 84 / .26);
+  --lg-lens:linear-gradient(180deg,rgb(255 255 255 / .99),rgb(251 250 253 / .9));
+  --lg-lens-shadow:inset 0 1px 0 #fff,inset 0 -1px 1.5px rgb(255 255 255 / .75),0 0 0 .5px rgb(44 36 64 / .1),
+    0 1px 2px rgb(44 36 64 / .08),0 6px 16px -6px rgb(52 42 84 / .32);
+  --lg-ease:cubic-bezier(.22,1,.36,1);
+}
+:root[data-backdrop=displacement]{--lg-back:url('#bello-hybrid') blur(10px) saturate(1.9) brightness(1.04)}
+
+/* ── Depth behind the glass ─────────────────────────────────────────────────── */
+html:not([data-optics=a]) body #root.bello-app-shell{background:#f3f2f6}
+html:not([data-optics=a]) body .app-atmosphere{background:#f3f2f6}
+html:not([data-optics=a]) body .app-atmosphere::before{
+  background:
+    radial-gradient(ellipse 70% 42% at 88% 8%,rgb(219 213 236 / .9),transparent 70%),
+    radial-gradient(ellipse 60% 38% at 4% 46%,rgb(214 228 238 / .85),transparent 72%),
+    radial-gradient(ellipse 80% 40% at 70% 98%,rgb(236 226 236 / .9),transparent 70%),
+    radial-gradient(ellipse 55% 30% at 22% 2%,rgb(255 255 255 / .95),transparent 70%);
+}
+
+/* ── The material ───────────────────────────────────────────────────────────── */
+html:not([data-optics=a]) body :is(
+  #root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,
+  #root.bello-app-shell .bottom-navigation .dock-color-tool,
+  #root.bello-app-shell .agent-composer.agent-composer,
+  .garment-tools-position .garment-tools.garment-tools,
+  #root .context-chat .context-entry,
+  #root .context-chat .context-peek,
+  #root .wardrobe-pocket .pocket-surface,
+  #root .elastic-search,
+  #root .wc>.ui-segments.morphing-control,
+  #root .ui-record-heading .ui-segments.morphing-control,
+  #root .collection .saved-toolbar .saved-view-switch,
+  #root .styling-dock,
+  .ui-dialog .ui-dialog-panel.sheet,
+  .ui-dialog .palette-tools .ui-segments.morphing-control,
+  #root.bello-app-shell .profile-link:has(.profile-person),
+  #root .agent-brief .look-actions>button,
+  .wardrobe-workspace){
+  --lg-fill:.3;
+  background-color:rgb(255 255 255 / var(--lg-fill));
+  background-image:var(--lg-veil);
+  -webkit-backdrop-filter:var(--lg-back);
+  backdrop-filter:var(--lg-back);
+  box-shadow:var(--lg-edges),var(--lg-shadow);
+  border-color:transparent;
+}
+/* Surfaces that hold reading text or typing keep more body so text never sits on busy colour. */
+html:not([data-optics=a]) body :is(
+  #root.bello-app-shell .agent-composer.agent-composer,
+  #root .context-chat .context-peek,
+  #root .wardrobe-pocket .pocket-surface,
+  #root .elastic-search,
+  #root .styling-dock,
+  .wardrobe-workspace){--lg-fill:.58}
+html:not([data-optics=a]) body .ui-dialog .ui-dialog-panel.sheet{--lg-fill:.74}
+html:not([data-optics=a]) body .wardrobe-workspace[data-stage=compose]{--lg-fill:.86}
+/* The inner form of the search must not paint a second, flat layer on the glass. */
+html:not([data-optics=a]) body #root .elastic-search form{background:transparent;box-shadow:none}
+
+/* Small round controls floating over the look: the same glass, as a drop. */
+html:not([data-optics=a]) body #root .agent-brief .look-actions>button{
+  width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0}
+
+/* The rim: a light-catching gradient edge. Only on surfaces that already own ::before. */
+html:not([data-optics=a]) body :is(
+  #root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,
+  .garment-tools-position .garment-tools.garment-tools,
+  #root .context-chat .context-entry,
+  #root.bello-app-shell .agent-composer.agent-composer,
+  #root .wardrobe-pocket .pocket-surface)::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3;padding:1px;
+  background:var(--lg-rim);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+}
+
+/* ── The lens: selection is a brighter drop of glass ───────────────────────── */
+html:not([data-optics=a]) body :is(
+  #root.bello-app-shell .adaptive-dock .organic-selection,
+  #root .living-wardrobe .density-row .organic-selection,
+  #root .collection .saved-toolbar .saved-view-switch .organic-selection,
+  #root.bello-app-shell .morphing-control .organic-selection,
+  .ui-dialog .morphing-control .organic-selection){
+  background:var(--lg-lens);
+  box-shadow:var(--lg-lens-shadow);
+  border:0;
+}
+html:not([data-optics=a]) body :is(
+  #root.bello-app-shell .adaptive-dock a[aria-current=page],
+  #root .living-wardrobe .density-row .morphing-control button[aria-pressed=true],
+  #root .atlas-heading .morphing-control button[aria-pressed=true],
+  #root.bello-app-shell .morphing-control button:is([aria-pressed=true],[aria-selected=true]),
+  .ui-dialog .morphing-control button:is([aria-pressed=true],[aria-selected=true])){
+  color:var(--brand-ink);
+}
+html:not([data-optics=a]) body #root .adaptive-dock [aria-current=page] .bello-symbol{filter:none}
+/* Unselected items are quieter than the lens, not grey. */
+html:not([data-optics=a]) body :is(
+  #root.bello-app-shell .adaptive-dock a:not([aria-current=page]),
+  #root .wc>.ui-segments button:not([aria-pressed=true]),
+  #root .ui-record-heading .morphing-control button:not([aria-pressed=true])){
+  color:rgb(36 38 40 / .62);
+}
+
+/* ── Touch: glass gives way under the finger and flows back ─────────────────── */
+html:not([data-optics=a]) body :is(
+  #root.bello-app-shell .adaptive-dock a,
+  #root.bello-app-shell .bottom-navigation .dock-color-tool,
+  #root .context-chat .context-entry,
+  #root .agent-brief .look-actions>button,
+  #root .wardrobe-pocket .pocket-toggle,
+  #root.bello-app-shell .profile-link,
+  #root .morphing-control button,
+  .garment-tools-position .garment-tools button){
+  transition:scale var(--motion-release),color var(--motion-state),background-color var(--motion-state),opacity var(--motion-state);
+}
+html:not([data-optics=a]) body :is(
+  #root.bello-app-shell .adaptive-dock a,
+  #root.bello-app-shell .bottom-navigation .dock-color-tool,
+  #root .context-chat .context-entry,
+  #root .agent-brief .look-actions>button,
+  #root .wardrobe-pocket .pocket-toggle,
+  #root.bello-app-shell .profile-link,
+  #root .morphing-control button,
+  .garment-tools-position .garment-tools button):active{
+  scale:.94;transition-duration:120ms;transition-timing-function:cubic-bezier(.3,0,.2,1);
+}
+
+/* ── Fields: the same family, thinner ─────────────────────────────────────── */
+:root{
+  --field-fill:rgb(255 255 255 / .5);
+  --field-fill-active:rgb(255 255 255 / .82);
+  --field-line:rgb(44 36 64 / .12);
+  --field-line-active:rgb(84 76 120 / .34);
+}
+
+/* ── Disabled primary: readable glass, not a ghost ───────────────────────── */
+html:not([data-optics=a]) body :is(#root,.ui-dialog) button[data-ui=button][data-variant=primary]:disabled{
+  opacity:1;background:rgb(255 255 255 / .42);color:rgb(36 38 40 / .42);
+  box-shadow:inset 0 0 0 .5px rgb(44 36 64 / .14);
+}
+
+/* ── Fallbacks ─────────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion:reduce){
+  html:not([data-optics=a]) body :is(#root.bello-app-shell .adaptive-dock a,#root .morphing-control button,
+    #root .agent-brief .look-actions>button,.garment-tools-position .garment-tools button):active{scale:1}
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  html:not([data-optics=a]) body :is(
+    #root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,#root.bello-app-shell .bottom-navigation .dock-color-tool,
+    #root.bello-app-shell .agent-composer.agent-composer,.garment-tools-position .garment-tools.garment-tools,
+    #root .context-chat .context-entry,#root .context-chat .context-peek,#root .wardrobe-pocket .pocket-surface,#root .elastic-search,
+    #root .wc>.ui-segments.morphing-control,#root .ui-record-heading .ui-segments.morphing-control,
+    #root .collection .saved-toolbar .saved-view-switch,#root .styling-dock,.wardrobe-workspace){
+    background:#fafaf9;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px #c9c5cc}
+  html:not([data-optics=a]) body .app-atmosphere::before{display:none}
+}
+
+/* ── Arriving on a screen: the page settles in instead of cutting ─────────── */
+@keyframes lg-page-in{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+@keyframes lg-fade-in{from{opacity:0}to{opacity:1}}
+html:not([data-optics=a]) body #root .route-layer:not([hidden])>.page-frame{animation:lg-page-in var(--motion-reveal) both}
+html:not([data-optics=a]) body #root .route-layer:not([hidden])>.space{animation:lg-fade-in var(--motion-reveal) both}
+@media (prefers-reduced-motion:reduce){
+  html:not([data-optics=a]) body #root .route-layer:not([hidden])>:is(.page-frame,.space){animation:none}
+}

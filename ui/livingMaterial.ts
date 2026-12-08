@@ -5,7 +5,7 @@ import {spring} from 'motion';
 export const livingMaterial = {
   characterInterval: 20,
   initialBlur: 0,
-  revealDuration: 180,
+  revealDuration: 260,
   dateTravel: 360,
   dateStretch: 1.025,
   surfaceTravel: 625,
@@ -16,8 +16,9 @@ export const livingMaterial = {
   organic: .65,
 } as const;
 
-// Critically damped: the lens arrives and stops, with no overshoot (Motion Subtraction 2026-12; was damping 25).
-export const lensSpring={type:"spring",stiffness:405,damping:38,mass:.9} as const;
+// Liquid (2026-12): a lens that glides and settles in one soft breath. Damping ratio ≈ .83, so it arrives
+// with a barely visible settle instead of a hard stop or a bounce.
+export const lensSpring={type:"spring",stiffness:320,damping:28,mass:.9} as const;
 export const lightParallax=.46;
 // The navigation lens moves like every other lens (was more elastic: damping 21).
 export const dockLensSpring=lensSpring;
@@ -27,7 +28,7 @@ export const softTiming='cubic-bezier(.2,.75,.25,1)';
 
 export const surfaceSpring = {
   type: 'spring', duration: livingMaterial.surfaceTravel / 1000,
-  bounce: 0,   // surfaces settle without rebound
+  bounce: .08,   // surfaces settle softly, never spring back visibly
 } as const;
 
 export const sheetResizeTransition = 'height ' + spring({

@@ -202,12 +202,12 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
   return <div className="context-chat" ref={el=>{root.current=el;setElement(el);}} data-stage={stage} hidden={hidden}>
     <AnimatePresence initial={false}>
       {stage==='idle'&&work?.kind!=='wardrobe-workspace'&&<motion.button key="entry" className="context-entry" type="button" aria-label="bello와 대화" data-reading={reading||undefined}
-        layoutId={reduced?undefined:'bello-context-surface'} transition={{type:'spring',stiffness:420,damping:38}}
+        layoutId={reduced?undefined:'bello-context-surface'} transition={{type:'spring',stiffness:300,damping:30}}
         onClick={()=>setStage('peek')}><BelloSymbol/></motion.button>}
     </AnimatePresence>
     {stage!=='idle'&&<div className="context-dock">
       {/* One surface: the lens grows into this card, and the composer is its bottom edge. */}
-      <motion.div className="context-peek" layoutId={reduced?undefined:'bello-context-surface'} transition={{type:'spring',stiffness:420,damping:38}} data-has-answer={!!(latest||pending)||undefined}>
+      <motion.div className="context-peek" layoutId={reduced?undefined:'bello-context-surface'} transition={{type:'spring',stiffness:300,damping:30}} data-has-answer={!!(latest||pending)||undefined}>
         <div className="context-peek-head">
           {work&&work.kind!=='closet'&&work.kind!=='travel'?<button type="button" className="context-chip" aria-pressed={includeWork} onClick={()=>setIncludeWork(v=>!v)}
             title={includeWork?'이 화면의 옷과 코디를 함께 보내요':'화면 정보 없이 대화해요'}>{includeWork?work.label:'화면 정보 없이'}</button>:<span className="context-chip" data-static>{work?.label??'bello'}</span>}

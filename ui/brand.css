@@ -77,11 +77,11 @@
   --state-error: #9a4f43;
   --state-success: #4f6a55;
   /* Motion — small state changes are short and never bounce; only spatial moves use springs */
-  --motion-press: 90ms cubic-bezier(.2,0,0,1);
-  --motion-release: 160ms cubic-bezier(.2,0,0,1);
-  --motion-state: 140ms cubic-bezier(.2,0,0,1);
-  --motion-reveal: 220ms cubic-bezier(.2,.7,.2,1);
-  --motion-space: 380ms cubic-bezier(.2,.75,.25,1);
+  --motion-press: 120ms cubic-bezier(.3,0,.2,1);
+  --motion-release: 340ms cubic-bezier(.22,1,.36,1);
+  --motion-state: 220ms cubic-bezier(.22,1,.36,1);
+  --motion-reveal: 320ms cubic-bezier(.22,1,.36,1);
+  --motion-space: 520ms cubic-bezier(.22,1,.36,1);
   /* Iconography — one family (Phosphor regular), optical sizes */
   --icon-s: 16px; --icon-m: 19px; --icon-l: 22px; --icon-stroke: 1.6px;
   /* Spacing — 4pt scale */

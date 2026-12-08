@@ -275,3 +275,11 @@
 - 대화 진입 버튼(안경): 스크롤 중에는 비켜났다가 멈추면 복귀(내용 가림 감소).
 - 의류 위치 회귀: 탭·고정·닫기 0px 변화 유지.
 - 남은 항목: 여행 폼의 비활성 '여행 저장' 대비가 낮음, 저장 코디 색 점이 페이지 점처럼 읽힘, 실기기(iPhone) 미검증.
+
+### Liquid Glass & Soft Motion (design/liquid-polish, design/motion-restraint 위)
+- 목적: 떠 있는 컨트롤 전체를 하나의 Liquid Glass 재질로 통일하고, 검은 선택 pill과 재질이 섞인 어색한 조합을 정리, 모션을 부드럽게.
+- 변경: `ui/liquidGlass.css`(신규, main.tsx 마지막 레이어), `ui/brand.css` 모션 토큰, `ui/livingMaterial.ts` 스프링, `agent/ContextChat.tsx` 스프링.
+- 구현: 배경에 Pearl·Opal·Iris 깊이(유리가 굴절할 대상). 재질 = blur+saturate(Chromium은 #bello-hybrid 굴절 추가)+상단 밝은 베일+그라데이션 림+스페큘러/코스틱 엣지+Iris 그림자. 대상: Dock·컬러 도구·Composer·검색·세그먼트·저장 보기 전환·떠 있는 도구·bello 진입·대화 peek·포켓·상세 패널·직접 코디 dock·시트·프로필. 선택은 검은 slab 대신 밝은 유리 렌즈(모든 morphing-control 공통). Ink는 화면당 주 액션만. 필드는 같은 계열 얇은 유리. 비활성 주 버튼 이중 흐림 제거.
+- 모션: release 340ms·state 220ms·reveal 320ms·space 520ms(ease-out-expo 계열), 렌즈 스프링 320/28(감쇠비≈.83), 화면 진입 8px 페이드, 누름 .94 → 부드럽게 복귀. reduced-motion·reduced-transparency 대응.
+- 검증: lint/test/typecheck/build 통과, 의류 위치 회귀 0px, 전후 14화면·조작 영상(liquid-before/after.mp4). iPhone 실기기 미검증(Safari는 굴절 없이 blur+saturate 경로).
+- 남은 것: 저장 코디 카드·MY 카드 등 콘텐츠 카드는 기존 오팔 유지(유리 아님), 캘린더 오늘 표시는 Ink 유지.
