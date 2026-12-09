@@ -1,0 +1,103 @@
+# BELLO local backend: proxy → api → db, plus a worker.  Start/stop with one command:
+#   docker compose up -d --build        # core: proxy, api, worker, db
+#   docker compose --profile lab up -d  # + failure-drill job kinds and a streaming test double
+#   docker compose down                 # stops and removes containers; volumes (data) stay
+# Only the proxy publishes a port, and only on 127.0.0.1. The database and the API are internal.
+name: bello
+
+x-build: &build
+  context: .
+  dockerfile: infra/docker/runtime.Dockerfile
+  args: { BASE: "${BASE_IMAGE:-ubuntu:24.04}" }
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+services:
+  proxy:
+    build: { <<: *build, target: proxy }
+    image: bello/proxy:dev
+    ports: ["127.0.0.1:${BELLO_PORT:-8088}:8080"]
+    depends_on: { api: { condition: service_healthy } }
+    networks: [edge, app]
+    read_only: true
+    tmpfs: ["/tmp"]
+    restart: unless-stopped
+    logging: *logging
+    deploy: { resources: { limits: { cpus: "0.5", memory: 128M } } }
+
+  api:
+    build: { <<: *build, target: runtime }
+    image: bello/runtime:dev
+    command: ["api"]
+    environment:
+      DATABASE_URL_FILE: /run/secrets/database_url
+      SYNC_JWT_SECRET_FILE: /run/secrets/sync_jwt_secret
+      JOBS_LAB: "${JOBS_LAB:-0}"
+      LLM_BASE_URL: "${LLM_BASE_URL:-}"
+      LLM_API_KEY: "${LLM_API_KEY:-}"
+      LLM_MODEL: "${LLM_MODEL:-}"
+    secrets: [database_url, sync_jwt_secret]
+    group_add: ["10001"]                                # secret files are group 10001, mode 0440
+    depends_on: { db: { condition: service_healthy } }
+    networks: [app, data]
+    extra_hosts: ["host.docker.internal:host-gateway"]   # reach a model server running natively on the Mac
+    read_only: true
+    stop_grace_period: 15s
+    restart: unless-stopped
+    logging: *logging
+    deploy: { resources: { limits: { cpus: "1.0", memory: 384M } } }
+
+  worker:
+    image: bello/runtime:dev
+    command: ["worker"]
+    environment:
+      DATABASE_URL_FILE: /run/secrets/database_url
+      JOBS_LAB: "${JOBS_LAB:-0}"
+      WORKER_CONCURRENCY: "${WORKER_CONCURRENCY:-2}"
+    secrets: [database_url]
+    group_add: ["10001"]                                # secret files are group 10001, mode 0440
+    depends_on: { db: { condition: service_healthy }, api: { condition: service_started } }
+    networks: [data]                                    # no route to the proxy or the internet edge network
+    read_only: true
+    healthcheck: { test: ["CMD", "node", "-e", "process.exit(0)"], interval: 30s }
+    stop_grace_period: 15s
+    restart: unless-stopped
+    logging: *logging
+    deploy: { resources: { limits: { cpus: "1.0", memory: 384M } } }
+
+  db:
+    build: { context: ., dockerfile: infra/docker/db.Dockerfile, args: { BASE: "${BASE_IMAGE:-ubuntu:24.04}" } }
+    image: bello/db:dev
+    environment: { POSTGRES_PASSWORD_FILE: /run/secrets/db_password }
+    secrets: [db_password]
+    group_add: ["10001"]                                # secret files are group 10001, mode 0440
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    networks: [data]
+    shm_size: 128m
+    stop_grace_period: 20s
+    restart: unless-stopped
+    logging: *logging
+    deploy: { resources: { limits: { cpus: "1.0", memory: 512M } } }
+
+  llm-stub:
+    profiles: [lab]
+    image: bello/runtime:dev
+    entrypoint: ["/usr/bin/tini", "--", "node", "/lab/llm-stub.mjs"]
+    volumes: ["./infra/docker/lab:/lab:ro"]
+    networks: [app]
+    read_only: true
+    healthcheck: { test: ["CMD", "node", "-e", "process.exit(0)"] }
+
+networks:
+  edge: {}                       # proxy ↔ host port
+  app: {}                        # proxy ↔ api (↔ llm-stub)
+  data: { internal: true }       # api/worker ↔ db; `internal` = no outbound route from this network
+
+volumes:
+  pgdata: {}
+
+secrets:
+  db_password: { file: ./.secrets/db_password }
+  database_url: { file: ./.secrets/database_url }
+  sync_jwt_secret: { file: ./.secrets/sync_jwt_secret }

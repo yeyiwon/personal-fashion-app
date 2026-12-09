@@ -1,0 +1,37 @@
+# Only what the build needs goes into the build context. Personal data, secrets, native projects,
+# research artefacts and previous builds never enter an image.
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!vite.config.js
+!index.html
+!spatial.html
+!public/**
+!*.ts
+!*.tsx
+!*.css
+!*.json
+!agent/**
+!core/**
+!living/**
+!ui/**
+!learning/**
+!inference/**
+!nativeBridge/**
+!design/**
+!api/**
+!server/**
+!infra/lambda/**
+!infra/docker/**
+!scripts/build-server.mjs
+# re-exclude anything sensitive or heavy that the patterns above could pull in
+.env
+.env.*
+**/*.pem
+**/*.key
+**/node_modules
+dist
+dist-server
+uploads
+private-data

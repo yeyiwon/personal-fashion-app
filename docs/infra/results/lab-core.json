@@ -1,0 +1,96 @@
+{
+ "at": "2026-12-09T08:39:23.191Z",
+ "base": "http://127.0.0.1:8088",
+ "results": [
+  {
+   "name": "web shell served by nginx",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "readiness through proxy",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "runtime status: db up, worker alive",
+   "pass": true,
+   "detail": "{\"api\":\"up\",\"lab\":true,\"database\":\"up\",\"jobs\":{},\"workers\":{\"n\":1,\"busy\":0},\"llm\":\"configured\"}"
+  },
+  {
+   "name": "only proxy publishes a port, on 127.0.0.1",
+   "pass": true,
+   "detail": "proxy:127.0.0.1:8088"
+  },
+  {
+   "name": "postgres 5432 not reachable from host",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "worker only on internal data network",
+   "pass": true,
+   "detail": "bello_data"
+  },
+  {
+   "name": "worker has no internet egress",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "api runs as non-root uid",
+   "pass": true,
+   "detail": "uid 10001"
+  },
+  {
+   "name": "docker socket not mounted anywhere",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "sync push (user a)",
+   "pass": true,
+   "detail": "applied"
+  },
+  {
+   "name": "sync pull isolates users",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "sync without token → 401",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "idempotent enqueue (same key → same job)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "agent.outfit job done by worker",
+   "pass": true,
+   "detail": "5 pieces · "
+  },
+  {
+   "name": "bad input → dead-letter, no retry",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "data survives `compose down` + `up` (volume)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "finished job record survives too",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "SSE arrives in pieces through proxy (not buffered)",
+   "pass": true,
+   "detail": "first 28ms, last 2431ms, 9 chunks"
+  }
+ ]
+}

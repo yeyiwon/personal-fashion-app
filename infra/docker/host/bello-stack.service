@@ -1,0 +1,25 @@
+# /etc/systemd/system/bello-stack.service — runs the BELLO compose stack on a Linux host (EC2 lab or any VM).
+# systemd owns the lifecycle (boot start, ordered stop, restart on failure); compose owns the containers.
+[Unit]
+Description=BELLO container stack (proxy, api, worker, db)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# The service account owns /srv/bello; membership in the docker group is root-equivalent, so only this account has it.
+User=bello
+Group=bello
+WorkingDirectory=/srv/bello/app
+EnvironmentFile=-/srv/bello/stack.env
+ExecStartPre=/usr/bin/test -s /srv/bello/app/.secrets/database_url
+ExecStart=/usr/bin/docker compose up -d --no-build --wait --wait-timeout 120
+ExecStop=/usr/bin/docker compose stop -t 20
+ExecReload=/usr/bin/docker compose up -d --no-build --wait
+TimeoutStartSec=180
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

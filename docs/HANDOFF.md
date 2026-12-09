@@ -444,3 +444,17 @@
 - 실제 iPhone: 미검증. 필요한 사용자 조작 — Signing & Capabilities에서 Personal Team(Apple ID) 선택, iPhone 연결 후 대상 선택, 기기에서 개발자 모드 켜기·개발자 인증서 신뢰.
 - 미구현: Share Extension·App Groups·딥링크, Widget/App Intents, 네이티브 Dock 실험, SQLite/Keychain 이전, 실기 성능 측정.
 - Mac 정리 대상: `~/Developer/_to_delete/bello-device-failed-clone`, `~/Developer/_bello-device-transfer` (삭제 권한 없어서 남겨 둠).
+
+## 2026-12-09 — Linux·컨테이너 실행 환경 + UI 정리
+
+**목적**: Production(Vercel)과 분리된 Engineering Lab. 실제 Linux·컨테이너로 백엔드·워커·DB·프록시를 돌리고 장애를 재현한다. 동시에 "UI가 요상해졌다"는 피드백 대응.
+
+**UI(ff54cc3)**: 홈 입력창을 헤더로(콘텐츠 위 이중 플로팅 제거), 선택 표시의 청록 외곽선 제거(그림자·점 표시), MY 색 라벨을 옷 위에서 아래 범례로, 칩 숫자 기준선 정렬, 코디 이름 조사(`드레스과`→`드레스와`), 입력창 펼침 시 불투명도 상향. 전후: 390폭 8화면.
+
+**인프라(이번 커밋)**
+- 변경: `server/runtime/{main,db,jobs,kinds}.ts`, `infra/docker/*`, `compose.yaml`, `.dockerignore`, `scripts/{build-server,infra-lab}.mjs`, `living/Me.tsx`(서버 상태 줄), `docs/infra/linux-container-lab.md`
+- 구조: proxy(nginx) → api(Node, sync·jobs·기존 api/*) → db(Postgres) / worker(같은 이미지). 공개 포트는 proxy 127.0.0.1:8088 하나. data 네트워크 internal.
+- 기존 코드 재사용: 동기화 Lambda 핸들러, api/*.js, outfitAgent를 그대로 실행. 새로 쓴 것은 Postgres 어댑터와 작업 큐뿐.
+- 검증 🐳(클라우드 Ubuntu VM): `npm run infra:lab -- --drills` 28/28. 장애 10종 재현, 구축 중 실제 결함 6건 수정(pg 유휴 오류로 api 종료, OOM poison job 무한 재시도, secret 권한, 속도 제한 오적용 등). 작업 지연 1029→61ms(LISTEN/NOTIFY).
+- 미검증: Mac Docker Desktop·arm64 빌드, 실제 systemd 호스트, AWS(리소스 0개), Mac 로컬 LLM 추론 측정, 이미지 취약점 스캔, pg_dump 복원 리허설.
+- 다음: Mac에서 `npm run infra:build && npm run infra:up` → arm64 확인, 그다음 승인 시 EC2 Lab 4시간 실습.

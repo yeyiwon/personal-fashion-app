@@ -1,0 +1,146 @@
+{
+ "at": "2026-12-09T09:00:12.414Z",
+ "base": "http://127.0.0.1:8088",
+ "results": [
+  {
+   "name": "web shell served by nginx",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "readiness through proxy",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "runtime status: db up, worker alive",
+   "pass": true,
+   "detail": "{\"api\":\"up\",\"lab\":true,\"database\":\"up\",\"jobs\":{\"cancelled\":2,\"dead\":9,\"done\":39},\"workers\":{\"n\":1,\"busy\":0},\"llm\":\"configured\"}"
+  },
+  {
+   "name": "only proxy publishes a port, on 127.0.0.1",
+   "pass": true,
+   "detail": "proxy:127.0.0.1:8088"
+  },
+  {
+   "name": "postgres 5432 not reachable from host",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "worker only on internal data network",
+   "pass": true,
+   "detail": "bello_data"
+  },
+  {
+   "name": "worker has no internet egress",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "api runs as non-root uid",
+   "pass": true,
+   "detail": "uid 10001"
+  },
+  {
+   "name": "docker socket not mounted anywhere",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "sync push (user a)",
+   "pass": true,
+   "detail": "duplicate"
+  },
+  {
+   "name": "sync pull isolates users",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "sync without token → 401",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "idempotent enqueue (same key → same job)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "agent.outfit job done by worker",
+   "pass": true,
+   "detail": "5 pieces · "
+  },
+  {
+   "name": "bad input → dead-letter, no retry",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "data survives `compose down` + `up` (volume)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "finished job record survives too",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "SSE arrives in pieces through proxy (not buffered)",
+   "pass": true,
+   "detail": "first 23ms, last 2424ms, 9 chunks"
+  },
+  {
+   "name": "failing job retried 3× then dead-lettered",
+   "pass": true,
+   "detail": "attempts 3"
+  },
+  {
+   "name": "timeout enforced per kind",
+   "pass": true,
+   "detail": "timeout"
+  },
+  {
+   "name": "running job cancelled",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "SIGTERM: worker hands running job back to queue",
+   "pass": true,
+   "detail": "state queued, attempts 0"
+  },
+  {
+   "name": "job finished after worker restart",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "SIGKILL: job recovered after lease expiry",
+   "pass": true,
+   "detail": "attempts 2, 37s"
+  },
+  {
+   "name": "OOM: limit enforced, worker restarted, job dead-lettered after max attempts",
+   "pass": true,
+   "detail": "dead attempts 2 · OOMKilled/restarts false 2"
+  },
+  {
+   "name": "db down → /readyz 503, /healthz 200",
+   "pass": true,
+   "detail": "ready 503 · health 200"
+  },
+  {
+   "name": "db back → ready again",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "api down → proxy fails within connect timeout (3s), no hang",
+   "pass": true,
+   "detail": "504 in 3006ms"
+  }
+ ]
+}

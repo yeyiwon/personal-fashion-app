@@ -35,3 +35,7 @@ docs/review/
 /public/matting/*
 !/public/matting/*-LICENSE.txt
 dist-lambda/
+
+# Local container secrets (infra/docker/init-secrets.sh)
+.secrets/
+dist-server/

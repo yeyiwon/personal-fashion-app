@@ -823,3 +823,7 @@
 .lv-cv-head input,.lv-cv-head h1{color:var(--label)!important}
 .lv-flow-plate{background:transparent!important;box-shadow:none!important}
 .lv-askbody:not([data-state=compact]){background:rgb(250 250 252 / .9);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6)}
+.lv-diag{display:block;margin-top:4px;font-size:12px!important;color:var(--label2);line-height:1.4}
+.lv-diag-btn{flex:none;height:30px;padding:0 12px;border-radius:15px;background:var(--fill);font-size:13px;color:var(--label)}
+#root .lv-root .lv-fam-row .lv-fam{border-radius:14px}
+#root .lv-root .lv-diag-btn{border-radius:15px}

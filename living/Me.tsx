@@ -1,7 +1,7 @@
 // Living Atelier · Personal Style Identity. Every figure comes from stored data; sections unfold in place;
 // memories can be edited where they are. Learned taste is labelled as learned and can be hidden.
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { PiPencilSimpleLight, PiPlusLight, PiTrashLight } from 'react-icons/pi';
 import { useScopedState, useStudio } from '../studio';
 import { inferredTastes } from '../tasteModel';
@@ -35,6 +35,7 @@ export default function Me({ addToLook }: { addToLook: (id: string) => void }) {
     <p className="lv-me-facts"><b>{owned.length}</b>벌 · <b>{outfits.length}</b>개 코디 · <b>{days.length}</b>일 기록{mostWorn[0] && <> · 가장 자주 입은 옷 <b>{mostWorn[0].g!.name}</b> {mostWorn[0].n}번</>}</p>
 
     <HapticsRow />
+    <RuntimeRow />
     <article className="lv-me-block lv-me-memory" data-open={open === 'memory' || undefined}>
       <button type="button" className="lv-me-trigger" aria-expanded={open === 'memory'} onClick={() => toggle('memory')}>
         <span className="lv-me-label">bello가 기억하는 나</span>
@@ -81,4 +82,31 @@ function HapticsRow() {
   const where = backend === 'native' ? 'iPhone 앱의 햅틱' : backend === 'capacitor' ? '앱 햅틱' : backend === 'iosSwitch' ? 'Safari 제한적 햅틱' : backend === 'vibrate' ? '진동' : '이 기기에서는 사용할 수 없어요';
   return <div className="lv-me-setting"><span><b>햅틱</b><small>{where}</small></span>
     <button type="button" role="switch" aria-checked={on} className="lv-switch" onClick={() => { setHapticsEnabled(!on); setOn(!on); if (!on) haptic('selection'); }}><i /></button></div>;
+}
+
+// Backend status. The app works fully on the device; a BELLO server (docker compose / EC2 lab) is optional.
+// Shows only what /api/runtime actually reports. No server → says so plainly. Details are behind a tap.
+const JOB_KO: Record<string, string> = { queued: '대기', running: '실행', done: '완료', dead: '실패 보관', cancelled: '취소', cancel_requested: '취소 중', failed: '실패' };
+type Runtime = { api: string; database?: string; workers?: { n: number; busy: number }; jobs?: Record<string, number>; llm?: string };
+function RuntimeRow() {
+  const [rt, setRt] = useState<Runtime | null | 'none'>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    const read = () => fetch('/api/runtime', { cache: 'no-store', signal: AbortSignal.timeout(2500) })
+      .then(r => r.ok && r.headers.get('content-type')?.includes('json') ? r.json() : 'none').catch(() => 'none')
+      .then(v => { if (alive) setRt(v); });
+    void read(); const t = setInterval(read, 15000);
+    return () => { alive = false; clearInterval(t); };
+  }, []);
+  if (rt === null) return null;
+  const line = rt === 'none' ? '서버 없이 이 기기에서만 동작 중'
+    : rt.database !== 'up' ? '서버에 연결됐지만 저장소가 응답하지 않아요'
+    : !rt.workers?.n ? '서버 연결됨 · 작업 처리기가 꺼져 있어요'
+    : `서버 연결됨 · ${rt.jobs?.running ? `작업 ${rt.jobs.running}개 실행 중` : rt.jobs?.queued ? `작업 ${rt.jobs.queued}개 대기` : '대기 중인 작업 없음'}`;
+  return <div className="lv-me-setting" data-open={open || undefined}>
+    <span><b>서버</b><small>{line}</small>
+      {open && rt !== 'none' && <small className="lv-diag">API {rt.api} · DB {rt.database ?? '-'} · 처리기 {rt.workers?.n ?? 0}개 · 모델 {rt.llm === 'configured' ? '연결 설정됨' : '꺼짐'}{rt.jobs && Object.keys(rt.jobs).length ? ' · ' + Object.entries(rt.jobs).map(([k, n]) => `${JOB_KO[k] ?? k} ${n}`).join(' · ') : ''}</small>}</span>
+    {rt !== 'none' && <button type="button" className="lv-diag-btn" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? '닫기' : '자세히'}</button>}
+  </div>;
 }
