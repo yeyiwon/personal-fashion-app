@@ -101,3 +101,7 @@ html:has(.closet-compose),#root main:has(~ * .closet-compose),#root :is(main,.pa
 #root .composer-send .send-step{font-size:12.5px;color:var(--brand-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px;animation:send-step-in .3s cubic-bezier(.3,.7,.2,1) both}
 @keyframes send-step-in{from{opacity:0;transform:translateX(6px)}}
 @media (prefers-reduced-motion:reduce){#root .composer-send,#root .composer-send .send-step{transition:none;animation:none}}
+
+/* MY · data: honest storage state (local only until sync is connected). */
+#root .backup-state{display:grid;gap:2px;margin:6px 0 10px;font-size:13px;color:rgb(36 38 40 / .7)}
+#root .backup-state span:first-child{color:var(--brand-ink);font-weight:500}

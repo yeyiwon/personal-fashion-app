@@ -69,6 +69,8 @@
 | `core/interaction/controlMachine.ts` | CORE | start, send, back | shape-engine-check |
 | `core/layout/composition.ts` | CORE | scoreComposition, chooseComposition | composition-check |
 | `core/ml/*` | CORE | linalg, bayesPairwise, rankMetrics | personal-ranker-check |
+| `core/sync/*` | CORE | clock(HLC), protocol, server(+memory adapter), client | sync-check |
+| `infra/terraform/modules/*` | CORE 후보 | data, storage, auth, api, observability, budget, lab-network, lab-host | infra-check(정적) |
 
 ## 재사용 후보 프로젝트 (확인 전)
 

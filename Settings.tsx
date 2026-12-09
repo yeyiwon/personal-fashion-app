@@ -370,6 +370,7 @@ function DataSettings({ inline = false }: { inline?: boolean }) {
       </Heading>}
       <div className="settings-data-block">
         <h2>옷장 백업</h2>
+        <BackupState mode={mode}/>
         <p>
           등록한 옷, 코디, 원본 사진과 취향·기억·착장 기록을 JSON으로 보관해요. 신체 치수는 포함하지 않아요. 원본 사진에는 촬영
           위치 등 메타데이터가 포함될 수 있어요.
@@ -382,6 +383,7 @@ function DataSettings({ inline = false }: { inline?: boolean }) {
               onClick={() =>
                 void run(async () => {
                   download(await exportData(collectPersonal(wardrobePrefix, mode)), '개인-옷장');
+                  markBackup(mode);
                   return '옷장 백업 파일을 만들었어요.';
                 })
               }
@@ -598,4 +600,18 @@ function LearningData({mode}:{mode:string}){
         <Button variant="primary" onClick={()=>void Promise.all([backend.clear('sessions'),backend.clear('events')]).then(()=>{setConfirm(false);setStatus('학습 기록을 초기화했어요.');refreshCounts();})}>초기화</Button></div>}
     {status&&<p role="status" className="settings-hint">{status}</p>}
   </div>;
+}
+
+// Where the wardrobe actually lives right now, and when a backup file was last made on this device.
+// Cloud sync is not connected yet (docs/infra/architecture.md), so this says so instead of implying a sync.
+const backupKey=(mode:string)=>wardrobePrefix+mode+'.backup.last';
+function markBackup(mode:string){try{localStorage.setItem(backupKey(mode),new Date().toISOString());}catch{/* storage off */}}
+function BackupState({mode}:{mode:string}){
+  let last:string|null=null;try{last=localStorage.getItem(backupKey(mode));}catch{/* storage off */}
+  const days=last?Math.floor((Date.now()-Date.parse(last))/864e5):null;
+  const online=typeof navigator==='undefined'||navigator.onLine;
+  return <p className="backup-state" role="status">
+    <span>이 기기에만 저장돼요 · 클라우드 동기화 꺼짐{online?'':' · 오프라인'}</span>
+    <span>{last?`마지막 백업 파일 ${days===0?'오늘':days+'일 전'}`:'아직 백업 파일을 만들지 않았어요'}</span>
+  </p>;
 }

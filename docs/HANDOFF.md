@@ -2,7 +2,7 @@
 
 새 세션은 이 파일부터 읽는다. 작업이 끝날 때마다 **현재 상태** 표를 갱신하고 **작업 기록** 맨 위에 항목을 추가한다.
 
-## 현재 상태 · 2026-12-09 02:00 KST
+## 현재 상태 · 2026-12-09 10:30 KST
 
 | 항목 | 값 |
 | --- | --- |
@@ -42,6 +42,14 @@
 5. 비전 후속: 실사진 정답 세트, WebGPU 실기기 측정, Mac 로컬 FashionSigLIP 일괄 임베딩, OCR을 런타임 라우터·프로파일러에 연결.
 
 ## 작업 기록
+
+### 2026-12-09 · AWS 아키텍처·네트워크 설계와 로컬 구현 (브랜치 `design/liquid-polish`)
+
+- AWS 리소스 생성·`terraform apply` 없음. 설계·코드·로컬 검증만. 문서: `docs/infra/architecture.md`(감사·목표 구조·데이터/권한 흐름·로컬과 AWS 차이), `cost.md`(공식 단가 기반 계산·종료 절차), `labs.md`(구성 요소별 학습 표·실습 6개).
+- ✅ 로컬 구현: `core/sync`(HLC, 조건부 커밋, 충돌 보관, 오프라인 큐·백오프·상태), `infra/lambda/sync`(HTTP API 핸들러, DynamoDB 단일 테이블 어댑터), `scripts/sync-dev-server.mjs`(API Gateway+JWT+Lambda 로컬 대체), `scripts/sync-check.mjs`, `scripts/build-lambda.mjs`(4.4KB).
+- 📐 Terraform: `infra/terraform/modules/{data,storage,auth,api,observability,budget,lab-network,lab-host}`, `envs/{production,lab}`. 검증은 `scripts/infra-check.py`(HCL 파싱+배선·보안 규칙, 위반 주입 테스트로 탐지 확인). `terraform validate/plan`은 이 환경에서 불가(바이너리·레지스트리 접근 불가).
+- MY › 데이터 관리에 실제 저장 상태(이 기기에만 · 동기화 꺼짐 · 오프라인 · 마지막 백업 파일 날짜).
+- 미검증: 실제 AWS 배포, Cognito RS256 토큰, DynamoDB 트랜잭션 실제 동작·비용, S3 presigned URL(미구현), Docker Compose(LocalStack·MinIO·DynamoDB Local) — 이 환경에 Docker 데몬 없음.
 
 ### 2026-12-09 · Generative Interface Engine 1단계 (브랜치 `design/liquid-polish`)
 

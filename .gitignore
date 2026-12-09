@@ -34,3 +34,4 @@ docs/review/
 /public/ocr/
 /public/matting/*
 !/public/matting/*-LICENSE.txt
+dist-lambda/
