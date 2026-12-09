@@ -51,7 +51,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
-      - name: screenshots at 375/390/430 (server and tour in one step: a background process ends with its step)
+      - name: 'screenshots at 375/390/430 (server and tour share one step, since a background process ends with its step)'
         run: |
           npm run build
           npx vite preview --port 5190 --strictPort & 
