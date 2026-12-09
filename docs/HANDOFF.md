@@ -458,3 +458,17 @@
 - 검증 🐳(클라우드 Ubuntu VM): `npm run infra:lab -- --drills` 28/28. 장애 10종 재현, 구축 중 실제 결함 6건 수정(pg 유휴 오류로 api 종료, OOM poison job 무한 재시도, secret 권한, 속도 제한 오적용 등). 작업 지연 1029→61ms(LISTEN/NOTIFY).
 - 미검증: Mac Docker Desktop·arm64 빌드, 실제 systemd 호스트, AWS(리소스 0개), Mac 로컬 LLM 추론 측정, 이미지 취약점 스캔, pg_dump 복원 리허설.
 - 다음: Mac에서 `npm run infra:build && npm run infra:up` → arm64 확인, 그다음 승인 시 EC2 Lab 4시간 실습.
+
+## 2026-12-09 — 디자인 방향 3안 · Liquid Glass 통일 · Terraform/CI
+
+**디자인 3안** (`living/lab/`, `#/living/lab/fluid|gallery|editorial`, 제품 화면 미적용)
+- 공통 상태 훅 `useWorkbench`: 탐색·선택·제자리 상세·고정·코디 추가/빼기·교체(rankReplacements)·되돌리기를 실제 저장 상태(living.look/pins)로 처리. 3안 모두 시나리오 검증 통과(추가→교체→되돌리기 상태값 확인).
+- A Fluid Optical: 얇은 유리(굴절·반사광·무지갯빛 테두리, 손가락 따라 이동), SDF 도크가 도구로 분리/결합, 교체 후보가 물방울로 솟음, 상세에서 옷을 좌우로 끌면 3D 회전.
+- B Spatial Gallery: 원근 곡선 옷걸이, 관성 회전 + 옷마다 진자 흔들림, 옷을 꺼내면 조명 아래 무대로, 도구는 끈에 달린 태그, 코디 선반.
+- C Experimental Editorial: 거대 키네틱 단어, 내용 기반 비대칭 구도, 선택 = 잉크 필드 위 특집 지면, 도구 = 하나의 선에서 나오는 단어, 교체 = 타이포 목록, 코디 = 콜라주.
+- 수정: MorphBar가 레이어 변경(light→ink) 시 다시 그리지 않던 버그.
+
+**Liquid Glass 통일** (제품 화면): living.css 끝 "Liquid Glass system" — 흰 카드 전부 유리로, 진주빛 배경 필드, 손가락 반사광, 활성 탭 물방울. 홈 최근/저장 코디 판 빈 하단 제거. 도크 도구가 화면 밖으로 나가던 문제(layTools) 수정.
+
+**Terraform/CI** (01d6a14): envs/bootstrap(S3 state + use_lockfile, GitHub OIDC plan/deploy 역할), modules/ecr, modules/github-oidc, prod/lab에 partial S3 backend. 워크플로 4종(경로별 실행). **이 VM에서는 terraform/tflint 실행이 정책상 막혀 fmt/validate 미실행** → GitHub Actions `terraform` 워크플로에서 첫 검증.
+- 미검증: terraform validate/plan, Actions 첫 실행 결과, AWS(리소스 0개).

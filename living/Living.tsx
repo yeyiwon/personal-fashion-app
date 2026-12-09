@@ -44,6 +44,14 @@ export default function Living() {
   const docked = !sig || open;
   // Scrolling down, the dock draws in to just where you are; scrolling up, it opens again.
   const [compact, setCompact] = useState(false);
+  // Light follows the finger: every glass surface reads --lx/--ly for its specular and iridescent rim.
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let raf = 0;
+    const move = (e: PointerEvent) => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const r = document.querySelector<HTMLElement>('.lv-root'); r?.style.setProperty('--lx', (e.clientX / innerWidth * 2 - 1).toFixed(3)); r?.style.setProperty('--ly', (e.clientY / innerHeight * 2 - 1).toFixed(3)); }); };
+    addEventListener('pointermove', move, { passive: true }); addEventListener('pointerdown', move, { passive: true });
+    return () => { cancelAnimationFrame(raf); removeEventListener('pointermove', move); removeEventListener('pointerdown', move); };
+  }, []);
   const main = useRef<HTMLElement>(null), glass = useRef<HTMLDivElement>(null), shadow = useRef<SVGPathElement>(null);
   useEffect(() => { const el = main.current; if (!el) return; let last = el.scrollTop;
     const f = () => { const y = el.scrollTop, dy = y - last; last = y; if (y < 24) setCompact(false); else if (dy > 6) setCompact(true); else if (dy < -6) setCompact(false); };

@@ -24,8 +24,14 @@ export function useDock(tools: DockTools | null, sig: string) {
 
 /** Lay tools out left to right after the back circle; 'fill' widths share what is left. */
 export function layTools(tools: ToolSeg[], W: number, start: number, gap = 8): Segment[] {
-  const fixed = tools.reduce((s, t) => s + (t.w === 'fill' ? 0 : t.w), 0), fills = tools.filter(t => t.w === 'fill').length;
-  const fillW = fills ? Math.max(56, (W - start - fixed - gap * tools.length) / fills) : 0;
+  // Everything must fit inside the dock: when the fixed tools are wider than the room, they all give way in
+  // proportion (never below a 44 pt tap target) instead of the last ones sliding off the edge.
+  const room = W - start - gap * (tools.length + 1), fills = tools.filter(t => t.w === 'fill').length;
+  const fixed = tools.reduce((s, t) => s + (t.w === 'fill' ? 0 : t.w), 0);
+  const k = fixed + fills * 72 > room ? Math.max(.5, (room - fills * 72) / Math.max(1, fixed)) : 1;
+  const widths = tools.map(t => (t.w === 'fill' ? 0 : Math.max(44, t.w * k)));
+  const used = widths.reduce((a, b) => a + b, 0);
+  const fillW = fills ? Math.max(56, (room - used) / fills) : 0;
   let x = start + gap;
-  return tools.map(t => { const w = t.w === 'fill' ? fillW : t.w; const s = { ...t, x, w } as Segment; x += w + gap; return s; });
+  return tools.map((t, i) => { const w = t.w === 'fill' ? fillW : widths[i]; const s = { ...t, x, w } as Segment; x += w + gap; return s; });
 }
