@@ -27,5 +27,5 @@ jobs:
       - run: node scripts/infra-lab.mjs
       - if: failure()
         run: docker compose logs --tail 200
-      - uses: aquasecurity/trivy-action@0.33.1
+      - uses: aquasecurity/trivy-action@v0.36.0
         with: { image-ref: 'bello/runtime:dev', severity: 'HIGH,CRITICAL', ignore-unfixed: true, exit-code: '0', format: table }

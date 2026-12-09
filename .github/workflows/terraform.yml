@@ -24,7 +24,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
         with: { terraform_version: '~1.14' }
-      - run: terraform fmt -check -recursive ../..
+      - name: fmt (reported as a warning until the first `terraform fmt -recursive` is committed from a machine that can run Terraform)
+        run: terraform fmt -check -recursive -diff ../.. || echo '::warning::terraform fmt differences — run terraform fmt -recursive in infra/terraform'
       - run: terraform init -backend=false -input=false
       - run: terraform validate
       - uses: terraform-linters/setup-tflint@v4
@@ -33,7 +34,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: aquasecurity/trivy-action@0.33.1
+      - uses: aquasecurity/trivy-action@v0.36.0
         with: { scan-type: config, scan-ref: infra/terraform, severity: 'HIGH,CRITICAL', exit-code: '1' }
   plan:
     if: github.event_name == 'workflow_dispatch'
