@@ -901,16 +901,9 @@
 .lv-rail-ring{position:absolute;left:50%;width:0;height:0;transform-style:preserve-3d}
 .lv-hanger{--near:0;--side:0;position:absolute;left:-90px;top:-4px;width:180px;height:calc(var(--drop) + 40px);transform-style:preserve-3d;will-change:transform}
 .lv-bob{position:absolute;inset:0;transform-origin:50% 0;will-change:transform}
-.lv-hanger-svg{position:absolute;left:50%;top:0;width:112px;height:42px;margin-left:-56px;overflow:visible}
-.lv-hook{fill:none;stroke:#8a9099;stroke-width:2;stroke-linecap:round}
-.lv-wire{fill:none;stroke:#3a3f48;stroke-width:2.2;stroke-linejoin:round}
-.lv-clip{fill:#2a2e35}
-.lv-hanger[data-kind=wire] .lv-wire{stroke:#5b4636;stroke-width:3.2}     /* wooden hanger for tops */
-.lv-hanger .lv-photo{position:absolute;left:0;right:0;top:30px;height:var(--drop);display:block}
-.lv-hanger[data-kind=clip] .lv-photo{top:34px}
+.lv-hanger .lv-photo{position:absolute;left:0;right:0;top:22px;height:var(--drop);display:block;z-index:2}
 .lv-hanger .lv-photo .lv-w{position:absolute;inset:0;display:block;filter:brightness(calc(1 - var(--side) * .18)) drop-shadow(calc(var(--side) * -6px) 14px 12px rgb(30 34 44 / calc(.12 + var(--near) * .12)))}
 .lv-hanger-shadow{position:absolute;left:22%;right:22%;top:calc(var(--drop) + 52px);height:14px;border-radius:50%;background:radial-gradient(closest-side,rgb(30 34 44 / .22),transparent);filter:blur(5px);opacity:calc(.35 + var(--near) * .65)}
-.lv-hanger[data-in-look] .lv-hanger-svg::after{content:""}
 .lv-hanger[data-in-look]::after{content:"";position:absolute;left:calc(50% + 10px);top:16px;width:8px;height:8px;border-radius:4px;background:var(--label);box-shadow:0 0 0 2px #fff}
 
 /* bags: glass shelf */
@@ -956,3 +949,13 @@
 .lv-tray-cell{aspect-ratio:1.05}
 .lv-tray-cell .lv-photo{inset:8% 18% 34%}
 .lv-tray-cell span{color:rgb(255 255 255 / .78);font-size:12px}
+
+/* hanger pieces (hook over the rail → into the collar; shoulders behind the garment; clips over the waistband) */
+.lv-hook-svg{position:absolute;left:50%;top:-11px;width:16px;height:40px;margin-left:-8px;z-index:1;overflow:visible}
+.lv-hook-svg path{fill:none;stroke:url(#lv-chrome);stroke-width:2.8;stroke-linecap:round;filter:drop-shadow(0 1px .5px rgb(0 0 0 / .35))}
+.lv-shoulders{position:absolute;left:50%;top:calc(22px + var(--drop) * .035);width:calc(180px * var(--span));height:15px;transform:translateX(-50%);z-index:1;filter:drop-shadow(0 2px 2px rgb(40 24 12 / .35))}
+.lv-shoulders path{fill:url(#lv-wood)}
+.lv-clips{position:absolute;left:50%;top:17px;width:calc(180px * var(--span));height:22px;transform:translateX(-50%);z-index:3}
+.lv-clips i{position:absolute;left:0;right:0;top:0;height:3px;border-radius:2px;background:linear-gradient(#e9ecf0,#7d838c);box-shadow:0 1px 2px rgb(0 0 0 / .3)}
+.lv-clips b{position:absolute;top:2px;width:7px;height:12px;border-radius:2px 2px 3px 3px;background:linear-gradient(90deg,#5c626b,#c9cdd3 45%,#6a7079);box-shadow:0 2px 3px rgb(0 0 0 / .3)}
+.lv-clips b:nth-of-type(1){left:10%}.lv-clips b:nth-of-type(2){right:10%}

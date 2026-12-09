@@ -14,6 +14,8 @@ import { Weighted } from './Weighted';
 const STEP = 29, PX = 104, WINDOW = 4;   // degrees between hangers · finger px per hanger · pieces mounted each side
 /** Hanging length by kind: a dress hangs longer than a shirt, trousers hang from a clip at the waist. */
 const DROP: Record<string, number> = { 원피스: 300, 아우터: 250, 하의: 262, 상의: 214 };
+/** Hanger width as a share of the garment box — roughly the shoulder (or waistband) width of that kind. */
+const SPAN: Record<string, number> = { 원피스: .34, 아우터: .5, 상의: .5, 하의: .44 };
 export const HANGABLE = new Set(['아우터', '상의', '하의', '원피스']);
 
 export default function Rail({ items, center, setCenter, open, picked, inLook, focusId, storeKey, word }: {
@@ -118,12 +120,14 @@ export default function Rail({ items, center, setCenter, open, picked, inLook, f
     <div className="lv-rail-ring" style={{ top: geom.railY }}>
       {mounted.map(i => { const g = items[i]!; const drop = DROP[g.category] ?? 230;
         return <div key={g.id} id={'lv-r-' + g.id} role="option" aria-selected={i === center} aria-label={g.name} data-hid={g.id} className="lv-hanger" data-gid={g.id} data-kind={g.category === '하의' ? 'clip' : 'wire'}
-          data-picked={picked === g.id || undefined} data-in-look={inLook.includes(g.id) || undefined} style={{ ['--drop' as string]: drop + 'px' }}
+          data-picked={picked === g.id || undefined} data-in-look={inLook.includes(g.id) || undefined} style={{ ['--drop' as string]: drop + 'px', ['--span' as string]: String(SPAN[g.category] ?? .55) }}
           ref={el => { if (el) els.current.set(g.id, el); else els.current.delete(g.id); }}>
           <div className="lv-bob" ref={el => { if (el) bobs.current.set(g.id, el); else bobs.current.delete(g.id); }}>
-            <Hanger kind={g.category === '하의' ? 'clip' : 'wire'} />
+            <Hook />
+            {g.category !== '하의' && <Shoulders />}
             {focusId !== g.id && (i === center ? <motion.span className="lv-photo" layoutId={'lv-g-' + g.id} transition={{ type: 'spring', stiffness: 300, damping: 32 }}><Weighted g={g} hang floor={0} /></motion.span>
               : <span className="lv-photo"><Weighted g={g} hang floor={0} /></span>)}
+            {g.category === '하의' && <Clips />}
           </div>
           <i className="lv-hanger-shadow" aria-hidden="true" />
         </div>; })}
@@ -131,11 +135,21 @@ export default function Rail({ items, center, setCenter, open, picked, inLook, f
   </div>;
 }
 
-/** Hook + body of a hanger. Wire for tops and dresses; a bar with two clips for trousers and skirts. */
-function Hanger({ kind }: { kind: 'wire' | 'clip' }) {
-  return <svg className="lv-hanger-svg" viewBox="0 0 120 44" aria-hidden="true">
-    <path className="lv-hook" d="M60 1.5c4 0 6 2.6 6 5.4 0 3.3-2.8 4.6-6 6.6V18" />
-    {kind === 'wire' ? <path className="lv-wire" d="M60 18 8 38q-3 2 0 3h104q3-1 0-3z" />
-      : <><path className="lv-wire" d="M60 18 V24 M18 25h84" /><rect className="lv-clip" x="20" y="25" width="9" height="13" rx="2" /><rect className="lv-clip" x="91" y="25" width="9" height="13" rx="2" /></>}
+/* A hanger is three pieces so it can sit IN the garment instead of floating over it:
+   the chrome hook wraps the rail and drops into the neckline; the wooden shoulders sit BEHIND the photo
+   (seen only through the collar, as on a real rack); trousers get a bar with two clips over the waistband. */
+function Hook() {
+  return <svg className="lv-hook-svg" viewBox="0 0 24 40" aria-hidden="true">
+    <defs><linearGradient id="lv-chrome" x1="0" x2="1"><stop offset="0" stopColor="#6d737c" /><stop offset=".45" stopColor="#e9ecf0" /><stop offset="1" stopColor="#80868f" /></linearGradient></defs>
+    <path d="M12 40V17c0-2.4 1.6-3.6 3.4-4.8 2-1.3 3.1-2.9 3.1-5.2A6.5 6.5 0 0 0 6 7" />
   </svg>;
+}
+function Shoulders() {
+  return <svg className="lv-shoulders" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="lv-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#b88a5e" /><stop offset=".5" stopColor="#8a5f3b" /><stop offset="1" stopColor="#5e3e25" /></linearGradient></defs>
+    <path d="M100 3C84 3 30 22 8 30c-6 2-6 8 0 8h184c6 0 6-6 0-8C170 22 116 3 100 3z" />
+  </svg>;
+}
+function Clips() {
+  return <span className="lv-clips" aria-hidden="true"><i /><b /><b /></span>;
 }
