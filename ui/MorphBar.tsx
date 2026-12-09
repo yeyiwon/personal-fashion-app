@@ -9,27 +9,29 @@ import {marchingSquares,toPath} from '../core/shape/contour';
 import {createMorph,retarget,settle,snapshot,step,type MorphState} from '../core/shape/morph';
 import type {SpringConfig} from '../core/interaction/physics';
 
-export interface Segment { key:string; layer:'light'|'ink'; x:number; w:number; weight?:number; content:ReactNode;
+type Layer='light'|'lens'|'ink';
+export interface Segment { key:string; layer:Layer; x:number; w:number; weight?:number; content:ReactNode;
   as?:'button'|'div'; onClick?:()=>void; label?:string; disabled?:boolean; emergeFrom?:string; delay?:number }
 const H=56,PAD=8;
-export default function MorphBar({segments,className,label,k=14,spring}:{segments:(w:number)=>Segment[];className?:string;label:string;k?:number;spring?:SpringConfig}){
-  const root=useRef<HTMLDivElement>(null),light=useRef<SVGPathElement>(null),ink=useRef<SVGPathElement>(null);
+export default function MorphBar({segments,className,label,k=14,spring,onPaint}:{segments:(w:number)=>Segment[];className?:string;label:string;k?:number;spring?:SpringConfig;
+  /** receives the light layer's outline each frame (e.g. to clip a backdrop-filtered glass to the same shape) */ onPaint?:(lightPath:string)=>void}){
+  const root=useRef<HTMLDivElement>(null),light=useRef<SVGPathElement>(null),lens=useRef<SVGPathElement>(null),ink=useRef<SVGPathElement>(null);
   const els=useRef(new Map<string,HTMLElement>()),morph=useRef<MorphState|null>(null),raf=useRef(0);
   const reduced=useReducedMotion();
   const [width,setWidth]=useState(0);
   useLayoutEffect(()=>{const el=root.current;if(!el)return;const ro=new ResizeObserver(()=>setWidth(el.clientWidth));ro.observe(el);setWidth(el.clientWidth);return()=>ro.disconnect();},[]);
   const segs=width?segments(width):[];
   const shapeOf=(s:Segment):RoundRect=>({cx:s.x+s.w/2,cy:PAD+H/2,hx:s.w/2,hy:H/2,r:H/2,weight:s.weight??1});
-  const layers=useRef(new Map<string,'light'|'ink'>());
+  const layers=useRef(new Map<string,Layer>());
   for(const s of segs)layers.current.set(s.key,s.layer);
   // one frame: contour each layer from the current spring values, move the DOM segments to the same values
   const paint=()=>{
     const m=morph.current;if(!m||!width)return;
-    const cur=snapshot(m),byLayer={light:[] as RoundRect[],ink:[] as RoundRect[]};
+    const cur=snapshot(m),byLayer={light:[] as RoundRect[],lens:[] as RoundRect[],ink:[] as RoundRect[]};
     for(const [key,s] of Object.entries(cur)){byLayer[layers.current.get(key)??'light'].push(s);
       const el=els.current.get(key);if(el){const w=Math.max(0,s.hx*2*(s.weight??1));el.style.transform=`translateX(${s.cx-w/2}px)`;el.style.width=w+'px';el.style.opacity=String(Math.max(0,Math.min(1,((s.weight??1)-.35)/.65)));}}
-    const draw=(path:SVGPathElement|null,shapes:RoundRect[])=>{if(!path)return;path.setAttribute('d',shapes.length?toPath(marchingSquares(unionField(shapes,k),-2,0,width+2,H+PAD*2,2.5)):'');};
-    draw(light.current,byLayer.light);draw(ink.current,byLayer.ink);
+    const draw=(path:SVGPathElement|null,shapes:RoundRect[])=>{const d=shapes.length?toPath(marchingSquares(unionField(shapes,k),-2,0,width+2,H+PAD*2,2.5)):'';path?.setAttribute('d',d);return d;};
+    const ld=draw(light.current,byLayer.light);draw(lens.current,byLayer.lens);draw(ink.current,byLayer.ink);onPaint?.(ld);
   };
   const targets=Object.fromEntries(segs.map(s=>[s.key,shapeOf(s)]));
   const sig=JSON.stringify(targets);
@@ -55,7 +57,7 @@ export default function MorphBar({segments,className,label,k=14,spring}:{segment
   useEffect(()=>()=>cancelAnimationFrame(raf.current),[]);
   return <div ref={root} className={'morph-bar '+(className??'')} role="toolbar" aria-label={label}>
     <svg className="morph-form" aria-hidden="true" width="100%" height={H+PAD*2} viewBox={`0 0 ${width||1} ${H+PAD*2}`} preserveAspectRatio="none">
-      <path ref={light} className="morph-light"/><path ref={ink} className="morph-ink"/>
+      <path ref={light} className="morph-light"/><path ref={lens} className="morph-lens"/><path ref={ink} className="morph-ink"/>
     </svg>
     {segs.map(s=>{const ref=(el:HTMLElement|null)=>{if(el)els.current.set(s.key,el);else els.current.delete(s.key);};
       const style={top:PAD,height:H};

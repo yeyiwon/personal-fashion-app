@@ -10,26 +10,31 @@ import { Weighted } from './Weighted';
 
 const STEP = 27, R = 470, PX = 128; // degrees between pieces, arc radius, finger pixels per piece
 
-export default function Drum({ items, center, setCenter, open, focusId, storeKey, word }: {
-  items: StudioGarment[]; center: number; setCenter: (i: number) => void; open: (id: string) => void;
+export default function Drum({ items, center, setCenter, open, picked, inLook, focusId, storeKey, word }: {
+  items: StudioGarment[]; center: number; setCenter: (i: number) => void; open: (id: string) => void; picked: string | null; inLook: string[];
   focusId: string | null; storeKey: string; word: string;
 }) {
   const reduced = useReducedMotion();
   const pos = useMotionValue(Math.min(items.length - 1, Number(sessionStorage.getItem(storeKey) ?? 0)));
   const els = useRef<(HTMLDivElement | null)[]>([]), type = useRef<HTMLSpanElement>(null), stage = useRef<HTMLDivElement>(null);
   const last = useRef({ x: 0, t: 0, v: 0, start: 0, moved: false, id: -1 });
+  const shown = useRef(new Set<number>());
 
   const paint = (p: number) => {
     const v = pos.getVelocity();
-    els.current.forEach((el, i) => {
-      if (!el) return; const d = i - p, a = d * STEP * Math.PI / 180, far = Math.abs(d * STEP) > 96;
-      el.style.visibility = far ? 'hidden' : 'visible'; if (far) return;
+    // Only pieces near the front are touched each frame; the ones that just left the window are hidden once.
+    const lo = Math.max(0, Math.floor(p) - 5), hi = Math.min(els.current.length - 1, Math.ceil(p) + 5);
+    for (const i of shown.current) if (i < lo || i > hi) { const el = els.current[i]; if (el) el.style.visibility = 'hidden'; }
+    shown.current = new Set();
+    for (let i = lo; i <= hi; i++) {
+      const el = els.current[i]; if (!el) continue; const d = i - p, a = d * STEP * Math.PI / 180, far = Math.abs(d * STEP) > 96;
+      el.style.visibility = far ? 'hidden' : 'visible'; if (far) continue; shown.current.add(i);
       const x = Math.sin(a) * R, z = (Math.cos(a) - 1) * R * 2.6, k = Math.min(1, Math.abs(d));
       el.style.transform = `translate3d(${x}px, ${-z * .06}px, ${z}px) rotateY(${-d * STEP * .5}deg) scale(${1 - Math.min(.4, Math.abs(d) * .16)})`;
       el.style.opacity = String(1 - Math.min(.8, Math.abs(d) * .3));
       el.style.zIndex = String(100 - Math.round(Math.abs(d) * 10));
       el.style.setProperty('--near', (1 - k).toFixed(3));
-    });
+    }
     if (type.current) { type.current.style.transform = `translateX(${-p * 46}px)`; type.current.style.letterSpacing = `${Math.min(.5, Math.abs(v) * .012) - .06}em`; }
     const c = Math.max(0, Math.min(items.length - 1, Math.round(p)));
     if (c !== center) setCenter(c);
@@ -73,9 +78,12 @@ export default function Drum({ items, center, setCenter, open, focusId, storeKey
     <span className="lv-drum-word" aria-hidden="true"><span ref={type}>{word}</span></span>
     <i className="lv-plinth" aria-hidden="true" />
     <div className="lv-drum-space">
-      {items.map((g, i) => <div key={g.id} id={'lv-d-' + g.id} role="option" aria-selected={i === center} aria-label={g.name} data-i={i} className="lv-drum-item"
+      {items.map((g, i) => <div key={g.id} id={'lv-d-' + g.id} role="option" aria-selected={i === center} aria-label={g.name} data-i={i} className="lv-drum-item" data-picked={picked === g.id || undefined} data-in-look={inLook.includes(g.id) || undefined}
         ref={el => { els.current[i] = el; }}>
-        {focusId !== g.id && <motion.span className="lv-photo" layoutId={'lv-g-' + g.id} transition={{ type: 'spring', stiffness: 380, damping: 38 }}><Weighted g={g} /></motion.span>}
+        {/* only the front piece carries a shared-layout id (it is the one that can open); 100+ projected nodes
+            would be measured on every render */}
+        {focusId !== g.id && (Math.abs(i - center) <= 1 ? <motion.span className="lv-photo" layoutId={'lv-g-' + g.id} transition={{ type: 'spring', stiffness: 380, damping: 38 }}><Weighted g={g} /></motion.span>
+          : <span className="lv-photo"><Weighted g={g} /></span>)}
       </div>)}
     </div>
   </div>;

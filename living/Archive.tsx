@@ -26,6 +26,7 @@ export default function Archive() {
   const now = today();
   const [month, setMonth] = useState(() => { const [y, m] = now.split('-').map(Number); return { y: y!, m: m! - 1 }; });
   const [day, setDay] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const [dir, setDir] = useState(1);
   const byId = useMemo(() => new Map(garments.map(g => [g.id, g])), [garments]);
@@ -38,8 +39,8 @@ export default function Archive() {
   const weeks = Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
   const weekOf = day ? weeks.findIndex(w => w.includes(day)) : -1;
   const col = day ? new Date(day + 'T12:00:00').getDay() : -1;
-  const cols = Array.from({ length: 7 }, (_, i) => (col < 0 ? '1fr' : i === col ? '2.7fr' : '.72fr')).join(' ');
-  const rows = weeks.map((_, w) => (weekOf < 0 ? '76px' : w === weekOf ? '212px' : '30px')).join(' ');
+  const cols = Array.from({ length: 7 }, (_, i) => (col < 0 ? '1fr' : i === col ? (editing ? '8fr' : '2.7fr') : (editing ? '.36fr' : '.72fr'))).join(' ');
+  const rows = weeks.map((_, w) => (weekOf < 0 ? '76px' : w === weekOf ? (editing ? '330px' : '212px') : '30px')).join(' ');
   const monthKey = `${month.y}-${pad(month.m + 1)}`;
   const wornDays = new Set(entries.filter(e => e.date.startsWith(monthKey)).map(e => e.date));
   const planDays = new Set(plans.filter(p => p.date.startsWith(monthKey) && !wornDays.has(p.date)).map(p => p.date));
@@ -49,12 +50,16 @@ export default function Archive() {
     return [...m].sort((a, b) => b[1].n - a[1].n);
   }, [entries, monthKey, byId]);
 
-  const choose = (d: string | null) => setDay(cur => (cur === d ? null : d));
+  const choose = (d: string | null) => { setEditing(null); setDay(cur => (cur === d ? null : d)); };
   const shift = (delta: number) => { setDir(delta); setDay(null); setMonth(({ y, m }) => { const t = new Date(y, m + delta, 1); return { y: t.getFullYear(), m: t.getMonth() }; }); };
   const colorsOn = (d: string) => wornOn(d).map(g => g.color).filter((c): c is string => !!c);
   // Edit a piece of the chosen day in place. A worn record changes directly; a plan becomes its own saved look.
+  const history = useMemo(() => { const h: Record<string, number> = {}; for (const o of outfits) for (const id of o.garmentIds) h[id] = (h[id] ?? 0) + 3; for (const e of entries) for (const id of e.garmentIds) h[id] = (h[id] ?? 0) + 5; return h; }, [outfits, entries]);
+  const dayItems = day ? (wornOn(day).length ? wornOn(day) : planOn(day)?.items ?? []) : [];
+  const target = dayItems.find(g => g.id === editing);
+  const options = target ? rankReplacements(garments.filter(g => g.category === target.category && g.ownership !== 'candidate' && !dayItems.some(x => x.id === g.id)), dayItems.filter(g => g.id !== target.id), history).slice(0, 10) : [];
   const replacePiece = async (from: string, to: string) => {
-    if (!day) return;
+    if (!day) return; setEditing(to);
     if (wornOn(day).length) { setEntries(entries.map(e => (e.date === day ? { ...e, garmentIds: e.garmentIds.map(id => (id === from ? to : id)) } : e))); notify('이날 기록을 고쳤어요.'); return; }
     const p = planOn(day); if (!p) return;
     const ids = p.look.garmentIds.map(id => (id === from ? to : id));
@@ -75,16 +80,17 @@ export default function Archive() {
       </div>
     </header>
     <div className="lv-arch-week" aria-hidden="true">{WEEK.map(w => <span key={w}>{w}</span>)}</div>
-    <div className="lv-arch-grid" role="grid" aria-label={`${month.y}년 ${month.m + 1}월`} data-open={day ? '' : undefined} style={{ gridTemplateColumns: cols, gridTemplateRows: rows }}
+    <div className="lv-arch-grid" role="grid" aria-label={`${month.y}년 ${month.m + 1}월`} data-open={day ? '' : undefined} data-editing={editing ? '' : undefined} style={{ gridTemplateColumns: cols, gridTemplateRows: rows }}
       onPointerDown={e => { swipe.current = { x: e.clientX, y: e.clientY }; }}
       onPointerUp={e => { const s0 = swipe.current; swipe.current = null; if (!s0) return; const dx = e.clientX - s0.x; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(e.clientY - s0.y) * 1.5) shift(dx < 0 ? 1 : -1); }}>
       {cells.map((d, i) => { const w = Math.floor(i / 7), mode = weekOf < 0 ? 'month' : w === weekOf ? (d === day ? 'day' : 'week') : 'thread';
-        return d ? <DayCell key={d} d={d} mode={mode} worn={wornOn(d)} plan={planOn(d)} colors={colorsOn(d)} isToday={d === now} selected={d === day} onPick={() => choose(d)} />
+        return d ? (mode === 'day' ? <DayStage key={d} d={d} items={dayItems} worn={wornOn(d).length > 0} isToday={d === now} editing={editing} setEditing={setEditing} options={options} replace={(a, b) => { void replacePiece(a, b); }} close={() => choose(null)} />
+          : <DayCell key={d} d={d} mode={mode} side={!!editing && i % 7 !== col} worn={wornOn(d)} plan={planOn(d)} colors={colorsOn(d)} isToday={d === now} selected={d === day} onPick={() => choose(d)} />)
           : <span key={'x' + i} className="lv-day lv-day-empty" data-mode={mode} aria-hidden="true" />; })}
     </div>
     <AnimatePresence initial={false} mode="popLayout">{day && <motion.div key={day} className="lv-spread"
       initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }} transition={{ type: 'spring', stiffness: 320, damping: 34 }}>
-      <Spread d={day} worn={wornOn(day)} plan={planOn(day)} future={day > now} outfits={outfits} byId={byId} garments={garments} entries={entries} replace={(a, b) => { void replacePiece(a, b); }}
+      <Spread d={day} worn={wornOn(day)} plan={planOn(day)} future={day > now} outfits={outfits} byId={byId}
         record={ids => { setEntries(addWear(entries, day, ids)); notify('착장 기록을 저장했어요.'); }}
         clear={() => { setEntries(entries.filter(e => e.date !== day)); notify('이날 기록을 지웠어요.'); }}
         planLook={outfitId => { setPlans([...plans.filter(p => p.date !== day), { date: day, outfitId }]); notify('계획을 저장했어요.'); }}
@@ -101,11 +107,11 @@ export default function Archive() {
   </section>;
 }
 
-function DayCell({ d, mode, worn, plan, colors, isToday, selected, onPick }: { d: string; mode: 'month' | 'week' | 'day' | 'thread'; worn: StudioGarment[]; plan: { items: StudioGarment[] } | null; colors: string[]; isToday: boolean; selected: boolean; onPick: () => void }) {
+function DayCell({ d, mode, side, worn, plan, colors, isToday, selected, onPick }: { d: string; side?: boolean; mode: 'month' | 'week' | 'day' | 'thread'; worn: StudioGarment[]; plan: { items: StudioGarment[] } | null; colors: string[]; isToday: boolean; selected: boolean; onPick: () => void }) {
   const show = worn.length ? worn : plan?.items ?? [];
   const state = worn.length ? 'worn' : plan ? 'planned' : 'empty';
   const many = mode === 'day' ? 4 : 2;
-  return <button type="button" role="gridcell" className="lv-day" data-mode={mode} data-day={d} data-state={state} data-today={isToday || undefined} aria-selected={selected}
+  return <button type="button" role="gridcell" className="lv-day" data-mode={mode} data-side={side || undefined} data-day={d} data-state={state} data-today={isToday || undefined} aria-selected={selected}
     aria-label={`${Number(d.slice(8))}일${state === 'worn' ? ' 입은 기록' : state === 'planned' ? ' 계획' : ''}`} onClick={onPick}>
     <span className="lv-day-n">{Number(d.slice(8))}</span>
     {mode === 'thread' ? <span className="lv-day-thread" aria-hidden="true">{colors.slice(0, 4).map((c, i) => <i key={i} style={{ background: c }} />)}</span>
@@ -113,19 +119,37 @@ function DayCell({ d, mode, worn, plan, colors, isToday, selected, onPick }: { d
   </button>;
 }
 
-function Spread({ d, worn, plan, future, outfits, byId, garments, entries, replace, record, clear, planLook, dropPlan, back }: {
+/** The chosen day IS the editing space: its pieces are objects you tap; the candidates for the tapped piece grow
+ * inside the same cell (the column widens to take the week), ranked with their reason. Nothing is shown twice. */
+function DayStage({ d, items, worn, isToday, editing, setEditing, options, replace, close }: {
+  d: string; items: StudioGarment[]; worn: boolean; isToday: boolean; editing: string | null; setEditing: (id: string | null) => void;
+  options: { item: StudioGarment; reasons: { text: string }[] }[]; replace: (from: string, to: string) => void; close: () => void;
+}) {
+  const target = items.find(g => g.id === editing);
+  return <div role="gridcell" aria-selected="true" className="lv-day lv-day-stage" data-mode="day" data-day={d} data-state={worn ? 'worn' : items.length ? 'planned' : 'empty'} data-today={isToday || undefined} data-editing={editing ? '' : undefined}>
+    <button type="button" className="lv-day-n" aria-label={`${Number(d.slice(8))}일 접기`} onClick={close}>{Number(d.slice(8))}</button>
+    {items.length > 0 && <div className="lv-stage-look" role="list" aria-label="이날 코디 — 옷을 눌러 바꾸기">
+      {items.slice(0, 5).map(g => <motion.button layout key={g.id} role="listitem" type="button" aria-label={g.name + (editing === g.id ? ' (바꾸는 중)' : ' 바꾸기')} aria-pressed={editing === g.id}
+        transition={{ layout: { type: 'spring', stiffness: 320, damping: 26 } }} onClick={() => setEditing(editing === g.id ? null : g.id)}><Weighted g={g} /></motion.button>)}
+    </div>}
+    <AnimatePresence>{target && <motion.div key={'opt' + target.id} className="lv-stage-options" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ type: 'spring', stiffness: 300, damping: 26 }}>
+      <span>{target.name} 대신</span>
+      {options.length ? <div role="list">{options.map((c, i) => <motion.button key={c.item.id} role="listitem" type="button" title={c.reasons[0]?.text} aria-label={c.item.name + '로 바꾸기'}
+        initial={{ opacity: 0, scale: .5, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 17, delay: i * .035 }}
+        onClick={() => replace(target.id, c.item.id)}><Weighted g={c.item} /></motion.button>)}</div> : <em>같은 분류의 다른 옷이 없어요</em>}
+    </motion.div>}</AnimatePresence>
+  </div>;
+}
+
+function Spread({ d, worn, plan, future, outfits, byId, record, clear, planLook, dropPlan, back }: {
   d: string; worn: StudioGarment[]; plan: { look: { id: string; name: string }; items: StudioGarment[] } | null; future: boolean;
-  outfits: { id: string; name: string; garmentIds: string[] }[]; byId: Map<string, StudioGarment>; garments: StudioGarment[]; entries: WearEntry[]; replace: (from: string, to: string) => void;
+  outfits: { id: string; name: string; garmentIds: string[] }[]; byId: Map<string, StudioGarment>;
   record: (ids: string[]) => void; clear: () => void; planLook: (id: string) => void; dropPlan: () => void; back: () => void;
 }) {
   const date = new Date(d + 'T12:00:00'), weekday = WEEK[date.getDay()] + '요일';
   const items = worn.length ? worn : plan?.items ?? [];
   const status = worn.length ? '입은 기록' : plan ? '계획' : future ? '아직 계획 없음' : '기록 없음';
   const [picking, setPicking] = useState(false);
-  const [editing, setEditing] = useState<string | null>(null);
-  const target = items.find(g => g.id === editing);
-  const history = useMemo(() => { const h: Record<string, number> = {}; for (const o of outfits) for (const id of o.garmentIds) h[id] = (h[id] ?? 0) + 3; for (const e of entries) for (const id of e.garmentIds) h[id] = (h[id] ?? 0) + 5; return h; }, [outfits, entries]);
-  const options = target ? rankReplacements(garments.filter(g => g.category === target.category && g.ownership !== 'candidate' && !items.some(x => x.id === g.id)), items.filter(g => g.id !== target.id), history).slice(0, 8) : [];
   const pickLabel = future ? '저장 코디로 계획' : '저장 코디로 기록';
   const tools: ToolSeg[] = worn.length ? [{ key: 'clear', layer: 'light', w: 'fill', as: 'button', label: '기록 지우기', onClick: clear, content: <span className="seg-text">기록 지우기</span> }]
     : [
@@ -137,15 +161,8 @@ function Spread({ d, worn, plan, future, outfits, byId, garments, entries, repla
   return <div className="lv-spread-in" data-state={worn.length ? 'worn' : plan ? 'planned' : 'empty'}>
     <div className="lv-spread-date"><b>{date.getDate()}</b><span>{weekday}<em>{status}</em></span>
       </div>
-    {items.length > 0 ? <div className="lv-spread-pieces" role="list" aria-label="이날 코디 — 눌러서 바꾸기">{items.map(g => <button key={g.id} role="listitem" type="button" aria-pressed={editing === g.id} onClick={() => setEditing(v => (v === g.id ? null : g.id))}>
-        <span className="lv-sp-ph"><Weighted g={g} /></span><span>{g.name}</span></button>)}</div>
+    {items.length > 0 ? <p className="lv-spread-hint">{worn ? '옷을 누르면 그 자리에서 바꿀 수 있어요. 바꾸면 이날 기록이 고쳐져요.' : '옷을 누르면 바꿀 수 있어요. 고친 계획은 새 코디로 저장돼요.'}</p>
       : <p className="lv-spread-empty">{future ? '저장한 코디로 이날을 계획해 보세요.' : '이날 입은 옷을 저장한 코디에서 골라 기록하세요.'}</p>}
-    <AnimatePresence initial={false}>{target && <motion.div key={'e' + target.id} className="lv-spread-pick lv-spread-swap" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 28 }}>
-      <span className="lv-swap-title">{target.name} 대신</span>
-      {options.length ? <div role="list">{options.map((c, i) => <motion.button key={c.item.id} role="listitem" type="button" aria-label={c.item.name + '로 바꾸기'} initial={{ opacity: 0, scale: .6, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 18, delay: i * .04 }}
-        onClick={() => { replace(target.id, c.item.id); setEditing(null); }}><span className="lv-sp-ph"><Weighted g={c.item} /></span><span className="lv-pick-name">{c.reasons[0]?.text ?? c.item.name}</span></motion.button>)}</div>
-        : <p className="lv-spread-empty">같은 분류의 다른 옷이 없어요.</p>}
-    </motion.div>}</AnimatePresence>
     <AnimatePresence initial={false}>{picking && <motion.div key="pick" className="lv-spread-pick" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: .3 }}>
       {outfits.length ? <div role="list">{outfits.map(o => <button key={o.id} role="listitem" type="button" aria-label={o.name} onClick={() => { if (future) planLook(o.id); else record(o.garmentIds); setPicking(false); }}>
         <span className="lv-pick-look">{o.garmentIds.slice(0, 3).map(id => byId.get(id)).filter((g): g is StudioGarment => !!g).map(g => <span key={g.id}><GarmentPhoto item={g} cutout /></span>)}</span>

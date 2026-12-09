@@ -43,6 +43,24 @@
 
 ## 작업 기록
 
+### 2026-12-09 · Living Atelier · Optical & Spatial 3차 (`design/liquid-polish`, 운영 미반영)
+- 목적: 2차에서 남긴 문제 해결 + 유리 Dock·광학 선택부 + 홈·여행·위시리스트 착수.
+- 변경: `living/{Living,dock,Closet,Drum,Archive,StyleField,Me,Weighted,data}.tsx|ts`, 새 `living/{Lens,Home,Travel,Wish}.tsx`, `ui/MorphBar.tsx`(lens 층·onPaint), `living/living.css`.
+- 구현:
+  - Dock: 배경이 비치는 얇은 유리(MorphBar 윤곽을 clip-path로 받아 backdrop-filter), 위 반사·아래 어둠 테두리, 같은 윤곽의 그림자. 현재 위치는 검은 버튼 대신 유리 렌즈(비교 A/B/C 이미지). 실행 버튼만 Ink. 스크롤 내리면 현재 위치 하나로 모이고 올리면 펼쳐짐. 5곳(홈·옷장·코디·기록·나), 여행·위시리스트는 홈에서 들어가고 Dock이 그 화면의 도구가 됨. 화면 간 도구 신호 충돌 버그 수정.
+  - 광학 선택부(Lens.tsx): 분류·보기·MY 배열에 이동·늘어남·착지 눌림이 있는 유리 렌즈.
+  - 광학 크기(Weighted.tsx): 사진의 실제 보이는 실루엣을 읽어 분류별 비율로 맞추고 바닥에 세움(투명 여백 차이 해소).
+  - 옷장: 드럼·격자에서 옷을 누르면 그 자리에서 들리고 Dock이 담기/오늘 입음/자세히로 바뀜(상세 진입 없이 조작). 코디에 담긴 옷은 떠 있는 체크 대신 옷 윤곽을 따라 Opal 테두리. 격자는 3열 규칙 + 공통 바닥. 앞의 옷 색이 공간 빛에 아주 옅게 번짐.
+  - 기록: 확장된 날짜 칸 자체가 편집 공간(옷 탭 → 그 칸이 주 전체 폭으로 넓어지며 후보가 칸 안에 나타남). 아래 중복 목록 제거.
+  - MY: 36벌 초과 시 색 가족·분류·안 입은 옷을 묶음(앞 2~3벌 + 개수)으로, 탭하면 그 자리에서 펼침(5열, 필드 높이 확장).
+  - 홈: 지금 열린 일(작업 중 코디·오늘·다음 여행·위시리스트)을 실제 옷과 함께 가까운 순으로. bello 입력은 기존 bello 대화로 초안을 넘김(새 AI 경로 아님).
+  - 여행: 위는 날짜별 코디, 아래는 챙길 옷(journeys.packingIds). 날짜를 고르면 그날 옷만 밝아지고, 각 옷 아래 점이 입는 날을 표시. 탭으로 챙김 저장.
+  - 위시리스트: 후보 가운데, 왼쪽에 이미 가진 비슷한 옷(같은 분류·CIEDE2000<14), 오른쪽에 함께 입을 옷(기존 관계 순위·이유).
+  - 성능: 드럼은 앞 ±5벌만 매 프레임 갱신, 공유 레이아웃 id는 앞 옷만, 격자 content-visibility, 광학 크기 측정은 옷마다 1회.
+- 테스트: npm test·lint·typecheck·build 통과. Chrome 에뮬레이션 375/390/430에서 8개 화면 오류 0. 흐름 스크립트(코디·기록 칸 안 교체 저장·저장 코디로 기록·여행 챙김 저장·MY 묶음 펼침) 통과. 테스트 데이터 `?agent-preview=sample&living-stress=120`(메모리 안에서만 복제, 저장 안 함): 격자 스크롤 p95 16.8~33ms, 드럼 회전 p95 33ms(21벌일 때 16.8ms), MY 배열 전환 p95 16.8ms.
+- 미검증: 실제 iPhone Safari(유리 backdrop-filter+clip-path, 격자 트랙 전환), 실제 개인 데이터, 여행·위시리스트는 테스트 고정값으로만 확인.
+- 남은 일: 120벌 드럼 프레임 저하 원인(필터 재래스터) 정리, 홈 bello 입력의 제자리 응답, 여행 날짜별 코디 편집(현재는 기존 여행 화면), iPhone 실측.
+
 ### 2026-12-09 · Living Atelier · Creative Direction 2차 (`design/liquid-polish`, 운영 미반영)
 - 목적: 일반 모바일 앱 문법을 벗어난 화면 구성. 옷장=갤러리 드럼, 기록=탄성 격자, MY=옷 자체로 그린 스타일 초상, 조작부=단계적으로 튀어나오는 Dock.
 - 변경: `living/Drum.tsx`(새), `living/StyleField.tsx`(새), `living/Weighted.tsx`(새), `living/{Closet,Archive,Me,Living,dock}.tsx`, `living/living.css`, `ui/MorphBar.tsx`(spring·delay 옵션), `core/interaction/physics.ts`(SPRINGS.bloom).

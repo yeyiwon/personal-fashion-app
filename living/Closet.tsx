@@ -3,20 +3,19 @@
 // itself grows into the detail, facts and tools unfold around it, and closing returns to the same place.
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PiCheckLight, PiSquaresFourLight, PiRowsLight } from 'react-icons/pi';
+import { PiSquaresFourLight, PiRowsLight } from 'react-icons/pi';
 import { GarmentPhoto } from '../presentation';
 import { useScopedState, useStudio, type StudioGarment } from '../studio';
 import { updateGarment } from '../storage';
 import { fashionColor } from '../fashionColors';
 import { useDock } from './dock';
+import Lens from './Lens';
 import { Weighted } from './Weighted';
 import Drum from './Drum';
-import { addWear, companions, shortDate, today, wearStats, type WearEntry } from './data';
+import { addWear, companions, stress, shortDate, today, wearStats, type WearEntry } from './data';
 
 const CATS = ['전체', '아우터', '상의', '하의', '원피스', '신발', '가방', '기타'] as const;
 const spring = { type: 'spring', stiffness: 380, damping: 38 } as const;
-const tall = (g: StudioGarment) => g.category === '아우터' || g.category === '원피스' || g.category === '하의';
-const small = (g: StudioGarment) => g.category === '신발' || g.category === '가방' || g.category === '기타';
 
 export default function Closet({ addToLook, look }: { addToLook: (id: string) => void; look: string[] }) {
   const { garments, outfits, refresh, notify } = useStudio();
@@ -25,7 +24,8 @@ export default function Closet({ addToLook, look }: { addToLook: (id: string) =>
   const [cat, setCat] = useState<(typeof CATS)[number]>('전체');
   const [view, setView] = useState<'rail' | 'grid'>(() => (sessionStorage.getItem('living.closet.view') as 'rail' | 'grid') ?? 'rail');
   const [focus, setFocus] = useState<string | null>(null);
-  const owned = garments.filter(g => g.ownership !== 'candidate');
+  const [picked, setPicked] = useState<string | null>(null);
+  const owned = useMemo(() => stress(garments.filter(g => g.ownership !== 'candidate')), [garments]);
   const cats = CATS.filter(c => c === '전체' || owned.some(g => g.category === c));
   const shown = cat === '전체' ? owned : owned.filter(g => g.category === cat);
   const [center, setCenter] = useState(0);
@@ -46,28 +46,34 @@ export default function Closet({ addToLook, look }: { addToLook: (id: string) =>
 
   const centred = shown[center];
   const focused = owned.find(g => g.id === focus) ?? null;
-  const open = (id: string) => { rememberScroll(); setFocus(id); };
+  // Ambient light takes a breath of the colour in front of you (a few percent, never a wash).
+  const amb = (focused ?? (view === 'rail' ? centred : owned.find(g => g.id === picked)))?.color;
+  useEffect(() => { const root = document.querySelector<HTMLElement>('.lv-root'); if (!root) return; if (amb) root.style.setProperty('--amb', amb); else root.style.removeProperty('--amb'); return () => { root.style.removeProperty('--amb'); }; }, [amb]);
+  const open = (id: string) => { rememberScroll(); setPicked(null); setFocus(id); };
+  // Direct manipulation: choosing a piece in the gallery lifts it where it stands and the dock offers its tools;
+  // the full sheet is one more step away, not the only way in.
+  const pick = (id: string) => setPicked(p => (p === id ? null : id));
+  const pg = owned.find(g => g.id === picked);
+  const inLookPicked = !!pg && look.includes(pg.id);
+  useDock(pg && !focus ? { back: () => setPicked(null), backLabel: '선택 해제', tools: [
+    { key: 'look', layer: 'ink', w: 'fill', as: 'button', label: inLookPicked ? '코디에 담겨 있어요' : '코디에 담기', disabled: inLookPicked, onClick: () => { addToLook(pg.id); notify('코디에 담았어요.'); }, content: <span className="seg-text">{inLookPicked ? '담겨 있어요' : '코디에 담기'}</span> },
+    { key: 'wear', layer: 'light', w: 84, as: 'button', label: '오늘 입었어요', onClick: () => { setEntries(addWear(entries, today(), [pg.id])); notify('오늘 입은 옷으로 기록했어요.'); }, content: <span className="seg-text">오늘 입음</span> },
+    { key: 'more', layer: 'light', w: 70, as: 'button', label: '자세히', onClick: () => open(pg.id), content: <span className="seg-text">자세히</span> },
+  ] } : null, (picked ?? '') + inLookPicked + (focus ?? ''));
 
   return <LayoutGroup id="living-closet">
     <section className="lv-closet" data-view={view} data-focus={focus ? '' : undefined}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
-      <header className="lv-head">
-        <h1>옷장</h1>
-        <p className="lv-count"><b>{owned.length}</b><span>벌</span></p>
+      <header className="lv-head lv-closet-head">
+        <p className="lv-count"><span>옷장</span><b>{owned.length}</b></p>
+        <Lens size="s" label="보기" value={view} onChange={v => { rememberScroll(); setView(v as 'rail' | 'grid'); }}
+          items={[{ key: 'rail', label: <PiRowsLight />, aria: '크게 보기' }, { key: 'grid', label: <PiSquaresFourLight />, aria: '모아 보기' }]} />
       </header>
-      <div className="lv-cat-row">
-      <nav className="lv-cats" aria-label="분류">
-        {cats.map(c => <button key={c} type="button" aria-pressed={c === cat} onClick={() => { rememberScroll(); setCat(c); setCenter(0); }}>
-          {c}{c === cat && <motion.i layoutId="lv-cat-mark" transition={spring} aria-hidden="true" />}</button>)}
-      </nav>
-        <span className="lv-views">
-          <button type="button" aria-label="크게 보기" aria-pressed={view === 'rail'} onClick={() => setView('rail')}><PiRowsLight /></button>
-          <button type="button" aria-label="모아 보기" aria-pressed={view === 'grid'} onClick={() => { rememberScroll(); setView('grid'); }}><PiSquaresFourLight /></button>
-        </span>
-      </div>
+      <Lens scroll label="분류" value={cat} onChange={c => { rememberScroll(); setCat(c as (typeof CATS)[number]); setCenter(0); setPicked(null); }}
+        items={cats.map(c => ({ key: c, label: <>{c}{c !== '전체' && <sup>{owned.filter(g => g.category === c).length}</sup>}</> }))} />
 
       {view === 'rail' ? <>
-        <Drum items={shown} center={center} setCenter={setCenter} open={open} focusId={focus} storeKey={restoreKey} word={cat === '전체' ? (centred?.category ?? '옷장') : cat} />
+        <Drum items={shown} center={center} setCenter={c => { setCenter(c); if (picked && shown[c]?.id !== picked) setPicked(null); }} open={pick} picked={picked} inLook={look} focusId={focus} storeKey={restoreKey} word={cat === '전체' ? (centred?.category ?? '옷장') : cat} />
         <div className="lv-caption" aria-live="polite">
           <AnimatePresence mode="popLayout" initial={false}>{centred && <motion.div key={centred.id} initial={reduced ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }} transition={{ duration: .22 }}>
             <strong>{centred.name}</strong>
@@ -76,9 +82,10 @@ export default function Closet({ addToLook, look }: { addToLook: (id: string) =>
           <span className="lv-index-num" aria-hidden="true">{String(center + 1).padStart(2, '0')} / {String(shown.length).padStart(2, '0')}</span>
         </div>
       </> : <div className="lv-grid" role="list" aria-label={cat + ' 옷'}>
-        {shown.map(g => <button key={g.id} role="listitem" type="button" className="lv-grid-item" data-size={tall(g) ? 'tall' : small(g) ? 'small' : 'base'} aria-label={g.name + ' 자세히'} onClick={() => open(g.id)}>
+        {shown.map(g => <button key={g.id} role="listitem" type="button" className="lv-grid-item" data-picked={picked === g.id || undefined} data-in-look={look.includes(g.id) || undefined} data-dim={(picked && picked !== g.id) || undefined} aria-label={g.name} aria-pressed={picked === g.id} onClick={() => pick(g.id)}>
           {focus !== g.id && <motion.span className="lv-photo" layoutId={'lv-g-' + g.id} transition={spring}><Weighted g={g} /></motion.span>}
-          {look.includes(g.id) && <span className="lv-in-look" aria-label="코디에 담김"><PiCheckLight /></span>}
+          {look.includes(g.id) && <span className="sr-only">코디에 담김</span>}
+          <span className="lv-grid-name" aria-hidden="true">{g.name}</span>
         </button>)}
       </div>}
 
@@ -112,7 +119,7 @@ function Focus({ g, entries, others, close, switchTo, addToLook, wearToday, rena
     g.material && ['소재', g.material],
     g.brand && ['브랜드', g.brand],
   ].filter(Boolean) as [string, string][], [g, color]);
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [close]);
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target instanceof HTMLInputElement)) close(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [close]);
   const fade = (i: number) => ({ initial: reduced ? { opacity: 0 } : { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: .12 } }, transition: { delay: reduced ? 0 : .08 + i * .05, duration: .3, ease: [.3, .7, .2, 1] as const } });
   return <motion.div className="lv-focus" role="region" aria-label={g.name + ' 상세'} initial={{ opacity: 1 }} exit={{ opacity: 1 }}>
     <div className="lv-focus-stage" onClick={close}>

@@ -9,7 +9,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { oklch } from '../colorScience';
 import { fashionColor } from '../fashionColors';
 import { useScopedState, useStudio, type StudioGarment } from '../studio';
-import { addWear, companions, shortDate, today, type WearEntry } from './data';
+import { addWear, companions, shortDate, stress, today, type WearEntry } from './data';
 import { useDock } from './dock';
 import { Weighted, WEIGHT } from './Weighted';
 
@@ -24,18 +24,36 @@ export default function StyleField({ lens, addToLook, lensSwitch }: { lens: Lens
   const box = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(360); const H = 430;
   useLayoutEffect(() => { const el = box.current; if (!el) return; const ro = new ResizeObserver(([e]) => setW(Math.round(e!.contentRect.width))); ro.observe(el); return () => ro.disconnect(); }, []);
-  const owned = useMemo(() => garments.filter(g => g.ownership !== 'candidate'), [garments]);
+  const owned = useMemo(() => stress(garments.filter(g => g.ownership !== 'candidate')), [garments]);
   const [sel, setSel] = useState<string | null>(null);
   const [family, setFamily] = useState<string | null>(null);
 
   const worn = useMemo(() => { const m = new Map<string, string[]>(); for (const e of entries) for (const id of e.garmentIds) m.set(id, [...(m.get(id) ?? []), e.date]); return m; }, [entries]);
   const fam = (g: StudioGarment) => (g.color ? fashionColor(g.color, g).name : '색 없음');
-  const size = (g: StudioGarment) => 52 * (WEIGHT[g.category] ?? .85) * (1 + Math.min(8, worn.get(g.id)?.length ?? 0) * .07);
+  const size = (g: StudioGarment) => 52 * (owned.length > 36 ? Math.max(.62, Math.min(1, Math.sqrt(30 / owned.length)) * 1.25) : 1) * (WEIGHT[g.category] ?? .85) * (1 + Math.min(8, worn.get(g.id)?.length ?? 0) * .07);
 
+  // Colour families, their centroids (for labels) and the unfolded row.
+  const families = useMemo(() => {
+    const m = new Map<string, { name: string; hex: string; ids: string[] }>();
+    for (const g of owned) { const n = fam(g); const f = m.get(n) ?? { name: n, hex: g.color ?? '#8A90A0', ids: [] }; f.ids.push(g.id); m.set(n, f); }
+    return [...m.values()].sort((a, b) => b.ids.length - a.ids.length);
+  }, [owned]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Dense wardrobes (more than ~36 pieces) are shown as groups: each colour family / category keeps a few
+  // visible pieces fanned over the rest, with its count; tapping the group unfolds all of it in place.
+  const dense = owned.length > 36, K = Math.max(.52, Math.min(1, Math.sqrt(30 / owned.length)));
+  const hidden = useRef(new Map<string, string>());
   // Arrangements. Each returns a centre and scale per garment, then a short relaxation pass keeps them from piling up.
   const layout = useMemo(() => {
     const spots = new Map<string, Spot>(), cx = W / 2, cy = H / 2 - 6, rMax = Math.min(W, H) / 2 - 34;
-    if (lens === 'color') {
+    const hide = new Map<string, string>();
+    if (lens === 'color' && dense) {
+      const tone = (hex?: string) => (hex ? oklch(hex) : { light: 50, chroma: 0, hue: 0 });
+      const stats = families.map(f => { const t = f.ids.map(id => tone(owned.find(g => g.id === id)?.color)); return { f, chroma: t.reduce((a, b) => a + b.chroma, 0) / t.length, hue: Math.atan2(t.reduce((a, b) => a + Math.sin(b.hue), 0), t.reduce((a, b) => a + Math.cos(b.hue), 0)), light: t.reduce((a, b) => a + b.light, 0) / t.length }; });
+      const vivid = stats.filter(x => x.chroma >= 4).sort((a, b) => a.hue - b.hue), neutral = stats.filter(x => x.chroma < 4).sort((a, b) => b.light - a.light);
+      const place = (f: (typeof families)[number], x: number, y: number) => f.ids.forEach((id, j) => { if (j < 3) spots.set(id, { x: x + (j - 1) * 13, y: y - j * 3, s: 1 }); else { spots.set(id, { x, y, s: .6 }); hide.set(id, f.ids[0]!); } });
+      vivid.forEach((v, i) => { const a = -Math.PI / 2 + (i / vivid.length) * Math.PI * 2; place(v.f, cx + Math.cos(a) * (rMax - 6), cy + Math.sin(a) * (rMax - 6)); });
+      neutral.forEach((n, i) => place(n.f, cx + (i % 2 ? 18 : -18), cy - (rMax - 70) + (neutral.length > 1 ? i / (neutral.length - 1) : .5) * (rMax - 70) * 2));
+    } else if (lens === 'color') {
       // Chromatic pieces go round the rim in hue order (evenly spaced, so a wardrobe of earth tones still uses the
       // whole circle); more vivid sits further out. Neutrals stand in the middle, light at the top, dark below.
       const tone = (g: StudioGarment) => (g.color ? oklch(g.color) : { light: 50, chroma: 0, hue: 0 });
@@ -48,34 +66,41 @@ export default function StyleField({ lens, addToLook, lensSwitch }: { lens: Lens
         spots.set(g.id, { x: cx + (c - (cols - 1) / 2) * 46 + (r % 2 ? 10 : -10), y: cy - span / 2 + (rows > 1 ? r / (rows - 1) : .5) * span, s: .92 }); });
     } else if (lens === 'make') {
       const cols = CATS.filter(c => owned.some(g => g.category === c)), cw = (W - 24) / cols.length;
-      cols.forEach((c, ci) => owned.filter(g => g.category === c).forEach((g, i) => spots.set(g.id, { x: 12 + cw * (ci + .5) + (i % 2 ? 8 : -8), y: H - 70 - i * 46, s: 1 })));
+      const per = dense ? 5 : 99, step = dense ? 52 * K + 8 : 46;
+      cols.forEach((c, ci) => { const list = owned.filter(g => g.category === c); list.forEach((g, i) => { const j = Math.min(i, per - 1);
+        spots.set(g.id, { x: 12 + cw * (ci + .5) + (j % 2 ? 8 : -8), y: H - 70 - j * step, s: 1 }); if (i >= per) hide.set(g.id, list[per - 1]!.id); }); });
     } else {
       const now = Date.parse(today());
-      owned.forEach((g, i) => { const d = worn.get(g.id); if (!d?.length) { spots.set(g.id, { x: 26 + (i % 2) * 22, y: H - 60 - (i % 9) * 38, s: .8 }); return; }
+      // Never-worn pieces form one group at the left (a few fanned on top, the rest folded under; tap to unfold).
+      const unworn = owned.filter(g => !worn.get(g.id)?.length);
+      unworn.forEach((g, j) => { const v = Math.min(j, 5); spots.set(g.id, { x: 30 + (v % 2) * 10, y: H - 70 - v * 30, s: .85 }); if (j > 5) hide.set(g.id, unworn[5]!.id); });
+      owned.forEach(g => { const d = worn.get(g.id); if (!d?.length) return;
         const last = Math.max(...d.map(x => Date.parse(x))), age = Math.min(84, (now - last) / 864e5);
         spots.set(g.id, { x: W - 30 - (age / 84) * (W - 110), y: H - 60 - Math.min(10, d.length) * 30, s: 1 }); });
     }
-    // relax: push overlapping pieces apart (a few iterations are enough for ~20–80 objects)
-    const ids = [...spots.keys()], sz = new Map(owned.map(g => [g.id, size(g)]));
+    // relax: push overlapping pieces apart (visible ones only; hidden members ride on their group)
+    hidden.current = hide;
+    const ids = [...spots.keys()].filter(id => !hide.has(id) && !(lens === 'color' && dense)), sz = new Map(owned.map(g => [g.id, size(g)]));
     for (let it = 0; it < 60; it++) for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) {
       const p = spots.get(ids[a]!)!, q = spots.get(ids[b]!)!, min = (sz.get(ids[a]!)! + sz.get(ids[b]!)!) * .42;
       const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || .01;
       if (d < min) { const push = (min - d) / 2, ux = dx / d, uy = dy / d; p.x -= ux * push; p.y -= uy * push; q.x += ux * push; q.y += uy * push; }
     }
+    for (const [id, rep] of hide) if (lens !== 'color') spots.set(id, { ...spots.get(rep)!, s: .6 });
     for (const g of owned) { const p = spots.get(g.id)!, r = size(g) / 2; p.x = Math.max(r, Math.min(W - r, p.x)); p.y = Math.max(r + 4, Math.min(H - r - 4, p.y)); }
     return spots;
-  }, [owned, lens, W, worn]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [owned, lens, W, worn, families]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Colour families, their centroids (for labels) and the unfolded row.
-  const families = useMemo(() => {
-    const m = new Map<string, { name: string; hex: string; ids: string[] }>();
-    for (const g of owned) { const n = fam(g); const f = m.get(n) ?? { name: n, hex: g.color ?? '#8A90A0', ids: [] }; f.ids.push(g.id); m.set(n, f); }
-    return [...m.values()].sort((a, b) => b.ids.length - a.ids.length);
-  }, [owned]); // eslint-disable-line react-hooks/exhaustive-deps
-  const unfolded = lens === 'color' && family ? families.find(f => f.name === family) : undefined;
+  const unfolded = !family ? undefined : lens === 'color' ? families.find(f => f.name === family)
+    : lens === 'time' ? { name: '아직 안 입은 옷', hex: undefined as string | undefined, ids: owned.filter(g => !worn.get(g.id)?.length).map(g => g.id) }
+    : lens === 'make' ? { name: family, hex: undefined as string | undefined, ids: owned.filter(g => g.category === family).map(g => g.id) } : undefined;
+  // An unfolded group lays its pieces out in rows of five; the field grows to hold them.
+  const UC = 5, ucell = (W - 16) / UC, urows = unfolded ? Math.ceil(unfolded.ids.length / UC) : 0;
+  const FH = Math.max(H, urows * ucell * 1.18 + 60);
   const spotOf = (g: StudioGarment): Spot & { o: number } => {
-    if (unfolded) { const i = unfolded.ids.indexOf(g.id); if (i >= 0) { const n = unfolded.ids.length, w = Math.min(92, (W - 20) / n); return { x: W / 2 + (i - (n - 1) / 2) * w, y: H - 74, s: 1.7, o: 1 }; } const p = layout.get(g.id)!; return { ...p, o: .12 }; }
-    const p = layout.get(g.id)!; return { ...p, s: p.s * (sel === g.id ? 1.75 : 1), o: sel && sel !== g.id && !threads.includes(g.id) ? .25 : 1 };
+    if (unfolded) { const i = unfolded.ids.indexOf(g.id); if (i >= 0) { const r = Math.floor(i / UC), c = i % UC, inRow = Math.min(UC, unfolded.ids.length - r * UC);
+      return { x: W / 2 + (c - (inRow - 1) / 2) * ucell, y: 44 + r * ucell * 1.18 + ucell * .5, s: Math.min(1.9, ucell * .9 / size(g)), o: 1 }; } const p = layout.get(g.id)!; return { ...p, o: .06 }; }
+    const p = layout.get(g.id)!; if (hidden.current.has(g.id) && sel !== g.id) return { ...p, o: 0 }; return { ...p, s: p.s * (sel === g.id ? 1.75 : 1), o: sel && sel !== g.id && !threads.includes(g.id) ? .25 : 1 };
   };
   const threads = useMemo(() => (sel ? companions(sel, entries, outfits, garments, 5).map(g => g.id) : []), [sel, entries, outfits, garments]);
   const current = owned.find(g => g.id === sel);
@@ -91,7 +116,7 @@ export default function StyleField({ lens, addToLook, lensSwitch }: { lens: Lens
   useDock(current ? { back: () => setSel(null), backLabel: '선택 해제', tools: [
     { key: 'look', layer: 'ink', w: 'fill', as: 'button', label: '코디에 담기', onClick: () => { addToLook(current.id); notify('코디에 담았어요.'); }, content: <span className="seg-text">코디에 담기</span> },
     { key: 'wear', layer: 'light', w: 96, as: 'button', label: '오늘 입었어요', onClick: () => { setEntries(addWear(entries, today(), [current.id])); notify('오늘 입은 옷으로 기록했어요.'); }, content: <span className="seg-text">오늘 입음</span> },
-  ] } : unfolded ? { back: () => setFamily(null), backLabel: '색 접기', tools: [{ key: 'fam', layer: 'light', w: 'fill', as: 'div', content: <span className="seg-text">{unfolded.name} {unfolded.ids.length}벌</span> }] } : null, (sel ?? '') + (family ?? ''));
+  ] } : unfolded ? { back: () => setFamily(null), backLabel: lens === 'color' ? '색 접기' : '접기', tools: [{ key: 'fam', layer: 'light', w: 'fill', as: 'div', content: <span className="seg-text">{unfolded.name} {unfolded.ids.length}벌</span> }] } : null, (sel ?? '') + (family ?? ''));
 
   const spring = (i: number) => (reduced ? { duration: 0 } : { type: 'spring' as const, stiffness: 170, damping: 17, mass: .9, delay: i * .012 });
   const selSpot = current ? spotOf(current) : null;
@@ -102,13 +127,13 @@ export default function StyleField({ lens, addToLook, lensSwitch }: { lens: Lens
     <AnimatePresence mode="popLayout" initial={false}><motion.p key={head.line} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: .25 }}>{head.line}</motion.p></AnimatePresence>
     {lensSwitch}
   </header>
-  <div className="lv-field" ref={box} style={{ height: H }} onClick={e => { if (e.target === e.currentTarget) { setSel(null); setFamily(null); } }}>
+  <div className="lv-field" ref={box} style={{ height: FH }} onClick={e => { if (e.target === e.currentTarget) { setSel(null); setFamily(null); } }}>
     <svg className="lv-field-guides" width={W} height={H} aria-hidden="true">
       <AnimatePresence>{lens === 'color' && !unfolded && <motion.g key="wheel" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
         {Array.from({ length: 72 }, (_, i) => { const a = i / 72 * Math.PI * 2, r = Math.min(W, H) / 2 - 18; return <circle key={i} cx={W / 2 + Math.cos(a) * r} cy={H / 2 - 6 + Math.sin(a) * r} r={1.4} fill={`oklch(.78 .09 ${a * 180 / Math.PI})`} />; })}
         <line x1={W / 2} x2={W / 2} y1={H / 2 - 120} y2={H / 2 + 108} stroke="rgb(41 50 68 / .1)" strokeDasharray="2 5" />
       </motion.g>}
-      {lens === 'time' && <motion.g key="axes" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+      {lens === 'time' && !unfolded && <motion.g key="axes" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
         <line x1={64} x2={W - 12} y1={H - 34} y2={H - 34} stroke="rgb(41 50 68 / .14)" />
         <line x1={58} x2={58} y1={20} y2={H - 34} stroke="rgb(41 50 68 / .1)" strokeDasharray="2 5" />
       </motion.g>}</AnimatePresence>
@@ -124,17 +149,18 @@ export default function StyleField({ lens, addToLook, lensSwitch }: { lens: Lens
         <Weighted g={g} />
       </motion.button>; })}
     <AnimatePresence>
-      {lens === 'color' && !unfolded && !sel && families.slice(0, 7).map((f, i) => {
+      {lens === 'color' && !unfolded && !sel && families.slice(0, dense ? 9 : 7).map((f, i) => {
         // label on the rim at the family's angle; neutrals (near the centre) are named to the left of their column
-        const pts = f.ids.map(id => layout.get(id)!).filter(Boolean), mx = pts.reduce((s, p) => s + p.x, 0) / pts.length, my = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+        const pts = f.ids.filter(id => !hidden.current.has(id)).map(id => layout.get(id)!).filter(Boolean), mx = pts.reduce((s, p) => s + p.x, 0) / pts.length, my = pts.reduce((s, p) => s + p.y, 0) / pts.length;
         const cx = W / 2, cy = H / 2 - 6, dx = mx - cx, dy = my - cy, d = Math.hypot(dx, dy), rim = Math.min(W, H) / 2 - 4;
-        const spine = d < 80, at = spine ? { x: cx + 88, y: my } : { x: cx + dx / d * rim, y: cy + dy / d * rim };
-        return <motion.button key={'f' + f.name} type="button" className="lv-fam" data-spine={spine || undefined} style={{ left: Math.max(34, Math.min(W - 34, at.x)), top: Math.max(10, Math.min(H - 16, at.y)) }} initial={{ opacity: 0, scale: .6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .6 }} transition={{ type: 'spring', stiffness: 300, damping: 18, delay: .2 + i * .05 }}
+        const spine = d < 80, rr = Math.min(rim, W / 2 - 40), at = spine ? { x: cx + 88, y: my } : { x: cx + dx / d * rr, y: cy + dy / d * rr };
+        return <motion.button key={'f' + f.name} type="button" className="lv-fam" data-spine={spine || undefined} style={{ left: Math.max(46, Math.min(W - 46, at.x)), top: Math.max(10, Math.min(H - 16, at.y)) }} initial={{ opacity: 0, scale: .6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .6 }} transition={{ type: 'spring', stiffness: 300, damping: 18, delay: .2 + i * .05 }}
           onClick={() => setFamily(f.name)}><i style={{ background: f.hex }} />{f.name}<small>{f.ids.length}</small></motion.button>; })}
-      {lens === 'make' && CATS.filter(c => owned.some(g => g.category === c)).map((c, ci, cols) => <motion.span key={'c' + c} className="lv-axis" style={{ left: 12 + (W - 24) / cols.length * (ci + .5), top: H - 22 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>{c}</motion.span>)}
-      {lens === 'time' && [<motion.span key="t1" className="lv-axis" style={{ left: W - 30, top: H - 22 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>최근</motion.span>,
+      {lens === 'make' && !unfolded && CATS.filter(c => owned.some(g => g.category === c)).map((c, ci, cols) => <motion.button key={'c' + c} type="button" className="lv-axis lv-axis-btn" style={{ left: 12 + (W - 24) / cols.length * (ci + .5), top: H - 26 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        onClick={() => { setSel(null); setFamily(c); }} aria-label={c + ' 모두 보기'}>{c}<small>{owned.filter(g => g.category === c).length}</small></motion.button>)}
+      {lens === 'time' && !unfolded && [<motion.span key="t1" className="lv-axis" style={{ left: W - 30, top: H - 22 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>최근</motion.span>,
         <motion.span key="t2" className="lv-axis" style={{ left: 110, top: H - 22 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>12주 전</motion.span>,
-        <motion.span key="t3" className="lv-axis" style={{ left: 36, top: H - 22 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>안 입음</motion.span>,
+        <motion.button key="t3" type="button" className="lv-axis lv-axis-btn" style={{ left: 38, top: H - 26 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => { setSel(null); setFamily('unworn'); }}>안 입음<small>{owned.filter(g => !worn.get(g.id)?.length).length}</small></motion.button>,
         <motion.span key="t4" className="lv-axis lv-axis-v" style={{ left: 74, top: 24 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>많이 입음 ↑</motion.span>]}
     </AnimatePresence>
     {current && <WearRibbon dates={worn.get(current.id) ?? []} />}

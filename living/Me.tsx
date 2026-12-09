@@ -6,7 +6,8 @@ import { PiPencilSimpleLight, PiPlusLight, PiTrashLight } from 'react-icons/pi';
 import { useScopedState, useStudio } from '../studio';
 import { inferredTastes } from '../tasteModel';
 import { useTasteModel } from '../useStyleMemory';
-import StyleField, { type Lens } from './StyleField';
+import StyleField, { type Lens as LensKey } from './StyleField';
+import Lens from './Lens';
 import PersonalRanking from '../ui/PersonalRanking';
 import { type WearEntry } from './data';
 
@@ -27,12 +28,9 @@ export default function Me({ addToLook }: { addToLook: (id: string) => void }) {
   const toggle = (a: Area) => setOpen(o => (o === a ? null : a));
   const unfold = { initial: reduced ? { opacity: 0 } : { opacity: 0, height: 0 }, animate: { opacity: 1, height: 'auto' }, exit: reduced ? { opacity: 0 } : { opacity: 0, height: 0 }, transition: { duration: .36, ease: [.3, .7, .2, 1] as const } };
 
-  const [lens, setLens] = useState<Lens>('color');
+  const [lens, setLens] = useState<LensKey>('color');
   return <section className="lv-me">
-    <StyleField lens={lens} addToLook={addToLook} lensSwitch={<nav className="lv-lens" aria-label="배열">
-      {([['color', '색'], ['make', '구성'], ['time', '시간']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={lens === k} onClick={() => setLens(k)}>{l}
-        {lens === k && <motion.i layoutId="lv-lens-mark" transition={{ type: 'spring', stiffness: 420, damping: 30 }} aria-hidden="true" />}</button>)}
-    </nav>} />
+    <StyleField lens={lens} addToLook={addToLook} lensSwitch={<Lens size="s" label="배열" value={lens} onChange={k => setLens(k as LensKey)} items={[{ key: 'color', label: '색' }, { key: 'make', label: '구성' }, { key: 'time', label: '시간' }]} />} />
     <p className="lv-me-facts"><b>{owned.length}</b>벌 · <b>{outfits.length}</b>개 코디 · <b>{days.length}</b>일 기록{mostWorn[0] && <> · 가장 자주 입은 옷 <b>{mostWorn[0].g!.name}</b> {mostWorn[0].n}번</>}</p>
 
     <article className="lv-me-block lv-me-memory" data-open={open === 'memory' || undefined}>

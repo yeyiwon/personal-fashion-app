@@ -27,3 +27,15 @@ export function addWear(entries: WearEntry[], date: string, ids: string[]): Wear
   const e = entries[i]!; return entries.map((x, k) => (k === i ? { ...e, garmentIds: [...new Set([...e.garmentIds, ...ids])] } : x));
 }
 export type { WearEntry, OutfitPlan };
+
+/** TEST FIXTURE ONLY: `?agent-preview=sample&living-stress=120` multiplies the sample wardrobe in memory (never
+ * stored) so layouts and frame rates can be checked with 100+ pieces. Copies get a shifted colour and a number. */
+export function stress<T extends { id: string; name: string; color?: string }>(list: T[]): T[] {
+  const q = new URLSearchParams(location.search), n = Number(q.get('living-stress'));
+  if (!n || q.get('agent-preview') !== 'sample' || list.length >= n) return list;
+  const out = [...list];
+  for (let k = 1; out.length < n; k++) for (const g of list) { if (out.length >= n) break;
+    const c = g.color && /^#[0-9a-f]{6}$/i.test(g.color) ? '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, parseInt(g.color!.slice(i, i + 2), 16) + ((k * 37 + i * 11) % 60) - 30)).toString(16).padStart(2, '0')).join('') : g.color;
+    out.push({ ...g, id: `${g.id}~${k}`, name: `${g.name} ${k + 1}`, color: c }); }
+  return out;
+}

@@ -11,11 +11,12 @@ type Reg = { ref: { current: DockTools | null }; owner: { current: object | null
 export const DockCtx = createContext<Reg | null>(null);
 
 /** A screen offers tools while `tools` is non-null. `sig` must change whenever labels, layout or disabled states do. */
+let claims = 0;
 export function useDock(tools: DockTools | null, sig: string) {
   const reg = useContext(DockCtx);
-  const me = useRef({}).current; // identity of this screen's claim on the dock
+  const me = useRef({ n: ++claims }).current; // identity of this screen's claim on the dock
   useLayoutEffect(() => { if (reg && tools) { reg.ref.current = tools; reg.owner.current = me; } });
-  const on = tools ? sig : null;
+  const on = tools ? me.n + ':' + sig : null; // the claimant is part of the signature, so two screens never collide
   useEffect(() => { if (!reg) return; if (on) { reg.owner.current = me; reg.bump(on); } else if (reg.owner.current === me) { reg.owner.current = null; reg.ref.current = null; reg.bump(null); } }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
   // Unmounting releases the dock only if no newer screen has claimed it meanwhile.
   useEffect(() => () => { if (reg && reg.owner.current === me) { reg.owner.current = null; reg.ref.current = null; reg.bump(null); } }, []); // eslint-disable-line react-hooks/exhaustive-deps

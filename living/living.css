@@ -441,3 +441,168 @@
 .lv-swap-title{display:block;font-size:12.5px;font-weight:600;color:var(--mist);padding-top:10px}
 .lv-arch-stats span{white-space:nowrap}
 #root .lv-root .lv-name-row input:focus-visible{outline:none}
+
+/* optical sizing (Weighted.tsx) */
+.lv-w{scale:none;position:relative;overflow:visible}
+.lv-w :is(img,picture){transform-origin:50% 50%;transform:scale(.86);transition:transform .35s cubic-bezier(.3,.7,.2,1)}
+.lv-w[data-fit] :is(img,picture){transform:var(--fit)}
+.lv-w picture img{transform:none}
+
+/* Optical lens selector */
+.lv-lensbar{position:relative;display:flex;align-items:center;gap:2px}
+.lv-lensbar[data-scroll]{overflow-x:auto;scrollbar-width:none;padding:6px var(--pad);margin:0 calc(-1 * var(--pad));mask-image:linear-gradient(to right,transparent,#000 14px,#000 calc(100% - 24px),transparent)}
+.lv-lensbar::-webkit-scrollbar{display:none}
+.lv-lensbar>button{position:relative;flex:none;height:36px;padding:0 13px;font-size:14px;font-weight:500;color:var(--mist);letter-spacing:-.02em;display:inline-flex;align-items:center;justify-content:center;border-radius:18px}
+.lv-lensbar[data-size=s]>button{height:32px;padding:0 10px;font-size:13px}
+.lv-lensbar>button svg{font-size:19px}
+.lv-lens-text{position:relative;z-index:1;transition:color .25s,transform .35s cubic-bezier(.3,1.4,.4,1)}
+.lv-lensbar>button[aria-pressed=true] .lv-lens-text{color:var(--ink);font-weight:620;transform:scale(1.04)}
+.lv-lens-glass{position:absolute;inset:0;border-radius:inherit;z-index:0;
+  background:linear-gradient(180deg,rgb(255 255 255 / .82),rgb(255 255 255 / .5));
+  -webkit-backdrop-filter:blur(10px) saturate(1.6);backdrop-filter:blur(10px) saturate(1.6);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .95),inset 0 -1px 0 rgb(41 50 68 / .06),inset 0 0 0 .5px rgb(41 50 68 / .1),0 6px 14px -6px rgb(41 50 68 / .22),0 1px 2px rgb(41 50 68 / .08)}
+
+/* Closet head: a quiet label over a light numeral; the lenses carry the choices */
+.lv-closet-head{align-items:center;padding-top:18px}
+.lv-closet-head .lv-count{display:grid;gap:0}
+.lv-closet-head .lv-count span{font-size:12px;font-weight:550;color:var(--mist);letter-spacing:.01em}
+.lv-closet-head .lv-count b{font-size:38px;font-weight:220;letter-spacing:-.06em;color:var(--slate);line-height:.95}
+.lv-closet>.lv-lensbar{margin-top:6px}
+.lv-lensbar sup{font-size:9.5px;font-weight:600;color:var(--mist);margin-left:2px;top:-.7em}
+/* ambient: the piece in front lends the room a breath of its colour */
+.lv-air::before{content:"";position:absolute;left:10%;right:10%;top:18%;height:46%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in oklab,var(--amb,#fff) 22%,transparent),transparent);transition:background 1s;filter:blur(20px)}
+.lv-root[data-screen=closet] .lv-air{transform:none}
+/* picked: lifted where it stands; in the look: an opal contour that follows the garment itself */
+.lv-drum-item .lv-photo,.lv-grid-item .lv-photo{transition:transform .45s cubic-bezier(.3,1.5,.4,1),filter .3s}
+.lv-drum-item[data-picked] .lv-photo,.lv-grid-item[data-picked] .lv-photo{transform:translateY(-5%) scale(1.05);filter:drop-shadow(0 26px 22px rgb(41 50 68 / .24))}
+:is(.lv-drum-item,.lv-grid-item)[data-in-look] .lv-photo{filter:drop-shadow(1.5px 0 0 #91D5DD) drop-shadow(-1.5px 0 0 #91D5DD) drop-shadow(0 1.5px 0 #91D5DD) drop-shadow(0 -1.5px 0 #91D5DD) drop-shadow(0 16px 14px rgb(41 50 68 / .14))}
+:is(.lv-drum-item,.lv-grid-item)[data-in-look][data-picked] .lv-photo{filter:drop-shadow(1.5px 0 0 #91D5DD) drop-shadow(-1.5px 0 0 #91D5DD) drop-shadow(0 1.5px 0 #91D5DD) drop-shadow(0 -1.5px 0 #91D5DD) drop-shadow(0 26px 22px rgb(41 50 68 / .24))}
+/* grid: a regular, scannable rhythm; every piece optically sized and standing on the same floor */
+.lv-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:auto;gap:4px 2px;padding:12px 10px 8px}
+.lv-grid-item{grid-column:auto!important;grid-row:auto!important;padding:0;display:grid;grid-template-rows:auto auto;gap:2px;transition:opacity .25s}
+.lv-grid-item .lv-photo{aspect-ratio:3/4;height:auto;padding:10% 8% 6%}
+.lv-grid-item::before{content:"";position:absolute;left:22%;right:22%;top:calc((100% - 22px) * .93);height:8px;border-radius:50%;background:radial-gradient(closest-side,rgb(41 50 68 / .16),transparent)}
+.lv-grid-name{font-size:11px;color:var(--mist);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px 8px;height:22px}
+.lv-grid-item[data-dim]{opacity:.45}
+.lv-grid-item[data-picked] .lv-grid-name{color:var(--ink);font-weight:600}
+
+/* Dock as thin glass: the room shows through, blurred and a little brighter; a rim catches light on top and
+   darkens toward the bottom; the shadow is the same outline, blurred, below. The place you are is a denser
+   lens of the same glass (not a black hole); only committing actions are ink. */
+.lv-dock-under{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.lv-dock-under path{fill:rgb(41 50 68 / .22);filter:blur(12px);transform:translateY(9px)}
+.lv-dock-glass{position:absolute;left:0;top:0;width:100%;height:72px;pointer-events:none;background:rgb(246 248 252 / .38);
+  -webkit-backdrop-filter:blur(18px) saturate(1.8) brightness(1.06);backdrop-filter:blur(18px) saturate(1.8) brightness(1.06)}
+.lv-dock .morph-form{position:relative}
+.lv-dock .morph-light{fill:rgb(255 255 255 / .16);stroke:url(#lv-rim);stroke-width:1.2;filter:none}
+.lv-dock .morph-lens{fill:url(#lv-lensfill);stroke:url(#lv-rim);stroke-width:1;filter:drop-shadow(0 6px 10px rgb(41 50 68 / .16)) drop-shadow(0 0 .5px rgb(41 50 68 / .3))}
+.lv-tab[data-active]{color:var(--ink)}
+.lv-tab[data-active] svg{color:var(--ink)}
+.lv-tab[data-active] sup{background:var(--iris)}
+.lv-tab{color:var(--slate)}
+/* content never hides under the dock: it fades out above it and can scroll clear of it */
+.lv-main{mask-image:linear-gradient(to bottom,#000 calc(100% - 118px),rgb(0 0 0 / .25) calc(100% - 40px),rgb(0 0 0 / .1));padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+
+/* the chosen day is a small stage */
+.lv-day-stage{position:relative;display:grid;grid-template-rows:1fr auto;padding:34px 6px 8px;background:radial-gradient(70% 60% at 50% 46%,#fff,rgb(255 255 255 / .55) 70%,rgb(255 255 255 / 0));box-shadow:inset 0 -2px 0 var(--ink)}
+.lv-day-stage .lv-day-n{position:absolute;left:10px;top:4px;font-size:28px;font-weight:300;letter-spacing:-.05em;color:var(--ink);height:32px}
+.lv-day-stage[data-today] .lv-day-n{background:none;color:var(--ink);padding:0}
+.lv-stage-look{display:flex;align-items:flex-end;justify-content:center;min-height:0;height:100%}
+.lv-stage-look>button{flex:1 1 0;min-width:0;height:100%;max-width:120px;margin:0 -6px;border-radius:12px;transition:opacity .25s}
+.lv-stage-look>button .lv-w{display:block;width:100%;height:100%}
+.lv-day-stage[data-editing] .lv-stage-look>button:not([aria-pressed=true]){opacity:.45}
+.lv-stage-look>button[aria-pressed=true] .lv-w{filter:drop-shadow(1.5px 0 0 #91D5DD) drop-shadow(-1.5px 0 0 #91D5DD) drop-shadow(0 1.5px 0 #91D5DD) drop-shadow(0 -1.5px 0 #91D5DD) drop-shadow(0 12px 10px rgb(41 50 68 / .18))}
+.lv-day-stage[data-state=planned] .lv-stage-look{opacity:.85}
+.lv-stage-options{display:grid;gap:2px;padding-top:6px;border-top:1px solid var(--hair)}
+.lv-stage-options>span{font-size:11.5px;font-weight:600;color:var(--mist)}
+.lv-stage-options [role=list]{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.lv-stage-options [role=list] button{flex:none;width:62px;height:74px}
+.lv-stage-options [role=list] button .lv-w{display:block;width:100%;height:100%}
+.lv-stage-options em{font-style:normal;font-size:12px;color:var(--mist)}
+.lv-day-stage[data-editing] .lv-stage-look{height:170px}
+.lv-spread-hint{margin:6px 0 0;font-size:13px;color:var(--mist)}
+.lv-axis-btn{pointer-events:auto;height:30px;color:var(--slate)}
+.lv-axis-btn small{font-size:10px;color:var(--mist);margin-left:2px}
+.lv-day[data-side]{opacity:0;pointer-events:none}.lv-day{transition:opacity .3s}
+
+/* ——— Home: open threads, nearest first ——— */
+.lv-home{padding:22px var(--pad) 40px}
+.lv-home-date{margin:0 0 4px;font-size:12.5px;color:var(--mist);font-weight:500}
+.lv-home .lv-kword{font-size:clamp(30px,9vw,40px);white-space:normal}
+.lv-ask{position:relative;margin-top:18px;display:flex;align-items:center;height:52px;border-radius:26px;padding:0 6px 0 18px;
+  background:linear-gradient(180deg,rgb(255 255 255 / .78),rgb(255 255 255 / .5));-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5);
+  box-shadow:inset 0 1px 0 #fff,inset 0 0 0 .5px rgb(41 50 68 / .12),0 10px 24px -14px rgb(41 50 68 / .3)}
+#root .lv-root .lv-ask input{flex:1;font-size:15px;padding:0;height:100%}
+.lv-ask button{width:40px;height:40px;border-radius:20px;display:grid;place-items:center;background:var(--ink);color:#fff;font-size:18px;transition:opacity .2s}
+.lv-ask button:disabled{opacity:.2}
+.lv-ask-note{margin:8px 4px 0;font-size:11.5px;color:var(--mist)}
+.lv-threads{list-style:none;margin:26px 0 0;padding:0;display:grid}
+.lv-thread{width:100%;display:grid;grid-template-columns:62px 1fr auto;align-items:center;gap:10px;min-height:104px;padding:12px 0;border-top:1px solid var(--hair);text-align:left}
+.lv-thread-when{align-self:start;padding-top:4px;font-size:12px;font-weight:600;color:var(--mist)}
+.lv-thread-text{display:grid;gap:4px;min-width:0}
+.lv-thread-text b{font-size:17px;font-weight:620;letter-spacing:-.03em}
+.lv-thread-text span{font-size:12.5px;color:var(--mist)}
+.lv-thread-objs{display:flex;align-items:flex-end;height:86px;width:118px;justify-content:flex-end}
+.lv-thread-objs>span{width:54px;height:80px;margin-left:-24px;filter:drop-shadow(0 8px 8px rgb(41 50 68 / .14))}
+.lv-thread-objs .lv-w{display:block;width:100%;height:100%}
+.lv-thread[data-empty]{min-height:76px}
+
+/* ——— Travel: days above, suitcase below, linked both ways ——— */
+.lv-travel,.lv-wish{padding:22px 0 40px}
+.lv-tr-head{padding:0 var(--pad)}
+.lv-tr-head p{margin:2px 0 8px;font-size:12.5px;color:var(--mist)}
+.lv-tr-hint{padding:0 var(--pad);font-size:14px;color:var(--mist);line-height:1.6}
+.lv-tr-days{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:10px var(--pad) 8px;scroll-snap-type:x proximity}
+.lv-tr-day{flex:none;width:86px;display:grid;grid-template-rows:auto 1fr auto;gap:4px;padding:8px 4px 10px;border-radius:18px;scroll-snap-align:start;transition:opacity .3s,background .3s}
+.lv-tr-day[aria-selected=true]{background:linear-gradient(180deg,rgb(255 255 255 / .85),rgb(255 255 255 / .45));box-shadow:inset 0 1px 0 #fff,inset 0 0 0 .5px rgb(41 50 68 / .1),0 10px 20px -12px rgb(41 50 68 / .3)}
+.lv-tr-day[data-dim]{opacity:.45}
+.lv-tr-date{display:flex;align-items:baseline;gap:4px;font-size:11px;color:var(--mist);padding-left:4px}
+.lv-tr-date b{font-size:24px;font-weight:300;letter-spacing:-.05em;color:var(--ink)}
+.lv-tr-look{display:grid;grid-template-rows:repeat(3,52px);justify-items:center}
+.lv-tr-look>span{width:64px;height:58px}
+.lv-tr-look .lv-w{display:block;width:100%;height:100%}
+.lv-tr-look em{font-style:normal;font-size:11px;color:var(--mist);align-self:center}
+.lv-tr-wx{font-size:11px;color:var(--slate);text-align:center}
+.lv-tr-case-head{display:flex;align-items:baseline;justify-content:space-between;padding:18px var(--pad) 4px;gap:10px}
+.lv-tr-case-head h2{margin:0;font-size:17px;font-weight:620;letter-spacing:-.03em}
+.lv-tr-case-head span{font-size:11.5px;color:var(--mist);text-align:right}
+.lv-tr-case{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 2px;padding:6px 10px}
+.lv-tr-item{position:relative;display:grid;gap:4px;padding:4px;border-radius:14px;transition:opacity .3s}
+.lv-tr-item:not([data-lit]){opacity:.28}
+.lv-tr-ph{display:block;aspect-ratio:1;}
+.lv-tr-ph .lv-w{display:block;width:100%;height:100%}
+.lv-tr-item[data-packed] .lv-tr-ph{filter:drop-shadow(1.5px 0 0 #91D5DD) drop-shadow(-1.5px 0 0 #91D5DD) drop-shadow(0 1.5px 0 #91D5DD) drop-shadow(0 -1.5px 0 #91D5DD)}
+.lv-tr-ticks{display:flex;gap:2px;justify-content:center;height:6px}
+.lv-tr-ticks i{width:5px;height:5px;border-radius:3px;background:rgb(41 50 68 / .1)}
+.lv-tr-ticks i[data-on]{background:var(--slate)}
+.lv-tr-ticks i[data-on][data-day]{background:var(--opal);box-shadow:0 0 0 2px rgb(145 213 221 / .3)}
+.lv-tr-check{position:absolute;right:6px;top:6px;width:20px;height:20px;border-radius:10px;display:grid;place-items:center;font-size:12px;background:#91D5DD;color:var(--ink)}
+
+/* ——— Wishlist: a relation map ——— */
+.lv-wish-map{display:grid;grid-template-columns:1fr 1.25fr 1fr;align-items:center;gap:4px;padding:10px 8px;min-height:420px;position:relative}
+.lv-wish-col{display:grid;gap:6px;align-content:center}
+.lv-wish-col>span{font-size:11px;font-weight:600;color:var(--mist);text-align:center}
+.lv-wish-obj{display:grid;justify-items:center;gap:2px}
+.lv-wish-ph{display:block;width:76px;height:76px}
+.lv-wish-ph .lv-w{display:block;width:100%;height:100%}
+.lv-wish-obj em{font-style:normal;font-size:10.5px;color:var(--slate);text-align:center;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:112px}
+.lv-wish-col[data-side=similar] .lv-wish-obj{opacity:.85}
+.lv-wish-none{font-size:12px;color:var(--mist);text-align:center}
+.lv-wish-center{height:300px;background:radial-gradient(55% 45% at 50% 62%,#fff,rgb(255 255 255 / 0) 72%);filter:drop-shadow(0 24px 20px rgb(41 50 68 / .2))}
+.lv-wish-center .lv-w{display:block;width:100%;height:100%}
+.lv-wish-shelf{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:10px var(--pad)}
+.lv-wish-shelf button{flex:none;width:66px;height:80px;border-radius:14px;transition:background .25s}
+.lv-wish-shelf button .lv-w{display:block;width:100%;height:100%}
+.lv-wish-shelf button[aria-selected=true]{background:linear-gradient(180deg,rgb(255 255 255 / .85),rgb(255 255 255 / .45));box-shadow:inset 0 1px 0 #fff,inset 0 0 0 .5px rgb(41 50 68 / .1)}
+.lv-thread{grid-template-columns:54px minmax(0,1fr) 100px}
+.lv-thread-objs{width:100px;overflow:visible}
+.lv-thread-objs>span{width:48px;height:74px;margin-left:-20px}
+.lv-thread-text span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lv-arch-month b{font-size:clamp(60px,19vw,84px)}
+.lv-arch-head{grid-template-columns:auto minmax(0,1fr) auto}
+.lv-arch-stats{flex-wrap:wrap;justify-content:flex-end;gap:2px 10px}
+/* large wardrobes: skip offscreen work, and keep per-item filters for the few pieces that need them */
+.lv-grid-item{content-visibility:auto;contain-intrinsic-size:auto 170px}
+.lv-grid-item:not([data-in-look]):not([data-picked]) .lv-photo{filter:none}
+.lv-w :is(img,picture){transition:none}
+.lv-drum-item{visibility:hidden}

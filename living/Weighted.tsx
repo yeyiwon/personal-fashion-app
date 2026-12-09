@@ -1,8 +1,36 @@
-// Visual weight: a bangle drawn as large as a coat reads as a mistake. Pieces keep a size relative to the body.
-import type { CSSProperties } from 'react';
+// Optical sizing. Product cutouts arrive with very different transparent margins, so drawing every file at the
+// same box size makes a coat with tight margins look huge next to a shirt with wide ones. Once an image is
+// decoded we read its visible silhouette (outfitLayout.silhouette — one small alpha scan, cached per image),
+// then scale and shift the picture so the VISIBLE garment fills a category-relative share of the box and stands
+// on the box floor. A bangle still reads smaller than a coat (WEIGHT), but by intent, not by file accident.
+import { memo, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { GarmentPhoto } from '../presentation';
+import { silhouette, type Silhouette } from '../outfitLayout';
 import type { StudioGarment } from '../studio';
-export const WEIGHT: Record<string, number> = { 아우터: 1, 원피스: 1, 하의: .94, 상의: .9, 가방: .7, 신발: .6, 기타: .46 };
-export function Weighted({ g }: { g: StudioGarment }) {
-  return <span className="lv-w" style={{ '--k': WEIGHT[g.category] ?? .85 } as CSSProperties}><GarmentPhoto item={g} cutout /></span>;
-}
+
+export const WEIGHT: Record<string, number> = { 아우터: .96, 원피스: .96, 하의: .92, 상의: .86, 가방: .66, 신발: .58, 기타: .46 };
+const cache = new Map<string, Silhouette>();
+
+export const Weighted = memo(function Weighted({ g, floor = .04 }: { g: StudioGarment; floor?: number }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const [fit, setFit] = useState<CSSProperties | undefined>(undefined);
+  const k = WEIGHT[g.category] ?? .82;
+  const measure = (img: HTMLImageElement | null) => {
+    const el = box.current; if (!img || !el || !img.naturalWidth) return;
+    const s = cache.get(g.id + img.currentSrc) ?? silhouette(img); cache.set(g.id + img.currentSrc, s);
+    const W = el.clientWidth, H = el.clientHeight; if (!W || !H) return;
+    const nw = img.naturalWidth, nh = img.naturalHeight, s0 = Math.min(W / nw, H / nh);
+    const vw = s.width * nw * s0, vh = s.height * nh * s0;
+    const sc = Math.min((W * k) / vw, (H * k) / vh, 3);
+    const cx = (s.left + s.width / 2 - .5) * nw * s0, cy = (s.top + s.height / 2 - .5) * nh * s0;
+    const targetY = H / 2 - H * floor - (vh * sc) / 2; // stand on the floor of the box
+    const t = `translate(${((-cx * sc) / W * 100).toFixed(2)}%, ${((targetY - cy * sc) / H * 100).toFixed(2)}%) scale(${sc.toFixed(3)})`;
+    setFit(f => (f?.transform === t ? f : { transform: t }));
+  };
+  // measure once per piece (and when its photo loads); never on every render — that would thrash layout
+  useLayoutEffect(() => { const img = box.current?.querySelector('img'); if (img?.complete) measure(img); }, [g.id, g.image]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <span className="lv-w" ref={box} data-fit={fit ? '' : undefined} style={fit ? ({ '--fit': fit.transform } as CSSProperties) : undefined}
+    onLoadCapture={e => measure(e.target as HTMLImageElement)}>
+    <GarmentPhoto item={g} cutout />
+  </span>;
+});

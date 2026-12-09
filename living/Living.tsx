@@ -1,7 +1,7 @@
 // Living Atelier preview shell: #/living/closet · canvas · archive · me. Real data, real saves; the production
 // screens stay as they are until this direction is approved.
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { PiArrowLeftLight, PiCalendarBlankLight, PiCoatHangerLight, PiSparkleLight, PiSquaresFourLight } from 'react-icons/pi';
+import { PiArrowLeftLight, PiCalendarBlankLight, PiCoatHangerLight, PiHouseLight, PiSparkleLight, PiSquaresFourLight } from 'react-icons/pi';
 import { useScopedState } from '../studio';
 import MorphBar, { type Segment } from '../ui/MorphBar';
 import { SPRINGS } from '../core/interaction/physics';
@@ -11,11 +11,15 @@ import Closet from './Closet';
 const Canvas = lazy(() => import('./Canvas'));
 const Archive = lazy(() => import('./Archive'));
 const Me = lazy(() => import('./Me'));
+const Home = lazy(() => import('./Home'));
+const Travel = lazy(() => import('./Travel'));
+const Wish = lazy(() => import('./Wish'));
 
-const SCREENS = [['closet', '옷장', PiCoatHangerLight], ['canvas', '코디', PiSquaresFourLight], ['archive', '기록', PiCalendarBlankLight], ['me', '나', PiSparkleLight]] as const;
-type Screen = (typeof SCREENS)[number][0];
-const read = (): Screen => { const s = location.hash.replace(/^#\/?living\/?/, '').split('?')[0] as Screen; return SCREENS.some(([k]) => k === s) ? s : 'closet'; };
-const C = 52, GAP = 6;
+const SCREENS = [['home', '홈', PiHouseLight], ['closet', '옷장', PiCoatHangerLight], ['canvas', '코디', PiSquaresFourLight], ['archive', '기록', PiCalendarBlankLight], ['me', '나', PiSparkleLight]] as const;
+type Place = (typeof SCREENS)[number][0];
+type Screen = Place | 'travel' | 'wish';
+const read = (): Screen => { const s = location.hash.replace(/^#\/?living\/?/, '').split('?')[0] as Screen; return SCREENS.some(([k]) => k === s) || s === 'travel' || s === 'wish' ? s : 'home'; };
+const C = 48, GAP = 5;
 
 export default function Living() {
   const [screen, setScreen] = useState<Screen>(read);
@@ -29,41 +33,63 @@ export default function Living() {
   const go = (s: Screen) => { setOpen(false); if (s !== screen) { history.pushState(null, '', '#/living/' + s); setScreen(s); } };
   const addToLook = (id: string) => setLook(l => (l.includes(id) ? l : [...l, id]));
   const docked = !sig || open;
+  // Scrolling down, the dock draws in to just where you are; scrolling up, it opens again.
+  const [compact, setCompact] = useState(false);
+  const main = useRef<HTMLElement>(null), glass = useRef<HTMLDivElement>(null), shadow = useRef<SVGPathElement>(null);
+  useEffect(() => { const el = main.current; if (!el) return; let last = el.scrollTop;
+    const f = () => { const y = el.scrollTop, dy = y - last; last = y; if (y < 24) setCompact(false); else if (dy > 6) setCompact(true); else if (dy < -6) setCompact(false); };
+    el.addEventListener('scroll', f, { passive: true }); return () => el.removeEventListener('scroll', f); }, []);
+  useEffect(() => { setCompact(false); main.current?.scrollTo({ top: 0 }); }, [screen]);
 
   const segments = (W: number): Segment[] => {
-    const activeW = 104;
+    const activeW = 96;
+    const place: Place = screen === 'travel' || screen === 'wish' ? 'home' : screen;
+    if (docked && compact) {
+      const x = (W - activeW) / 2;
+      return [...SCREENS.map(([k, label, Icon]) => ({ key: 'tab-' + k, layer: 'light' as const, x: k === place ? x : x + activeW / 2 - C / 2, w: k === place ? activeW : C, weight: k === place ? 1 : .001, as: 'button' as const, label, onClick: () => (k === place ? setCompact(false) : go(k)),
+        content: k === place ? <span className="lv-tab" data-active=""><Icon aria-hidden="true" /><span>{label}</span></span> : null })),
+        { key: 'lens', layer: 'lens', x, w: activeW, content: null }];
+    }
     if (docked) {
-      const total = activeW + C * 3 + GAP * 3; let x = (W - total) / 2;
+      const total = activeW + C * (SCREENS.length - 1) + GAP * (SCREENS.length - 1); let x = (W - total) / 2;
       const segs: Segment[] = SCREENS.map(([k, label, Icon]) => {
-        const w = k === screen ? activeW : C; const s: Segment = { key: 'tab-' + k, layer: 'light', x, w, as: 'button', label: label + (k === 'canvas' && look.length ? ` (${look.length}벌 담김)` : ''), onClick: () => go(k),
-          content: <span className="lv-tab" data-active={k === screen || undefined}><Icon aria-hidden="true" />{k === screen && <span>{label}</span>}{k === 'canvas' && look.length > 0 && <sup>{look.length}</sup>}</span> };
+        const w = k === place ? activeW : C; const s: Segment = { key: 'tab-' + k, layer: 'light', x, w, as: 'button', label: label + (k === 'canvas' && look.length ? ` (${look.length}벌 담김)` : ''), onClick: () => go(k),
+          content: <span className="lv-tab" data-active={k === place || undefined}><Icon aria-hidden="true" />{k === place && <span>{label}</span>}{k === 'canvas' && look.length > 0 && <sup>{look.length}</sup>}</span> };
         x += w + GAP; return s;
       });
-      const a = segs.find(s => s.key === 'tab-' + screen)!;
-      return [...segs, { key: 'lens', layer: 'ink', x: a.x, w: a.w, content: null }];
+      const a = segs.find(s => s.key === 'tab-' + place)!;
+      return [...segs, { key: 'lens', layer: 'lens', x: a.x, w: a.w, content: null }];
     }
     // Tools: every place draws into the back circle; the lens shrinks into it and is gone.
     const t = tools.current!;
-    const back: Segment[] = SCREENS.map(([k]) => ({ key: 'tab-' + k, layer: 'light', x: 0, w: C, weight: k === screen ? 1 : .001, content: null }));
+    const back: Segment[] = SCREENS.map(([k]) => ({ key: 'tab-' + k, layer: 'light', x: 0, w: C, weight: k === place ? 1 : .001, content: null }));
     const backBtn: Segment = { key: 'back', layer: 'light', x: 0, w: C, as: 'button', label: t.back ? (t.backLabel ?? '닫기') : '이동', onClick: () => (t.back ? t.back() : setOpen(true)),
       content: t.back ? <PiArrowLeftLight aria-hidden="true" /> : <span className="lv-tab"><PiSquaresFourLight aria-hidden="true" /></span> };
-    const laid = layTools(t.tools, W, C).map((s, i) => ({ ...s, delay: s.delay ?? 40 + i * 70, emergeFrom: s.emergeFrom ?? 'tab-' + screen, onClick: s.onClick && (() => tools.current?.tools.find(x => x.key === s.key)?.onClick?.()) }));
-    return [...back.map(b => ({ ...b, content: null })), backBtn, { key: 'lens', layer: 'ink', x: 0, w: C, weight: .001, content: null }, ...laid];
+    const laid = layTools(t.tools, W, C).map((s, i) => ({ ...s, delay: s.delay ?? 40 + i * 70, emergeFrom: s.emergeFrom ?? 'tab-' + place, onClick: s.onClick && (() => tools.current?.tools.find(x => x.key === s.key)?.onClick?.()) }));
+    return [...back.map(b => ({ ...b, content: null })), backBtn, { key: 'lens', layer: 'lens', x: 0, w: C, weight: .001, content: null }, ...laid];
   };
 
   return <DockCtx.Provider value={reg}>
     <div className="lv-root" data-screen={screen}>
       <div className="lv-air" aria-hidden="true" />
-      <main className="lv-main">
+      <main className="lv-main" ref={main}>
         {screen === 'closet' && <Closet addToLook={addToLook} look={look} />}
         <Suspense fallback={null}>
           {screen === 'canvas' && <Canvas look={look} setLook={setLook} />}
           {screen === 'archive' && <Archive />}
           {screen === 'me' && <Me addToLook={addToLook} />}
+          {screen === 'home' && <Home go={go} look={look} />}
+          {screen === 'travel' && <Travel home={() => go('home')} />}
+          {screen === 'wish' && <Wish home={() => go('home')} addToLook={addToLook} />}
         </Suspense>
       </main>
-      <nav className="lv-dock" aria-label={docked ? '작업실' : '도구'} data-tools={!docked || undefined}>
-        <MorphBar label={docked ? '작업실 이동' : '도구'} k={20} spring={SPRINGS.bloom} segments={segments} />
+      <nav className="lv-dock" aria-label={docked ? '작업실' : '도구'} data-tools={!docked || undefined} data-compact={(docked && compact) || undefined}>
+        <svg className="lv-dock-under" aria-hidden="true" width="100%" height="72"><defs>
+          <linearGradient id="lv-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".98" /><stop offset=".45" stopColor="#fff" stopOpacity=".25" /><stop offset="1" stopColor="#293244" stopOpacity=".16" /></linearGradient>
+          <linearGradient id="lv-lensfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".95" /><stop offset="1" stopColor="#EEF3F8" stopOpacity=".78" /></linearGradient>
+        </defs><path ref={shadow} /></svg>
+        <div className="lv-dock-glass" ref={glass} aria-hidden="true" />
+        <MorphBar onPaint={d => { if (glass.current) glass.current.style.clipPath = d ? `path('${d}')` : 'none'; shadow.current?.setAttribute('d', d); }} label={docked ? '작업실 이동' : '도구'} k={20} spring={SPRINGS.bloom} segments={segments} />
       </nav>
     </div>
   </DockCtx.Provider>;
