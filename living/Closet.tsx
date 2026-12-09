@@ -82,7 +82,7 @@ export default function Closet({ addToLook, look }: { addToLook: (id: string) =>
           <span className="lv-index-num" aria-hidden="true">{String(center + 1).padStart(2, '0')} / {String(shown.length).padStart(2, '0')}</span>
         </div>
       </> : <div className="lv-grid" role="list" aria-label={cat + ' 옷'}>
-        {shown.map(g => <button key={g.id} role="listitem" type="button" className="lv-grid-item" data-picked={picked === g.id || undefined} data-in-look={look.includes(g.id) || undefined} data-dim={(picked && picked !== g.id) || undefined} aria-label={g.name} aria-pressed={picked === g.id} onClick={() => pick(g.id)}>
+        {shown.map(g => <button key={g.id} role="listitem" type="button" className="lv-grid-item" data-gid={g.id} data-picked={picked === g.id || undefined} data-in-look={look.includes(g.id) || undefined} data-dim={(picked && picked !== g.id) || undefined} aria-label={g.name} aria-pressed={picked === g.id} onClick={() => pick(g.id)}>
           {focus !== g.id && <motion.span className="lv-photo" layoutId={'lv-g-' + g.id} transition={spring}><Weighted g={g} /></motion.span>}
           {look.includes(g.id) && <span className="sr-only">코디에 담김</span>}
           <span className="lv-grid-name" aria-hidden="true">{g.name}</span>
@@ -122,7 +122,7 @@ function Focus({ g, entries, others, close, switchTo, addToLook, wearToday, rena
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target instanceof HTMLInputElement)) close(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [close]);
   const fade = (i: number) => ({ initial: reduced ? { opacity: 0 } : { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: .12 } }, transition: { delay: reduced ? 0 : .08 + i * .05, duration: .3, ease: [.3, .7, .2, 1] as const } });
   return <motion.div className="lv-focus" role="region" aria-label={g.name + ' 상세'} initial={{ opacity: 1 }} exit={{ opacity: 1 }}>
-    <div className="lv-focus-stage" onClick={close}>
+    <div className="lv-focus-stage" data-gid={g.id} onClick={close}>
       <motion.span className="lv-photo" layoutId={'lv-g-' + g.id} transition={{ type: 'spring', stiffness: 300, damping: 34 }}><Weighted g={g} /></motion.span>
       <motion.i className="lv-ground" aria-hidden="true" {...fade(0)} />
     </div>

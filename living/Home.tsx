@@ -1,67 +1,137 @@
-// Living Atelier · Home. Not a feed: the threads of work that are open right now, each drawn with the actual
-// clothes it involves and one line of state, ordered by what is closest in time — the look on the canvas, today
-// (worn or planned), the next trip, the wishlist waiting for a decision. bello sits at the top as one line you
-// can write to; the conversation continues in the existing bello chat (the draft is carried over).
-import { motion, useReducedMotion } from 'motion/react';
+// Living Atelier · Home, an adaptive style room. What fills the stage depends on the moment:
+//   an AI result (asked just now)  >  today (worn or planned)  >  the look in progress  >  the last thing worn.
+// Asking bello runs the real on-device outfit agent (agent/outfitAgent.executeOutfit; follow-ups use
+// reviseOutfit, which never touches pinned pieces). The answer arrives as clothes composed in the stage; compare
+// turns the stage into two looks side by side; tapping a piece offers pin / swap through the dock. Apply puts it
+// on the canvas, save writes a real saved look, undo returns to the previous stage. Below: recent wear, saved
+// looks, and the open threads (trip, wishlist).
+import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useState } from 'react';
-import { PiArrowUpLight } from 'react-icons/pi';
 import { useScopedState, useStudio, type StudioGarment } from '../studio';
-import { useComposerDraft } from '../agent/useComposerDraft';
+import { executeOutfit, reviseOutfit } from '../agent/outfitAgent';
+import { firstConditions, firstPreferences, type Conditions } from '../lookEngine';
 import { outfitAt, packingIds, useJourneys } from '../journeys';
 import { plansForDate } from '../styleJournal';
-import { today, type OutfitPlan, type WearEntry } from './data';
+import { rankReplacements } from '../replacementRanking';
+import { shortDate, today, type OutfitPlan, type WearEntry } from './data';
+import { useDock } from './dock';
 import { Weighted } from './Weighted';
+import Composed from './Composed';
+import LookThumbnail from '../LookThumbnail';
+import Ask, { type AskState } from './Ask';
 
-type Thread = { key: string; when: string; title: string; line: string; items: StudioGarment[]; go: () => void };
+export type Go = (s: 'canvas' | 'archive' | 'travel' | 'wish' | 'closet' | 'looks') => void;
+type Result = { ids: string[]; question: string; message: string; steps: string[] };
+const STEP: Record<string, string> = { search_wardrobe: '옷장 검색', recommend_outfit: '조합 추천', verify_outfit: '조합 검증' };
 
-export default function Home({ go, look }: { go: (s: 'canvas' | 'archive' | 'travel' | 'wish' | 'closet') => void; look: string[] }) {
-  const { garments, stylingGarments, outfits } = useStudio();
+const conditionsFor = (q: string): Conditions => ({
+  occasion: /출근|회사|미팅|오피스/.test(q) ? '출근' : /데이트|약속/.test(q) ? '데이트' : /여행/.test(q) ? '여행' : firstConditions.occasion,
+  weather: /비|눈/.test(q) ? '비·눈' : /추운|추워|추위|겨울/.test(q) ? '추움' : /더운|더워|따뜻|여름/.test(q) ? '따뜻함' : firstConditions.weather,
+});
+
+export default function Home({ go, look, setLook }: { go: Go; look: string[]; setLook: (ids: string[]) => void }) {
+  const { garments, stylingGarments, outfits, saveLook, notify } = useStudio();
   const [entries] = useScopedState<WearEntry[]>('look.wear', []);
   const [plans] = useScopedState<OutfitPlan[]>('look.plans', []);
   const { rows: trips } = useJourneys();
-  const { change } = useComposerDraft();
-  const [text, setText] = useState('');
-  const reduced = useReducedMotion();
   const now = today(), d = new Date();
   const byId = useMemo(() => new Map(stylingGarments.map(g => [g.id, g])), [stylingGarments]);
   const pick = (ids: string[]) => ids.map(id => byId.get(id)).filter((g): g is StudioGarment => !!g);
 
-  const threads = useMemo(() => {
-    const t: Thread[] = [];
-    if (look.length) t.push({ key: 'look', when: '하던 일', title: '코디를 만들고 있어요', line: `${look.length}벌을 담아 두었어요 · 이어서 맞춰 보기`, items: pick(look), go: () => go('canvas') });
-    const worn = entries.filter(e => e.date === now).flatMap(e => e.garmentIds), plan = plansForDate(now, plans, outfits)[0];
-    if (worn.length) t.push({ key: 'today', when: '오늘', title: '오늘 입은 옷', line: `${worn.length}벌 기록됨 · 기록 고치기`, items: pick(worn), go: () => go('archive') });
-    else if (plan) t.push({ key: 'today', when: '오늘', title: '오늘의 계획', line: `${plan.name ?? '저장 코디'} · 입었으면 기록하기`, items: pick(plan.garmentIds), go: () => go('archive') });
-    else t.push({ key: 'today', when: '오늘', title: '오늘은 아직 기록이 없어요', line: '입은 옷을 기록하거나 저장 코디로 계획하기', items: [], go: () => go('archive') });
-    const next = [...trips].filter(x => x.end >= now).sort((a, b) => a.start.localeCompare(b.start))[0];
-    if (next) { const ids = packingIds(next), packed = next.packed.filter(id => ids.includes(id)).length, days = Math.round((Date.parse(next.start) - Date.parse(now)) / 864e5);
-      t.push({ key: 'trip', when: days > 0 ? `${days}일 뒤` : '여행 중', title: next.destination, line: `챙길 옷 ${ids.length}벌 중 ${packed}벌 챙김`, items: pick(outfitAt(next, next.start, 'day')), go: () => go('travel') }); }
-    const wish = stylingGarments.filter(g => g.ownership === 'candidate');
-    t.push(wish.length ? { key: 'wish', when: '고민 중', title: '위시리스트', line: `${wish.length}개 · 가진 옷과 겹치는지 보기`, items: wish.slice(0, 3), go: () => go('wish') }
-      : { key: 'wish', when: '언제든', title: '위시리스트', line: '관심 상품을 가진 옷과 비교해 보기', items: [], go: () => go('wish') });
-    return t;
-  }, [look, entries, plans, outfits, trips, stylingGarments, now]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [ask, setAsk] = useState<AskState>('compact');
+  const [results, setResults] = useState<Result[]>([]);
+  const [pins, setPins] = useState<string[]>([]);
+  const [compare, setCompare] = useState(false);
+  const [sel, setSel] = useState<string | null>(null);
+  const [steps, setSteps] = useState<string[]>([]);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [swapOpen, setSwapOpen] = useState(false);
+  const result = results.at(-1);
 
-  const send = () => { const v = text.trim(); if (!v) return; change({ text: v }); location.hash = '#/home'; };
-  return <section className="lv-home">
+  const worn = entries.filter(e => e.date === now).flatMap(e => e.garmentIds), plan = plansForDate(now, plans, outfits)[0];
+  const lastWorn = [...entries].sort((a, b) => b.date.localeCompare(a.date))[0];
+  const base = worn.length ? { label: '오늘 입은 옷', ids: worn } : plan ? { label: `오늘의 계획 · ${plan.name ?? '저장 코디'}`, ids: plan.garmentIds }
+    : look.length ? { label: '만들던 코디', ids: look } : lastWorn ? { label: `최근 입은 옷 · ${shortDate(lastWorn.date)}`, ids: lastWorn.garmentIds } : null;
+  const stage = result ? { label: result.question, ids: result.ids } : base;
+
+  const memory = useMemo(() => { const signals: Record<string, number> = {}; for (const o of outfits) for (const id of o.garmentIds) signals[id] = (signals[id] ?? 0) + 3; for (const e of entries) for (const id of e.garmentIds) signals[id] = (signals[id] ?? 0) + 5; return { ...firstPreferences, signals }; }, [outfits, entries]);
+  const submit = (q: string) => {
+    setAsk('processing'); setCompare(false); setSel(null); setSwapOpen(false); setSteps([`옷장 ${garments.length}벌에서 찾는 중`]);
+    // The agent is synchronous and on-device; the steps shown afterwards are the tool calls it actually made.
+    requestAnimationFrame(() => {
+      const follow = result && /(더|말고|대신|바꿔|빼고|밝게|어둡게|느낌)/.test(q) ? reviseOutfit(q, garments, result.ids, pins) : null;
+      const r = follow ?? executeOutfit(q, garments, conditionsFor(q), memory, { lockedIds: pins });
+      const ran = 'calls' in r ? r.calls.map(c => `${STEP[c.name] ?? c.name} ${c.count}벌`) : ['고정한 옷을 두고 다시 맞춤'];
+      setSteps(ran);
+      if (!r.ids.length) { setMsg(r.message || '이 요청으로는 코디를 만들지 못했어요.'); setAsk('result'); return; }
+      setResults(rs => [...rs, { ids: r.ids, question: q, message: r.message || `${r.ids.length}벌로 맞췄어요.`, steps: ran }]);
+      setMsg(null); setAsk('result');
+    });
+  };
+  const undo = () => { setResults(rs => rs.slice(0, -1)); setCompare(false); setSel(null); setMsg(null); if (results.length <= 1) setAsk('compact'); };
+  const save = async () => { if (!result) return; const o = await saveLook(result.question.slice(0, 24), result.ids); notify(`‘${o.name}’로 저장했어요.`); };
+
+  // a piece in the result → pin / swap in place, offered by the dock
+  const cur = sel ? byId.get(sel) : undefined;
+  const swaps = cur && result ? rankReplacements(garments.filter(g => g.category === cur.category && !result.ids.includes(g.id)), pick(result.ids).filter(g => g.id !== cur.id), memory.signals).slice(0, 6) : [];
+  useDock(cur && result ? { back: () => { setSel(null); setSwapOpen(false); }, backLabel: '선택 해제', tools: [
+    { key: 'pin', layer: 'ink', w: 'fill', as: 'button', label: pins.includes(cur.id) ? '고정 풀기' : '고정하기', onClick: () => setPins(p => (p.includes(cur.id) ? p.filter(x => x !== cur.id) : [...p, cur.id])), content: <span className="seg-text">{pins.includes(cur.id) ? '고정 풀기' : '고정하기'}</span> },
+    { key: 'swap', layer: 'light', w: 84, as: 'button', label: '바꾸기', onClick: () => setSwapOpen(v => !v), content: <span className="seg-text">바꾸기</span> },
+  ] } : null, (sel ?? '') + pins.join() + swapOpen);
+
+  const next = [...trips].filter(x => x.end >= now).sort((a, b) => a.start.localeCompare(b.start))[0];
+  const wish = stylingGarments.filter(g => g.ownership === 'candidate');
+  const threads = [
+    ...(next ? [(() => { const ids = packingIds(next), days = Math.round((Date.parse(next.start) - Date.parse(now)) / 864e5);
+      return { key: 'trip', when: days > 0 ? `${days}일 뒤` : '여행 중', title: next.destination, line: `챙길 옷 ${ids.length}벌 중 ${next.packed.filter(id => ids.includes(id)).length}벌 챙김`, items: pick(outfitAt(next, next.start, 'day')), go: () => go('travel') }; })()] : []),
+    { key: 'wish', when: wish.length ? '고민 중' : '언제든', title: '위시리스트', line: wish.length ? `${wish.length}개 · 가진 옷과 비교하기` : '관심 상품을 가진 옷과 비교하기', items: wish.slice(0, 3), go: () => go('wish') },
+  ];
+  const recent = [...entries].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
+
+  return <section className="lv-home" data-ask={ask}>
     <header className="lv-home-head">
       <p className="lv-home-date">{d.getMonth() + 1}월 {d.getDate()}일 {['일', '월', '화', '수', '목', '금', '토'][d.getDay()]}요일</p>
-      <h1 className="lv-kword">무엇을 이어갈까요</h1>
+      <h1 className="lv-kword">{result ? '제안' : worn.length || plan ? '오늘' : look.length ? '이어서' : '오늘'}</h1>
     </header>
-    <form className="lv-ask" onSubmit={e => { e.preventDefault(); send(); }}>
-      <label className="sr-only" htmlFor="lv-ask">bello에게</label>
-      <input id="lv-ask" value={text} onChange={e => setText(e.target.value)} placeholder={`bello에게 · 옷장 ${garments.length}벌을 알고 있어요`} autoComplete="off" />
-      <button type="submit" aria-label="bello 대화로 이어서 보내기" disabled={!text.trim()}><PiArrowUpLight /></button>
-    </form>
-    <p className="lv-ask-note">보내면 bello 대화로 이어져요.</p>
-    <ol className="lv-threads">
-      {threads.map((t, i) => <motion.li key={t.key} initial={reduced ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 240, damping: 24, delay: .05 + i * .07 }}>
-        <button type="button" onClick={t.go} className="lv-thread" data-empty={!t.items.length || undefined}>
-          <span className="lv-thread-when">{t.when}</span>
-          <span className="lv-thread-text" data-when={t.when}><b>{t.title}</b><span>{t.line}</span></span>
-          <span className="lv-thread-objs" aria-hidden="true">{t.items.slice(0, 4).map((g, j) => <span key={g.id} style={{ zIndex: 4 - j }}><Weighted g={g} /></span>)}</span>
-        </button>
-      </motion.li>)}
-    </ol>
+
+    <div className="lv-home-stage">
+      <AnimatePresence mode="popLayout" initial={false}>
+        {stage ? (compare && result && base ? <motion.div key="cmp" className="lv-home-cmp" initial={{ opacity: 0, scale: .96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
+          <figure><LookThumbnail items={pick(base.ids)} /><figcaption>{base.label}</figcaption></figure>
+          <figure><LookThumbnail items={pick(result.ids)} /><figcaption>제안</figcaption></figure>
+        </motion.div> : <motion.div key={stage.ids.join()} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: .15 } }}>
+          <Composed items={pick(stage.ids)} height={286} onPiece={result ? id => { setSel(s => (s === id ? null : id)); setSwapOpen(false); } : undefined} selected={sel} dim={sel ? stage.ids.filter(i => i !== sel) : []} />
+          <p className="lv-home-caption">{stage.label}{pins.length > 0 && result ? ` · ${pins.length}벌 고정` : ''}</p>
+        </motion.div>) : <p key="none" className="lv-home-empty">아직 기록이 없어요. bello에게 오늘 입을 옷을 물어보세요.</p>}
+      </AnimatePresence>
+      <AnimatePresence>{swapOpen && cur && result && <motion.div key="swap" className="lv-home-swaps" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+        {swaps.length ? swaps.map((c, i) => <motion.button key={c.item.id} type="button" title={c.reasons[0]?.text} aria-label={c.item.name + '로 바꾸기'} initial={{ scale: .5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 18, delay: i * .04 }}
+          onClick={() => { setResults(rs => [...rs, { ...result, ids: result.ids.map(x => (x === cur.id ? c.item.id : x)), message: `${cur.name} 대신 ${c.item.name}` }]); setSel(c.item.id); setSwapOpen(false); }}><Weighted g={c.item} /></motion.button>)
+          : <em>같은 분류의 다른 옷이 없어요</em>}
+      </motion.div>}</AnimatePresence>
+    </div>
+
+    {recent.length > 0 && <section className="lv-home-row" aria-label="최근 착용">
+      <header><h2>최근 입은 옷</h2><button type="button" onClick={() => go('archive')}>기록</button></header>
+      <div>{recent.map(e => <button key={e.id} type="button" onClick={() => go('archive')} aria-label={shortDate(e.date) + ' 착용'}><span className="lv-home-mini"><LookThumbnail items={pick(e.garmentIds)} /></span><small>{shortDate(e.date)}</small></button>)}</div>
+    </section>}
+    {outfits.length > 0 && <section className="lv-home-row" aria-label="저장 코디">
+      <header><h2>저장 코디</h2><button type="button" onClick={() => go('looks')}>모두 보기</button></header>
+      <div>{outfits.slice(0, 8).map(o => <button key={o.id} type="button" onClick={() => go('looks')} aria-label={o.name}><span className="lv-home-mini"><LookThumbnail items={pick(o.garmentIds)} /></span><small>{o.name}</small></button>)}</div>
+    </section>}
+    <ol className="lv-threads">{threads.map(t => <li key={t.key}><button type="button" onClick={t.go} className="lv-thread" data-empty={!t.items.length || undefined}>
+      <span className="lv-thread-text" data-when={t.when}><b>{t.title}</b><span>{t.line}</span></span>
+      <span className="lv-thread-objs" aria-hidden="true">{t.items.slice(0, 3).map((g, j) => <span key={g.id} style={{ zIndex: 4 - j }}><Weighted g={g} /></span>)}</span></button></li>)}</ol>
+
+    <Ask state={ask} setState={s => { setAsk(s); if (s === 'compact') setMsg(null); }} onSubmit={submit} steps={steps} placeholder={result ? '고칠 점을 말해 주세요 · 예: 더 밝게' : '예: 내일 출근룩, 비 오는 날 코디'}
+      suggestions={result ? ['더 밝게', '다른 느낌으로', '어울리는 가방'] : ['오늘 입을 코디 추천해줘', '내일 출근룩', '비 오는 날 코디', '데이트 코디']}
+      message={msg ?? (result ? `${result.message} · ${result.steps.join(' → ')}` : undefined)}
+      actions={result && <>
+        <button type="button" aria-pressed={compare} disabled={!base} onClick={() => setCompare(c => !c)}>비교</button>
+        <button type="button" onClick={() => { setLook(result.ids); go('canvas'); }}>수정</button>
+        <button type="button" data-primary="" onClick={() => { setLook(result.ids); notify('코디 작업 공간에 적용했어요.'); }}>적용</button>
+        <button type="button" onClick={() => { void save(); }}>저장</button>
+        <button type="button" onClick={undo}>되돌리기</button>
+      </>} />
   </section>;
 }

@@ -78,7 +78,7 @@ export default function Drum({ items, center, setCenter, open, picked, inLook, f
     <span className="lv-drum-word" aria-hidden="true"><span ref={type}>{word}</span></span>
     <i className="lv-plinth" aria-hidden="true" />
     <div className="lv-drum-space">
-      {items.map((g, i) => <div key={g.id} id={'lv-d-' + g.id} role="option" aria-selected={i === center} aria-label={g.name} data-i={i} className="lv-drum-item" data-picked={picked === g.id || undefined} data-in-look={inLook.includes(g.id) || undefined}
+      {items.map((g, i) => <div key={g.id} id={'lv-d-' + g.id} role="option" aria-selected={i === center} aria-label={g.name} data-i={i} className="lv-drum-item" data-gid={g.id} data-picked={picked === g.id || undefined} data-in-look={inLook.includes(g.id) || undefined}
         ref={el => { els.current[i] = el; }}>
         {/* only the front piece carries a shared-layout id (it is the one that can open); 100+ projected nodes
             would be measured on every render */}

@@ -5,6 +5,7 @@ import { PiArrowLeftLight, PiCalendarBlankLight, PiCoatHangerLight, PiHouseLight
 import { useScopedState } from '../studio';
 import MorphBar, { type Segment } from '../ui/MorphBar';
 import { SPRINGS } from '../core/interaction/physics';
+import { fly } from '../core/interaction/dom';
 import { DockCtx, layTools, type DockTools } from './dock';
 import './living.css';
 import Closet from './Closet';
@@ -14,11 +15,12 @@ const Me = lazy(() => import('./Me'));
 const Home = lazy(() => import('./Home'));
 const Travel = lazy(() => import('./Travel'));
 const Wish = lazy(() => import('./Wish'));
+const Looks = lazy(() => import('./Looks'));
 
 const SCREENS = [['home', '홈', PiHouseLight], ['closet', '옷장', PiCoatHangerLight], ['canvas', '코디', PiSquaresFourLight], ['archive', '기록', PiCalendarBlankLight], ['me', '나', PiSparkleLight]] as const;
 type Place = (typeof SCREENS)[number][0];
-type Screen = Place | 'travel' | 'wish';
-const read = (): Screen => { const s = location.hash.replace(/^#\/?living\/?/, '').split('?')[0] as Screen; return SCREENS.some(([k]) => k === s) || s === 'travel' || s === 'wish' ? s : 'home'; };
+type Screen = Place | 'travel' | 'wish' | 'looks';
+const read = (): Screen => { const s = location.hash.replace(/^#\/?living\/?/, '').split('?')[0] as Screen; return SCREENS.some(([k]) => k === s) || s === 'travel' || s === 'wish' || s === 'looks' ? s : 'home'; };
 const C = 48;
 
 export default function Living() {
@@ -31,7 +33,13 @@ export default function Living() {
   const reg = useMemo(() => ({ ref: tools, owner, bump: (s: string | null) => { setSig(s); if (!s) setOpen(false); } }), []);
   useEffect(() => { const f = () => setScreen(read()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   const go = (s: Screen) => { setOpen(false); if (s !== screen) { history.pushState(null, '', '#/living/' + s); setScreen(s); } };
-  const addToLook = (id: string) => setLook(l => (l.includes(id) ? l : [...l, id]));
+  // Continuity: the garment itself travels into the 코디 place (or into the dock when it shows tools).
+  const addToLook = (id: string) => {
+    const from = document.querySelector(`[data-gid="${CSS.escape(id)}"] .lv-w, [data-gid="${CSS.escape(id)}"]`);
+    const to = document.querySelector('.lv-dock button[aria-label^="코디"]') ?? document.querySelector('.lv-dock');
+    fly(from, to, { lift: 40, ms: 620 });
+    setLook(l => (l.includes(id) ? l : [...l, id]));
+  };
   const docked = !sig || open;
   // Scrolling down, the dock draws in to just where you are; scrolling up, it opens again.
   const [compact, setCompact] = useState(false);
@@ -43,7 +51,7 @@ export default function Living() {
 
   const segments = (W: number): Segment[] => {
     const activeW = 96;
-    const place: Place = screen === 'travel' || screen === 'wish' ? 'home' : screen;
+    const place: Place = screen === 'travel' || screen === 'wish' || screen === 'looks' ? 'home' : screen;
     if (docked && compact) {
       const x = (W - activeW) / 2;
       return [{ key: 'bar', layer: 'light', x, w: activeW, content: null }, ...SCREENS.map(([k, label, Icon]) => ({ key: 'tab-' + k, layer: 'ghost' as const, x: k === place ? x : x + activeW / 2 - C / 2, w: k === place ? activeW : C, weight: k === place ? 1 : .001, as: 'button' as const, label, onClick: () => (k === place ? setCompact(false) : go(k)),
@@ -79,7 +87,8 @@ export default function Living() {
           {screen === 'canvas' && <Canvas look={look} setLook={setLook} />}
           {screen === 'archive' && <Archive />}
           {screen === 'me' && <Me addToLook={addToLook} />}
-          {screen === 'home' && <Home go={go} look={look} />}
+          {screen === 'home' && <Home go={go} look={look} setLook={setLook} />}
+          {screen === 'looks' && <Looks go={go} setLook={setLook} />}
           {screen === 'travel' && <Travel home={() => go('home')} />}
           {screen === 'wish' && <Wish home={() => go('home')} addToLook={addToLook} />}
         </Suspense>

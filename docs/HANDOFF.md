@@ -43,6 +43,16 @@
 
 ## 작업 기록
 
+### 2026-12-09 · Living Atelier · Continuous Workspace 4차 (`design/liquid-polish`, 운영 미반영)
+- 변경: 새 `living/{Ask,Composed,Looks}.tsx`, `living/{Home,Travel,Wish,Living,Closet,Drum}.tsx`, `living/living.css`.
+- 홈: 상황에 따라 무대가 바뀜(AI 결과 > 오늘 기록·계획 > 만들던 코디 > 최근 착용). 형태가 바뀌는 입력부(접힘→펼침·제안→처리→결과·도구). 요청은 기존 온디바이스 에이전트 `executeOutfit`/`reviseOutfit`(고정 유지) 실행, 처리 단계는 에이전트가 실제 호출한 도구 기록. 결과: 비교·수정·적용·저장(saveLook)·되돌리기, 옷 탭 → 고정/바꾸기. 키보드 높이만큼 입력부가 올라감(visualViewport).
+- 저장 코디(`#/living/looks`): Coverflow. 앞 코디 탭 → 제자리 확대, 옷별 바꾸기·빼기(같은 코디로 저장), 수정(코디 화면)·오늘 입음·날짜 계획·여행 날짜에 넣기.
+- 여행: 고른 날짜가 가운데로 와서 무대로 커짐. bello 코디(고정 유지, 저장된 실제 예보 있을 때만 날씨 반영), 저장 코디 가져오기, 옷 고정·빼기·바꾸기 → journeys.looks/pins 저장 → 챙길 옷 즉시 갱신. 챙길 옷은 같은 화면에서 펼침.
+- 위시리스트: 확인된 가격(상품 근거 confirmed일 때만)·입력한 가격 구분, 상품 페이지 링크, 만들 수 있는 코디 수(lookEngine), 어울리는/겹치는 가진 옷, 두 상품 비교, 샀어요 → 기존 화면과 같은 경로(updateGarment ownership owned).
+- 연속성: 코디에 담으면 그 옷 이미지가 Dock의 코디 칸으로 날아감(core/interaction/dom.fly).
+- 테스트: npm test·lint·typecheck 통과. 375/390/430 에뮬레이션 흐름 통과(결과 5벌, 후속 요청 후 고정 유지, 적용·계획·여행 넣기·챙김 저장 확인, 콘솔 오류 0).
+- 미검증/한계: 실제 iPhone. 샘플 모드에서는 위시리스트 "샀어요"가 저장되지 않음(샘플 옷은 고정 데이터 — 기존 앱과 같은 제약, 오류 문구로 안내). 홈 AI는 규칙·온디바이스 에이전트이며 LLM 대화는 아님. 일정은 계획·여행만 사용(외부 캘린더 미연결). /living은 Preview 경로이며 운영 화면은 그대로.
+
 ### 2026-12-09 · Living Atelier · Optical & Spatial 3차 (`design/liquid-polish`, 운영 미반영)
 - 목적: 2차에서 남긴 문제 해결 + 유리 Dock·광학 선택부 + 홈·여행·위시리스트 착수.
 - 변경: `living/{Living,dock,Closet,Drum,Archive,StyleField,Me,Weighted,data}.tsx|ts`, 새 `living/{Lens,Home,Travel,Wish}.tsx`, `ui/MorphBar.tsx`(lens 층·onPaint), `living/living.css`.
