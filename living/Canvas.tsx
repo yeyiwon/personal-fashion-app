@@ -9,6 +9,7 @@ import { useScopedState, useStudio, type StudioGarment } from '../studio';
 import { GarmentPhoto } from '../presentation';
 import LookThumbnail from '../LookThumbnail';
 import { useDock, type ToolSeg } from './dock';
+import { haptic } from '../ui/haptics';
 import { composeBest, silhouette, type Pose, type Silhouette } from '../outfitLayout';
 import { project } from '../core/interaction/physics';
 import { rankReplacements } from '../replacementRanking';
@@ -62,8 +63,8 @@ export default function Canvas({ look, setLook }: { look: string[]; setLook: (v:
   }, [outfits, entries]);
 
   const remember = () => setUndo(u => [...u.slice(-30), { ids: look, pins, moved }]);
-  const back = () => { const s = undo.at(-1); if (!s) return; setUndo(u => u.slice(0, -1)); setLook(s.ids); setPins(s.pins); setMoved(s.moved); setSel(null); setMode(null); };
-  const focusOn = (id: string | null) => { setSel(id); setMode(id ? 'tools' : null); };
+  const back = () => { const s = undo.at(-1); if (!s) return; haptic('lightImpact'); setUndo(u => u.slice(0, -1)); setLook(s.ids); setPins(s.pins); setMoved(s.moved); setSel(null); setMode(null); };
+  const focusOn = (id: string | null) => { if (id) haptic('selection'); setSel(id); setMode(id ? 'tools' : null); };
 
   // Swap one piece: the newcomer takes the old one's place, so the rest of the look does not move.
   const swap = (from: string, to: string) => {
@@ -74,7 +75,7 @@ export default function Canvas({ look, setLook }: { look: string[]; setLook: (v:
     setSel(to);
   };
   const remove = (id: string) => { remember(); setLook(look.filter(x => x !== id)); setPins(pins.filter(x => x !== id)); focusOn(null); };
-  const togglePin = (id: string) => { remember(); setPins(pins.includes(id) ? pins.filter(x => x !== id) : [...pins, id]); };
+  const togglePin = (id: string) => { remember(); haptic('commit'); setPins(pins.includes(id) ? pins.filter(x => x !== id) : [...pins, id]); };
   const runAI = (q: string) => {
     const r = reviseOutfit(q, garments, look, pins.filter(p => look.includes(p)), sel ?? undefined);
     if (!r) { setSaid('이 요청은 아직 이해하지 못해요. 밝게, 다른 느낌, 가방, 여성스럽게 같은 요청을 할 수 있어요.'); return; }
@@ -90,7 +91,7 @@ export default function Canvas({ look, setLook }: { look: string[]; setLook: (v:
   const save = async () => {
     const title = name.trim() || items.slice(0, 2).map(g => g.name).join('과 ');
     const o = await saveLook(title, look, lookId ?? undefined);
-    setLookId(o.id); setName(o.name); setBase(look); notify(lookId ? '코디를 고쳐 저장했어요.' : '코디를 저장했어요.');
+    setLookId(o.id); setName(o.name); setBase(look); haptic('success'); notify(lookId ? '코디를 고쳐 저장했어요.' : '코디를 저장했어요.');
   };
   const open = (o: { id: string; name: string; garmentIds: string[] }) => { remember(); setLook(o.garmentIds); setLookId(o.id); setName(o.name); setBase(o.garmentIds); setMoved({}); focusOn(null); };
   const fresh = () => { remember(); setLook([]); setLookId(null); setName(''); setBase([]); setMoved({}); setPins([]); focusOn(null); };
@@ -117,6 +118,7 @@ export default function Canvas({ look, setLook }: { look: string[]; setLook: (v:
     const fx = p.x + (e.clientX - t.sx + project(t.vx, .99)) / k, fy = p.y + (e.clientY - t.sy + project(t.vy, .99)) / k;
     const x = Math.max(p.width * .2, Math.min(size.w - p.width * .2, near(fx, xs) ?? fx));
     const y = Math.max(p.height * .2, Math.min(size.h - p.height * .2, near(fy, ys) ?? fy));
+    if (near(fx, xs) !== undefined || near(fy, ys) !== undefined) haptic('snap'); else haptic('lightImpact');
     setMoved(m => ({ ...m, [t.id]: { x, y } })); setDrag(null);
   };
 

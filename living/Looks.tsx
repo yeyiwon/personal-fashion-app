@@ -10,6 +10,7 @@ import LookThumbnail from '../LookThumbnail';
 import { rankReplacements } from '../replacementRanking';
 import { useJourneys } from '../journeys';
 import { addWear, today, type OutfitPlan, type WearEntry } from './data';
+import { haptic } from '../ui/haptics';
 import { useDock } from './dock';
 import { Weighted } from './Weighted';
 import Composed from './Composed';
@@ -52,7 +53,7 @@ export default function Looks({ go, setLook }: { go: Go; setLook: (ids: string[]
     { key: 'remove', layer: 'light', w: 64, as: 'button', label: '빼기', disabled: look.garmentIds.length < 2, onClick: () => { void rewrite(look.garmentIds.filter(x => x !== cur.id), `${cur.name}을(를) 뺐어요.`); setPiece(null); }, content: <span className="seg-text">빼기</span> },
   ] } : { back: () => setOpen(null), backLabel: '코디 닫기', tools: [
     { key: 'edit', layer: 'ink', w: 'fill', as: 'button', label: '코디에서 수정', onClick: () => { setLook(look.garmentIds); go('canvas'); }, content: <span className="seg-text">수정</span> },
-    { key: 'wear', layer: 'light', w: 72, as: 'button', label: '오늘 입었어요', onClick: () => { setEntries(addWear(entries, today(), look.garmentIds)); notify('오늘 입은 옷으로 기록했어요.'); }, content: <span className="seg-text">오늘 입음</span> },
+    { key: 'wear', layer: 'light', w: 72, as: 'button', label: '오늘 입었어요', onClick: () => { setEntries(addWear(entries, today(), look.garmentIds)); haptic('success'); notify('오늘 입은 옷으로 기록했어요.'); }, content: <span className="seg-text">오늘 입음</span> },
     { key: 'date', layer: 'light', w: 56, as: 'button', label: '날짜에 계획', onClick: () => setPanel(p => (p === 'date' ? null : 'date')), content: <span className="seg-text">계획</span> },
     { key: 'trip', layer: 'light', w: 56, as: 'button', label: '여행에 넣기', disabled: !trips.length, onClick: () => setPanel(p => (p === 'trip' ? null : 'trip')), content: <span className="seg-text">여행</span> },
   ] }) : null, (open ?? '') + (piece ?? '') + (panel ?? '') + (look?.garmentIds.join() ?? ''));

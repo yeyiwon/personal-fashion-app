@@ -775,3 +775,17 @@
 .lv-wish{padding-bottom:140px}
 #root .lv-root :is(.lv-ask-actions,.lv-ask-sug,.lv-ask-row) button{border-radius:999px}
 #root .lv-root .lv-askbody{border-radius:24px}
+.lv-ask-engine{margin:0;padding:10px 16px 0;font-size:11.5px;color:var(--label2)}
+.lv-ask-mic{color:var(--label2)}
+.lv-ask-mic[data-on]{color:#fff!important;background:#e5484d!important}
+.lv-ask-stop{justify-self:start;height:30px;padding:0 12px;border-radius:15px;background:var(--fill);font-size:13px}
+#root .lv-root .lv-ask-stop{border-radius:15px}
+.lv-me-setting{margin:12px var(--pad) 0;background:#fff;border-radius:14px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lv-me-setting span{display:grid;gap:2px}
+.lv-me-setting b{font-size:17px;font-weight:500}
+.lv-me-setting small{font-size:13px;color:var(--label2)}
+.lv-switch{width:51px;height:31px;border-radius:16px;background:rgb(120 120 128 / .16);position:relative;transition:background .2s;flex:none}
+#root .lv-root .lv-switch{border-radius:16px}
+.lv-switch i{position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:14px;background:#fff;box-shadow:0 3px 8px rgb(0 0 0 / .15),0 1px 1px rgb(0 0 0 / .16);transition:transform .25s cubic-bezier(.3,1.3,.5,1)}
+.lv-switch[aria-checked=true]{background:#34C759}
+.lv-switch[aria-checked=true] i{transform:translateX(20px)}

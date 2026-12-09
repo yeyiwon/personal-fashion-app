@@ -6,6 +6,7 @@ import { useScopedState } from '../studio';
 import MorphBar, { type Segment } from '../ui/MorphBar';
 import { SPRINGS } from '../core/interaction/physics';
 import { fly } from '../core/interaction/dom';
+import { haptic } from '../ui/haptics';
 import { DockCtx, layTools, type DockTools } from './dock';
 import './living.css';
 import Closet from './Closet';
@@ -30,14 +31,14 @@ export default function Living() {
   const [sig, setSig] = useState<string | null>(null);
   const [open, setOpen] = useState(false); // dock shown over a screen's tools
   const owner = useRef<object | null>(null);
-  const reg = useMemo(() => ({ ref: tools, owner, bump: (s: string | null) => { setSig(s); if (!s) setOpen(false); } }), []);
+  const reg = useMemo(() => ({ ref: tools, owner, bump: (s: string | null) => { setSig(prev => { if (!!prev !== !!s) haptic('lightImpact'); return s; }); if (!s) setOpen(false); } }), []); // split / merge of the dock is felt
   useEffect(() => { const f = () => setScreen(read()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   const go = (s: Screen) => { setOpen(false); if (s !== screen) { history.pushState(null, '', '#/living/' + s); setScreen(s); } };
   // Continuity: the garment itself travels into the 코디 place (or into the dock when it shows tools).
   const addToLook = (id: string) => {
     const from = document.querySelector(`[data-gid="${CSS.escape(id)}"] .lv-w, [data-gid="${CSS.escape(id)}"]`);
     const to = document.querySelector('.lv-dock button[aria-label^="코디"]') ?? document.querySelector('.lv-dock');
-    fly(from, to, { lift: 40, ms: 620 });
+    fly(from, to, { lift: 40, ms: 620 }); haptic('commit');
     setLook(l => (l.includes(id) ? l : [...l, id]));
   };
   const docked = !sig || open;

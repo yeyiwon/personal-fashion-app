@@ -14,6 +14,7 @@ import { deltaE2000 } from '../colorScience';
 import { rankReplacements } from '../replacementRanking';
 import { recommendLooks, occasions } from '../lookEngine';
 import { fly } from '../core/interaction/dom';
+import { haptic } from '../ui/haptics';
 import { useDock } from './dock';
 import { today } from './data';
 import { Weighted } from './Weighted';
@@ -47,8 +48,8 @@ export default function Wish({ home, addToLook }: { home: () => void; addToLook:
     try {
       await updateGarment(cur.id, { ...cur, ownership: 'owned', ...(cur.purchase ? { purchase: { ...cur.purchase, purchasedAt: today() } } : {}) });
       fly(document.querySelector('.lv-wish-center .lv-w'), document.querySelector('.lv-dock'), { lift: 60, ms: 700 });
-      await refresh(); setPick(null); notify(`${cur.name}을(를) 옷장에 넣었어요.`);
-    } catch (e) { notify(e instanceof Error ? e.message : '옷장에 넣지 못했어요.'); }
+      await refresh(); setPick(null); haptic('success'); notify(`${cur.name}을(를) 옷장에 넣었어요.`);
+    } catch (e) { haptic('error'); notify(e instanceof Error ? e.message : '옷장에 넣지 못했어요.'); }
   };
   useDock({ back: comparing ? () => setComparing(false) : home, backLabel: comparing ? '비교 닫기' : '홈', tools: cur ? [
     { key: 'buy', layer: 'ink', w: 'fill', as: 'button', label: '샀어요, 옷장에 넣기', onClick: () => { void bought(); }, content: <span className="seg-text">샀어요</span> },

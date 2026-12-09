@@ -11,6 +11,7 @@ import { GarmentPhoto } from '../presentation';
 import { fashionColor } from '../fashionColors';
 import { rankReplacements } from '../replacementRanking';
 import { useDock, type ToolSeg } from './dock';
+import { haptic } from '../ui/haptics';
 import { Weighted } from './Weighted';
 import { addWear, today, type OutfitPlan, type WearEntry } from './data';
 
@@ -50,7 +51,7 @@ export default function Archive() {
     return [...m].sort((a, b) => b[1].n - a[1].n);
   }, [entries, monthKey, byId]);
 
-  const choose = (d: string | null) => { setEditing(null); setDay(cur => (cur === d ? null : d)); };
+  const choose = (d: string | null) => { haptic('selection'); setEditing(null); setDay(cur => (cur === d ? null : d)); };
   const shift = (delta: number) => { setDir(delta); setDay(null); setMonth(({ y, m }) => { const t = new Date(y, m + delta, 1); return { y: t.getFullYear(), m: t.getMonth() }; }); };
   const colorsOn = (d: string) => wornOn(d).map(g => g.color).filter((c): c is string => !!c);
   // Edit a piece of the chosen day in place. A worn record changes directly; a plan becomes its own saved look.
@@ -59,7 +60,7 @@ export default function Archive() {
   const target = dayItems.find(g => g.id === editing);
   const options = target ? rankReplacements(garments.filter(g => g.category === target.category && g.ownership !== 'candidate' && !dayItems.some(x => x.id === g.id)), dayItems.filter(g => g.id !== target.id), history).slice(0, 10) : [];
   const replacePiece = async (from: string, to: string) => {
-    if (!day) return; setEditing(to);
+    if (!day) return; setEditing(to); haptic('commit');
     if (wornOn(day).length) { setEntries(entries.map(e => (e.date === day ? { ...e, garmentIds: e.garmentIds.map(id => (id === from ? to : id)) } : e))); notify('이날 기록을 고쳤어요.'); return; }
     const p = planOn(day); if (!p) return;
     const ids = p.look.garmentIds.map(id => (id === from ? to : id));
@@ -91,7 +92,7 @@ export default function Archive() {
     <AnimatePresence initial={false} mode="popLayout">{day && <motion.div key={day} className="lv-spread"
       initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }} transition={{ type: 'spring', stiffness: 320, damping: 34 }}>
       <Spread d={day} worn={wornOn(day)} plan={planOn(day)} future={day > now} outfits={outfits} byId={byId}
-        record={ids => { setEntries(addWear(entries, day, ids)); notify('착장 기록을 저장했어요.'); }}
+        record={ids => { setEntries(addWear(entries, day, ids)); haptic('success'); notify('착장 기록을 저장했어요.'); }}
         clear={() => { setEntries(entries.filter(e => e.date !== day)); notify('이날 기록을 지웠어요.'); }}
         planLook={outfitId => { setPlans([...plans.filter(p => p.date !== day), { date: day, outfitId }]); notify('계획을 저장했어요.'); }}
         dropPlan={() => setPlans(plans.filter(p => p.date !== day))}

@@ -1,6 +1,7 @@
 // Living Atelier · Spatial Closet. The clothes are the interface: a horizontal rail where the centred piece is
 // large and its neighbours recede, an editorial grid (pinch or the view switch), and Focus — the tapped piece
 // itself grows into the detail, facts and tools unfold around it, and closing returns to the same place.
+import { haptic } from '../ui/haptics';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PiSquaresFourLight, PiRowsLight } from 'react-icons/pi';
@@ -52,12 +53,12 @@ export default function Closet({ addToLook, look }: { addToLook: (id: string) =>
   const open = (id: string) => { rememberScroll(); setPicked(null); setFocus(id); };
   // Direct manipulation: choosing a piece in the gallery lifts it where it stands and the dock offers its tools;
   // the full sheet is one more step away, not the only way in.
-  const pick = (id: string) => setPicked(p => (p === id ? null : id));
+  const pick = (id: string) => { haptic('selection'); setPicked(p => (p === id ? null : id)); };
   const pg = owned.find(g => g.id === picked);
   const inLookPicked = !!pg && look.includes(pg.id);
   useDock(pg && !focus ? { back: () => setPicked(null), backLabel: '선택 해제', tools: [
     { key: 'look', layer: 'ink', w: 'fill', as: 'button', label: inLookPicked ? '코디에 담겨 있어요' : '코디에 담기', disabled: inLookPicked, onClick: () => { addToLook(pg.id); notify('코디에 담았어요.'); }, content: <span className="seg-text">{inLookPicked ? '담겨 있어요' : '코디에 담기'}</span> },
-    { key: 'wear', layer: 'light', w: 84, as: 'button', label: '오늘 입었어요', onClick: () => { setEntries(addWear(entries, today(), [pg.id])); notify('오늘 입은 옷으로 기록했어요.'); }, content: <span className="seg-text">오늘 입음</span> },
+    { key: 'wear', layer: 'light', w: 84, as: 'button', label: '오늘 입었어요', onClick: () => { setEntries(addWear(entries, today(), [pg.id])); haptic('success'); notify('오늘 입은 옷으로 기록했어요.'); }, content: <span className="seg-text">오늘 입음</span> },
     { key: 'more', layer: 'light', w: 70, as: 'button', label: '자세히', onClick: () => open(pg.id), content: <span className="seg-text">자세히</span> },
   ] } : null, (picked ?? '') + inLookPicked + (focus ?? ''));
 

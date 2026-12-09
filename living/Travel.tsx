@@ -12,6 +12,7 @@ import { includesDay, outfitAt, packingIds, useJourneys, type Journey } from '..
 import { executeOutfit } from '../agent/outfitAgent';
 import { firstPreferences } from '../lookEngine';
 import { rankReplacements } from '../replacementRanking';
+import { haptic } from '../ui/haptics';
 import { useDock } from './dock';
 import { today } from './data';
 import { Weighted } from './Weighted';
@@ -109,7 +110,7 @@ export default function Travel({ home }: { home: () => void }) {
       <div className="lv-tr-case" role="list" aria-label="챙길 옷">
         {pack.map(g => { const on = packed.has(g.id), used = usedOn.get(g.id) ?? [], lit = !day || used.includes(day);
           return <motion.button key={g.id} role="listitem" type="button" layout className="lv-tr-item" data-packed={on || undefined} data-lit={lit || undefined} aria-pressed={on} aria-label={`${g.name}${on ? ' 챙김' : ''}, ${used.length}일 입음`}
-            onClick={() => write(t => ({ ...t, packed: t.packed.includes(g.id) ? t.packed.filter(x => x !== g.id) : [...t.packed, g.id] }))}>
+            onClick={() => { haptic(on ? 'lightImpact' : 'commit'); write(t => ({ ...t, packed: t.packed.includes(g.id) ? t.packed.filter(x => x !== g.id) : [...t.packed, g.id] })); }}>
             <span className="lv-tr-ph"><Weighted g={g} /></span>
             <span className="lv-tr-ticks" aria-hidden="true">{list.map(d => <i key={d} data-on={used.includes(d) || undefined} data-day={day === d || undefined} />)}</span>
             <AnimatePresence>{on && <motion.span className="lv-tr-check" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: 'spring', stiffness: 520, damping: 16 }}><PiCheckLight /></motion.span>}</AnimatePresence>

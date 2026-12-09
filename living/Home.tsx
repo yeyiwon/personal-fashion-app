@@ -14,11 +14,14 @@ import { outfitAt, packingIds, useJourneys } from '../journeys';
 import { plansForDate } from '../styleJournal';
 import { rankReplacements } from '../replacementRanking';
 import { shortDate, today, type OutfitPlan, type WearEntry } from './data';
+import { haptic } from '../ui/haptics';
 import { useDock } from './dock';
 import { Weighted } from './Weighted';
 import Composed from './Composed';
 import LookThumbnail from '../LookThumbnail';
 import Ask, { type AskState } from './Ask';
+import { deviceModel, explain, occasionFrom, understand } from './nativeAi';
+import { useEffect, useRef } from 'react';
 
 export type Go = (s: 'canvas' | 'archive' | 'travel' | 'wish' | 'closet' | 'looks') => void;
 type Result = { ids: string[]; question: string; message: string; steps: string[] };
@@ -47,6 +50,9 @@ export default function Home({ go, look, setLook }: { go: Go; look: string[]; se
   const [msg, setMsg] = useState<string | null>(null);
   const [swapOpen, setSwapOpen] = useState(false);
   const result = results.at(-1);
+  const [model, setModel] = useState('web');
+  useEffect(() => { void deviceModel().then(setModel); }, []);
+  const stop = useRef<(() => void) | null>(null);
 
   const worn = entries.filter(e => e.date === now).flatMap(e => e.garmentIds), plan = plansForDate(now, plans, outfits)[0];
   const lastWorn = [...entries].sort((a, b) => b.date.localeCompare(a.date))[0];
@@ -55,27 +61,41 @@ export default function Home({ go, look, setLook }: { go: Go; look: string[]; se
   const stage = result ? { label: result.question, ids: result.ids } : base;
 
   const memory = useMemo(() => { const signals: Record<string, number> = {}; for (const o of outfits) for (const id of o.garmentIds) signals[id] = (signals[id] ?? 0) + 3; for (const e of entries) for (const id of e.garmentIds) signals[id] = (signals[id] ?? 0) + 5; return { ...firstPreferences, signals }; }, [outfits, entries]);
-  const submit = (q: string) => {
-    setAsk('processing'); setCompare(false); setSel(null); setSwapOpen(false); setSteps([`옷장 ${garments.length}벌에서 찾는 중`]);
-    // The agent is synchronous and on-device; the steps shown afterwards are the tool calls it actually made.
-    requestAnimationFrame(() => {
-      const follow = result && /(더|말고|대신|바꿔|빼고|밝게|어둡게|느낌)/.test(q) ? reviseOutfit(q, garments, result.ids, pins) : null;
-      const r = follow ?? executeOutfit(q, garments, conditionsFor(q), memory, { lockedIds: pins });
-      const ran = 'calls' in r ? r.calls.map(c => `${STEP[c.name] ?? c.name} ${c.count}벌`) : ['고정한 옷을 두고 다시 맞춤'];
-      setSteps(ran);
-      if (!r.ids.length) { setMsg(r.message || '이 요청으로는 코디를 만들지 못했어요.'); setAsk('result'); return; }
-      setResults(rs => [...rs, { ids: r.ids, question: q, message: r.message || `${r.ids.length}벌로 맞췄어요.`, steps: ran }]);
-      setMsg(null); setAsk('result');
-    });
+  const submit = async (q: string) => {
+    setAsk('processing'); setCompare(false); setSel(null); setSwapOpen(false);
+    const ran: string[] = [];
+    // 1) understanding: the on-device model when the iPhone has it, otherwise the rule parser
+    let cond = conditionsFor(q);
+    if (model === 'available') {
+      setSteps(['Apple 온디바이스 모델로 요청 이해 중']);
+      const u = await understand(q);
+      if (u) { const occ = occasionFrom(u.occasion); if (occ) cond = { ...cond, occasion: occ }; ran.push(`요청 이해 ${u.ms}ms`); }
+      else ran.push('모델 이해 실패 → 규칙으로 이해');
+    }
+    setSteps([...ran, `옷장 ${garments.length}벌에서 찾는 중`]);
+    // 2) choosing clothes: always the wardrobe agent (never the language model), pins kept
+    const follow = result && /(더|말고|대신|바꿔|빼고|밝게|어둡게|느낌)/.test(q) ? reviseOutfit(q, garments, result.ids, pins) : null;
+    const r = follow ?? executeOutfit(q, garments, cond, memory, { lockedIds: pins });
+    ran.push(...('calls' in r ? r.calls.map(c => `${STEP[c.name] ?? c.name} ${c.count}벌`) : ['고정한 옷을 두고 다시 맞춤']));
+    setSteps(ran);
+    if (!r.ids.length) { setMsg(r.message || '이 요청으로는 코디를 만들지 못했어요.'); setAsk('result'); return; }
+    setResults(rs => [...rs, { ids: r.ids, question: q, message: r.message || `${r.ids.length}벌로 맞췄어요.`, steps: ran }]);
+    setMsg(null); setAsk('result');
+    // 3) explaining: streamed by the device model when present; the rule message stays otherwise
+    if (model === 'available') {
+      const names = pick(r.ids).map(g => g.name).join(', ');
+      setMsg('설명 생성 중…');
+      stop.current = explain(`요청: ${q}\n고른 옷: ${names}\n이 조합을 고른 이유를 설명해.`, (t, done) => { setMsg(t || (done ? null : '설명 생성 중…')); if (done) stop.current = null; });
+    }
   };
-  const undo = () => { setResults(rs => rs.slice(0, -1)); setCompare(false); setSel(null); setMsg(null); if (results.length <= 1) setAsk('compact'); };
-  const save = async () => { if (!result) return; const o = await saveLook(result.question.slice(0, 24), result.ids); notify(`‘${o.name}’로 저장했어요.`); };
+  const undo = () => { stop.current?.(); haptic('lightImpact'); setResults(rs => rs.slice(0, -1)); setCompare(false); setSel(null); setMsg(null); if (results.length <= 1) setAsk('compact'); };
+  const save = async () => { if (!result) return; const o = await saveLook(result.question.slice(0, 24), result.ids); haptic('success'); notify(`‘${o.name}’로 저장했어요.`); };
 
   // a piece in the result → pin / swap in place, offered by the dock
   const cur = sel ? byId.get(sel) : undefined;
   const swaps = cur && result ? rankReplacements(garments.filter(g => g.category === cur.category && !result.ids.includes(g.id)), pick(result.ids).filter(g => g.id !== cur.id), memory.signals).slice(0, 6) : [];
   useDock(cur && result ? { back: () => { setSel(null); setSwapOpen(false); }, backLabel: '선택 해제', tools: [
-    { key: 'pin', layer: 'ink', w: 'fill', as: 'button', label: pins.includes(cur.id) ? '고정 풀기' : '고정하기', onClick: () => setPins(p => (p.includes(cur.id) ? p.filter(x => x !== cur.id) : [...p, cur.id])), content: <span className="seg-text">{pins.includes(cur.id) ? '고정 풀기' : '고정하기'}</span> },
+    { key: 'pin', layer: 'ink', w: 'fill', as: 'button', label: pins.includes(cur.id) ? '고정 풀기' : '고정하기', onClick: () => { haptic('commit'); setPins(p => (p.includes(cur.id) ? p.filter(x => x !== cur.id) : [...p, cur.id])); }, content: <span className="seg-text">{pins.includes(cur.id) ? '고정 풀기' : '고정하기'}</span> },
     { key: 'swap', layer: 'light', w: 84, as: 'button', label: '바꾸기', onClick: () => setSwapOpen(v => !v), content: <span className="seg-text">바꾸기</span> },
   ] } : null, (sel ?? '') + pins.join() + swapOpen);
 
@@ -123,7 +143,8 @@ export default function Home({ go, look, setLook }: { go: Go; look: string[]; se
       <span className="lv-thread-text" data-when={t.when}><b>{t.title}</b><span>{t.line}</span></span>
       <span className="lv-thread-objs" aria-hidden="true">{t.items.slice(0, 3).map((g, j) => <span key={g.id} style={{ zIndex: 4 - j }}><Weighted g={g} /></span>)}</span></button></li>)}</ol>
 
-    <Ask state={ask} setState={s => { setAsk(s); if (s === 'compact') setMsg(null); }} onSubmit={submit} steps={steps} placeholder={result ? '고칠 점을 말해 주세요 · 예: 더 밝게' : '예: 내일 출근룩, 비 오는 날 코디'}
+    <Ask state={ask} setState={s => { setAsk(s); if (s === 'compact') { setMsg(null); stop.current?.(); } }} onSubmit={q => { void submit(q); }} onCancel={stop.current ? () => { stop.current?.(); stop.current = null; setMsg(null); } : undefined}
+      engine={model === 'available' ? 'Apple 온디바이스 모델' : '규칙 에이전트'} steps={steps} placeholder={result ? '고칠 점을 말해 주세요 · 예: 더 밝게' : '예: 내일 출근룩, 비 오는 날 코디'}
       suggestions={result ? ['더 밝게', '다른 느낌으로', '어울리는 가방'] : ['오늘 입을 코디 추천해줘', '내일 출근룩', '비 오는 날 코디', '데이트 코디']}
       message={msg ?? (result ? `${result.message} · ${result.steps.join(' → ')}` : undefined)}
       actions={result && <>

@@ -8,6 +8,7 @@ import { inferredTastes } from '../tasteModel';
 import { useTasteModel } from '../useStyleMemory';
 import StyleField, { type Lens as LensKey } from './StyleField';
 import Lens from './Lens';
+import { haptic, hapticBackend, hapticsEnabled, setHapticsEnabled } from '../ui/haptics';
 import PersonalRanking from '../ui/PersonalRanking';
 import { type WearEntry } from './data';
 
@@ -33,6 +34,7 @@ export default function Me({ addToLook }: { addToLook: (id: string) => void }) {
     <StyleField lens={lens} addToLook={addToLook} lensSwitch={<Lens size="s" label="배열" value={lens} onChange={k => setLens(k as LensKey)} items={[{ key: 'color', label: '색' }, { key: 'make', label: '구성' }, { key: 'time', label: '시간' }]} />} />
     <p className="lv-me-facts"><b>{owned.length}</b>벌 · <b>{outfits.length}</b>개 코디 · <b>{days.length}</b>일 기록{mostWorn[0] && <> · 가장 자주 입은 옷 <b>{mostWorn[0].g!.name}</b> {mostWorn[0].n}번</>}</p>
 
+    <HapticsRow />
     <article className="lv-me-block lv-me-memory" data-open={open === 'memory' || undefined}>
       <button type="button" className="lv-me-trigger" aria-expanded={open === 'memory'} onClick={() => toggle('memory')}>
         <span className="lv-me-label">bello가 기억하는 나</span>
@@ -69,4 +71,14 @@ function Memories({ notes, setNotes }: { notes: string[]; setNotes: (f: (n: stri
       <button type="submit" aria-label="추가" disabled={!adding.trim()}><PiPlusLight /></button>
     </form>
   </div>;
+}
+
+/** Haptics on/off for this device, and which way the phone is actually reached (the iOS app's own generators,
+ * or nothing in a browser). Off means no call is made at all. */
+function HapticsRow() {
+  const [on, setOn] = useState(hapticsEnabled());
+  const backend = hapticBackend();
+  const where = backend === 'native' ? 'iPhone 앱의 햅틱' : backend === 'capacitor' ? '앱 햅틱' : backend === 'iosSwitch' ? 'Safari 제한적 햅틱' : backend === 'vibrate' ? '진동' : '이 기기에서는 사용할 수 없어요';
+  return <div className="lv-me-setting"><span><b>햅틱</b><small>{where}</small></span>
+    <button type="button" role="switch" aria-checked={on} className="lv-switch" onClick={() => { setHapticsEnabled(!on); setOn(!on); if (!on) haptic('selection'); }}><i /></button></div>;
 }

@@ -2,6 +2,7 @@
 // keeps its momentum, then settles magnetically on the nearest piece (core physics `project`). Behind it the
 // category is set as one very large word that slides against the garments (parallax) and spreads with speed.
 // Transforms are written straight to the elements from one motion value, so turning costs no React renders.
+import { haptic } from '../ui/haptics';
 import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import { project } from '../core/interaction/physics';
@@ -37,7 +38,7 @@ export default function Drum({ items, center, setCenter, open, picked, inLook, f
     }
     if (type.current) { type.current.style.transform = `translateX(${-p * 46}px)`; type.current.style.letterSpacing = `${Math.min(.5, Math.abs(v) * .012) - .06}em`; }
     const c = Math.max(0, Math.min(items.length - 1, Math.round(p)));
-    if (c !== center) setCenter(c);
+    if (c !== center) { setCenter(c); haptic('snap'); } // each piece passing the front ticks, like a detent
   };
   useLayoutEffect(() => { paint(pos.get()); return pos.on('change', paint); }); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => sessionStorage.setItem(storeKey, String(Math.round(pos.get()))), [storeKey, pos]);
@@ -64,7 +65,7 @@ export default function Drum({ items, center, setCenter, open, picked, inLook, f
   };
   const up = () => {
     const l = last.current; last.current = { ...l, t: 0 };
-    if (!l.moved) { if (l.id < 0) return; if (l.id === Math.round(pos.get())) open(items[l.id]!.id); else settle(l.id); return; }
+    if (!l.moved) { if (l.id < 0) return; if (l.id === Math.round(pos.get())) { haptic('selection'); open(items[l.id]!.id); } else settle(l.id); return; }
     settle(pos.get() + project(l.v, .985), l.v);
   };
   const key = (e: KeyboardEvent) => {
