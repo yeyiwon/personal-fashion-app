@@ -472,3 +472,12 @@
 
 **Terraform/CI** (01d6a14): envs/bootstrap(S3 state + use_lockfile, GitHub OIDC plan/deploy 역할), modules/ecr, modules/github-oidc, prod/lab에 partial S3 backend. 워크플로 4종(경로별 실행). **이 VM에서는 terraform/tflint 실행이 정책상 막혀 fmt/validate 미실행** → GitHub Actions `terraform` 워크플로에서 첫 검증.
 - 미검증: terraform validate/plan, Actions 첫 실행 결과, AWS(리소스 0개).
+
+## 2026-12-10 — 물리적 행거 옷장 (velvetica.studio 레퍼런스)
+
+- 옷장 '크게 보기'의 Drum을 `living/Rail.tsx`로 교체. 범용 기하·물리는 `core/interaction/rail.ts`(링 좌표, 원근 투영, 레일 경로, 감쇠 진자).
+- 금속 링 레일(투영 계산으로 그려 고리가 레일 위에 정확히 걸림), 앞 옷은 정면·옆 옷은 옆으로 돌아감, 끝없는 회전, 관성·스냅, 레일 가속도에 따라 옷마다 흔들림. 상의·아우터·원피스는 나무 옷걸이, 하의는 집게 옷걸이, 원피스는 더 길게.
+- 분류별 진열: 가방 = 유리 선반, 신발 = 계단식 받침, 기타 = 검은 트레이, 전체 = 레일 + 아래 작은 선반. 모아 보기(그리드) 유지.
+- 앞 옷을 누르면 제자리에서 확대(공유 layoutId) → 위에서 매달린 상세, 고정·AI 코디(홈 요청으로 전달), 도크에 코디 담기(검정)·오늘 입음·이름 수정. 닫으면 원래 고리로 복귀.
+- 검증: 375/390/430 에뮬레이션, 오류 없음. 실제 iPhone·120벌 성능 미측정(창 ±4개만 마운트).
+- 이미지 준비: 옷 사진은 실루엣 기준 상단 정렬(Weighted hang). 사진 속 기존 옷걸이 감지는 미구현.

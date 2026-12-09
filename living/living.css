@@ -886,3 +886,73 @@
 .lv-cv-head input::placeholder{color:var(--label);opacity:.8}
 /* active tab: a clear droplet with a rim, not a grey disc */
 .lv-dock .morph-lens{fill:rgb(255 255 255 / .55);stroke:rgb(255 255 255 / .95);stroke-width:1;filter:drop-shadow(0 4px 10px rgb(30 40 60 / .18))}
+
+/* ═══════════ Physical wardrobe (2026-12-10): rail · shelf · risers · tray · focus ═══════════ */
+.lv-display{position:relative}
+.lv-rail{position:relative;height:min(58vh,470px);margin-top:2px;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline:none;overflow:clip;cursor:grab}
+.lv-rail:active{cursor:grabbing}
+.lv-rail:focus-visible{box-shadow:inset 0 0 0 2px var(--label)}
+.lv-rail-light{position:absolute;left:-10%;right:-10%;top:-30%;height:120%;pointer-events:none;background:radial-gradient(46% 52% at 50% 34%,rgb(255 255 255 / .95),rgb(255 255 255 / 0) 72%)}
+.lv-rail-bar{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:1}
+.lv-rail-bar path{fill:none;stroke-linecap:round}
+.lv-rail-shadow{stroke:rgb(30 36 48 / .16);stroke-width:9;transform:translateY(7px);filter:blur(5px)}
+.lv-rail-tube{stroke:url(#lv-metal);stroke-width:6.5}
+.lv-rail-shine{stroke:rgb(255 255 255 / .85);stroke-width:1.2;transform:translateY(-1.6px)}
+.lv-rail-ring{position:absolute;left:50%;width:0;height:0;transform-style:preserve-3d}
+.lv-hanger{--near:0;--side:0;position:absolute;left:-90px;top:-4px;width:180px;height:calc(var(--drop) + 40px);transform-style:preserve-3d;will-change:transform}
+.lv-bob{position:absolute;inset:0;transform-origin:50% 0;will-change:transform}
+.lv-hanger-svg{position:absolute;left:50%;top:0;width:112px;height:42px;margin-left:-56px;overflow:visible}
+.lv-hook{fill:none;stroke:#8a9099;stroke-width:2;stroke-linecap:round}
+.lv-wire{fill:none;stroke:#3a3f48;stroke-width:2.2;stroke-linejoin:round}
+.lv-clip{fill:#2a2e35}
+.lv-hanger[data-kind=wire] .lv-wire{stroke:#5b4636;stroke-width:3.2}     /* wooden hanger for tops */
+.lv-hanger .lv-photo{position:absolute;left:0;right:0;top:30px;height:var(--drop);display:block}
+.lv-hanger[data-kind=clip] .lv-photo{top:34px}
+.lv-hanger .lv-photo .lv-w{position:absolute;inset:0;display:block;filter:brightness(calc(1 - var(--side) * .18)) drop-shadow(calc(var(--side) * -6px) 14px 12px rgb(30 34 44 / calc(.12 + var(--near) * .12)))}
+.lv-hanger-shadow{position:absolute;left:22%;right:22%;top:calc(var(--drop) + 52px);height:14px;border-radius:50%;background:radial-gradient(closest-side,rgb(30 34 44 / .22),transparent);filter:blur(5px);opacity:calc(.35 + var(--near) * .65)}
+.lv-hanger[data-in-look] .lv-hanger-svg::after{content:""}
+.lv-hanger[data-in-look]::after{content:"";position:absolute;left:calc(50% + 10px);top:16px;width:8px;height:8px;border-radius:4px;background:var(--label);box-shadow:0 0 0 2px #fff}
+
+/* bags: glass shelf */
+.lv-shelf{position:relative;padding:18px 0 0}
+.lv-shelf-row{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding:0 var(--pad) 0;scroll-snap-type:x mandatory}
+.lv-shelf-item{position:relative;flex:none;width:150px;height:170px;scroll-snap-align:center}
+.lv-shelf[data-compact] .lv-shelf-item{width:84px;height:92px}
+.lv-shelf-item .lv-photo{position:absolute;inset:0 0 6px;display:block}
+.lv-shelf-item .lv-photo .lv-w{position:absolute;inset:0;display:block;filter:drop-shadow(0 10px 8px rgb(30 34 44 / .18))}
+.lv-reflect{position:absolute;left:20%;right:20%;bottom:-8px;height:10px;border-radius:50%;background:radial-gradient(closest-side,rgb(30 34 44 / .16),transparent)}
+.lv-shelf-plank{display:block;margin:6px var(--pad) 0;height:12px;border-radius:6px;background:var(--g-spec),linear-gradient(180deg,rgb(255 255 255 / .7),rgb(220 226 236 / .5));-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);box-shadow:var(--g-rim),0 16px 24px -14px rgb(30 40 60 / .35)}
+.lv-shelf[data-compact]{margin-top:4px}
+/* shoes: two stepped risers */
+.lv-risers{display:grid;gap:22px;padding:26px 0 0}
+.lv-riser-row{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:0 var(--pad)}
+.lv-riser[data-row="0"] .lv-riser-row{padding-left:calc(var(--pad) + 30px)}
+.lv-shoe{position:relative;flex:none;width:112px;height:92px}
+.lv-riser[data-row="0"] .lv-shoe{width:94px;height:78px;opacity:.92}
+.lv-shoe .lv-photo{position:absolute;inset:0;display:block}
+.lv-shoe .lv-photo .lv-w{position:absolute;inset:0;display:block;filter:drop-shadow(0 8px 6px rgb(30 34 44 / .2))}
+.lv-riser-step{display:block;margin:2px var(--pad) 0;height:22px;border-radius:10px;background:var(--g-spec),var(--g-fill);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);box-shadow:var(--g-rim),0 14px 22px -14px rgb(30 40 60 / .35)}
+/* accessories: the black tray */
+.lv-tray{margin:22px var(--pad) 0;padding:12px;border-radius:26px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:radial-gradient(90% 70% at 50% 0%,#2a2d34,#121418);box-shadow:inset 0 2px 0 rgb(255 255 255 / .08),inset 0 -2px 6px rgb(0 0 0 / .5),0 24px 40px -24px rgb(16 21 32 / .7)}
+.lv-tray-cell{position:relative;aspect-ratio:1;border-radius:16px;background:radial-gradient(80% 80% at 50% 40%,#25282f,#17191d);box-shadow:inset 0 2px 5px rgb(0 0 0 / .55),inset 0 -1px 0 rgb(255 255 255 / .05);color:rgb(255 255 255 / .6)}
+.lv-tray-cell .lv-photo{position:absolute;inset:14% 14% 24%;display:block}
+.lv-tray-cell .lv-photo .lv-w{position:absolute;inset:0;display:block;filter:drop-shadow(0 6px 6px rgb(0 0 0 / .6))}
+.lv-tray-cell span{position:absolute;left:8px;right:8px;bottom:7px;font-size:10.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+
+/* focus: the piece comes off the rail and hangs in the light, details under it, centred */
+#root .lv-root .lv-focus::before{background:radial-gradient(60% 40% at 50% 26%,#fff,rgb(255 255 255 / 0) 72%),linear-gradient(180deg,#f4f5f8,#eceef3)}
+#root .lv-root .lv-focus-stage{height:48vh;max-height:430px;padding:58px 20% 4%}
+#root .lv-root .lv-focus-stage::before{content:"";position:absolute;left:50%;top:0;width:1.2px;height:62px;background:linear-gradient(#9aa0a9,#6b717b)}
+#root .lv-root .lv-focus-info{text-align:center;justify-items:center}
+.lv-focus-index{margin:0;font-size:12px;letter-spacing:.12em;color:var(--label2);font-variant-numeric:tabular-nums}
+#root .lv-root .lv-focus-info .lv-name-row h2{font-size:24px;letter-spacing:-.035em}
+#root .lv-root .lv-focus-info .lv-facts{justify-content:center}
+.lv-focus-actions{display:flex;gap:8px;justify-content:center}
+#root .lv-root .lv-focus-actions button{display:flex;align-items:center;gap:6px;height:40px;padding:0 16px;border-radius:20px;font:600 14px/1 inherit;color:var(--label);
+  background:var(--g-spec),linear-gradient(180deg,rgb(255 255 255 / .6),rgb(255 255 255 / .28));-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);box-shadow:var(--g-rim),0 8px 18px -12px rgb(30 40 60 / .4)}
+#root .lv-root .lv-focus-actions button[aria-pressed=true]{background:var(--label);color:#fff;box-shadow:0 8px 18px -10px rgb(16 21 32 / .6)}
+.lv-focus-actions svg{width:17px;height:17px}
+.lv-tray{grid-template-columns:repeat(2,1fr)}
+.lv-tray-cell{aspect-ratio:1.05}
+.lv-tray-cell .lv-photo{inset:8% 18% 34%}
+.lv-tray-cell span{color:rgb(255 255 255 / .78);font-size:12px}

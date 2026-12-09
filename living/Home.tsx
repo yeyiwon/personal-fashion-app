@@ -87,7 +87,9 @@ export default function Home({ go, look, setLook }: { go: Go; look: string[]; se
       setMsg('설명 생성 중…');
       stop.current = explain(`요청: ${q}\n고른 옷: ${names}\n이 조합을 고른 이유를 설명해.`, (t, done) => { setMsg(t || (done ? null : '설명 생성 중…')); if (done) stop.current = null; });
     }
-  };
+  };  // A request handed over from another place (e.g. 'AI 스타일링' on a garment in the closet) runs once on arrival.
+  useEffect(() => { const q = sessionStorage.getItem('living.ask.seed'); if (q) { sessionStorage.removeItem('living.ask.seed'); void submit(q); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const undo = () => { stop.current?.(); haptic('lightImpact'); setResults(rs => rs.slice(0, -1)); setCompare(false); setSel(null); setMsg(null); if (results.length <= 1) setAsk('compact'); };
   const save = async () => { if (!result) return; const o = await saveLook(result.question.slice(0, 24), result.ids); haptic('success'); notify(`‘${o.name}’로 저장했어요.`); };
 

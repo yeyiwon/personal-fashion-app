@@ -4,7 +4,7 @@
 import { haptic } from '../ui/haptics';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PiSquaresFourLight, PiRowsLight } from 'react-icons/pi';
+import { PiSquaresFourLight, PiRowsLight, PiPushPinLight, PiSparkleLight } from 'react-icons/pi';
 import { GarmentPhoto } from '../presentation';
 import { useScopedState, useStudio, type StudioGarment } from '../studio';
 import { updateGarment } from '../storage';
@@ -12,7 +12,8 @@ import { fashionColor } from '../fashionColors';
 import { useDock } from './dock';
 import Lens from './Lens';
 import { Weighted } from './Weighted';
-import Drum from './Drum';
+import Rail, { HANGABLE } from './Rail';
+import { Shelf, ShoeRisers, Tray } from './Displays';
 import { addWear, companions, stress, shortDate, today, wearStats, type WearEntry } from './data';
 
 const CATS = ['전체', '아우터', '상의', '하의', '원피스', '신발', '가방', '기타'] as const;
@@ -21,6 +22,7 @@ const spring = { type: 'spring', stiffness: 380, damping: 38 } as const;
 export default function Closet({ addToLook, look }: { addToLook: (id: string) => void; look: string[] }) {
   const { garments, outfits, refresh, notify } = useStudio();
   const [entries, setEntries] = useScopedState<WearEntry[]>('look.wear', []);
+  const [pins, setPins] = useScopedState<string[]>('living.pins', []);
   const reduced = useReducedMotion();
   const [cat, setCat] = useState<(typeof CATS)[number]>('전체');
   const [view, setView] = useState<'rail' | 'grid'>(() => (sessionStorage.getItem('living.closet.view') as 'rail' | 'grid') ?? 'rail');
@@ -30,6 +32,10 @@ export default function Closet({ addToLook, look }: { addToLook: (id: string) =>
   const cats = CATS.filter(c => c === '전체' || owned.some(g => g.category === c));
   const shown = cat === '전체' ? owned : owned.filter(g => g.category === cat);
   const [center, setCenter] = useState(0);
+  // Each kind of thing has its own place: hangables on the rail, bags on a shelf, shoes on risers, small things in a tray.
+  const display = cat === '가방' ? 'shelf' : cat === '신발' ? 'risers' : cat === '기타' ? 'tray' : 'rail';
+  const hung = useMemo(() => shown.filter(g => HANGABLE.has(g.category)), [shown]);
+  const rest = useMemo(() => cat === '전체' ? shown.filter(g => !HANGABLE.has(g.category)) : [], [shown, cat]);
   useEffect(() => { sessionStorage.setItem('living.closet.view', view); }, [view]);
 
   const restoreKey = 'living.closet.drum.' + cat;
@@ -45,7 +51,7 @@ export default function Closet({ addToLook, look }: { addToLook: (id: string) =>
   };
   const onPointerUp = (e: React.PointerEvent) => { pinch.current.delete(e.pointerId); if (pinch.current.size < 2) startDist.current = 0; };
 
-  const centred = shown[center];
+  const centred = hung[center];
   const focused = owned.find(g => g.id === focus) ?? null;
   // Ambient light takes a breath of the colour in front of you (a few percent, never a wash).
   const amb = (focused ?? (view === 'rail' ? centred : owned.find(g => g.id === picked)))?.color;
@@ -74,14 +80,22 @@ export default function Closet({ addToLook, look }: { addToLook: (id: string) =>
         items={cats.map(c => ({ key: c, label: <>{c}{c !== '전체' && <sup>{owned.filter(g => g.category === c).length}</sup>}</> }))} />
 
       {view === 'rail' ? <>
-        <Drum items={shown} center={center} setCenter={c => { setCenter(c); if (picked && shown[c]?.id !== picked) setPicked(null); }} open={pick} picked={picked} inLook={look} focusId={focus} storeKey={restoreKey} word={cat === '전체' ? (centred?.category ?? '옷장') : cat} />
-        <div className="lv-caption" aria-live="polite">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div key={display} className="lv-display" initial={reduced ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12, transition: { duration: .16 } }} transition={{ duration: .32, ease: [.2, .8, .2, 1] }}>
+            {display === 'rail' && <Rail items={hung} center={center} setCenter={c => { setCenter(c); if (picked && hung[c]?.id !== picked) setPicked(null); }} open={open} picked={picked} inLook={look} focusId={focus} storeKey={restoreKey} word={cat} />}
+            {display === 'shelf' && <Shelf items={shown} open={open} focusId={focus} inLook={look} />}
+            {display === 'risers' && <ShoeRisers items={shown} open={open} focusId={focus} inLook={look} />}
+            {display === 'tray' && <Tray items={shown} open={open} focusId={focus} inLook={look} />}
+          </motion.div>
+        </AnimatePresence>
+        {display === 'rail' && <div className="lv-caption" aria-live="polite">
           <AnimatePresence mode="popLayout" initial={false}>{centred && <motion.div key={centred.id} initial={reduced ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }} transition={{ duration: .22 }}>
             <strong>{centred.name}</strong>
             <span>{[centred.category, centred.color && fashionColor(centred.color, centred).name, (() => { const s = wearStats(centred.id, entries); return s.count ? `${s.count}번 입음` : '아직 입은 기록 없음'; })()].filter(Boolean).join(' · ')}</span>
           </motion.div>}</AnimatePresence>
-          <span className="lv-index-num" aria-hidden="true">{String(center + 1).padStart(2, '0')} / {String(shown.length).padStart(2, '0')}</span>
-        </div>
+          <span className="lv-index-num" aria-hidden="true">{String(center + 1).padStart(2, '0')} / {String(hung.length).padStart(2, '0')}</span>
+        </div>}
+        {cat === '전체' && rest.length > 0 && <Shelf compact items={rest} open={open} focusId={focus} inLook={look} />}
       </> : <div className="lv-grid" role="list" aria-label={cat + ' 옷'}>
         {shown.map(g => <button key={g.id} role="listitem" type="button" className="lv-grid-item" data-gid={g.id} data-picked={picked === g.id || undefined} data-in-look={look.includes(g.id) || undefined} data-dim={(picked && picked !== g.id) || undefined} aria-label={g.name} aria-pressed={picked === g.id} onClick={() => pick(g.id)}>
           {focus !== g.id && <motion.span className="lv-photo" layoutId={'lv-g-' + g.id} transition={spring}><Weighted g={g} /></motion.span>}
@@ -94,14 +108,18 @@ export default function Closet({ addToLook, look }: { addToLook: (id: string) =>
         others={companions(focused.id, entries, outfits, garments)} inLook={look.includes(focused.id)}
         addToLook={() => { addToLook(focused.id); notify('코디에 담았어요.'); }}
         wearToday={() => { setEntries(addWear(entries, today(), [focused.id])); notify('오늘 입은 옷으로 기록했어요.'); }}
-        rename={async name => { await updateGarment(focused.id, { ...focused, name }); await refresh(); notify('이름을 바꿨어요.'); }} />}</AnimatePresence>
+        rename={async name => { await updateGarment(focused.id, { ...focused, name }); await refresh(); notify('이름을 바꿨어요.'); }}
+        pinned={pins.includes(focused.id)} togglePin={() => { haptic('snap'); setPins(p => p.includes(focused.id) ? p.filter(x => x !== focused.id) : [...p, focused.id]); }}
+        styleWith={() => { if (!pins.includes(focused.id)) setPins(p => [...p, focused.id]); sessionStorage.setItem('living.ask.seed', `${focused.name}로 오늘 코디`); location.hash = '#/living/home'; }}
+        index={hung.findIndex(g => g.id === focused.id)} total={hung.length} />}</AnimatePresence>
     </section>
   </LayoutGroup>;
 }
 
-function Focus({ g, entries, others, close, switchTo, addToLook, wearToday, rename, inLook }: {
+function Focus({ g, entries, others, close, switchTo, addToLook, wearToday, rename, inLook, pinned, togglePin, styleWith, index, total }: {
   g: StudioGarment; entries: WearEntry[]; others: StudioGarment[]; close: () => void; switchTo: (id: string) => void;
   addToLook: () => void; wearToday: () => void; rename: (name: string) => Promise<void>; inLook: boolean;
+  pinned: boolean; togglePin: () => void; styleWith: () => void; index: number; total: number;
 }) {
   const reduced = useReducedMotion();
   const [editing, setEditing] = useState(false), [name, setName] = useState(g.name);
@@ -128,6 +146,7 @@ function Focus({ g, entries, others, close, switchTo, addToLook, wearToday, rena
       <motion.i className="lv-ground" aria-hidden="true" {...fade(0)} />
     </div>
     <div className="lv-focus-info">
+      {index >= 0 && <motion.p {...fade(0)} className="lv-focus-index">{String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}</motion.p>}
       <motion.div {...fade(0)} className="lv-name-row">
         {editing ? <form onSubmit={e => { e.preventDefault(); const v = name.trim(); if (v && v !== g.name) void rename(v); setEditing(false); }}>
           <label className="sr-only" htmlFor="lv-name">옷 이름</label>
@@ -137,6 +156,10 @@ function Focus({ g, entries, others, close, switchTo, addToLook, wearToday, rena
       <motion.dl {...fade(1)} className="lv-facts">
         {facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{k === '색' && g.color && <i style={{ background: g.color }} aria-hidden="true" />}{v}</dd></div>)}
       </motion.dl>
+      <motion.div {...fade(1)} className="lv-focus-actions">
+        <button type="button" aria-pressed={pinned} onClick={togglePin}><PiPushPinLight aria-hidden="true" />{pinned ? '고정됨' : '고정'}</button>
+        <button type="button" onClick={styleWith}><PiSparkleLight aria-hidden="true" />이 옷으로 AI 코디</button>
+      </motion.div>
       <motion.p {...fade(2)} className="lv-worn"><b>{stats.count}</b><span>{stats.count ? `번 입었어요 · 마지막 ${shortDate(stats.last!)}` : '아직 입은 기록이 없어요'}</span></motion.p>
       {others.length > 0 && <motion.div {...fade(3)} className="lv-orbit">
         <span>함께 입은 옷</span>
