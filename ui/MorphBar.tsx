@@ -9,7 +9,7 @@ import {marchingSquares,toPath} from '../core/shape/contour';
 import {createMorph,retarget,settle,snapshot,step,type MorphState} from '../core/shape/morph';
 import type {SpringConfig} from '../core/interaction/physics';
 
-type Layer='light'|'lens'|'ink';
+type Layer='light'|'lens'|'ink'|'ghost'; // ghost: placed and animated like the rest, but not part of the drawn form
 export interface Segment { key:string; layer:Layer; x:number; w:number; weight?:number; content:ReactNode;
   as?:'button'|'div'; onClick?:()=>void; label?:string; disabled?:boolean; emergeFrom?:string; delay?:number }
 const H=56,PAD=8;
@@ -27,7 +27,7 @@ export default function MorphBar({segments,className,label,k=14,spring,onPaint}:
   // one frame: contour each layer from the current spring values, move the DOM segments to the same values
   const paint=()=>{
     const m=morph.current;if(!m||!width)return;
-    const cur=snapshot(m),byLayer={light:[] as RoundRect[],lens:[] as RoundRect[],ink:[] as RoundRect[]};
+    const cur=snapshot(m),byLayer={light:[] as RoundRect[],lens:[] as RoundRect[],ink:[] as RoundRect[],ghost:[] as RoundRect[]};
     for(const [key,s] of Object.entries(cur)){byLayer[layers.current.get(key)??'light'].push(s);
       const el=els.current.get(key);if(el){const w=Math.max(0,s.hx*2*(s.weight??1));el.style.transform=`translateX(${s.cx-w/2}px)`;el.style.width=w+'px';el.style.opacity=String(Math.max(0,Math.min(1,((s.weight??1)-.35)/.65)));}}
     const draw=(path:SVGPathElement|null,shapes:RoundRect[])=>{const d=shapes.length?toPath(marchingSquares(unionField(shapes,k),-2,0,width+2,H+PAD*2,2.5)):'';path?.setAttribute('d',d);return d;};

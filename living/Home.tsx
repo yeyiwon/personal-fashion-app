@@ -58,7 +58,7 @@ export default function Home({ go, look }: { go: (s: 'canvas' | 'archive' | 'tra
       {threads.map((t, i) => <motion.li key={t.key} initial={reduced ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 240, damping: 24, delay: .05 + i * .07 }}>
         <button type="button" onClick={t.go} className="lv-thread" data-empty={!t.items.length || undefined}>
           <span className="lv-thread-when">{t.when}</span>
-          <span className="lv-thread-text"><b>{t.title}</b><span>{t.line}</span></span>
+          <span className="lv-thread-text" data-when={t.when}><b>{t.title}</b><span>{t.line}</span></span>
           <span className="lv-thread-objs" aria-hidden="true">{t.items.slice(0, 4).map((g, j) => <span key={g.id} style={{ zIndex: 4 - j }}><Weighted g={g} /></span>)}</span>
         </button>
       </motion.li>)}

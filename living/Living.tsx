@@ -19,7 +19,7 @@ const SCREENS = [['home', '홈', PiHouseLight], ['closet', '옷장', PiCoatHange
 type Place = (typeof SCREENS)[number][0];
 type Screen = Place | 'travel' | 'wish';
 const read = (): Screen => { const s = location.hash.replace(/^#\/?living\/?/, '').split('?')[0] as Screen; return SCREENS.some(([k]) => k === s) || s === 'travel' || s === 'wish' ? s : 'home'; };
-const C = 48, GAP = 5;
+const C = 48;
 
 export default function Living() {
   const [screen, setScreen] = useState<Screen>(read);
@@ -46,19 +46,20 @@ export default function Living() {
     const place: Place = screen === 'travel' || screen === 'wish' ? 'home' : screen;
     if (docked && compact) {
       const x = (W - activeW) / 2;
-      return [...SCREENS.map(([k, label, Icon]) => ({ key: 'tab-' + k, layer: 'light' as const, x: k === place ? x : x + activeW / 2 - C / 2, w: k === place ? activeW : C, weight: k === place ? 1 : .001, as: 'button' as const, label, onClick: () => (k === place ? setCompact(false) : go(k)),
-        content: k === place ? <span className="lv-tab" data-active=""><Icon aria-hidden="true" /><span>{label}</span></span> : null })),
-        { key: 'lens', layer: 'lens', x, w: activeW, content: null }];
+      return [{ key: 'bar', layer: 'light', x, w: activeW, content: null }, ...SCREENS.map(([k, label, Icon]) => ({ key: 'tab-' + k, layer: 'ghost' as const, x: k === place ? x : x + activeW / 2 - C / 2, w: k === place ? activeW : C, weight: k === place ? 1 : .001, as: 'button' as const, label, onClick: () => (k === place ? setCompact(false) : go(k)),
+        content: k === place ? <span className="lv-tab lv-tab-v" data-active=""><Icon aria-hidden="true" /><span>{label}</span></span> : null }))];
     }
     if (docked) {
-      const total = activeW + C * (SCREENS.length - 1) + GAP * (SCREENS.length - 1); let x = (W - total) / 2;
+      // iOS / macOS tab bar: one glass capsule, equal cells (icon over label), a glass thumb on the current one.
+      const cell = Math.min(72, (W - 8) / SCREENS.length), total = cell * SCREENS.length; let x = (W - total) / 2;
+      const x0 = x;
       const segs: Segment[] = SCREENS.map(([k, label, Icon]) => {
-        const w = k === place ? activeW : C; const s: Segment = { key: 'tab-' + k, layer: 'light', x, w, as: 'button', label: label + (k === 'canvas' && look.length ? ` (${look.length}벌 담김)` : ''), onClick: () => go(k),
-          content: <span className="lv-tab" data-active={k === place || undefined}><Icon aria-hidden="true" />{k === place && <span>{label}</span>}{k === 'canvas' && look.length > 0 && <sup>{look.length}</sup>}</span> };
-        x += w + GAP; return s;
+        const s: Segment = { key: 'tab-' + k, layer: 'ghost', x, w: cell, as: 'button', label: label + (k === 'canvas' && look.length ? ` (${look.length}벌 담김)` : ''), onClick: () => go(k),
+          content: <span className="lv-tab lv-tab-v" data-active={k === place || undefined}><Icon aria-hidden="true" /><span>{label}</span>{k === 'canvas' && look.length > 0 && <sup>{look.length}</sup>}</span> };
+        x += cell; return s;
       });
       const a = segs.find(s => s.key === 'tab-' + place)!;
-      return [...segs, { key: 'lens', layer: 'lens', x: a.x, w: a.w, content: null }];
+      return [{ key: 'bar', layer: 'light', x: x0 - 4, w: total + 8, content: null }, ...segs, { key: 'lens', layer: 'lens', x: a.x + 4, w: a.w - 8, content: null }];
     }
     // Tools: every place draws into the back circle; the lens shrinks into it and is gone.
     const t = tools.current!;
@@ -66,7 +67,7 @@ export default function Living() {
     const backBtn: Segment = { key: 'back', layer: 'light', x: 0, w: C, as: 'button', label: t.back ? (t.backLabel ?? '닫기') : '이동', onClick: () => (t.back ? t.back() : setOpen(true)),
       content: t.back ? <PiArrowLeftLight aria-hidden="true" /> : <span className="lv-tab"><PiSquaresFourLight aria-hidden="true" /></span> };
     const laid = layTools(t.tools, W, C).map((s, i) => ({ ...s, delay: s.delay ?? 40 + i * 70, emergeFrom: s.emergeFrom ?? 'tab-' + place, onClick: s.onClick && (() => tools.current?.tools.find(x => x.key === s.key)?.onClick?.()) }));
-    return [...back.map(b => ({ ...b, content: null })), backBtn, { key: 'lens', layer: 'lens', x: 0, w: C, weight: .001, content: null }, ...laid];
+    return [{ key: 'bar', layer: 'light', x: 0, w: C, weight: .001, content: null }, ...back.map(b => ({ ...b, content: null })), backBtn, { key: 'lens', layer: 'lens', x: 0, w: C, weight: .001, content: null }, ...laid];
   };
 
   return <DockCtx.Provider value={reg}>
