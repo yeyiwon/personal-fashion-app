@@ -34,7 +34,7 @@ export default function MorphBar({segments,className,label,k=14,spring,onPaint}:
     const ld=draw(light.current,byLayer.light);draw(lens.current,byLayer.lens);draw(ink.current,byLayer.ink);onPaint?.(ld);
   };
   const targets=Object.fromEntries(segs.map(s=>[s.key,shapeOf(s)]));
-  const sig=JSON.stringify(targets);
+  const sig=JSON.stringify(targets)+segs.map(s=>s.layer).join(); // a layer change (light → ink) must repaint too
   useLayoutEffect(()=>{
     if(!width)return;
     if(!morph.current){morph.current=createMorph(targets);paint();return;}

@@ -94,6 +94,7 @@ const DesignStudio =
     ? lazy(() => import('./design/DesignStudio'))
     : null;
 const Living = lazy(() => import('./living/Living'));
+const DesignLab = lazy(() => import('./living/lab/Lab'));
 const HomeReview =
   import.meta.env.DEV || import.meta.env.VITE_BELLO_DESIGN_STUDIO === '1'
     ? lazy(() => import('./design/HomeInteractionReview')) : null;
@@ -255,6 +256,7 @@ function App() {
     else go(items.some(([path]) => path === tab) && tab !== page ? tab : 'home');
   }
   // 이전 버전은 지우지 않았다: #/home-reel(옆으로 넘기는 홈), #/home-classic(처음의 홈).
+  if(page.startsWith('living/lab'))return <Suspense fallback={null}><DesignLab/></Suspense>;
   if(page==='living'||page.startsWith('living/'))return <Suspense fallback={null}><Living/></Suspense>;
   if(page==='home-interactions' && HomeReview && !inFrame)
     return <Suspense fallback={<p>홈을 여는 중…</p>}><HomeReview edit={()=>go('design-studio')}/></Suspense>;

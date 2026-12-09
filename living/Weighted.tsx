@@ -11,7 +11,7 @@ import type { StudioGarment } from '../studio';
 export const WEIGHT: Record<string, number> = { 아우터: .96, 원피스: .96, 하의: .92, 상의: .86, 가방: .66, 신발: .58, 기타: .46 };
 const cache = new Map<string, Silhouette>();
 
-export const Weighted = memo(function Weighted({ g, floor = .04 }: { g: StudioGarment; floor?: number }) {
+export const Weighted = memo(function Weighted({ g, floor = .04, hang }: { g: StudioGarment; floor?: number; /** align to the top of the box (hanging) instead of standing on its floor */ hang?: boolean }) {
   const box = useRef<HTMLSpanElement>(null);
   const [fit, setFit] = useState<CSSProperties | undefined>(undefined);
   const k = WEIGHT[g.category] ?? .82;
@@ -23,12 +23,12 @@ export const Weighted = memo(function Weighted({ g, floor = .04 }: { g: StudioGa
     const vw = s.width * nw * s0, vh = s.height * nh * s0;
     const sc = Math.min((W * k) / vw, (H * k) / vh, 3);
     const cx = (s.left + s.width / 2 - .5) * nw * s0, cy = (s.top + s.height / 2 - .5) * nh * s0;
-    const targetY = H / 2 - H * floor - (vh * sc) / 2; // stand on the floor of the box
+    const targetY = hang ? -H / 2 + H * floor + (vh * sc) / 2 : H / 2 - H * floor - (vh * sc) / 2; // hang from the top, or stand on the floor
     const t = `translate(${((-cx * sc) / W * 100).toFixed(2)}%, ${((targetY - cy * sc) / H * 100).toFixed(2)}%) scale(${sc.toFixed(3)})`;
     setFit(f => (f?.transform === t ? f : { transform: t }));
   };
   // measure once per piece (and when its photo loads); never on every render — that would thrash layout
-  useLayoutEffect(() => { const img = box.current?.querySelector('img'); if (img?.complete) measure(img); }, [g.id, g.image]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { const img = box.current?.querySelector('img'); if (img?.complete) measure(img); }, [g.id, g.image, hang]); // eslint-disable-line react-hooks/exhaustive-deps
   return <span className="lv-w" ref={box} data-fit={fit ? '' : undefined} style={fit ? ({ '--fit': fit.transform } as CSSProperties) : undefined}
     onLoadCapture={e => measure(e.target as HTMLImageElement)}>
     <GarmentPhoto item={g} cutout />
