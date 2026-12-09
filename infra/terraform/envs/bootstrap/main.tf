@@ -25,6 +25,12 @@ variable "region" {
   type    = string
   default = "ap-northeast-2"
 }
+variable "alert_email" { type = string }
+variable "account_budget_usd" {
+  description = "Whole-account monthly ceiling; production and lab keep their own budgets underneath"
+  type        = number
+  default     = 15
+}
 variable "repository" {
   type    = string
   default = "yeyiwon/personal-fashion-app"
@@ -33,8 +39,15 @@ variable "repository" {
 data "aws_caller_identity" "me" {}
 
 locals {
-  tags   = { project = "bello", env = "shared", owner = "yeyiwon", managed_by = "terraform" }
+  tags   = { project = "bello", env = "shared", owner = "yeyiwon", managed_by = "terraform", cost_center = "bello-shared" }
   bucket = "bello-tfstate-${data.aws_caller_identity.me.account_id}"
+}
+
+module "budget" {
+  source      = "../../modules/budget"
+  name        = "bello-account-monthly"
+  limit_usd   = var.account_budget_usd
+  alert_email = var.alert_email
 }
 
 # ── state bucket
