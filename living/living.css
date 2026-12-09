@@ -140,3 +140,55 @@
 #root .lv-root .lv-mem-add input{border-bottom-color:var(--hair)}
 #root .lv-root .lv-mem-add input:focus{border-bottom-color:var(--ink)}
 .lv-me .ranker{border-top:1px solid var(--hair);margin-top:12px;padding-bottom:18px}
+
+/* Archive · the month is a contact sheet of real wear photos; a chosen day unfolds as a spread. */
+.lv-archive{padding:14px 12px 30px}
+.lv-arch-head{display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:6px 14px;padding:6px 8px 14px}
+.lv-arch-month{display:flex;align-items:flex-end;gap:2px}
+.lv-arch-month b{font-size:72px;font-weight:800;letter-spacing:-.075em;line-height:.82}
+.lv-arch-month span{display:grid;font-size:20px;font-weight:700;letter-spacing:-.03em;line-height:1.05}
+.lv-arch-month small{font-size:12px;font-weight:500;color:var(--mist)}
+.lv-arch-stats{margin:0;display:grid;gap:2px;font-size:13px;color:var(--mist);justify-self:end}
+.lv-arch-stats b{color:var(--ink);font-size:15px;margin-right:1px}
+.lv-arch-nav{display:flex}.lv-arch-nav button{width:40px;height:44px;display:grid;place-items:center;font-size:20px;color:var(--slate)}
+.lv-arch-week,.lv-arch-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.lv-arch-week span{text-align:center;font-size:11.5px;color:var(--mist);padding-bottom:6px}
+.lv-arch-grid{gap:2px}
+.lv-day{position:relative;height:72px;display:block;text-align:left;border-radius:12px;transition:background-color .2s}
+.lv-day-empty{height:72px}
+.lv-day-n{position:absolute;left:6px;top:4px;font-size:12.5px;font-weight:600;color:var(--slate);z-index:1}
+.lv-day[data-today] .lv-day-n{color:#fff;background:var(--ink);border-radius:10px;padding:1px 6px;left:3px}
+.lv-day-look{position:absolute;inset:16px 2px 2px;display:flex;align-items:flex-end;justify-content:center}
+.lv-day-look>span{flex:1;height:100%;margin:0 -6px}
+.lv-day-look img{width:100%;height:100%;object-fit:contain}
+.lv-day[data-state=planned] .lv-day-look{opacity:.5;filter:saturate(.4)}
+.lv-day[data-state=planned]::after{content:"";position:absolute;right:6px;top:8px;width:6px;height:6px;border-radius:3px;background:var(--iris)}
+.lv-day[aria-selected=true]{background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.lv-archive[data-day] .lv-day{height:84px}
+.lv-spread{padding:10px 8px 0}
+.lv-spread-date{display:flex;align-items:flex-end;gap:10px;padding:8px 0 4px}
+.lv-spread-date b{font-size:84px;font-weight:800;letter-spacing:-.08em;line-height:.8}
+.lv-spread-date>span{display:grid;font-size:18px;font-weight:700;letter-spacing:-.03em}
+.lv-spread-date em{font-style:normal;font-size:13px;font-weight:500;color:var(--mist)}
+.lv-spread-in[data-state=planned] .lv-spread-date em{color:#6E66A8}
+.lv-spread-back{margin-left:auto;height:40px;font-size:14px;color:var(--slate)}
+.lv-spread-look{display:flex;align-items:flex-end;justify-content:center;height:250px;padding:16px 0 6px;gap:0}
+.lv-spread-look>span{flex:1;height:100%;min-width:0;margin:0 -10px}
+.lv-spread-look>span:nth-child(odd){height:92%}
+.lv-spread-look img{width:100%;height:100%;object-fit:contain}
+.lv-spread-in[data-state=planned] .lv-spread-look{opacity:.78}
+.lv-spread-empty{margin:18px 0;font-size:15px;color:var(--mist)}
+.lv-spread-actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:10px}
+.lv-spread-actions button{height:44px;padding:0 16px;border-radius:22px;background:rgb(16 21 32 / .05);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.lv-spread-actions button[data-primary]{background:var(--ink);color:#fff}
+.lv-spread-pick [role=list]{display:flex;gap:10px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:none}
+.lv-spread-pick button{flex:none;width:132px;display:grid;gap:6px;text-align:left}
+.lv-pick-look{display:flex;height:110px;border-radius:16px;background:var(--paper);padding:8px 4px;align-items:flex-end}
+.lv-pick-look>span{flex:1;height:100%;margin:0 -4px}.lv-pick-look img{width:100%;height:100%;object-fit:contain}
+.lv-pick-name{font-size:13px;color:var(--slate);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv-arch-colors{padding:22px 8px 0;display:grid;gap:8px}
+.lv-arch-colors>span{font-size:13px;font-weight:600;color:var(--mist)}
+.lv-arch-strip{display:flex;height:16px;gap:2px;border-radius:4px;overflow:hidden}
+.lv-arch-strip i{min-width:4px;flex-basis:0}
+.lv-arch-colors em{font-style:normal;font-size:14px;color:var(--mist)}
+.lv-arch-colors p{margin:0;font-size:15px;font-weight:600;letter-spacing:-.02em}
