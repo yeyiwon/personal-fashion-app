@@ -2,22 +2,21 @@
 // large and its neighbours recede, an editorial grid (pinch or the view switch), and Focus — the tapped piece
 // itself grows into the detail, facts and tools unfold around it, and closing returns to the same place.
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PiCheckLight, PiSquaresFourLight, PiRowsLight } from 'react-icons/pi';
 import { GarmentPhoto } from '../presentation';
 import { useScopedState, useStudio, type StudioGarment } from '../studio';
 import { updateGarment } from '../storage';
 import { fashionColor } from '../fashionColors';
 import { useDock } from './dock';
+import { Weighted } from './Weighted';
+import Drum from './Drum';
 import { addWear, companions, shortDate, today, wearStats, type WearEntry } from './data';
 
 const CATS = ['전체', '아우터', '상의', '하의', '원피스', '신발', '가방', '기타'] as const;
 const spring = { type: 'spring', stiffness: 380, damping: 38 } as const;
 const tall = (g: StudioGarment) => g.category === '아우터' || g.category === '원피스' || g.category === '하의';
 const small = (g: StudioGarment) => g.category === '신발' || g.category === '가방' || g.category === '기타';
-// Visual weight: a bangle drawn as large as a coat reads as a mistake. Pieces keep a size relative to the body.
-const WEIGHT: Record<string, number> = { 아우터: 1, 원피스: 1, 하의: .94, 상의: .9, 가방: .7, 신발: .6, 기타: .46 };
-export const Weighted = ({ g }: { g: StudioGarment }) => <span className="lv-w" style={{ '--k': WEIGHT[g.category] ?? .85 } as React.CSSProperties}><GarmentPhoto item={g} cutout /></span>;
 
 export default function Closet({ addToLook, look }: { addToLook: (id: string) => void; look: string[] }) {
   const { garments, outfits, refresh, notify } = useStudio();
@@ -30,31 +29,10 @@ export default function Closet({ addToLook, look }: { addToLook: (id: string) =>
   const cats = CATS.filter(c => c === '전체' || owned.some(g => g.category === c));
   const shown = cat === '전체' ? owned : owned.filter(g => g.category === cat);
   const [center, setCenter] = useState(0);
-  const rail = useRef<HTMLDivElement>(null);
   useEffect(() => { sessionStorage.setItem('living.closet.view', view); }, [view]);
 
-  // Rail depth: each piece's scale, lift and fade follow its distance from the centre while you scroll.
-  useLayoutEffect(() => {
-    const el = rail.current; if (!el || view !== 'rail') return;
-    let raf = 0;
-    const paint = () => {
-      raf = 0; const mid = el.scrollLeft + el.clientWidth / 2; let best = 0, bestD = Infinity;
-      [...el.children].forEach((c, i) => {
-        const node = c as HTMLElement, cx = node.offsetLeft + node.offsetWidth / 2, d = (cx - mid) / node.offsetWidth;
-        const a = Math.min(Math.abs(d), 1.6);
-        node.style.setProperty('--d', a.toFixed(3)); node.style.setProperty('--side', String(Math.sign(d)));
-        if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = i; }
-      });
-      setCenter(c => (c === best ? c : best));
-    };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(paint); };
-    paint(); el.addEventListener('scroll', onScroll, { passive: true });
-    return () => { el.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
-  }, [view, shown.length, cat]);
-  // keep the rail where it was (per category) across focus and view switches
-  const restoreKey = 'living.closet.rail.' + cat;
-  useLayoutEffect(() => { const el = rail.current; if (el && view === 'rail') el.scrollLeft = Number(sessionStorage.getItem(restoreKey) ?? 0); }, [view, cat, restoreKey]);
-  const rememberScroll = () => { if (rail.current) sessionStorage.setItem(restoreKey, String(rail.current.scrollLeft)); };
+  const restoreKey = 'living.closet.drum.' + cat;
+  const rememberScroll = () => {};
 
   // Pinch: fingers together → grid (see more), apart → rail (see larger).
   const pinch = useRef(new Map<number, { x: number; y: number }>()), startDist = useRef(0);
@@ -89,15 +67,7 @@ export default function Closet({ addToLook, look }: { addToLook: (id: string) =>
       </div>
 
       {view === 'rail' ? <>
-        <div className="lv-rail" ref={rail} role="list" aria-label={cat + ' 옷'}>
-          {shown.map((g, i) => <div key={g.id} role="listitem" className="lv-rail-item" data-center={i === center || undefined}>
-            <button type="button" aria-label={g.name + ' 자세히'} onClick={() => (i === center ? open(g.id) : rail.current?.children[i]?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', inline: 'center', block: 'nearest' }))}>
-              {focus !== g.id && <motion.span className="lv-photo" layoutId={'lv-g-' + g.id} transition={spring}><Weighted g={g} /></motion.span>}
-              <i className="lv-ground" aria-hidden="true" />
-            </button>
-            {look.includes(g.id) && <span className="lv-in-look" aria-label="코디에 담김"><PiCheckLight /></span>}
-          </div>)}
-        </div>
+        <Drum items={shown} center={center} setCenter={setCenter} open={open} focusId={focus} storeKey={restoreKey} word={cat === '전체' ? (centred?.category ?? '옷장') : cat} />
         <div className="lv-caption" aria-live="polite">
           <AnimatePresence mode="popLayout" initial={false}>{centred && <motion.div key={centred.id} initial={reduced ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }} transition={{ duration: .22 }}>
             <strong>{centred.name}</strong>

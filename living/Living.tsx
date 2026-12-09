@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { PiArrowLeftLight, PiCalendarBlankLight, PiCoatHangerLight, PiSparkleLight, PiSquaresFourLight } from 'react-icons/pi';
 import { useScopedState } from '../studio';
 import MorphBar, { type Segment } from '../ui/MorphBar';
+import { SPRINGS } from '../core/interaction/physics';
 import { DockCtx, layTools, type DockTools } from './dock';
 import './living.css';
 import Closet from './Closet';
@@ -22,7 +23,8 @@ export default function Living() {
   const tools = useRef<DockTools | null>(null);
   const [sig, setSig] = useState<string | null>(null);
   const [open, setOpen] = useState(false); // dock shown over a screen's tools
-  const reg = useMemo(() => ({ ref: tools, bump: (s: string | null) => { setSig(s); if (!s) setOpen(false); } }), []);
+  const owner = useRef<object | null>(null);
+  const reg = useMemo(() => ({ ref: tools, owner, bump: (s: string | null) => { setSig(s); if (!s) setOpen(false); } }), []);
   useEffect(() => { const f = () => setScreen(read()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   const go = (s: Screen) => { setOpen(false); if (s !== screen) { history.pushState(null, '', '#/living/' + s); setScreen(s); } };
   const addToLook = (id: string) => setLook(l => (l.includes(id) ? l : [...l, id]));
@@ -45,7 +47,7 @@ export default function Living() {
     const back: Segment[] = SCREENS.map(([k]) => ({ key: 'tab-' + k, layer: 'light', x: 0, w: C, weight: k === screen ? 1 : .001, content: null }));
     const backBtn: Segment = { key: 'back', layer: 'light', x: 0, w: C, as: 'button', label: t.back ? (t.backLabel ?? '닫기') : '이동', onClick: () => (t.back ? t.back() : setOpen(true)),
       content: t.back ? <PiArrowLeftLight aria-hidden="true" /> : <span className="lv-tab"><PiSquaresFourLight aria-hidden="true" /></span> };
-    const laid = layTools(t.tools, W, C).map(s => ({ ...s, emergeFrom: s.emergeFrom ?? 'tab-' + screen, onClick: s.onClick && (() => tools.current?.tools.find(x => x.key === s.key)?.onClick?.()) }));
+    const laid = layTools(t.tools, W, C).map((s, i) => ({ ...s, delay: s.delay ?? 40 + i * 70, emergeFrom: s.emergeFrom ?? 'tab-' + screen, onClick: s.onClick && (() => tools.current?.tools.find(x => x.key === s.key)?.onClick?.()) }));
     return [...back.map(b => ({ ...b, content: null })), backBtn, { key: 'lens', layer: 'ink', x: 0, w: C, weight: .001, content: null }, ...laid];
   };
 
@@ -57,11 +59,11 @@ export default function Living() {
         <Suspense fallback={null}>
           {screen === 'canvas' && <Canvas look={look} setLook={setLook} />}
           {screen === 'archive' && <Archive />}
-          {screen === 'me' && <Me />}
+          {screen === 'me' && <Me addToLook={addToLook} />}
         </Suspense>
       </main>
       <nav className="lv-dock" aria-label={docked ? '작업실' : '도구'} data-tools={!docked || undefined}>
-        <MorphBar label={docked ? '작업실 이동' : '도구'} k={18} segments={segments} />
+        <MorphBar label={docked ? '작업실 이동' : '도구'} k={20} spring={SPRINGS.bloom} segments={segments} />
       </nav>
     </div>
   </DockCtx.Provider>;

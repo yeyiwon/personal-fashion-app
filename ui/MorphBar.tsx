@@ -7,11 +7,12 @@ import {useReducedMotion} from 'motion/react';
 import {unionField,type RoundRect} from '../core/shape/sdf';
 import {marchingSquares,toPath} from '../core/shape/contour';
 import {createMorph,retarget,settle,snapshot,step,type MorphState} from '../core/shape/morph';
+import type {SpringConfig} from '../core/interaction/physics';
 
 export interface Segment { key:string; layer:'light'|'ink'; x:number; w:number; weight?:number; content:ReactNode;
-  as?:'button'|'div'; onClick?:()=>void; label?:string; disabled?:boolean; emergeFrom?:string }
+  as?:'button'|'div'; onClick?:()=>void; label?:string; disabled?:boolean; emergeFrom?:string; delay?:number }
 const H=56,PAD=8;
-export default function MorphBar({segments,className,label,k=14}:{segments:(w:number)=>Segment[];className?:string;label:string;k?:number}){
+export default function MorphBar({segments,className,label,k=14,spring}:{segments:(w:number)=>Segment[];className?:string;label:string;k?:number;spring?:SpringConfig}){
   const root=useRef<HTMLDivElement>(null),light=useRef<SVGPathElement>(null),ink=useRef<SVGPathElement>(null);
   const els=useRef(new Map<string,HTMLElement>()),morph=useRef<MorphState|null>(null),raf=useRef(0);
   const reduced=useReducedMotion();
@@ -36,12 +37,19 @@ export default function MorphBar({segments,className,label,k=14}:{segments:(w:nu
     if(!width)return;
     if(!morph.current){morph.current=createMorph(targets);paint();return;}
     const from=(key:string)=>{const s=segs.find(x=>x.key===key);const src=s?.emergeFrom&&morph.current!.cur[s.emergeFrom];return src?{...src,weight:0}:undefined;};
-    retarget(morph.current,targets,from);
+    // Staggered birth: a new segment with a delay is held at its source (weight 0) and released a moment later,
+    // so a row of tools pops out one after another instead of all at once.
+    const fresh=segs.filter(s=>s.delay&&!morph.current!.cur[s.key]);
+    const held={...targets};for(const s of fresh){const src=from(s.key);if(src)held[s.key]={...src,weight:0};}
+    retarget(morph.current,held,from);
     for(const key of Object.keys(morph.current.target))if(!(key in targets))morph.current.target[key]={...morph.current.target[key]!,weight:0};
-    if(reduced){settle(morph.current);paint();return;}
+    if(reduced){retarget(morph.current,targets);settle(morph.current);paint();return;}
     cancelAnimationFrame(raf.current);let last=performance.now();
-    const tick=(t:number)=>{const dt=Math.min(1/30,(t-last)/1000);last=t;const moving=step(morph.current!,dt);paint();if(moving)raf.current=requestAnimationFrame(tick);};
-    raf.current=requestAnimationFrame(tick);
+    const tick=(t:number)=>{const dt=Math.min(1/30,(t-last)/1000);last=t;const moving=step(morph.current!,dt,spring);paint();if(moving)raf.current=requestAnimationFrame(tick);};
+    const run=()=>{cancelAnimationFrame(raf.current);last=performance.now();raf.current=requestAnimationFrame(tick);};
+    run();
+    const timers=fresh.map(s=>window.setTimeout(()=>{if(!morph.current)return;const t=targets[s.key]!;if(morph.current.target[s.key])morph.current.target[s.key]={cx:t.cx,cy:t.cy,hx:t.hx,hy:t.hy,r:t.r,weight:t.weight??1};run();},s.delay));
+    return()=>timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[sig,width,reduced]);
   useEffect(()=>()=>cancelAnimationFrame(raf.current),[]);

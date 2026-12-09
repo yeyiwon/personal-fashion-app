@@ -43,6 +43,14 @@
 
 ## 작업 기록
 
+### 2026-12-09 · Living Atelier · Creative Direction 2차 (`design/liquid-polish`, 운영 미반영)
+- 목적: 일반 모바일 앱 문법을 벗어난 화면 구성. 옷장=갤러리 드럼, 기록=탄성 격자, MY=옷 자체로 그린 스타일 초상, 조작부=단계적으로 튀어나오는 Dock.
+- 변경: `living/Drum.tsx`(새), `living/StyleField.tsx`(새), `living/Weighted.tsx`(새), `living/{Closet,Archive,Me,Living,dock}.tsx`, `living/living.css`, `ui/MorphBar.tsx`(spring·delay 옵션), `core/interaction/physics.ts`(SPRINGS.bloom).
+- 구현: 드럼(원근 호, 손가락 관성 → 가장 가까운 옷에 자석 정착, 뒤의 큰 분류 단어가 시차·속도에 반응) · 기록(선택한 날의 열·주가 격자 트랙 애니메이션으로 커지고 다른 주는 입은 색의 실로 압축, 칸 안에서 옷 교체 → 착장 기록 직접 수정 / 계획은 새 코디로 저장, 좌우 스와이프로 월 이동, 월 숫자 키네틱 전환) · MY(색: 색상 순서 원주+무채색 명도 척추, 구성: 분류별 기둥, 시간: 최근성×횟수; 같은 옷 객체가 세 배열 사이를 이동, 색 가족 탭 → 해당 옷이 펼쳐짐, 옷 탭 → 함께 입은 옷 실선·84일 착용 리본·Dock 도구, 상단 단어가 글자 단위 스프링으로 등장) · Dock 도구가 70ms 간격으로 튀어나오고 살짝 튕겨 정착, Dock 소유권 버그 수정(화면 전환 중 도구 사라짐).
+- 테스트: npm test·lint·typecheck·build 통과. Chrome 390×844 에뮬레이션 흐름 스크립트 통과(코디 정렬선·고정 유지·되돌리기, 기록 칸 안 교체 저장 확인, 계획/기록 저장, 콘솔 오류 0). 드럼 회전 p95 16.8ms, Dock 변형 p95 16.7ms.
+- 미검증: 실제 iPhone 터치·Safari(격자 트랙 전환은 Safari 16+ 필요), 개인 옷장(옷 100벌 이상에서 MY 배치·완화 비용), 375/430 폭.
+- 남은 일: 홈·여행·위시리스트에 같은 언어 적용(이번 차수 미착수), 드럼 안 옷 직접 도구(현재는 상세 진입 후 Dock), 실제 기기 검수.
+
 ### 2026-12-09 · Living Atelier 미리보기 (`#/living/*`, 브랜치 `design/liquid-polish`, 운영 미반영)
 - 목적: 옷장·코디·기록·MY 네 화면을 Living Atelier 방향으로 재설계(실데이터·실제 저장). 중간 검수 의견(평면적·산만, 숫자 과대, 탁한 회색, 텍스트 메뉴, 나열된 버튼, MY 통계 나열)을 같은 작업 안에서 반영.
 - 변경: `living/{Living,dock,Closet,Canvas,Archive,Me,data}.tsx|ts`, `living/living.css`, `main.tsx`(라우트 1줄), `docs/design/living-atelier.md`.

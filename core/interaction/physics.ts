@@ -9,6 +9,8 @@ export const SPRINGS = {
   snap: { stiffness: 520, damping: 44, mass: 1 },
   /** a little give — objects released by a finger */
   release: { stiffness: 340, damping: 24, mass: 1 },
+  /** visible overshoot — shapes that bloom out of one another and settle with a small bounce */
+  bloom: { stiffness: 420, damping: 22, mass: 1 },
 } satisfies Record<string, SpringConfig>;
 
 /** One semi-implicit Euler step (stable for UI stiffness at 60–120 Hz). */

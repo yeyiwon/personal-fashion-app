@@ -7,17 +7,18 @@ import type { Segment } from '../ui/MorphBar';
 
 export type ToolSeg = Omit<Segment, 'x' | 'w'> & { w: number | 'fill' };
 export type DockTools = { tools: ToolSeg[]; back?: () => void; backLabel?: string };
-type Reg = { ref: { current: DockTools | null }; bump: (sig: string | null) => void };
+type Reg = { ref: { current: DockTools | null }; owner: { current: object | null }; bump: (sig: string | null) => void };
 export const DockCtx = createContext<Reg | null>(null);
 
 /** A screen offers tools while `tools` is non-null. `sig` must change whenever labels, layout or disabled states do. */
 export function useDock(tools: DockTools | null, sig: string) {
   const reg = useContext(DockCtx);
-  useLayoutEffect(() => { if (reg) reg.ref.current = tools; });
+  const me = useRef({}).current; // identity of this screen's claim on the dock
+  useLayoutEffect(() => { if (reg && tools) { reg.ref.current = tools; reg.owner.current = me; } });
   const on = tools ? sig : null;
-  useEffect(() => { reg?.bump(on); }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
-  const alive = useRef(true);
-  useEffect(() => () => { alive.current = false; if (reg) { reg.ref.current = null; reg.bump(null); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!reg) return; if (on) { reg.owner.current = me; reg.bump(on); } else if (reg.owner.current === me) { reg.owner.current = null; reg.ref.current = null; reg.bump(null); } }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Unmounting releases the dock only if no newer screen has claimed it meanwhile.
+  useEffect(() => () => { if (reg && reg.owner.current === me) { reg.owner.current = null; reg.ref.current = null; reg.bump(null); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** Lay tools out left to right after the back circle; 'fill' widths share what is left. */
