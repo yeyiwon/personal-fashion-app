@@ -43,6 +43,14 @@
 
 ## 작업 기록
 
+### 2026-12-09 · Living Atelier 미리보기 (`#/living/*`, 브랜치 `design/liquid-polish`, 운영 미반영)
+- 목적: 옷장·코디·기록·MY 네 화면을 Living Atelier 방향으로 재설계(실데이터·실제 저장). 중간 검수 의견(평면적·산만, 숫자 과대, 탁한 회색, 텍스트 메뉴, 나열된 버튼, MY 통계 나열)을 같은 작업 안에서 반영.
+- 변경: `living/{Living,dock,Closet,Canvas,Archive,Me,data}.tsx|ts`, `living/living.css`, `main.tsx`(라우트 1줄), `docs/design/living-atelier.md`.
+- 구현: Floating Dock(MorphBar 형태 엔진, 장소↔도구 연속 변형) · Pearl 공기층 · 타입 비율 축소 · 범주별 시각 무게 · 레일 원근/회전 · 옷장 Focus(공유 요소, 사실 표, 함께 입은 옷) · 코디 무대(구성 엔진, Magnet 드래그+정렬선, 고정/바꾸기(순위 이유)/빼기, 규칙 엔진 다듬기(고정 불변), 비교, 되돌리기, 저장) · 기록(월→주 접힘, 입음/계획 구분, 저장 코디로 기록·계획) · MY 원형 계기(색·구성·84일, Orbit 회전).
+- 테스트: npm test·lint·typecheck·build:alpha 통과. 브라우저 에뮬레이션(Chrome, 390×844, 샘플 옷장)에서 흐름 스크립트 통과 — 정렬선 스냅, 고정 유지(AI 후), 되돌리기 복원, 기록/계획 저장, 콘솔 오류 0. 프레임: 레일 스크롤 p95 16.8ms, Dock 변형 p95 16.8ms(최대 33ms 1회).
+- 미검증: 실제 iPhone 터치·Safari 성능, 개인 옷장 데이터, 다크 모드, 375/430 폭.
+- 남은 일: Home·Travel·Wishlist로 확장, 실제 기기 검수, 승인 후 기존 화면 교체 여부 결정.
+
 ### 2026-12-09 · AWS 아키텍처·네트워크 설계와 로컬 구현 (브랜치 `design/liquid-polish`)
 
 - AWS 리소스 생성·`terraform apply` 없음. 설계·코드·로컬 검증만. 문서: `docs/infra/architecture.md`(감사·목표 구조·데이터/권한 흐름·로컬과 AWS 차이), `cost.md`(공식 단가 기반 계산·종료 절차), `labs.md`(구성 요소별 학습 표·실습 6개).

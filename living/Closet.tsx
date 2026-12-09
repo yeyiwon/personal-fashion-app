@@ -3,18 +3,21 @@
 // itself grows into the detail, facts and tools unfold around it, and closing returns to the same place.
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { PiCheckLight, PiSquaresFourLight, PiRowsLight, PiXLight } from 'react-icons/pi';
+import { PiCheckLight, PiSquaresFourLight, PiRowsLight } from 'react-icons/pi';
 import { GarmentPhoto } from '../presentation';
 import { useScopedState, useStudio, type StudioGarment } from '../studio';
 import { updateGarment } from '../storage';
 import { fashionColor } from '../fashionColors';
-import MorphBar from '../ui/MorphBar';
+import { useDock } from './dock';
 import { addWear, companions, shortDate, today, wearStats, type WearEntry } from './data';
 
 const CATS = ['전체', '아우터', '상의', '하의', '원피스', '신발', '가방', '기타'] as const;
 const spring = { type: 'spring', stiffness: 380, damping: 38 } as const;
 const tall = (g: StudioGarment) => g.category === '아우터' || g.category === '원피스' || g.category === '하의';
 const small = (g: StudioGarment) => g.category === '신발' || g.category === '가방' || g.category === '기타';
+// Visual weight: a bangle drawn as large as a coat reads as a mistake. Pieces keep a size relative to the body.
+const WEIGHT: Record<string, number> = { 아우터: 1, 원피스: 1, 하의: .94, 상의: .9, 가방: .7, 신발: .6, 기타: .46 };
+export const Weighted = ({ g }: { g: StudioGarment }) => <span className="lv-w" style={{ '--k': WEIGHT[g.category] ?? .85 } as React.CSSProperties}><GarmentPhoto item={g} cutout /></span>;
 
 export default function Closet({ addToLook, look }: { addToLook: (id: string) => void; look: string[] }) {
   const { garments, outfits, refresh, notify } = useStudio();
@@ -89,7 +92,7 @@ export default function Closet({ addToLook, look }: { addToLook: (id: string) =>
         <div className="lv-rail" ref={rail} role="list" aria-label={cat + ' 옷'}>
           {shown.map((g, i) => <div key={g.id} role="listitem" className="lv-rail-item" data-center={i === center || undefined}>
             <button type="button" aria-label={g.name + ' 자세히'} onClick={() => (i === center ? open(g.id) : rail.current?.children[i]?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', inline: 'center', block: 'nearest' }))}>
-              {focus !== g.id && <motion.span className="lv-photo" layoutId={'lv-g-' + g.id} transition={spring}><GarmentPhoto item={g} cutout /></motion.span>}
+              {focus !== g.id && <motion.span className="lv-photo" layoutId={'lv-g-' + g.id} transition={spring}><Weighted g={g} /></motion.span>}
               <i className="lv-ground" aria-hidden="true" />
             </button>
             {look.includes(g.id) && <span className="lv-in-look" aria-label="코디에 담김"><PiCheckLight /></span>}
@@ -104,7 +107,7 @@ export default function Closet({ addToLook, look }: { addToLook: (id: string) =>
         </div>
       </> : <div className="lv-grid" role="list" aria-label={cat + ' 옷'}>
         {shown.map(g => <button key={g.id} role="listitem" type="button" className="lv-grid-item" data-size={tall(g) ? 'tall' : small(g) ? 'small' : 'base'} aria-label={g.name + ' 자세히'} onClick={() => open(g.id)}>
-          {focus !== g.id && <motion.span className="lv-photo" layoutId={'lv-g-' + g.id} transition={spring}><GarmentPhoto item={g} cutout /></motion.span>}
+          {focus !== g.id && <motion.span className="lv-photo" layoutId={'lv-g-' + g.id} transition={spring}><Weighted g={g} /></motion.span>}
           {look.includes(g.id) && <span className="lv-in-look" aria-label="코디에 담김"><PiCheckLight /></span>}
         </button>)}
       </div>}
@@ -123,8 +126,14 @@ function Focus({ g, entries, others, close, switchTo, addToLook, wearToday, rena
   addToLook: () => void; wearToday: () => void; rename: (name: string) => Promise<void>; inLook: boolean;
 }) {
   const reduced = useReducedMotion();
-  const [bloom, setBloom] = useState(false), [editing, setEditing] = useState(false), [name, setName] = useState(g.name);
-  useEffect(() => { setName(g.name); setEditing(false); setBloom(false); }, [g.id, g.name]);
+  const [editing, setEditing] = useState(false), [name, setName] = useState(g.name);
+  useEffect(() => { setName(g.name); setEditing(false); }, [g.id, g.name]);
+  // The dock becomes this piece's tools: back, then "담기" growing out of it, then the two quieter tools.
+  useDock({ back: close, backLabel: '닫기', tools: [
+    { key: 'look', layer: 'ink', w: 'fill', as: 'button', label: inLook ? '코디에 담겨 있어요' : '코디에 담기', disabled: inLook, onClick: addToLook, content: <span className="seg-text">{inLook ? '담겨 있어요' : '코디에 담기'}</span> },
+    { key: 'wear', layer: 'light', w: 92, as: 'button', label: '오늘 입었어요', onClick: wearToday, content: <span className="seg-text">오늘 입음</span> },
+    { key: 'edit', layer: 'light', w: 92, as: 'button', label: '이름 수정', onClick: () => setEditing(true), content: <span className="seg-text">이름 수정</span> },
+  ] }, g.id + inLook);
   const stats = wearStats(g.id, entries);
   const color = g.color ? fashionColor(g.color, g) : null;
   const facts = useMemo(() => [
@@ -136,9 +145,8 @@ function Focus({ g, entries, others, close, switchTo, addToLook, wearToday, rena
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [close]);
   const fade = (i: number) => ({ initial: reduced ? { opacity: 0 } : { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: .12 } }, transition: { delay: reduced ? 0 : .08 + i * .05, duration: .3, ease: [.3, .7, .2, 1] as const } });
   return <motion.div className="lv-focus" role="region" aria-label={g.name + ' 상세'} initial={{ opacity: 1 }} exit={{ opacity: 1 }}>
-    <button type="button" className="lv-focus-close" onClick={close} aria-label="닫기"><PiXLight /></button>
     <div className="lv-focus-stage" onClick={close}>
-      <motion.span className="lv-photo" layoutId={'lv-g-' + g.id} transition={{ type: 'spring', stiffness: 300, damping: 34 }}><GarmentPhoto item={g} cutout /></motion.span>
+      <motion.span className="lv-photo" layoutId={'lv-g-' + g.id} transition={{ type: 'spring', stiffness: 300, damping: 34 }}><Weighted g={g} /></motion.span>
       <motion.i className="lv-ground" aria-hidden="true" {...fade(0)} />
     </div>
     <div className="lv-focus-info">
@@ -156,20 +164,6 @@ function Focus({ g, entries, others, close, switchTo, addToLook, wearToday, rena
         <span>함께 입은 옷</span>
         <div role="list">{others.map(o => <button key={o.id} role="listitem" type="button" aria-label={o.name} onClick={() => switchTo(o.id)}><GarmentPhoto item={o} cutout /></button>)}</div>
       </motion.div>}
-    </div>
-    <div className="lv-bloom">
-      <MorphBar label="옷 도구" k={16} segments={W => {
-        // close 52 · edit 88 · wear 88 · the rest is the primary "코디에 담기"; 8px gaps
-        const gap = 8, close = 52, tool = 88, primary = W - close - tool * 2 - gap * 3;
-        return bloom ? [
-          { key: 'look', layer: 'ink', x: 0, w: primary, as: 'button', emergeFrom: 'main', label: inLook ? '코디에 담겨 있어요' : '코디에 담기', disabled: inLook, onClick: () => { addToLook(); setBloom(false); }, content: <span className="seg-text">{inLook ? '담겨 있어요' : '코디에 담기'}</span> },
-          { key: 'wear', layer: 'light', x: primary + gap, w: tool, as: 'button', emergeFrom: 'main', label: '오늘 입었어요', onClick: () => { wearToday(); setBloom(false); }, content: <span className="seg-text">오늘 입음</span> },
-          { key: 'edit', layer: 'light', x: primary + gap * 2 + tool, w: tool, as: 'button', emergeFrom: 'main', label: '이름 수정', onClick: () => { setEditing(true); setBloom(false); }, content: <span className="seg-text">이름 수정</span> },
-          { key: 'main', layer: 'light', x: W - close, w: close, as: 'button', label: '도구 닫기', onClick: () => setBloom(false), content: <PiXLight aria-hidden="true" /> },
-        ] : [
-          { key: 'main', layer: 'ink', x: W - 56, w: 56, as: 'button', label: '도구 열기', onClick: () => setBloom(true), content: <span className="lv-plus" aria-hidden="true" /> },
-        ];
-      }} />
     </div>
   </motion.div>;
 }

@@ -4,11 +4,11 @@
 // (reviseOutfit) and never touch pinned pieces. Every change is undoable; saving writes a real look.
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPE } from 'react';
-import { PiArrowCounterClockwiseLight, PiPushPinFill, PiXLight } from 'react-icons/pi';
+import { PiArrowCounterClockwiseLight, PiPushPinFill } from 'react-icons/pi';
 import { useScopedState, useStudio, type StudioGarment } from '../studio';
 import { GarmentPhoto } from '../presentation';
 import LookThumbnail from '../LookThumbnail';
-import MorphBar from '../ui/MorphBar';
+import { useDock, type ToolSeg } from './dock';
 import { composeBest, silhouette, type Pose, type Silhouette } from '../outfitLayout';
 import { project } from '../core/interaction/physics';
 import { rankReplacements } from '../replacementRanking';
@@ -131,6 +131,20 @@ export default function Canvas({ look, setLook }: { look: string[]; setLook: (v:
   const k = mode === 'replace' || mode === 'ai' || mode === 'compare' ? .68 : 1;
   const spring = reduced ? { duration: 0 } : { type: 'spring' as const, stiffness: 380, damping: 32 };
 
+  const pinned = !!sel && pins.includes(sel);
+  const toolSegs: ToolSeg[] | null = !items.length ? null : sel && current ? [
+    { key: 'pin', layer: 'ink', w: 'fill', as: 'button', label: pinned ? '고정 풀기' : '고정하기', onClick: () => togglePin(sel), content: <span className="seg-text">{pinned ? '고정 풀기' : '고정하기'}</span> },
+    { key: 'replace', layer: 'light', w: 80, as: 'button', label: '바꾸기', onClick: () => setMode(m => (m === 'replace' ? 'tools' : 'replace')), content: <span className="seg-text">바꾸기</span> },
+    { key: 'remove', layer: 'light', w: 72, as: 'button', label: '빼기', onClick: () => remove(sel), content: <span className="seg-text">빼기</span> },
+  ] : [
+    { key: 'save', layer: 'ink', w: 'fill', as: 'button', label: '코디 저장', disabled: !!lookId && !changed && !!name, onClick: () => { void save(); }, content: <span className="seg-text">{lookId ? (changed ? '고쳐 저장' : '저장됨') : '저장'}</span> },
+    { key: 'ai', layer: 'light', w: 72, as: 'button', label: '다듬기', onClick: () => setMode(m => (m === 'ai' ? null : 'ai')), content: <span className="seg-text">다듬기</span> },
+    { key: 'cmp', layer: 'light', w: 60, as: 'button', label: '비교', disabled: !changed, onClick: () => setMode(m => (m === 'compare' ? null : 'compare')), content: <span className="seg-text">비교</span> },
+    { key: 'undo', layer: 'light', w: 52, as: 'button', label: '되돌리기', disabled: !undo.length, onClick: back, content: <PiArrowCounterClockwiseLight aria-hidden="true" /> },
+  ];
+  useDock(toolSegs && { tools: toolSegs, back: sel ? () => focusOn(null) : undefined, backLabel: '선택 해제' },
+    [sel, pinned, lookId, changed, !!name, undo.length > 0, mode].join('|'));
+
   if (!items.length) return <section className="lv-canvas" data-empty="">
     <h1 className="lv-cv-empty">아직 담은 옷이 없어요</h1>
     <p className="lv-cv-hint">옷장에서 옷을 열고 ‘코디에 담기’를 누르거나, 저장한 코디를 열어 고쳐 보세요.</p>
@@ -190,27 +204,6 @@ export default function Canvas({ look, setLook }: { look: string[]; setLook: (v:
       </AnimatePresence>
     </div>
 
-    <div className="lv-bloom lv-cv-bloom">
-      <MorphBar label="코디 도구" k={16} segments={W => {
-        const gap = 8;
-        if (sel && current) {
-          const close = 52, tool = 80, primary = W - close - tool * 2 - gap * 3, pinned = pins.includes(sel);
-          return [
-            { key: 'pin', layer: 'ink', x: 0, w: primary, as: 'button', emergeFrom: 'save', label: pinned ? '고정 풀기' : '고정하기', onClick: () => togglePin(sel), content: <span className="seg-text">{pinned ? '고정 풀기' : '고정하기'}</span> },
-            { key: 'replace', layer: 'light', x: primary + gap, w: tool, as: 'button', emergeFrom: 'save', label: '바꾸기', onClick: () => setMode(m => (m === 'replace' ? 'tools' : 'replace')), content: <span className="seg-text">바꾸기</span> },
-            { key: 'remove', layer: 'light', x: primary + gap * 2 + tool, w: tool, as: 'button', emergeFrom: 'save', label: '빼기', onClick: () => remove(sel), content: <span className="seg-text">빼기</span> },
-            { key: 'close', layer: 'light', x: W - close, w: close, as: 'button', label: '선택 해제', onClick: () => focusOn(null), content: <PiXLight aria-hidden="true" /> },
-          ];
-        }
-        const u = 52, t = 72, primary = W - u - t * 2 - gap * 3;
-        return [
-          { key: 'save', layer: 'ink', x: 0, w: primary, as: 'button', label: '코디 저장', disabled: !!lookId && !changed && !!name, onClick: () => { void save(); }, content: <span className="seg-text">{lookId ? (changed ? '고쳐 저장' : '저장됨') : '저장'}</span> },
-          { key: 'ai', layer: 'light', x: primary + gap, w: t, as: 'button', label: '다듬기', onClick: () => setMode(m => (m === 'ai' ? null : 'ai')), content: <span className="seg-text">다듬기</span> },
-          { key: 'cmp', layer: 'light', x: primary + gap * 2 + t, w: t, as: 'button', label: '비교', disabled: !changed, onClick: () => setMode(m => (m === 'compare' ? null : 'compare')), content: <span className="seg-text">비교</span> },
-          { key: 'undo', layer: 'light', x: W - u, w: u, as: 'button', label: '되돌리기', disabled: !undo.length, onClick: back, content: <PiArrowCounterClockwiseLight aria-hidden="true" /> },
-        ];
-      }} />
-    </div>
   </section>;
 }
 

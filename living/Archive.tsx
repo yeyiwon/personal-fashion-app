@@ -2,11 +2,13 @@
 // week and unfolds the day as a spread (worn vs planned kept apart), where you record or plan in place.
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useMemo, useRef, useState } from 'react';
-import { PiCaretLeftLight, PiCaretRightLight, PiTrashLight } from 'react-icons/pi';
+import { PiCaretLeftLight, PiCaretRightLight } from 'react-icons/pi';
 import { useScopedState, useStudio, type StudioGarment } from '../studio';
 import { GarmentPhoto } from '../presentation';
 import { fashionColor } from '../fashionColors';
 import { flipChildren } from '../core/interaction/dom';
+import { useDock, type ToolSeg } from './dock';
+import { Weighted } from './Closet';
 import { addWear, today, type OutfitPlan, type WearEntry } from './data';
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
@@ -97,17 +99,19 @@ function Spread({ d, worn, plan, future, outfits, byId, record, clear, planLook,
   const items = worn.length ? worn : plan?.items ?? [];
   const status = worn.length ? '입은 기록' : plan ? '계획' : future ? '아직 계획 없음' : '기록 없음';
   const [picking, setPicking] = useState(false);
+  const pickLabel = future ? '저장 코디로 계획' : '저장 코디로 기록';
+  const tools: ToolSeg[] = worn.length ? [{ key: 'clear', layer: 'light', w: 'fill', as: 'button', label: '기록 지우기', onClick: clear, content: <span className="seg-text">기록 지우기</span> }]
+    : [
+      ...(plan && !future ? [{ key: 'asplan', layer: 'ink', w: 'fill', as: 'button', label: '계획대로 입었어요', onClick: () => record(plan.items.map(g => g.id)), content: <span className="seg-text">계획대로 입었어요</span> } as ToolSeg] : []),
+      { key: 'pick', layer: plan && !future ? 'light' : 'ink', w: plan && !future ? 96 : 'fill', as: 'button', label: pickLabel, onClick: () => setPicking(v => !v), content: <span className="seg-text">{plan && !future ? '다른 코디' : pickLabel}</span> },
+      ...(plan ? [{ key: 'drop', layer: 'light', w: 92, as: 'button', label: '계획 지우기', onClick: dropPlan, content: <span className="seg-text">계획 지우기</span> } as ToolSeg] : []),
+    ];
+  useDock({ tools, back, backLabel: '달 보기' }, [d, worn.length, !!plan, future].join('|'));
   return <div className="lv-spread-in" data-state={worn.length ? 'worn' : plan ? 'planned' : 'empty'}>
     <div className="lv-spread-date"><b>{date.getDate()}</b><span>{weekday}<em>{status}</em></span>
-      <button type="button" className="lv-spread-back" onClick={back}>달 보기</button></div>
-    {items.length > 0 ? <div className="lv-spread-look" data-n={Math.min(items.length, 5)}>{items.slice(0, 5).map(g => <span key={g.id} title={g.name}><GarmentPhoto item={g} cutout /></span>)}</div>
+      </div>
+    {items.length > 0 ? <div className="lv-spread-look" data-n={Math.min(items.length, 5)}>{items.slice(0, 5).map(g => <span key={g.id} title={g.name}><Weighted g={g} /></span>)}</div>
       : <p className="lv-spread-empty">{future ? '저장한 코디로 이날을 계획해 보세요.' : '이날 입은 옷을 저장한 코디에서 골라 기록하세요.'}</p>}
-    <div className="lv-spread-actions">
-      {worn.length > 0 && <button type="button" onClick={clear}><PiTrashLight aria-hidden="true" />기록 지우기</button>}
-      {!worn.length && plan && !future && <button type="button" data-primary="" onClick={() => record(plan.items.map(g => g.id))}>계획대로 입었어요</button>}
-      {plan && <button type="button" onClick={dropPlan}>계획 지우기</button>}
-      {!worn.length && <button type="button" data-primary={!plan || undefined} aria-expanded={picking} onClick={() => setPicking(v => !v)}>{future ? '저장 코디로 계획' : '저장 코디로 기록'}</button>}
-    </div>
     <AnimatePresence initial={false}>{picking && <motion.div key="pick" className="lv-spread-pick" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: .3 }}>
       {outfits.length ? <div role="list">{outfits.map(o => <button key={o.id} role="listitem" type="button" aria-label={o.name} onClick={() => { if (future) planLook(o.id); else record(o.garmentIds); setPicking(false); }}>
         <span className="lv-pick-look">{o.garmentIds.slice(0, 3).map(id => byId.get(id)).filter((g): g is StudioGarment => !!g).map(g => <span key={g.id}><GarmentPhoto item={g} cutout /></span>)}</span>
