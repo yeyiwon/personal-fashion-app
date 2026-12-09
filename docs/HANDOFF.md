@@ -434,3 +434,13 @@
 - 에이전트 도구: find_products / check_owned_similar / compare_prices / add_purchase_to_wardrobe(승인). UI: 상품 스트립·가격 행·옷장 추가 블록, 구매 판단 화면 에디토리얼 재구성.
 - 수정: 추천이 위시리스트 상품을 보유 옷처럼 쓰던 문제, 위시리스트 선택이 대화에서 사라지던 문제, 링크 수집 소재 누락.
 - 검증: 테스트 체인에 core-agent / agent-scenarios(44/44) / product-core / product-links-eval / mcp-check 추가, 공식 MCP SDK 클라이언트 호환 확인, 모바일 쇼핑 흐름 A·C·D·E 촬영. **실제 LLM·iPhone·외부 AI 앱 등록 미검증.**
+
+## 2026-12-09 — Native iOS 실기 빌드 (b9b2729)
+
+- Mac `~/Developer/bello-device-ios/ios` 에 b9b2729 웹 번들 + 기존 Xcode 프로젝트 조립 (bello-ios 워크트리는 손대지 않음).
+- Xcode 26: SPM 해석 성공(capacitor-swift-pm 8.6.3), **iPhone 18 Pro 시뮬레이터 빌드·실행 성공**, 콘솔 `WebView loaded`.
+- 경고 2건(BelloNativePlugin.swift: Sendable self 캡처, weak 캡처 불일치) — 오류 아님, 미수정.
+- 시뮬레이터 화면 육안 검수: 미검증(Simulator 앱이 원격 제어 대상에서 조회되지 않음).
+- 실제 iPhone: 미검증. 필요한 사용자 조작 — Signing & Capabilities에서 Personal Team(Apple ID) 선택, iPhone 연결 후 대상 선택, 기기에서 개발자 모드 켜기·개발자 인증서 신뢰.
+- 미구현: Share Extension·App Groups·딥링크, Widget/App Intents, 네이티브 Dock 실험, SQLite/Keychain 이전, 실기 성능 측정.
+- Mac 정리 대상: `~/Developer/_to_delete/bello-device-failed-clone`, `~/Developer/_bello-device-transfer` (삭제 권한 없어서 남겨 둠).
