@@ -149,13 +149,9 @@ export default function StyleField({ lens, addToLook, lensSwitch }: { lens: Lens
         <Weighted g={g} />
       </motion.button>; })}
     <AnimatePresence>
-      {lens === 'color' && !unfolded && !sel && families.slice(0, dense ? 9 : 7).map((f, i) => {
-        // label on the rim at the family's angle; neutrals (near the centre) are named to the left of their column
-        const pts = f.ids.filter(id => !hidden.current.has(id)).map(id => layout.get(id)!).filter(Boolean), mx = pts.reduce((s, p) => s + p.x, 0) / pts.length, my = pts.reduce((s, p) => s + p.y, 0) / pts.length;
-        const cx = W / 2, cy = H / 2 - 6, dx = mx - cx, dy = my - cy, d = Math.hypot(dx, dy), rim = Math.min(W, H) / 2 - 4;
-        const spine = d < 80, rr = Math.min(rim, W / 2 - 40), at = spine ? { x: cx + 88, y: my } : { x: cx + dx / d * rr, y: cy + dy / d * rr };
-        return <motion.button key={'f' + f.name} type="button" className="lv-fam" data-spine={spine || undefined} style={{ left: Math.max(46, Math.min(W - 46, at.x)), top: Math.max(10, Math.min(H - 16, at.y)) }} initial={{ opacity: 0, scale: .6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .6 }} transition={{ type: 'spring', stiffness: 300, damping: 18, delay: .2 + i * .05 }}
-          onClick={() => setFamily(f.name)}><i style={{ background: f.hex }} />{f.name}<small>{f.ids.length}</small></motion.button>; })}
+      {lens === 'color' && !unfolded && !sel && <motion.div key="famrow" className="lv-fam-row" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+        {families.slice(0, dense ? 9 : 7).map(f => <button key={'f' + f.name} type="button" className="lv-fam" onClick={() => setFamily(f.name)}><i style={{ background: f.hex }} />{f.name}<small>{f.ids.length}</small></button>)}
+      </motion.div>}
       {lens === 'make' && !unfolded && CATS.filter(c => owned.some(g => g.category === c)).map((c, ci, cols) => <motion.button key={'c' + c} type="button" className="lv-axis lv-axis-btn" style={{ left: 12 + (W - 24) / cols.length * (ci + .5), top: H - 26 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
         onClick={() => { setSel(null); setFamily(c); }} aria-label={c + ' 모두 보기'}>{c}<small>{owned.filter(g => g.category === c).length}</small></motion.button>)}
       {lens === 'time' && !unfolded && [<motion.span key="t1" className="lv-axis" style={{ left: W - 30, top: H - 22 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>최근</motion.span>,

@@ -789,3 +789,37 @@
 .lv-switch i{position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:14px;background:#fff;box-shadow:0 3px 8px rgb(0 0 0 / .15),0 1px 1px rgb(0 0 0 / .16);transition:transform .25s cubic-bezier(.3,1.3,.5,1)}
 .lv-switch[aria-checked=true]{background:#34C759}
 .lv-switch[aria-checked=true] i{transform:translateX(20px)}
+
+/* ═══ Calm pass (2026-12-09): fewer floating layers, no halos, labels out of the picture ═══ */
+/* Home: the resting composer lives in the header, not over the content; it floats only while in use */
+.lv-home{position:relative}
+.lv-home .lv-askwrap[data-state=compact]{position:absolute;top:24px;right:var(--pad);left:auto;bottom:auto;z-index:5}
+.lv-home .lv-askwrap[data-state=compact] .lv-askbody{min-width:0;box-shadow:inset 0 0 0 .5px rgb(0 0 0 / .06);background:var(--fill);-webkit-backdrop-filter:none;backdrop-filter:none}
+.lv-home .lv-askwrap[data-state=compact] .lv-ask-row{height:36px;padding:0 12px}
+.lv-home .lv-askwrap[data-state=compact] .lv-ask-ph{font-size:14px;padding-right:0}
+.lv-home{padding-bottom:120px}
+/* Selection: a lift, not a cyan cut-out line */
+.lv-composed-piece[data-selected] .lv-w,.lv-drum [data-front] .lv-w,.lv-drum [aria-current] .lv-w{filter:drop-shadow(0 14px 18px rgb(28 36 52 / .2))}
+.lv-composed-piece[data-selected]{transform:translateY(-4px)}
+/* Chip counts sit on the baseline, quieter */
+.lv-lensbar sup{vertical-align:baseline;top:0;position:static;font-size:12px;font-weight:500;margin-left:4px;opacity:.55}
+.lv-lensbar[data-scroll]>button[aria-pressed=true] sup{opacity:.7}
+/* MY: colour families as one legend row under the field */
+.lv-fam-row{position:absolute;left:0;right:0;bottom:-6px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:0 12px;z-index:30}
+.lv-fam-row .lv-fam{position:static;transform:none;height:28px;padding:0 10px;border-radius:14px;background:var(--fill);box-shadow:none;font-size:12.5px;color:var(--label);gap:6px}
+.lv-fam-row .lv-fam small{color:var(--label2)}
+/* Saved looks: the look sits in the middle of its card */
+.lv-flow-card>:first-child{display:grid;place-items:center}
+/* Long screens clear the dock */
+.lv-wish,.lv-me,.lv-travel{padding-bottom:160px}
+/* "In the look" and "packed": a small mark, not an outline traced around the photo */
+:is(.lv-drum-item,.lv-grid-item)[data-in-look] .lv-photo,.lv-stage-look>button[aria-pressed=true] .lv-w,.lv-tr-item[data-packed] .lv-tr-ph{filter:drop-shadow(0 16px 16px rgb(28 36 52 / .16))}
+:is(.lv-drum-item,.lv-grid-item)[data-in-look][data-picked] .lv-photo{filter:drop-shadow(0 26px 22px rgb(28 36 52 / .22))}
+:is(.lv-drum-item,.lv-grid-item)[data-in-look]{position:relative}
+:is(.lv-drum-item,.lv-grid-item)[data-in-look]::after{content:"";position:absolute;top:8%;right:12%;width:9px;height:9px;border-radius:5px;background:var(--label);box-shadow:0 0 0 2.5px #fff}
+.lv-tr-item[data-packed] .lv-tr-ph{opacity:.55}
+.lv-field{margin-bottom:72px}
+.lv-fam-row{bottom:-66px}
+.lv-cv-head input,.lv-cv-head h1{color:var(--label)!important}
+.lv-flow-plate{background:transparent!important;box-shadow:none!important}
+.lv-askbody:not([data-state=compact]){background:rgb(250 250 252 / .9);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6)}

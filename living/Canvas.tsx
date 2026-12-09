@@ -13,8 +13,11 @@ import { haptic } from '../ui/haptics';
 import { composeBest, silhouette, type Pose, type Silhouette } from '../outfitLayout';
 import { project } from '../core/interaction/physics';
 import { rankReplacements } from '../replacementRanking';
+import { josa } from '../outfitHarmony';
 import { reviseOutfit } from '../agent/outfitAgent';
 import type { WearEntry } from './data';
+
+const autoName = (gs: { name: string }[]) => gs.length > 1 ? `${josa(gs[0].name, '와과')} ${gs[1].name}` : gs[0]?.name ?? '';
 
 type XY = { x: number; y: number };
 type Snapshot = { ids: string[]; pins: string[]; moved: Record<string, XY> };
@@ -89,7 +92,7 @@ export default function Canvas({ look, setLook }: { look: string[]; setLook: (v:
     setSaid(r.message ?? '바꿀 옷이 없었어요.');
   };
   const save = async () => {
-    const title = name.trim() || items.slice(0, 2).map(g => g.name).join('과 ');
+    const title = name.trim() || autoName(items);
     const o = await saveLook(title, look, lookId ?? undefined);
     setLookId(o.id); setName(o.name); setBase(look); haptic('success'); notify(lookId ? '코디를 고쳐 저장했어요.' : '코디를 저장했어요.');
   };
@@ -157,7 +160,7 @@ export default function Canvas({ look, setLook }: { look: string[]; setLook: (v:
 
   return <section className="lv-canvas" data-mode={mode ?? undefined}>
     <header className="lv-cv-head">
-      <input aria-label="코디 이름" placeholder={items.slice(0, 2).map(g => g.name).join('과 ')} value={name} onChange={e => setName(e.target.value)} />
+      <input aria-label="코디 이름" placeholder={autoName(items)} value={name} onChange={e => setName(e.target.value)} />
       <p><span>{items.length}벌</span><span>{lookId ? (changed ? '저장 후 바뀜' : '저장됨') : '저장 안 됨'}</span>{pins.filter(p => look.includes(p)).length > 0 && <span>{pins.filter(p => look.includes(p)).length}벌 고정</span>}
         <button type="button" onClick={fresh}>새 코디</button></p>
     </header>
