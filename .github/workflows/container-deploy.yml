@@ -1,0 +1,36 @@
+# Push the runtime image to ECR — by hand only, behind the `production-backend` environment (required reviewer).
+# Pushes a multi-arch image tagged with the commit SHA and reports its DIGEST; deploys use the digest.
+# Rollback = run the host/ECS update with the previous digest (kept in the run summary and in ECR).
+name: container-deploy
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  push:
+    runs-on: ubuntu-24.04
+    environment: production-backend
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with: { role-to-assume: '${{ vars.AWS_DEPLOY_ROLE_ARN }}', aws-region: ap-northeast-2, role-session-name: bello-deploy-${{ github.run_id }} }
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/runtime.Dockerfile
+          target: runtime
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: true
+          sbom: true
+          tags: ${{ steps.ecr.outputs.registry }}/bello-runtime:${{ github.sha }}
+      - run: |
+          echo "### bello-runtime" >> "$GITHUB_STEP_SUMMARY"
+          echo "tag: ${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "digest: ${{ steps.build.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"

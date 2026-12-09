@@ -39,3 +39,10 @@ dist-lambda/
 # Local container secrets (infra/docker/init-secrets.sh)
 .secrets/
 dist-server/
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+**/backend.hcl
+*.tfplan

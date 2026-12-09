@@ -1,0 +1,56 @@
+# Infrastructure checks. Static checks need no AWS access. `plan` runs only by hand, in the `aws-plan`
+# environment (required reviewer), with a read-only role assumed through OIDC. Nothing here ever applies.
+name: terraform
+on:
+  pull_request:
+    paths: ['infra/terraform/**']
+  push:
+    branches-ignore: [main]
+    paths: ['infra/terraform/**']
+  workflow_dispatch:
+    inputs:
+      env: { description: 'production | lab', required: true, default: lab }
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix: { env: [bootstrap, production, lab] }
+    defaults:
+      run: { working-directory: infra/terraform/envs/${{ matrix.env }} }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: '~1.14' }
+      - run: terraform fmt -check -recursive ../..
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+      - uses: terraform-linters/setup-tflint@v4
+      - run: tflint --init && tflint --recursive --minimum-failure-severity=warning
+  security:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aquasecurity/trivy-action@0.33.1
+        with: { scan-type: config, scan-ref: infra/terraform, severity: 'HIGH,CRITICAL', exit-code: '1' }
+  plan:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    environment: aws-plan
+    permissions: { contents: read, id-token: write }   # id-token only here: the OIDC exchange
+    defaults:
+      run: { working-directory: infra/terraform/envs/${{ inputs.env }} }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with: { role-to-assume: '${{ vars.AWS_PLAN_ROLE_ARN }}', aws-region: ap-northeast-2, role-session-name: bello-plan-${{ github.run_id }} }
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: '~1.14' }
+      - run: printf 'bucket="%s"\nkey="bello/%s.tfstate"\nregion="ap-northeast-2"\nencrypt=true\nuse_lockfile=true\n' "${{ vars.TF_STATE_BUCKET }}" "${{ inputs.env }}" > backend.hcl
+      - run: terraform init -input=false -backend-config=backend.hcl
+      - run: terraform plan -input=false -lock-timeout=60s -detailed-exitcode -out=tf.plan || [ $? -eq 2 ]
+        env:   # TF_VAR_* that an env does not declare are ignored
+          TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}
+          TF_VAR_admin_cidr: ${{ vars.ADMIN_CIDR }}
+      - run: terraform show -no-color tf.plan | grep -E '^\s+# .* (will be destroyed|must be replaced)' && echo '::warning::plan destroys or replaces resources' || true

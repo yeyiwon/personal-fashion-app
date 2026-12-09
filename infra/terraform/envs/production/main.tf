@@ -1,15 +1,17 @@
 # BELLO production (cloud-assisted, serverless). No VPC, no NAT, no always-on servers.
 # NOT APPLIED. `terraform apply` needs the owner's explicit approval (it creates billable resources).
 terraform {
-  required_version = ">= 1.6"
+  required_version = ">= 1.10"
   required_providers {
     aws = {
       source  = "hashicorp/aws"
       version = "~> 5.80"
     }
   }
-  # State: start local. When applying for real, move to an S3 backend with locking (bucket created separately):
-  # backend "s3" { bucket = "<state-bucket>" key = "bello/production.tfstate" region = "ap-northeast-2" use_lockfile = true }
+  # Remote state, values in backend.hcl (partial configuration, so no account id is committed):
+  #   terraform init -backend-config=backend.hcl
+  # CI validates with `terraform init -backend=false` and never touches state.
+  backend "s3" {}
 }
 
 provider "aws" {

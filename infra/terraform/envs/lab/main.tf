@@ -2,13 +2,17 @@
 # separate AWS account (AWS Organizations) so a lab mistake can never touch production data or IAM.
 # Lifecycle: `terraform apply` at the start of a session → practise → `terraform destroy` at the end. NOT APPLIED.
 terraform {
-  required_version = ">= 1.6"
+  required_version = ">= 1.10"
   required_providers {
     aws = {
       source  = "hashicorp/aws"
       version = "~> 5.80"
     }
   }
+  # Remote state, values in backend.hcl (partial configuration, so no account id is committed):
+  #   terraform init -backend-config=backend.hcl
+  # CI validates with `terraform init -backend=false` and never touches state.
+  backend "s3" {}
 }
 
 provider "aws" {
@@ -65,3 +69,12 @@ module "budget" {
 
 output "vpc_id" { value = module.network.vpc_id }
 output "proxy_instance" { value = module.proxy.instance_id }
+
+# Container registry for the runtime image (see .github/workflows/container-deploy.yml). Storage only: a few
+# hundred MB at most with the lifecycle policy, about $0.10/GB-month.
+module "registry" {
+  source = "../../modules/ecr"
+  name   = "bello-runtime"
+  tags   = local.tags
+}
+output "registry_url" { value = module.registry.repository_url }

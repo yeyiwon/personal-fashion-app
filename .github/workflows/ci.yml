@@ -1,0 +1,69 @@
+# Web app checks. Runs only when app code changes; docs-only or infra-only pushes skip it.
+# Vercel builds Previews for every branch itself; production deploys only from `main` (see docs/infra/cicd.md).
+name: ci
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+    paths-ignore: ['docs/**', 'infra/terraform/**', '**/*.md']
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      app: ${{ steps.f.outputs.app }}
+      ui: ${{ steps.f.outputs.ui }}
+      ml: ${{ steps.f.outputs.ml }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: f
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            app: ['**/*.ts', '**/*.tsx', '**/*.css', 'package*.json', 'api/**', 'scripts/**']
+            ui: ['living/**', 'ui/**', '*.css']
+            ml: ['learning/**', 'research/ml02-learning-pipeline/**', 'replacementRanking.ts', 'personalRanker*']
+  checks:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test            # unit + integration checks (sync, agents, ranking, vision, layout …)
+      - run: npm run build:alpha
+  mobile-ui:
+    needs: changes
+    if: needs.changes.outputs.ui == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - run: npm run build && (npx vite preview --port 5190 --strictPort &) && sleep 3
+      - run: node scripts/ui-tour.mjs ui-shots      # 375/390/430 screenshots of every Living screen + console errors
+      - uses: actions/upload-artifact@v4
+        with: { name: mobile-ui, path: ui-shots, retention-days: 7 }
+  ml-eval:
+    needs: changes
+    if: needs.changes.outputs.ml == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/personal-ranker-check.mjs && node scripts/learning-check.mjs   # candidate vs baseline, synthetic data only
+      - run: npm audit --omit=dev --audit-level=high || true                              # reported, never auto-fixed

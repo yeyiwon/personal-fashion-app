@@ -1,0 +1,6 @@
+# Copy to backend.hcl (git-ignored) after the bootstrap env is applied.
+bucket       = "bello-tfstate-<account-id>"
+key          = "bello/production.tfstate"
+region       = "ap-northeast-2"
+encrypt      = true
+use_lockfile = true   # S3 lock file, Terraform >= 1.10; DynamoDB locking is deprecated
