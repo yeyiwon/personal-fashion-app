@@ -109,7 +109,7 @@ function Spread({ d, worn, plan, future, outfits, byId, record, clear, planLook,
       {!worn.length && <button type="button" data-primary={!plan || undefined} aria-expanded={picking} onClick={() => setPicking(v => !v)}>{future ? '저장 코디로 계획' : '저장 코디로 기록'}</button>}
     </div>
     <AnimatePresence initial={false}>{picking && <motion.div key="pick" className="lv-spread-pick" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: .3 }}>
-      {outfits.length ? <div role="list">{outfits.map(o => <button key={o.id} role="listitem" type="button" aria-label={o.name} onClick={() => { (future ? planLook(o.id) : record(o.garmentIds)); setPicking(false); }}>
+      {outfits.length ? <div role="list">{outfits.map(o => <button key={o.id} role="listitem" type="button" aria-label={o.name} onClick={() => { if (future) planLook(o.id); else record(o.garmentIds); setPicking(false); }}>
         <span className="lv-pick-look">{o.garmentIds.slice(0, 3).map(id => byId.get(id)).filter((g): g is StudioGarment => !!g).map(g => <span key={g.id}><GarmentPhoto item={g} cutout /></span>)}</span>
         <span className="lv-pick-name">{o.name}</span></button>)}</div> : <p className="lv-spread-empty">저장한 코디가 아직 없어요.</p>}
     </motion.div>}</AnimatePresence>
