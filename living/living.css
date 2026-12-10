@@ -1007,3 +1007,29 @@
 .lv-rail-light{background:radial-gradient(46% 52% at 50% 34%,rgb(255 255 255 / .75),rgb(255 255 255 / 0) 72%)}
 #root .lv-root .lv-stage-wrap::after{bottom:16%}
 #root .lv-root .lv-cv-head input::placeholder{color:var(--label);opacity:1}
+
+/* ═══ Calendar, calm (2026-12-10): a month that never reshapes; days are marked, not illustrated ═══ */
+#root .lv-root .lv-arch-grid{display:grid;transition:none}
+#root .lv-root .lv-day{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:9px 0 0;min-width:0;height:54px;border:0;background:none;border-radius:16px;color:var(--label)}
+#root .lv-root .lv-day .lv-day-n{display:grid;place-items:center;width:30px;height:30px;border-radius:15px;font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
+#root .lv-root .lv-day[data-today] .lv-day-n{background:var(--label);color:#fff;font-weight:650}
+#root .lv-root .lv-day[aria-selected=true]{background:var(--g-spec),linear-gradient(180deg,rgb(255 255 255 / .85),rgb(255 255 255 / .45));box-shadow:var(--g-rim),0 8px 18px -12px rgb(30 40 60 / .45);color:var(--label)}
+#root .lv-root .lv-day[data-state=empty] .lv-day-n{color:var(--label2)}
+.lv-day-marks{display:flex;gap:2px;height:5px}
+.lv-day-marks i{width:5px;height:5px;border-radius:3px;box-shadow:inset 0 0 0 .5px rgb(0 0 0 / .18)}
+.lv-day-marks[data-plan] i{background:none;box-shadow:inset 0 0 0 1.2px var(--label)}
+#root .lv-root .lv-day :is(.lv-day-look,.lv-day-thread){display:none}
+/* the chosen day's outfit opens under the month, standing on glass */
+#root .lv-root .lv-day-stage{position:relative;margin:10px 10px 0;padding:16px 10px 22px;border-radius:26px;background:var(--g-spec),var(--g-fill);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);box-shadow:var(--g-rim),var(--g-lift)}
+#root .lv-root .lv-day-stage .lv-stage-look{display:flex;justify-content:center;align-items:flex-end;gap:4px;height:180px}
+#root .lv-root .lv-day-stage .lv-stage-look button{position:relative;flex:0 1 96px;height:100%;border:0;background:none;padding:0;border-radius:18px}
+#root .lv-root .lv-day-stage .lv-stage-look button .lv-w{position:absolute;inset:0;display:block}
+#root .lv-root .lv-day-stage .lv-stage-look button[aria-pressed=true]{background:rgb(255 255 255 / .6);box-shadow:inset 0 0 0 1.5px var(--label)}
+#root .lv-root .lv-day-stage .lv-stage-options{margin-top:14px;display:grid;gap:8px}
+#root .lv-root .lv-day-stage .lv-stage-options>span{font-size:13px;color:var(--label2);padding-left:6px}
+#root .lv-root .lv-day-stage .lv-stage-options [role=list]{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 4px}
+#root .lv-root .lv-day-stage .lv-stage-options button{position:relative;flex:none;width:72px;height:86px;border-radius:18px;padding:0}
+#root .lv-root .lv-day-stage .lv-stage-options button .lv-w{position:absolute;inset:8px;display:block}
+#root .lv-root .lv-day .lv-day-n{position:static;padding:0;left:auto;top:auto;letter-spacing:0}
+#root .lv-root .lv-day[data-state=worn] .lv-day-n{color:var(--label);font-weight:600}
+#root .lv-root .lv-day::after,#root .lv-root .lv-day::before{content:none}

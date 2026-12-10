@@ -40,8 +40,9 @@ export default function Archive() {
   const weeks = Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
   const weekOf = day ? weeks.findIndex(w => w.includes(day)) : -1;
   const col = day ? new Date(day + 'T12:00:00').getDay() : -1;
-  const cols = Array.from({ length: 7 }, (_, i) => (col < 0 ? '1fr' : i === col ? (editing ? '8fr' : '2.7fr') : (editing ? '.36fr' : '.72fr'))).join(' ');
-  const rows = weeks.map((_, w) => (weekOf < 0 ? '76px' : w === weekOf ? (editing ? '330px' : '212px') : '30px')).join(' ');
+  // One calm month: the grid never reshapes. A day is marked, not illustrated; its outfit opens below the month.
+  const cols = 'repeat(7, 1fr)', rows = weeks.map(() => '54px').join(' ');
+  void weekOf; void col;
   const monthKey = `${month.y}-${pad(month.m + 1)}`;
   const wornDays = new Set(entries.filter(e => e.date.startsWith(monthKey)).map(e => e.date));
   const planDays = new Set(plans.filter(p => p.date.startsWith(monthKey) && !wornDays.has(p.date)).map(p => p.date));
@@ -84,10 +85,9 @@ export default function Archive() {
     <div className="lv-arch-grid" role="grid" aria-label={`${month.y}년 ${month.m + 1}월`} data-open={day ? '' : undefined} data-editing={editing ? '' : undefined} style={{ gridTemplateColumns: cols, gridTemplateRows: rows }}
       onPointerDown={e => { swipe.current = { x: e.clientX, y: e.clientY }; }}
       onPointerUp={e => { const s0 = swipe.current; swipe.current = null; if (!s0) return; const dx = e.clientX - s0.x; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(e.clientY - s0.y) * 1.5) shift(dx < 0 ? 1 : -1); }}>
-      {cells.map((d, i) => { const w = Math.floor(i / 7), mode = weekOf < 0 ? 'month' : w === weekOf ? (d === day ? 'day' : 'week') : 'thread';
-        return d ? (mode === 'day' ? <DayStage key={d} d={d} items={dayItems} worn={wornOn(d).length > 0} isToday={d === now} editing={editing} setEditing={setEditing} options={options} replace={(a, b) => { void replacePiece(a, b); }} close={() => choose(null)} />
-          : <DayCell key={d} d={d} mode={mode} side={!!editing && i % 7 !== col} worn={wornOn(d)} plan={planOn(d)} colors={colorsOn(d)} isToday={d === now} selected={d === day} onPick={() => choose(d)} />)
-          : <span key={'x' + i} className="lv-day lv-day-empty" data-mode={mode} aria-hidden="true" />; })}
+      {cells.map((d, i) => d
+        ? <DayCell key={d} d={d} worn={wornOn(d)} plan={planOn(d)} colors={colorsOn(d)} isToday={d === now} selected={d === day} onPick={() => choose(d)} />
+        : <span key={'x' + i} className="lv-day lv-day-empty" aria-hidden="true" />)}
     </div>
     <AnimatePresence initial={false} mode="popLayout">{day && <motion.div key={day} className="lv-spread"
       initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }} transition={{ type: 'spring', stiffness: 320, damping: 34 }}>
@@ -97,6 +97,7 @@ export default function Archive() {
         planLook={outfitId => { setPlans([...plans.filter(p => p.date !== day), { date: day, outfitId }]); notify('계획을 저장했어요.'); }}
         dropPlan={() => setPlans(plans.filter(p => p.date !== day))}
         back={() => choose(null)} />
+      <DayStage d={day} items={dayItems} worn={wornOn(day).length > 0} editing={editing} setEditing={setEditing} options={options} replace={(a, b) => { void replacePiece(a, b); }} />
     </motion.div>}</AnimatePresence>
     {!day && <footer className="lv-arch-colors">
       <span>이달 입은 색</span>
@@ -108,27 +109,25 @@ export default function Archive() {
   </section>;
 }
 
-function DayCell({ d, mode, side, worn, plan, colors, isToday, selected, onPick }: { d: string; side?: boolean; mode: 'month' | 'week' | 'day' | 'thread'; worn: StudioGarment[]; plan: { items: StudioGarment[] } | null; colors: string[]; isToday: boolean; selected: boolean; onPick: () => void }) {
-  const show = worn.length ? worn : plan?.items ?? [];
+function DayCell({ d, worn, plan, colors, isToday, selected, onPick }: { d: string; worn: StudioGarment[]; plan: { items: StudioGarment[] } | null; colors: string[]; isToday: boolean; selected: boolean; onPick: () => void }) {
   const state = worn.length ? 'worn' : plan ? 'planned' : 'empty';
-  const many = mode === 'day' ? 4 : 2;
-  return <button type="button" role="gridcell" className="lv-day" data-mode={mode} data-side={side || undefined} data-day={d} data-state={state} data-today={isToday || undefined} aria-selected={selected}
+  return <button type="button" role="gridcell" className="lv-day" data-day={d} data-state={state} data-today={isToday || undefined} aria-selected={selected}
     aria-label={`${Number(d.slice(8))}일${state === 'worn' ? ' 입은 기록' : state === 'planned' ? ' 계획' : ''}`} onClick={onPick}>
     <span className="lv-day-n">{Number(d.slice(8))}</span>
-    {mode === 'thread' ? <span className="lv-day-thread" aria-hidden="true">{colors.slice(0, 4).map((c, i) => <i key={i} style={{ background: c }} />)}</span>
-      : show.length > 0 && <span className="lv-day-look" data-n={Math.min(show.length, many)} aria-hidden="true">{show.slice(0, many).map(g => <span key={g.id}><Weighted g={g} /></span>)}</span>}
+    {/* worn: the day's colours as tiny ticks · planned: an empty ring · nothing: nothing */}
+    {state === 'worn' ? <span className="lv-day-marks" aria-hidden="true">{(colors.length ? colors : ['#101520']).slice(0, 3).map((c, k) => <i key={k} style={{ background: c }} />)}</span>
+      : state === 'planned' ? <span className="lv-day-marks" data-plan aria-hidden="true"><i /></span> : null}
   </button>;
 }
 
 /** The chosen day IS the editing space: its pieces are objects you tap; the candidates for the tapped piece grow
  * inside the same cell (the column widens to take the week), ranked with their reason. Nothing is shown twice. */
-function DayStage({ d, items, worn, isToday, editing, setEditing, options, replace, close }: {
-  d: string; items: StudioGarment[]; worn: boolean; isToday: boolean; editing: string | null; setEditing: (id: string | null) => void;
-  options: { item: StudioGarment; reasons: { text: string }[] }[]; replace: (from: string, to: string) => void; close: () => void;
+function DayStage({ d, items, worn, editing, setEditing, options, replace }: {
+  d: string; items: StudioGarment[]; worn: boolean; editing: string | null; setEditing: (id: string | null) => void;
+  options: { item: StudioGarment; reasons: { text: string }[] }[]; replace: (from: string, to: string) => void;
 }) {
   const target = items.find(g => g.id === editing);
-  return <div role="gridcell" aria-selected="true" className="lv-day lv-day-stage" data-mode="day" data-day={d} data-state={worn ? 'worn' : items.length ? 'planned' : 'empty'} data-today={isToday || undefined} data-editing={editing ? '' : undefined}>
-    <button type="button" className="lv-day-n" aria-label={`${Number(d.slice(8))}일 접기`} onClick={close}>{Number(d.slice(8))}</button>
+  return <div className="lv-day-stage" data-day={d} data-state={worn ? 'worn' : items.length ? 'planned' : 'empty'} data-editing={editing ? '' : undefined}>
     {items.length > 0 && <div className="lv-stage-look" role="list" aria-label="이날 코디 — 옷을 눌러 바꾸기">
       {items.slice(0, 5).map(g => <motion.button layout key={g.id} role="listitem" type="button" aria-label={g.name + (editing === g.id ? ' (바꾸는 중)' : ' 바꾸기')} aria-pressed={editing === g.id}
         transition={{ layout: { type: 'spring', stiffness: 320, damping: 26 } }} onClick={() => setEditing(editing === g.id ? null : g.id)}><Weighted g={g} /></motion.button>)}
