@@ -1,0 +1,43 @@
+/* ═══════════ Dock — the one floating control (living/Living.tsx + ui/MorphBar) ═══════════
+   At rest: one glass capsule, five equal cells (icon over label), a brighter inset thumb under the current place.
+   With tools: three separate pieces, never fused — a glass circle (back, or the current place to open the dock),
+   the ink capsule for the one committing action, and one glass capsule holding the secondary tools.
+   One shadow, one rim, one glass; no second outline, no gooey bridges. */
+
+.lv-dock{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:30;
+  --dock-ink:#101520;--dock-dim:rgb(41 50 68 / .56)}
+
+/* the body: a soft shadow under it, frosted glass inside its outline, a bright rim on top */
+.lv-dock-under{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.lv-dock-under path{fill:rgb(250 251 253 / .5);filter:drop-shadow(0 10px 22px rgb(16 21 32 / .13)) drop-shadow(0 1px 2px rgb(16 21 32 / .06))}
+.lv-dock-glass{position:absolute;left:0;top:0;width:100%;height:72px;pointer-events:none;
+  background:linear-gradient(180deg,rgb(255 255 255 / .74),rgb(246 248 252 / .62));
+  -webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8)}
+.lv-dock .morph-form{position:relative}
+.lv-dock .morph-light{fill:none;stroke:url(#lv-rim);stroke-width:1}
+/* current place: a thumb set 4 pt inside the bar, so it never touches or bulges past the bar's edge */
+.lv-dock .morph-lens{fill:#fff;transform-box:fill-box;transform-origin:center;transform:scale(.92,.84);
+  filter:drop-shadow(0 2px 6px rgb(16 21 32 / .1)) drop-shadow(0 0 .5px rgb(16 21 32 / .16))}
+.lv-dock .morph-ink{fill:var(--dock-ink)}
+
+/* content */
+.lv-dock .morph-seg{font-size:15px;font-weight:600;letter-spacing:-.02em;color:var(--dock-ink)}
+.lv-dock .morph-seg[data-layer=ink]{color:#F4F7FC}
+.lv-dock .morph-seg[data-seg=back]{font-size:22px}
+.lv-dock div.morph-seg{pointer-events:none}
+.lv-dock .morph-seg:disabled{opacity:.4}
+.lv-dock[data-tools] .morph-seg[data-layer=ghost]{font-size:14.5px;font-weight:550;color:var(--dock-ink)}
+.lv-dock[data-tools] .morph-seg[data-layer=ghost] svg{font-size:21px}
+
+/* tab cells */
+.lv-tab{position:relative;display:inline-flex;align-items:center;gap:6px;color:var(--dock-dim)}
+.lv-tab svg{font-size:22px;flex:none}
+.lv-tab-v{display:grid;justify-items:center;gap:1px;font-size:10px;font-weight:600;letter-spacing:-.01em;color:var(--dock-dim)}
+.lv-tab-v svg{font-size:23px}
+.lv-tab[data-active]{color:var(--dock-ink)}
+.lv-tab[data-active] svg{color:var(--dock-ink)}
+.lv-tab-v[data-active] svg path{stroke-width:18}
+.lv-dock[data-tools] .lv-tab{color:var(--dock-ink)}
+/* count on 코디: a small ink capsule, not a coloured blob */
+.lv-tab sup{position:absolute;top:-2px;left:calc(50% + 6px);min-width:15px;height:15px;padding:0 4px;box-sizing:border-box;border-radius:8px;
+  background:var(--dock-ink);color:#fff;font-size:9.5px;font-weight:700;line-height:15px;text-align:center;font-variant-numeric:tabular-nums}
