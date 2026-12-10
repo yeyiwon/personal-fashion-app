@@ -110,21 +110,23 @@ export default function Home({ go, look, setLook }: { go: Go; look: string[]; se
   ];
   const recent = [...entries].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
 
-  return <section className="lv-home" data-ask={ask}>
-    <header className="lv-home-head">
-      <p className="lv-home-date">{d.getMonth() + 1}월 {d.getDate()}일 {['일', '월', '화', '수', '목', '금', '토'][d.getDay()]}요일</p>
-      <h1 className="lv-kword">{result ? '제안' : worn.length || plan ? '오늘' : look.length ? '이어서' : '오늘'}</h1>
+  const [capMeta, capTitle] = stage ? (stage.label.includes(' · ') ? [stage.label.slice(0, stage.label.indexOf(' · ')), stage.label.slice(stage.label.indexOf(' · ') + 3)] : ['', stage.label]) : ['', ''];
+
+  return <section className="hm" data-ask={ask}>
+    <header className="hm-head">
+      <p className="hm-date">{d.getMonth() + 1}월 {d.getDate()}일 {['일', '월', '화', '수', '목', '금', '토'][d.getDay()]}요일</p>
+      <h1 className="hm-title">{result ? '제안' : worn.length || plan ? '오늘' : look.length ? '이어서' : '오늘'}</h1>
     </header>
 
-    <div className="lv-home-stage">
+    <div className="hm-stage">
       <AnimatePresence mode="popLayout" initial={false}>
-        {stage ? (compare && result && base ? <motion.div key="cmp" className="lv-home-cmp" initial={{ opacity: 0, scale: .96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
+        {stage ? (compare && result && base ? <motion.div key="cmp" className="hm-cmp" initial={{ opacity: 0, scale: .96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
           <figure><LookThumbnail items={pick(base.ids)} /><figcaption>{base.label}</figcaption></figure>
           <figure><LookThumbnail items={pick(result.ids)} /><figcaption>제안</figcaption></figure>
         </motion.div> : <motion.div key={stage.ids.join()} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: .15 } }}>
-          <Composed items={pick(stage.ids)} height={286} onPiece={result ? id => { setSel(s => (s === id ? null : id)); setSwapOpen(false); } : undefined} selected={sel} dim={sel ? stage.ids.filter(i => i !== sel) : []} />
-          <p className="lv-home-caption">{stage.label}{pins.length > 0 && result ? ` · ${pins.length}벌 고정` : ''}</p>
-        </motion.div>) : <p key="none" className="lv-home-empty">아직 기록이 없어요. bello에게 오늘 입을 옷을 물어보세요.</p>}
+          <Composed items={pick(stage.ids)} height={360} onPiece={result ? id => { setSel(s => (s === id ? null : id)); setSwapOpen(false); } : undefined} selected={sel} dim={sel ? stage.ids.filter(i => i !== sel) : []} />
+          <p className="hm-caption">{capMeta && <span>{capMeta}{pins.length > 0 && result ? ` · ${pins.length}벌 고정` : ''}</span>}<b>{capTitle}</b></p>
+        </motion.div>) : <p key="none" className="hm-empty">아직 기록이 없어요. bello에게 오늘 입을 옷을 물어보세요.</p>}
       </AnimatePresence>
       <AnimatePresence>{swapOpen && cur && result && <motion.div key="swap" className="lv-home-swaps" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
         {swaps.length ? swaps.map((c, i) => <motion.button key={c.item.id} type="button" title={c.reasons[0]?.text} aria-label={c.item.name + '로 바꾸기'} initial={{ scale: .5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 18, delay: i * .04 }}
@@ -133,17 +135,17 @@ export default function Home({ go, look, setLook }: { go: Go; look: string[]; se
       </motion.div>}</AnimatePresence>
     </div>
 
-    {recent.length > 0 && <section className="lv-home-row" aria-label="최근 착용">
-      <header><h2>최근 입은 옷</h2><button type="button" onClick={() => go('archive')}>기록</button></header>
-      <div>{recent.map(e => <button key={e.id} type="button" onClick={() => go('archive')} aria-label={shortDate(e.date) + ' 착용'}><span className="lv-home-mini"><LookThumbnail items={pick(e.garmentIds)} /></span><small>{shortDate(e.date)}</small></button>)}</div>
+    {recent.length > 0 && <section className="hm-shelf" aria-label="최근 착용">
+      <header><h2>최근 입은 옷 <span>{entries.length}</span></h2><button type="button" onClick={() => go('archive')}>기록</button></header>
+      <div>{recent.map(e => <button key={e.id} type="button" onClick={() => go('archive')} aria-label={shortDate(e.date) + ' 착용'}><span className="hm-look"><LookThumbnail items={pick(e.garmentIds)} /></span><small>{shortDate(e.date)}</small></button>)}</div>
     </section>}
-    {outfits.length > 0 && <section className="lv-home-row" aria-label="저장 코디">
-      <header><h2>저장 코디</h2><button type="button" onClick={() => go('looks')}>모두 보기</button></header>
-      <div>{outfits.slice(0, 8).map(o => <button key={o.id} type="button" onClick={() => go('looks')} aria-label={o.name}><span className="lv-home-mini"><LookThumbnail items={pick(o.garmentIds)} /></span><small>{o.name}</small></button>)}</div>
+    {outfits.length > 0 && <section className="hm-shelf" aria-label="저장 코디">
+      <header><h2>저장 코디 <span>{outfits.length}</span></h2><button type="button" onClick={() => go('looks')}>모두 보기</button></header>
+      <div>{outfits.slice(0, 8).map(o => <button key={o.id} type="button" onClick={() => go('looks')} aria-label={o.name}><span className="hm-look"><LookThumbnail items={pick(o.garmentIds)} /></span><small>{o.name}</small></button>)}</div>
     </section>}
-    <ol className="lv-threads">{threads.map(t => <li key={t.key}><button type="button" onClick={t.go} className="lv-thread" data-empty={!t.items.length || undefined}>
-      <span className="lv-thread-text" data-when={t.when}><b>{t.title}</b><span>{t.line}</span></span>
-      <span className="lv-thread-objs" aria-hidden="true">{t.items.slice(0, 3).map((g, j) => <span key={g.id} style={{ zIndex: 4 - j }}><Weighted g={g} /></span>)}</span></button></li>)}</ol>
+    <ol className="hm-threads">{threads.map(t => <li key={t.key}><button type="button" onClick={t.go} className="hm-thread" data-empty={!t.items.length || undefined}>
+      <span className="hm-thread-text"><small>{t.when}</small><b>{t.title}</b><span>{t.line}</span></span>
+      <span className="hm-thread-objs" aria-hidden="true">{t.items.slice(0, 3).map((g, j) => <span key={g.id} style={{ zIndex: 4 - j }}><Weighted g={g} /></span>)}</span></button></li>)}</ol>
 
     <Ask state={ask} setState={s => { setAsk(s); if (s === 'compact') { setMsg(null); stop.current?.(); } }} onSubmit={q => { void submit(q); }} onCancel={stop.current ? () => { stop.current?.(); stop.current = null; setMsg(null); } : undefined}
       engine={model === 'available' ? 'Apple 온디바이스 모델' : '규칙 에이전트'} steps={steps} placeholder={result ? '고칠 점을 말해 주세요 · 예: 더 밝게' : '예: 내일 출근룩, 비 오는 날 코디'}

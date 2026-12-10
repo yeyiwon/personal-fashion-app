@@ -1,0 +1,67 @@
+/* ═══════════ Home — the reference screen for the room (see room.css) ═══════════
+   Layout, top to bottom:
+     date · title ............................ [bello]   ← the only glass here is the composer
+     today's look, large, hanging in the key light       ← no plate, no plinth, no glow behind it
+     what it is (meta) / its name (title), left-aligned under it
+     ── recent wear: looks hung along one line, date under each
+     ── saved looks: same
+     ── open threads (trip, wishlist): an editorial list split by hairlines
+   Bottom padding clears the dock (64) + its gap (14) + safe area + breathing room. */
+
+.hm{position:relative;padding:20px 20px calc(env(safe-area-inset-bottom,0px) + 132px);color:var(--c-1)}
+
+/* head */
+.hm-head{display:grid;gap:2px;padding-right:150px}
+.hm-date{margin:0;font-size:var(--t-meta);font-weight:500;color:var(--c-2);font-variant-numeric:tabular-nums}
+.hm-title{margin:0;font-size:var(--t-display);font-weight:700;letter-spacing:-.04em;line-height:1.08;color:var(--c-1)}
+
+/* composer at rest: a small glass control in the top-right corner */
+.hm .lv-askwrap[data-state=compact]{position:absolute;top:22px;right:20px;left:auto;bottom:auto;z-index:5}
+.hm .lv-askwrap[data-state=compact] .lv-askbody{min-width:0}
+.hm .lv-askwrap[data-state=compact] .lv-ask-row{height:38px;padding:0 14px 0 12px}
+.hm .lv-askwrap[data-state=compact] .lv-ask-ph{font-size:14px;font-weight:500;color:var(--c-1);padding-right:0}
+
+/* stage: the look hangs in the light at full width */
+.hm-stage{position:relative;margin:14px -20px 0;padding:0 12px}
+.hm-stage .lv-composed{overflow:visible}
+.hm-caption{display:grid;gap:2px;margin:14px 8px 0;text-align:left}
+.hm-caption span{font-size:var(--t-meta);font-weight:500;color:var(--c-2)}
+.hm-caption b{font-size:var(--t-title);font-weight:650;letter-spacing:-.02em;color:var(--c-1)}
+.hm-empty{margin:0;padding:120px 24px;text-align:center;font-size:var(--t-body);line-height:1.5;color:var(--c-2)}
+
+/* compare: two looks side by side, still unboxed; a hairline between them */
+.hm-cmp{display:grid;grid-template-columns:1fr 1fr;padding:6px 8px 0}
+.hm-cmp figure{margin:0;display:grid;gap:10px;padding:0 6px}
+.hm-cmp figure+figure{border-left:1px solid var(--rule)}
+.hm-cmp .look-thumbnail{width:100%;max-width:none;height:300px;aspect-ratio:auto;background:none;border:0;border-radius:0;box-shadow:none}
+.hm-cmp .look-thumbnail img{filter:var(--obj-shadow-small)}
+.hm-cmp figcaption{font-size:var(--t-meta);font-weight:500;color:var(--c-2)}
+
+/* shelves: looks hung on one line; groups are made by a hairline and a heading, not by cards */
+.hm-shelf{margin-top:34px;padding-top:16px;border-top:1px solid var(--rule)}
+.hm-shelf header{display:flex;align-items:baseline;justify-content:space-between}
+.hm-shelf h2{margin:0;font-size:var(--t-title);font-weight:650;letter-spacing:-.02em}
+.hm-shelf h2 span{margin-left:4px;font-weight:500;color:var(--c-3);font-variant-numeric:tabular-nums}
+.hm-shelf header button{height:32px;font-size:var(--t-body);color:var(--c-2)}
+.hm-shelf>div{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-inline:20px;margin:6px -20px 0;padding:4px 20px 2px}
+.hm-shelf>div>button{flex:none;width:112px;display:grid;gap:6px;text-align:left;scroll-snap-align:start;border-radius:12px}
+.hm-look{display:block;height:146px}
+.hm-look .look-thumbnail{width:100%;height:100%;max-width:none;aspect-ratio:auto;background:none!important;border:0;border-radius:0;box-shadow:none}
+.hm-look .look-thumbnail img{filter:var(--obj-shadow-small)}
+.hm-shelf small{padding-left:6px;font-size:var(--t-meta);font-weight:500;color:var(--c-2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-shelf>div>button:active .hm-look{transform:scale(.97);transition:transform .12s}
+
+/* threads: an editorial list */
+.hm-threads{list-style:none;margin:34px 0 0;padding:0;border-top:1px solid var(--rule)}
+.hm-threads li+li{border-top:1px solid var(--rule)}
+.hm-thread{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 104px;align-items:center;gap:12px;min-height:96px;padding:14px 0;text-align:left}
+.hm-thread[data-empty]{min-height:76px}
+.hm-thread-text{display:grid;gap:3px;min-width:0}
+.hm-thread-text small{font-size:var(--t-meta);font-weight:500;color:var(--c-2)}
+.hm-thread-text b{font-size:var(--t-title);font-weight:650;letter-spacing:-.02em}
+.hm-thread-text span{font-size:var(--t-meta);color:var(--c-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-thread-objs{display:flex;align-items:flex-end;justify-content:flex-end;height:84px}
+.hm-thread-objs>span{width:50px;height:78px;margin-left:-20px;filter:var(--obj-shadow-small)}
+.hm-thread-objs .lv-w{display:block;width:100%;height:100%}
+
+.hm :focus-visible{outline:2px solid var(--ink);outline-offset:3px}

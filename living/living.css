@@ -526,9 +526,6 @@
 .lv-day[data-side]{opacity:0;pointer-events:none}.lv-day{transition:opacity .3s}
 
 /* ——— Home: open threads, nearest first ——— */
-.lv-home{padding:22px var(--pad) 40px}
-.lv-home-date{margin:0 0 4px;font-size:12.5px;color:var(--mist);font-weight:500}
-.lv-home .lv-kword{font-size:clamp(30px,9vw,40px);white-space:normal}
 .lv-ask{position:relative;margin-top:18px;display:flex;align-items:center;height:52px;border-radius:26px;padding:0 6px 0 18px;
   background:linear-gradient(180deg,rgb(255 255 255 / .78),rgb(255 255 255 / .5));-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5);
   box-shadow:inset 0 1px 0 #fff,inset 0 0 0 .5px rgb(41 50 68 / .12),0 10px 24px -14px rgb(41 50 68 / .3)}
@@ -536,16 +533,6 @@
 .lv-ask button{width:40px;height:40px;border-radius:20px;display:grid;place-items:center;background:var(--ink);color:#fff;font-size:18px;transition:opacity .2s}
 .lv-ask button:disabled{opacity:.2}
 .lv-ask-note{margin:8px 4px 0;font-size:11.5px;color:var(--mist)}
-.lv-threads{list-style:none;margin:26px 0 0;padding:0;display:grid}
-.lv-thread{width:100%;display:grid;grid-template-columns:62px 1fr auto;align-items:center;gap:10px;min-height:104px;padding:12px 0;border-top:1px solid var(--hair);text-align:left}
-.lv-thread-when{align-self:start;padding-top:4px;font-size:12px;font-weight:600;color:var(--mist)}
-.lv-thread-text{display:grid;gap:4px;min-width:0}
-.lv-thread-text b{font-size:17px;font-weight:620;letter-spacing:-.03em}
-.lv-thread-text span{font-size:12.5px;color:var(--mist)}
-.lv-thread-objs{display:flex;align-items:flex-end;height:86px;width:118px;justify-content:flex-end}
-.lv-thread-objs>span{width:54px;height:80px;margin-left:-24px;filter:drop-shadow(0 8px 8px rgb(41 50 68 / .14))}
-.lv-thread-objs .lv-w{display:block;width:100%;height:100%}
-.lv-thread[data-empty]{min-height:76px}
 
 /* ——— Travel: days above, suitcase below, linked both ways ——— */
 .lv-travel,.lv-wish{padding:22px 0 40px}
@@ -594,10 +581,6 @@
 .lv-wish-shelf button{flex:none;width:66px;height:80px;border-radius:14px;transition:background .25s}
 .lv-wish-shelf button .lv-w{display:block;width:100%;height:100%}
 .lv-wish-shelf button[aria-selected=true]{background:linear-gradient(180deg,rgb(255 255 255 / .85),rgb(255 255 255 / .45));box-shadow:inset 0 1px 0 #fff,inset 0 0 0 .5px rgb(41 50 68 / .1)}
-.lv-thread{grid-template-columns:54px minmax(0,1fr) 100px}
-.lv-thread-objs{width:100px;overflow:visible}
-.lv-thread-objs>span{width:48px;height:74px;margin-left:-20px}
-.lv-thread-text span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lv-arch-month b{font-size:clamp(60px,19vw,84px)}
 .lv-arch-head{grid-template-columns:auto minmax(0,1fr) auto}
 .lv-arch-stats{flex-wrap:wrap;justify-content:flex-end;gap:2px 10px}
@@ -658,22 +641,15 @@
 .lv-ask{height:40px;border-radius:12px;background:var(--fill);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0 4px 0 12px;margin-top:14px}
 #root .lv-root .lv-ask input{font-size:17px}
 .lv-ask button{width:32px;height:32px;border-radius:16px;background:#101520;font-size:16px}
-.lv-threads{background:var(--paper);border-radius:14px;margin-top:22px;padding:0 0 0 16px}
-.lv-thread{border-top:.5px solid var(--sep);min-height:88px;padding:10px 16px 10px 0;grid-template-columns:minmax(0,1fr) 96px}
-.lv-threads li:first-child .lv-thread{border-top:0}
-.lv-thread-when{display:none}
-.lv-thread-text b{font-size:17px;font-weight:600}
-.lv-thread-text span{font-size:15px;color:var(--label2)}
-.lv-thread-text::before{content:attr(data-when);font-size:13px;color:var(--label2)}
 /* MY field labels and archive as system pills */
 .lv-fam{background:rgb(255 255 255 / .9);box-shadow:0 1px 3px rgb(0 0 0 / .08);font-size:12px}
 .lv-day-stage .lv-day-n{font-size:20px;font-weight:600;letter-spacing:-.01em}
 .lv-spread-date b{font-size:22px;font-weight:700}
 .lv-me-facts,.lv-me-memory{background:var(--paper);border-radius:14px;padding:12px 16px}
 .lv-composed{position:relative;width:100%}
-.lv-composed-piece{position:absolute;display:block;filter:drop-shadow(0 14px 12px rgb(0 0 0 / .12));transition:opacity .25s}
+.lv-composed-piece{position:absolute;display:block;filter:var(--obj-shadow);transition:opacity .25s}
 .lv-composed-piece .lv-w{display:block;width:100%;height:100%}
-.lv-composed-piece[data-dim]{opacity:.35}
+.lv-composed-piece[data-dim] .lv-w{opacity:.3;transition:opacity .25s}
 .lv-composed-piece[data-selected] .lv-w{filter:drop-shadow(1.5px 0 0 #91D5DD) drop-shadow(-1.5px 0 0 #91D5DD) drop-shadow(0 1.5px 0 #91D5DD) drop-shadow(0 -1.5px 0 #91D5DD)}
 
 /* ═══ Continuous workspace pass ═══ */
@@ -702,28 +678,10 @@
 .lv-ask-actions button[data-primary]{background:var(--label);color:#fff}
 .lv-ask-actions button[aria-pressed=true]{background:#fff;box-shadow:0 2px 6px rgb(0 0 0 / .12)}
 .lv-ask-actions button:disabled{opacity:.35}
-.lv-home{padding-bottom:180px}
-/* home stage */
-.lv-home-stage{position:relative;margin:10px calc(-1 * var(--pad)) 0;padding:0 var(--pad);min-height:300px;
-  background:radial-gradient(60% 55% at 50% 52%,#fff,rgb(255 255 255 / 0) 72%)}
-.lv-home-caption{margin:4px 0 0;text-align:center;font-size:13px;color:var(--label2)}
-.lv-home-empty{padding:90px 10px;text-align:center;color:var(--label2);font-size:15px}
-.lv-home-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 0}
-.lv-home-cmp figure{margin:0;display:grid;gap:6px}
-.lv-home-cmp figure>:first-child{aspect-ratio:3/4;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 8px 20px -12px rgb(0 0 0 / .25)}
-.lv-home-cmp figcaption{font-size:13px;color:var(--label2);text-align:center}
 .lv-home-swaps{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:8px 0}
 .lv-home-swaps button{flex:none;width:70px;height:84px;border-radius:14px;background:rgb(255 255 255 / .7)}
 .lv-home-swaps button .lv-w{display:block;width:100%;height:100%}
 .lv-home-swaps em{font-style:normal;font-size:13px;color:var(--label2)}
-.lv-home-row{margin-top:22px}
-.lv-home-row header{display:flex;align-items:baseline;justify-content:space-between}
-.lv-home-row h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em}
-.lv-home-row header button{font-size:15px;color:var(--label2);height:32px}
-.lv-home-row>div{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:8px var(--pad) 2px;margin:0 calc(-1 * var(--pad))}
-.lv-home-row>div>button{flex:none;width:96px;display:grid;gap:4px;text-align:left}
-.lv-home-mini{display:block;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 6px 14px -10px rgb(0 0 0 / .3)}
-.lv-home-row small{font-size:12px;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* coverflow */
 .lv-looks{padding:22px 0 140px}
 .lv-flow{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:20px calc(50% - 110px) 30px;transform-style:preserve-3d}
@@ -792,12 +750,6 @@
 
 /* ═══ Calm pass (2026-12-09): fewer floating layers, no halos, labels out of the picture ═══ */
 /* Home: the resting composer lives in the header, not over the content; it floats only while in use */
-.lv-home{position:relative}
-.lv-home .lv-askwrap[data-state=compact]{position:absolute;top:24px;right:var(--pad);left:auto;bottom:auto;z-index:5}
-.lv-home .lv-askwrap[data-state=compact] .lv-askbody{min-width:0;box-shadow:inset 0 0 0 .5px rgb(0 0 0 / .06);background:var(--fill);-webkit-backdrop-filter:none;backdrop-filter:none}
-.lv-home .lv-askwrap[data-state=compact] .lv-ask-row{height:36px;padding:0 12px}
-.lv-home .lv-askwrap[data-state=compact] .lv-ask-ph{font-size:14px;padding-right:0}
-.lv-home{padding-bottom:120px}
 /* Selection: a lift, not a cyan cut-out line */
 .lv-composed-piece[data-selected] .lv-w,.lv-drum [data-front] .lv-w,.lv-drum [aria-current] .lv-w{filter:drop-shadow(0 14px 18px rgb(28 36 52 / .2))}
 .lv-composed-piece[data-selected]{transform:translateY(-4px)}
@@ -842,45 +794,34 @@
   --g-blur-thick:blur(16px) saturate(2.1) brightness(1.04);
   --g-rim:inset 0 1px 0 rgb(255 255 255 / .95),inset 0 -1px 1px rgb(40 50 70 / .06),inset 0 0 0 .5px rgb(255 255 255 / .5);
   --g-lift:0 14px 30px -16px rgb(30 40 60 / .3),0 2px 6px -3px rgb(30 40 60 / .12);
-  --g-spec:radial-gradient(70% 50% at calc(50% + var(--lx) * 40%) calc(8% + var(--ly) * 8%),rgb(255 255 255 / .7),transparent 72%);
-  background:radial-gradient(120% 70% at 50% -10%,#fdfdff 0%,#eef1f6 46%,#e7eaf1 100%)}
-.lv-root{isolation:isolate}
-.lv-root::before{content:"";position:fixed;inset:-20vmax;z-index:-1;pointer-events:none;
-  background:radial-gradient(34vmax 34vmax at 12% 30%,#dde5f6,transparent 70%),radial-gradient(38vmax 38vmax at 92% 58%,#f0e2ef,transparent 70%),radial-gradient(36vmax 36vmax at 30% 96%,#dff0ec,transparent 70%);
-  animation:lv-field 30s ease-in-out infinite alternate}
-@keyframes lv-field{to{transform:translate3d(6vmax,-5vmax,0) rotate(8deg)}}
-@media (prefers-reduced-motion:reduce){.lv-root::before{animation:none}}
+  --g-spec:radial-gradient(70% 50% at calc(50% + var(--lx) * 40%) calc(8% + var(--ly) * 8%),rgb(255 255 255 / .7),transparent 72%);}
 
 /* regular glass */
-#root .lv-root :is(.lv-home-mini,.lv-flow-plate,.lv-me-setting,.lv-me-memory,.lv-me-facts,.lv-wish-facts,.lv-wish-vs figure,.lv-tr-day[data-on],.lv-home-cmp figure>:first-child,.lv-home-swaps button,.lv-look-panel){
+#root .lv-root :is(.lv-flow-plate,.lv-me-setting,.lv-me-memory,.lv-me-facts,.lv-wish-facts,.lv-wish-vs figure,.lv-tr-day[data-on],.lv-home-swaps button,.lv-look-panel){
   position:relative;isolation:isolate;background:var(--g-spec),var(--g-fill);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);box-shadow:var(--g-rim),var(--g-lift);border:0}
-#root .lv-root :is(.lv-home-mini,.lv-flow-plate,.lv-me-setting,.lv-me-memory,.lv-me-facts,.lv-wish-facts,.lv-wish-vs figure)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;padding:1px;
+#root .lv-root :is(.lv-flow-plate,.lv-me-setting,.lv-me-memory,.lv-me-facts,.lv-wish-facts,.lv-wish-vs figure)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;padding:1px;
   background:conic-gradient(from calc(var(--lx) * 90deg + 200deg),rgb(255 255 255 / .9),rgb(196 214 255 / .65),rgb(255 222 240 / .65),rgb(214 255 238 / .55),rgb(255 255 255 / .9));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:.7}
 .lv-me-facts{padding:14px 16px;border-radius:20px}
 .lv-me-memory,.lv-me-setting{border-radius:22px}
 
 /* thin glass: chips, small buttons, fields */
-#root .lv-root :is(.lv-ask-sug button,.lv-ask-actions button:not([aria-pressed=true]),.lv-fam-row .lv-fam,.lv-diag-btn,.lv-look-trip button,.lv-ask-stop,.lv-lensbar[data-scroll]>button:not([aria-pressed=true]),.lv-lensbar:not([data-scroll]),.lv-look-panel input[type=date]){
+#root .lv-root :is(.lv-ask-sug button,.lv-ask-actions button:not([aria-pressed=true]):not([data-primary]),.lv-fam-row .lv-fam,.lv-diag-btn,.lv-look-trip button,.lv-ask-stop,.lv-lensbar[data-scroll]>button:not([aria-pressed=true]),.lv-lensbar:not([data-scroll]),.lv-look-panel input[type=date]){
   background:linear-gradient(180deg,rgb(255 255 255 / .55),rgb(255 255 255 / .25));-webkit-backdrop-filter:blur(8px) saturate(1.8);backdrop-filter:blur(8px) saturate(1.8);box-shadow:inset 0 1px 0 rgb(255 255 255 / .9),inset 0 0 0 .5px rgb(255 255 255 / .5),0 4px 12px -8px rgb(30 40 60 / .3)}
 #root .lv-root .lv-lensbar:not([data-scroll]) .lv-lens-glass{background:rgb(255 255 255 / .92);box-shadow:0 4px 12px -4px rgb(30 40 60 / .28),inset 0 -1px 0 rgb(30 40 60 / .05)}
 
 /* thick glass: the composer and the dock */
 #root .lv-root .lv-askbody{background:var(--g-spec),var(--g-fill-thick);-webkit-backdrop-filter:var(--g-blur-thick);backdrop-filter:var(--g-blur-thick);box-shadow:var(--g-rim),var(--g-lift)}
-#root .lv-root .lv-askbody:not([data-state=compact]){background:var(--g-spec),linear-gradient(180deg,rgb(255 255 255 / .82),rgb(246 248 252 / .7))}
-.lv-home .lv-askwrap[data-state=compact] .lv-askbody{box-shadow:var(--g-rim),0 6px 16px -10px rgb(30 40 60 / .35)!important}
+#root .lv-root .lv-askwrap:not([data-state=compact]) .lv-askbody{background:var(--g-spec),linear-gradient(180deg,rgb(255 255 255 / .97),rgb(247 249 252 / .95))}
 .lv-dock-glass{background:radial-gradient(40% 120% at calc(50% + var(--lx) * 40%) 0%,rgb(255 255 255 / .6),transparent 70%),linear-gradient(180deg,rgb(255 255 255 / .5),rgb(240 243 250 / .32) 55%,rgb(255 255 255 / .42))!important;
   -webkit-backdrop-filter:blur(8px) saturate(2.3) brightness(1.05) contrast(1.04)!important;backdrop-filter:blur(8px) saturate(2.3) brightness(1.05) contrast(1.04)!important}
 .lv-dock .morph-light{fill:transparent!important;stroke:none!important;filter:none!important}
 .lv-dock-under path{fill:none!important;stroke:url(#lv-rim);stroke-width:1.4;filter:drop-shadow(0 14px 18px rgb(30 40 60 / .2))!important;transform:none!important}
 
 /* look plates: the composition fills its glass, centred — no empty lower half */
-.lv-home-mini,.lv-flow-plate{display:grid!important;place-items:stretch;padding:8px 6px}
-.lv-home-mini .look-thumbnail,.lv-flow-plate .look-thumbnail{width:100%;height:100%}
-.lv-home-row>div>button{width:112px}
-.lv-home-mini{border-radius:20px!important}
-.lv-home-row small{padding-left:4px;color:var(--label2)}
-#root .lv-root :is(.lv-home-mini,.lv-flow-plate) .look-thumbnail{width:100%;height:100%;max-width:none;aspect-ratio:auto;background:none;border:0;box-shadow:none}
+.lv-flow-plate{display:grid!important;place-items:stretch;padding:8px 6px}
+.lv-flow-plate .look-thumbnail{width:100%;height:100%}
+#root .lv-root .lv-flow-plate .look-thumbnail{width:100%;height:100%;max-width:none;aspect-ratio:auto;background:none;border:0;box-shadow:none}
 #root .lv-root .lv-lensbar[data-scroll]>button{border-radius:17px}
 #root .lv-root .lv-lensbar[data-scroll]>button[aria-pressed=true]{background:var(--label);color:#fff;box-shadow:0 6px 14px -8px rgb(16 21 32 / .6)}
 .lv-cv-head input::placeholder{color:var(--label);opacity:.8}
@@ -964,24 +905,12 @@
    Every screen is the same room: a pearl wall, a horizon, a soft reflective floor, light from above.
    Things rest on glass plinths in that room; controls are glass held in front of it; black is reserved for
    the one primary action and the current selection. Nothing else is solid. */
-.lv-root{background:linear-gradient(180deg,#f7f8fb 0%,#eef0f5 52%,#e4e7ee 62%,#eceef3 100%)}
-.lv-root::before{inset:0;background:
-  radial-gradient(60% 34% at calc(50% + var(--lx) * 6%) 0%,rgb(255 255 255 / .95),transparent 75%),
-  radial-gradient(30vmax 22vmax at 8% 40%,rgb(214 224 246 / .55),transparent 72%),
-  radial-gradient(30vmax 22vmax at 96% 52%,rgb(240 222 238 / .5),transparent 72%);animation:none}
-.lv-root::after{content:"";position:fixed;left:-30%;right:-30%;bottom:0;height:42vh;z-index:-1;pointer-events:none;
-  background:
-    linear-gradient(180deg,rgb(255 255 255 / .0),rgb(255 255 255 / .55) 2px,rgb(255 255 255 / 0) 22%),
-    radial-gradient(50% 60% at 50% 0%,rgb(255 255 255 / .7),transparent 70%),
-    repeating-linear-gradient(90deg,rgb(120 130 150 / .045) 0 1px,transparent 1px 64px),
-    linear-gradient(180deg,#e6e9f0,#dfe3ea);
-  transform:perspective(500px) rotateX(58deg);transform-origin:50% 100%}
 
 /* glass plinths: compositions stand on something */
-#root .lv-root :is(.lv-home-stage,.lv-stage-wrap)::after{content:"";display:block;position:absolute;left:12%;right:12%;bottom:-2px;height:34px;border-radius:50%;pointer-events:none;z-index:0;
+#root .lv-root .lv-stage-wrap::after{content:"";display:block;position:absolute;left:12%;right:12%;bottom:-2px;height:34px;border-radius:50%;pointer-events:none;z-index:0;
   background:radial-gradient(closest-side,rgb(255 255 255 / .85),rgb(255 255 255 / .25) 70%,transparent),radial-gradient(closest-side at 50% 70%,rgb(40 50 70 / .16),transparent);
   box-shadow:inset 0 1px 0 rgb(255 255 255 / .95),0 12px 18px -12px rgb(30 40 60 / .35)}
-.lv-home-stage>*,.lv-stage-wrap>*{position:relative;z-index:1}
+.lv-stage-wrap>*{position:relative;z-index:1}
 #root .lv-root .lv-tr-look{position:relative;padding:8px 4px 14px;border-radius:24px;background:var(--g-spec),var(--g-fill);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);box-shadow:var(--g-rim),var(--g-lift)}
 
 /* calendar: a glass sheet held in the room */
@@ -1075,7 +1004,6 @@
 #root .lv-root .lv-closet .lv-caption{margin-top:-18px}
 #root .lv-root .lv-shelf[data-compact]{margin:12px 10px 0;padding:8px 0 10px;border-radius:24px;background:var(--g-spec),var(--g-fill);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);box-shadow:var(--g-rim),var(--g-lift)}
 #root .lv-root .lv-shelf[data-compact] .lv-shelf-plank{display:none}
-.lv-home{padding-bottom:150px!important}
 
 /* one heading scale: every screen title is the same size and weight */
 #root .lv-root :is(.lv-kword,.lv-home-head h1,.lv-count span:first-child,.lv-arch-month b){font-size:34px!important;font-weight:750!important;letter-spacing:-.045em!important;line-height:1.05}

@@ -43,6 +43,14 @@
 
 ## 작업 기록
 
+### 2026-12-10 · Living 공간 규칙(room.css)과 기준 화면 Home 재작성 (`design/liquid-polish`, 운영 미반영)
+- 목적: 화면마다 덧칠된 스타일(8겹)을 멈추고, 공간 규칙을 먼저 정한 뒤 기준 화면 하나를 처음부터 다시 쓴다.
+- 규칙(`living/room.css`): 왼쪽 위 Key Light 한 방향 · 옷 뒤에 받침/판/유리 금지, 모든 옷은 같은 그림자(`--obj-shadow`) · 유리는 조작부에만 · Ink는 주 동작과 선택에만 · 글자 4단계(34/17/15/13), 묶음은 카드 대신 글자와 가는 선.
+- Home(`living/home.css`, 클래스 `hm-*`): 오늘 코디를 360px로 크게, 설명은 왼쪽 정렬 2단(종류/이름), 최근 입은 옷·저장 코디는 상자 없이 한 줄로, 여행·위시는 가는 선 목록. living.css의 Home 규칙과 바닥 격자·Home 받침대는 삭제.
+- 함께 고침: 결과 화면 '적용' 버튼이 흰 글자만 보이던 문제, 펼친 요청 창 뒤로 내용이 비치던 문제, 코디 조각 선택 시 나머지 흐리게가 적용 안 되던 문제.
+- 검증: 390 브라우저 에뮬레이션(요청→결과→비교→조각 선택) 오류 없음, lint·test·typecheck·build:alpha 통과. 실기기 미검증.
+- 미해결: 나머지 7개 화면은 아직 옛 규칙(받침대·유리 카드)을 쓴다 — Home 승인 후 같은 규칙으로 하나씩 옮긴다.
+
 ### 2026-12-09 · Living Atelier · Continuous Workspace 4차 (`design/liquid-polish`, 운영 미반영)
 - 변경: 새 `living/{Ask,Composed,Looks}.tsx`, `living/{Home,Travel,Wish,Living,Closet,Drum}.tsx`, `living/living.css`.
 - 홈: 상황에 따라 무대가 바뀜(AI 결과 > 오늘 기록·계획 > 만들던 코디 > 최근 착용). 형태가 바뀌는 입력부(접힘→펼침·제안→처리→결과·도구). 요청은 기존 온디바이스 에이전트 `executeOutfit`/`reviseOutfit`(고정 유지) 실행, 처리 단계는 에이전트가 실제 호출한 도구 기록. 결과: 비교·수정·적용·저장(saveLook)·되돌리기, 옷 탭 → 고정/바꾸기. 키보드 높이만큼 입력부가 올라감(visualViewport).

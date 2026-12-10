@@ -9,6 +9,8 @@ import { fly } from '../core/interaction/dom';
 import { haptic } from '../ui/haptics';
 import { DockCtx, layTools, type DockTools } from './dock';
 import './living.css';
+import './room.css';
+import './home.css';
 import Closet from './Closet';
 const Canvas = lazy(() => import('./Canvas'));
 const Archive = lazy(() => import('./Archive'));

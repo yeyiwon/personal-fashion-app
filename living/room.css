@@ -1,0 +1,32 @@
+/* ═══════════ The room ═══════════
+   One space for every screen. These rules come before any screen style:
+
+   1. Light   — a single key light from the upper left. The wall is pearl (#F4F7FC) lit from there,
+                with a cool opal spill on the right and a low iris warmth near the floor (Key Light, adopted 12-05).
+   2. Objects — clothes hang in that light. They never stand on a plinth, box or glass plate: nothing is put
+                behind a garment. Every garment casts the same shadow, down and to the right (--obj-shadow).
+   3. Glass   — only things you operate are glass: dock, composer, chips, sheets. Content is never boxed.
+   4. Ink     — #101520 is the one solid: the primary action of a moment and the current selection.
+   5. Type    — four sizes only. Display 34 · Title 17 · Body 15 · Meta 13. Groups are made with type and
+                hairlines, not cards. Dates and counts use tabular figures. */
+
+.lv-root{
+  --wall:#F4F7FC;
+  --ink:#101520; --slate:#293244; --opal:#91D5DD; --iris:#BEB6E4; --mist-blue:#C6D2E4;
+  --t-display:34px; --t-title:17px; --t-body:15px; --t-meta:13px;
+  --c-1:#101520; --c-2:rgb(41 50 68 / .62); --c-3:rgb(41 50 68 / .38);
+  --rule:rgb(41 50 68 / .1);
+  --obj-shadow:drop-shadow(1px 2px 1.5px rgb(30 38 56 / .14)) drop-shadow(10px 18px 16px rgb(30 38 56 / .13));
+  --obj-shadow-small:drop-shadow(.5px 1px 1px rgb(30 38 56 / .14)) drop-shadow(4px 8px 7px rgb(30 38 56 / .12));
+  isolation:isolate;
+  background:var(--wall);
+}
+.lv-root::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(70% 46% at 8% -4%,#fff 0%,rgb(255 255 255 / .85) 30%,transparent 70%),
+    radial-gradient(52% 40% at 104% 34%,rgb(145 213 221 / .22),transparent 72%),
+    radial-gradient(70% 34% at 30% 108%,rgb(190 182 228 / .26),transparent 70%),
+    linear-gradient(180deg,#F7F9FD 0%,#F1F4FA 60%,#ECEFF7 100%);
+}
+.lv-root::after{content:none}
