@@ -65,3 +65,72 @@
 .hm-thread-objs .lv-w{display:block;width:100%;height:100%}
 
 .hm :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+/* backdrop words exist for the variants only */
+.hm-backdrop{display:none}
+
+/* ═══ Variant: studio — a seamless photo-studio sweep, the look reflected on a glossy floor ═══ */
+.hm[data-variant=studio] .hm-head{position:relative;z-index:3}
+.hm[data-variant=studio] .hm-title{font-weight:300;letter-spacing:-.03em}
+.hm[data-variant=studio] .hm-stage{margin:-64px -20px 0;padding:96px 12px 0;height:560px;overflow:hidden;isolation:isolate}
+.hm[data-variant=studio] .hm-backdrop{display:block;position:absolute;inset:0;z-index:-1;
+  background:
+    radial-gradient(70% 40% at 50% 74%,rgb(255 255 255 / .95),transparent 70%),
+    radial-gradient(90% 60% at 50% 18%,#fff,rgb(255 255 255 / 0) 70%),
+    linear-gradient(180deg,#e9edf4 0%,#f6f8fb 46%,#dfe4ec 70%,#eef1f6 100%)}
+.hm[data-variant=studio] .hm-backdrop::before{content:"";position:absolute;left:-10%;right:-10%;top:68%;height:2px;
+  background:linear-gradient(90deg,transparent,rgb(255 255 255 / .9) 30%,rgb(198 210 228 / .9) 50%,rgb(255 255 255 / .9) 70%,transparent);filter:blur(1px)}
+.hm[data-variant=studio] .hm-backdrop::after{content:"";position:absolute;left:0;right:0;bottom:0;height:32%;
+  background:linear-gradient(180deg,rgb(190 182 228 / .12),rgb(145 213 221 / .1) 60%,transparent)}
+.hm[data-variant=studio] .hm-numeral{position:absolute;right:-6px;top:58px;font-size:230px;font-weight:200;letter-spacing:-.08em;line-height:.8;
+  background:linear-gradient(180deg,#fff 10%,#c6d2e4 60%,#e8ecf3);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 1px 0 rgb(255 255 255 / .9)) drop-shadow(0 -1px 0 rgb(41 50 68 / .08))}
+.hm[data-variant=studio] .hm-word{display:none}
+.hm[data-variant=studio] .lv-composed{-webkit-box-reflect:below 2px linear-gradient(transparent 62%,rgb(255 255 255 / .28))}
+.hm[data-variant=studio] .lv-composed-piece{filter:drop-shadow(0 22px 20px rgb(30 38 56 / .12))}
+.hm[data-variant=studio] .hm-caption{position:absolute;left:28px;bottom:34px;margin:0;z-index:2}
+.hm[data-variant=studio] .hm-caption b{font-size:22px;font-weight:600;letter-spacing:-.03em}
+.hm[data-variant=studio] .hm-shelf{margin-top:20px}
+
+/* ═══ Variant: editorial — the day's word set huge behind the clothes; black and pearl only ═══ */
+.hm[data-variant=editorial] .hm-head{padding-right:0}
+.hm[data-variant=editorial] .hm-title{display:none}
+.hm[data-variant=editorial] .hm-date{font-size:var(--t-body);font-weight:600;color:var(--c-1)}
+.hm[data-variant=editorial] .hm-stage{margin-top:0;isolation:isolate}
+.hm[data-variant=editorial] .hm-backdrop{display:block;position:absolute;left:14px;right:0;top:-6px;z-index:-1;pointer-events:none}
+.hm[data-variant=editorial] .hm-word{display:block;font-size:148px;font-weight:800;letter-spacing:-.075em;line-height:.86;color:var(--ink)}
+.hm[data-variant=editorial] .hm-numeral{position:absolute;right:22px;top:4px;font-size:15px;font-weight:600;color:var(--c-1);font-variant-numeric:tabular-nums}
+.hm[data-variant=editorial] .hm-numeral::before{content:"No. "}
+.hm[data-variant=editorial] .lv-composed{margin-top:92px}
+.hm[data-variant=editorial] .lv-composed-piece{filter:drop-shadow(0 18px 22px rgb(16 21 32 / .18))}
+.hm[data-variant=editorial] .hm-caption{margin:8px 8px 0;display:flex;align-items:baseline;gap:10px;border-top:2px solid var(--ink);padding-top:10px}
+.hm[data-variant=editorial] .hm-caption b{font-size:22px;font-weight:700;letter-spacing:-.03em;order:-1}
+.hm[data-variant=editorial] .hm-shelf{border-top:2px solid var(--ink);margin-top:40px}
+.hm[data-variant=editorial] .hm-shelf h2{font-size:22px;font-weight:700;letter-spacing:-.03em}
+
+/* ═══ Variant: lookbook — quiet luxury. Small precise type, one studio-grey ground for every look, no shadows ═══ */
+.hm[data-variant=lookbook]{--studio:linear-gradient(180deg,#eef0f4,#e6e9ef)}
+.hm[data-variant=lookbook] .hm-head{gap:0;padding-right:140px}
+.hm[data-variant=lookbook] .hm-date{font-size:12px;letter-spacing:.01em}
+.hm[data-variant=lookbook] .hm-title{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.hm[data-variant=lookbook] .lv-askwrap[data-state=compact] .lv-askbody{background:var(--ink)!important;box-shadow:0 8px 18px -10px rgb(16 21 32 / .55)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.hm[data-variant=lookbook] .lv-askwrap[data-state=compact] .lv-ask-ph,.hm[data-variant=lookbook] .lv-askwrap[data-state=compact] svg{color:#fff}
+.hm[data-variant=lookbook] .hm-stage{margin:18px -20px 0;padding:22px 14px 0;background:var(--studio)}
+.hm[data-variant=lookbook] .lv-composed-piece{filter:none}
+.hm[data-variant=lookbook] .hm-caption{display:flex;justify-content:space-between;align-items:baseline;margin:0 -14px;padding:14px 20px 16px;background:var(--studio)}
+.hm[data-variant=lookbook] .hm-caption b{font-size:var(--t-body);font-weight:600;order:-1}
+.hm[data-variant=lookbook] .hm-caption span{font-size:12px}
+.hm[data-variant=lookbook] .hm-shelf{margin-top:30px;padding-top:0;border-top:0}
+.hm[data-variant=lookbook] .hm-shelf h2{font-size:var(--t-body);font-weight:600}
+.hm[data-variant=lookbook] .hm-shelf h2 span{font-weight:400}
+.hm[data-variant=lookbook] .hm-shelf header button{font-size:var(--t-meta)}
+.hm[data-variant=lookbook] .hm-shelf>div{gap:4px;margin-top:8px}
+.hm[data-variant=lookbook] .hm-shelf>div>button{width:128px;gap:8px}
+.hm[data-variant=lookbook] .hm-look{height:160px;padding:12px 8px;background:var(--studio);border-radius:2px}
+.hm[data-variant=lookbook] .hm-look .look-thumbnail img{filter:none}
+.hm[data-variant=lookbook] .hm-shelf small{padding-left:0;font-size:12px;color:var(--c-1)}
+.hm[data-variant=lookbook] .hm-threads{border-top:0;margin-top:30px}
+.hm[data-variant=lookbook] .hm-threads li+li{border-top:1px solid var(--rule)}
+.hm[data-variant=lookbook] .hm-thread-text b{font-size:var(--t-body);font-weight:600}
+.hm[data-variant=lookbook] .hm-thread-objs>span{filter:none}
+.hm[data-variant=lookbook] .hm-thread-objs{background:var(--studio);width:104px;height:96px;border-radius:2px;padding:6px 8px 6px 0}

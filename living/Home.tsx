@@ -112,13 +112,16 @@ export default function Home({ go, look, setLook }: { go: Go; look: string[]; se
 
   const [capMeta, capTitle] = stage ? (stage.label.includes(' · ') ? [stage.label.slice(0, stage.label.indexOf(' · ')), stage.label.slice(stage.label.indexOf(' · ') + 3)] : ['', stage.label]) : ['', ''];
 
-  return <section className="hm" data-ask={ask}>
+  const variant = new URLSearchParams(location.search).get('hv') ?? undefined;
+
+  return <section className="hm" data-ask={ask} data-variant={variant}>
     <header className="hm-head">
       <p className="hm-date">{d.getMonth() + 1}월 {d.getDate()}일 {['일', '월', '화', '수', '목', '금', '토'][d.getDay()]}요일</p>
       <h1 className="hm-title">{result ? '제안' : worn.length || plan ? '오늘' : look.length ? '이어서' : '오늘'}</h1>
     </header>
 
     <div className="hm-stage">
+      <div className="hm-backdrop" aria-hidden="true"><span className="hm-numeral">{d.getDate()}</span><span className="hm-word">{result ? '제안' : '오늘'}</span></div>
       <AnimatePresence mode="popLayout" initial={false}>
         {stage ? (compare && result && base ? <motion.div key="cmp" className="hm-cmp" initial={{ opacity: 0, scale: .96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
           <figure><LookThumbnail items={pick(base.ids)} /><figcaption>{base.label}</figcaption></figure>
