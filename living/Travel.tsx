@@ -5,7 +5,7 @@
 // immediately. "챙길 옷" opens the suitcase in the same space; each piece shows ticks for the days it is worn.
 // Weather appears only when the trip has a real forecast stored by the planner.
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PiCheckLight, PiPushPinFill } from 'react-icons/pi';
 import { useStudio, type StudioGarment } from '../studio';
 import { includesDay, outfitAt, packingIds, useJourneys, type Journey } from '../journeys';
@@ -47,6 +47,9 @@ export default function Travel({ home }: { home: () => void }) {
   const dayPins = trip && day ? trip.pins?.[day] ?? [] : [];
   const cur = piece ? byId.get(piece) : undefined;
   const swaps = cur ? rankReplacements(garments.filter(g => g.category === cur.category && !dayIds.includes(g.id)), pick(dayIds).filter(g => g.id !== cur.id)).slice(0, 6) : [];
+  // Open on a day, never on a row of thin columns: today if the trip is on, otherwise its first day.
+  const opened = useRef(false);
+  useEffect(() => { if (opened.current || !list.length) return; opened.current = true; setDay(list.includes(now) ? now : list[0]!); }, [list.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const choose = (d: string | null, el?: HTMLElement) => { setDay(d); setPiece(null); setPanel(p => (p === 'case' ? p : null)); setSaid(null); el?.scrollIntoView({ inline: 'center', behavior: reduced ? 'auto' : 'smooth', block: 'nearest' }); };
   const aiDay = () => {
     if (!trip || !day) return;
@@ -85,7 +88,7 @@ export default function Travel({ home }: { home: () => void }) {
       {list.map(d => { const ids = outfitAt(trip, d, 'day'), on = day === d, wx = trip.forecast?.[d];
         return <motion.div layout key={d} role="option" aria-selected={on} className="lv-tr-day" data-on={on || undefined} data-dim={(day && !on) || undefined} transition={{ layout: { type: 'spring', stiffness: 300, damping: 30 } }}>
           <button type="button" className="lv-tr-date" onClick={e => choose(on ? null : d, (e.currentTarget.parentElement as HTMLElement))}><b>{Number(d.slice(8))}</b>{WD[new Date(d + 'T12:00:00').getDay()]}{wx && <span className="lv-tr-wx">{Math.round(wx.low)}°/{Math.round(wx.high)}°</span>}</button>
-          {on ? <Composed items={pick(ids)} height={250} onPiece={id => setPiece(p => (p === id ? null : id))} selected={piece} dim={piece ? ids.filter(x => x !== piece) : []} />
+          {on ? <Composed items={pick(ids)} height={360} onPiece={id => setPiece(p => (p === id ? null : id))} selected={piece} dim={piece ? ids.filter(x => x !== piece) : []} />
             : <button type="button" className="lv-tr-look" onClick={e => choose(d, (e.currentTarget.parentElement as HTMLElement))} aria-label={`${fmt(d)} 코디 열기`}>{pick(ids).slice(0, 3).map(g => <span key={g.id}><Weighted g={g} /></span>)}{!ids.length && <em>코디 없음</em>}</button>}
           {on && dayPins.length > 0 && <span className="lv-tr-pins"><PiPushPinFill aria-hidden="true" /> {dayPins.length}벌 고정</span>}
         </motion.div>; })}

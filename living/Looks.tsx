@@ -66,7 +66,7 @@ export default function Looks({ go, setLook }: { go: Go; setLook: (ids: string[]
       {!look ? <motion.div key="flow" className="lv-flow" ref={rail} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: .96 }}>
         {outfits.map((o, i) => <button key={o.id} type="button" className="lv-flow-card" aria-label={o.name + (i === center ? ' 열기' : '')}
           onClick={e => { if (i === center) setOpen(o.id); else (e.currentTarget as HTMLElement).scrollIntoView({ inline: 'center', behavior: 'smooth', block: 'nearest' }); }}>
-          <span className="lv-flow-plate"><LookThumbnail items={pick(o.garmentIds)} /></span><span className="lv-flow-name">{o.name}</span>
+          <span className="lv-flow-plate"><LookThumbnail items={pick(o.garmentIds)} /></span><i className="lv-flow-plinth" aria-hidden="true" /><span className="lv-flow-name">{o.name}</span>
         </button>)}
       </motion.div> : <motion.div key={'open' + look.id} className="lv-look-open" initial={{ opacity: 0, scale: .92, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 24 }}>
         <h2>{look.name}</h2>
@@ -86,6 +86,8 @@ export default function Looks({ go, setLook }: { go: Go; setLook: (ids: string[]
         </AnimatePresence>
       </motion.div>}
     </AnimatePresence>
+    {!look && outfits.length > 1 && <nav className="lv-looks-index" aria-label="모든 저장 코디">{outfits.map((o, i) => <button key={o.id} type="button" aria-current={i === center || undefined} aria-label={o.name}
+      onClick={() => rail.current?.children[i]?.scrollIntoView({ inline: 'center', behavior: 'smooth', block: 'nearest' })}><LookThumbnail items={pick(o.garmentIds)} /></button>)}</nav>}
   </section>;
 }
 
