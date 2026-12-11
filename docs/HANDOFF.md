@@ -43,6 +43,11 @@
 
 ## 작업 기록
 
+### 2026-12-11 · 운영 배포 (`design/liquid-polish` → `main`, 사용자 승인)
+- `main` 43f3fe8 → 54554a6 fast-forward. 운영 deployment `dpl_5Q9bdrmwasGQGLxxyAsqkLESYapQ` READY, alias `personal-fashion-app.vercel.app` 연결, 커밋 SHA 일치.
+- 롤백 지점: 직전 운영 `dpl_2MY3c61nPdnrAaHTxTySGV8D5Fth` (43f3fe8).
+- Smoke: 운영 `/` 200, `/api/weather` 응답(입력 검증 400 정상), 배포 후 런타임 오류 0건. 배포 전 동일 커밋으로 375·390·430·1280 × 13개 경로 오류 없음. 실기기 미검증.
+
 ### 2026-12-10 · living.css 덧칠 정리 (`design/liquid-polish`)
 - 방법: postcss 스크립트로 증명 가능한 것만 삭제 — ① 소스 어디에도 없는 클래스를 쓰는 선택자, ② 같은 선택자가 뒤에서 같은 속성을 다시 정해 덮어써진 선언, ③ `#root .lv-root` 덮어쓰기가 있는 기본 규칙의 같은 속성, ④ 비게 된 규칙.
 - 결과: living.css 976 → 829줄, 선언 286개·선택자 106개·규칙 136개 삭제. (하단바·홈은 앞서 dock.css·home.css로 분리)
