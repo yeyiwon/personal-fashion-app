@@ -396,8 +396,9 @@
 }
 #root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,
 #root.bello-app-shell .agent-composer.agent-composer,.garment-tools-position .garment-tools{
-  --hybrid-back:blur(12px) saturate(.92);
-  background:var(--hybrid-film),rgb(250 250 248 / .73);
+  /* Evolution 12-12: thinner and clearer than 12-05 — less milk, more light passing through, colour kept (saturate>1). */
+  --hybrid-back:blur(22px) saturate(1.4);
+  background:var(--hybrid-film),rgb(250 250 248 / .66);
   backdrop-filter:var(--hybrid-back);-webkit-backdrop-filter:var(--hybrid-back);
   box-shadow:var(--control-edge),var(--control-lift)
 }
@@ -428,7 +429,10 @@
 #root .chat-prompts button:hover {color:#47434c}
 #root .chat-prompts button:focus-visible {outline:2px solid var(--brand-ink);outline-offset:-2px;border-radius:5px}
 @media (prefers-reduced-motion:no-preference) {
+  .living-signature[data-active=true][data-settled=true]:not([data-small]) svg {animation:signature-breath 6s ease-in-out infinite}
+  .living-signature[data-active=true][data-settled=true]:not([data-small]) rect {animation:signature-lens 10s linear infinite;transform-box:view-box}
   .living-signature[data-active=true][data-moment=typing] {animation:signature-ack .38s ease-out}
+  .living-signature[data-active=true][data-moment=thinking] {animation:signature-breath 3s ease-in-out infinite}
   .living-signature[data-active=true][data-moment=outfit] {animation:signature-ack .48s ease-out}
 }
 @keyframes signature-breath {50%{translate:0 -.7px;scale:1.009}}
@@ -447,4 +451,5 @@
 .focus-layer[data-exiting] .focus-glass{visibility:visible;pointer-events:none}
 #root .focus-layer[data-exiting] .focus-input{transition:top .36s var(--soft-easing),left .36s var(--soft-easing),width .36s var(--soft-easing)}
 .intake-dialog:has(.intake-panel[data-closing]) .ui-backdrop{opacity:0;transition:opacity .28s ease-out}
-
+/* Soft Opal send (approved 12-05: contrast 13% · shine 22%) */
+#root.bello-app-shell .agent-composer .brief-input .composer-send:enabled .send-disc{background:linear-gradient(145deg,#f5f3f6 0%,#d8d6dc 78%);color:var(--brand-ink);box-shadow:inset 0 1px rgb(255 255 255 / 22%)}

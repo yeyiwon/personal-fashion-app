@@ -115,8 +115,8 @@ export default function LivingWardrobe<T extends Piece>({items:garments,scope='c
         </div><div className="elastic-actions"><button onClick={()=>{setDraft(noFilter);setFilters(noFilter);setDrill('');setLimit(24);}}>초기화</button><button onClick={()=>{setFilters(draft);setDrill('');setLimit(24);setOpened(false);filterButton.current?.focus();}}>필터 적용</button></div></div></div>
     </div>
     <div className="density-row">
-      {drill&&display==='갤러리'&&!selecting?<button ref={backButton} className="category-back" onClick={overview} aria-label="전체 컬렉션으로 돌아가기"><Icon name="back" size={15}/>{categoryName(drill)}</button>:<span>{selecting?'코디할 옷 선택':query||active?'검색 결과':''}</span>}
-      {(selecting||query||active>0||(drill&&display==='갤러리'))&&<small aria-live="polite">{shown.length}벌</small>}
+      {drill&&display==='갤러리'&&!selecting?<button ref={backButton} className="category-back" onClick={overview} aria-label="전체 컬렉션으로 돌아가기"><Icon name="back" size={15}/>{categoryName(drill)}</button>:<span>{selecting?'코디할 옷 선택':query||active?'검색 결과':'전체 의류'}</span>}
+      <small aria-live="polite">{shown.length}벌</small>
       {!selecting&&<SegmentedControl label="옷장 보기" value={view} options={(['전체 조망','갤러리'] as const).map(value=>({value,label:<span title={value}><span className="sr-only">{value}</span>{value==='갤러리'?<PiGridFour aria-hidden="true"/>:<PiLayout aria-hidden="true"/>}</span>}))} change={v=>{if(v===view)return;if(v==='전체 조망')overview();else{setDrill('');zoom('갤러리');}}}/>}
     </div>
     {Object.values(filters).some(Boolean)&&<button className="applied-filter" onClick={()=>{setDraft(filters);setOpened(true);}}>{Object.values(filters).filter(Boolean).map(v=>v==='기타'?'소품':v).join(' · ')} <Icon name="settings" size={15}/></button>}
@@ -132,7 +132,7 @@ export default function LivingWardrobe<T extends Piece>({items:garments,scope='c
             {back&&<div key={back.id} className="stack-back">{photo(back)}</div>}
             <div key={front.id} className="stack-front">{photo(front)}</div>
           </div>
-          <span className="collection-caption">{categoryName(category)}<small><b>{items.length}</b>벌</small></span>
+          <span className="collection-caption">{categoryName(category)}<small>{items.length}벌</small></span>
         </button>;
       })}
     </div>:<div ref={grid} className="wc-grid density-grid" data-category-zoom={currentGroup?true:undefined} data-open={openAt>=0||undefined}>

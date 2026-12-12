@@ -17,19 +17,19 @@
 
 /* ── B: collections without slabs ─────────────────────────────────────────── */
 /* The frame stays (it carries the semantic-zoom morph) but becomes an optical edge, not a fill. */
-#root .living-wardrobe .category-frame{
+html:not([data-optics=a]) #root .living-wardrobe .category-frame{
   border-radius:var(--collection-frame-radius);
   background:rgb(255 255 255 / .22);
   box-shadow:var(--optic-rim);
 }
 /* A ground of light under each stack, and a contact shadow where the garment meets it. */
-#root .wardrobe-map>button>.collection-stack::before,
-#root .wardrobe-map>button>.collection-stack::after{content:"";position:absolute;pointer-events:none;z-index:-1}
-#root .wardrobe-map>button>.collection-stack::before{inset:-4% 0 -6%;background:var(--optic-ground)}
+html:not([data-optics=a]) #root .wardrobe-map>button>.collection-stack::before,
+html:not([data-optics=a]) #root .wardrobe-map>button>.collection-stack::after{content:"";position:absolute;pointer-events:none;z-index:-1}
+html:not([data-optics=a]) #root .wardrobe-map>button>.collection-stack::before{inset:-4% 0 -6%;background:var(--optic-ground)}
 /* In the overview the frame dissolves: only a catch of light on its upper-left edge remains.
    It regains its edge while it morphs into the gallery (the frame is the zoom's shared element). */
-#root .living-wardrobe .wardrobe-map .category-frame{background:none;box-shadow:none}
-#root .wardrobe-map>button>.collection-stack::after{
+html:not([data-optics=a]) #root .living-wardrobe .wardrobe-map .category-frame{background:none;box-shadow:none}
+html:not([data-optics=a]) #root .wardrobe-map>button>.collection-stack::after{
   left:20%;right:16%;bottom:1%;height:9%;border-radius:50%;
   background:radial-gradient(closest-side,var(--optic-contact),transparent);filter:blur(2px);
   transition:scale .22s var(--soft-easing),opacity .22s var(--soft-easing);

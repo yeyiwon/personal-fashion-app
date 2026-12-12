@@ -43,6 +43,15 @@
 
 ## 작업 기록
 
+### 2026-12-12 · Original Identity Recovery PHASE 01 — 옷장 메인·공통 내비 (`design/identity-recovery`, 운영 미반영)
+- 기준: brand-and-design.md(12-05 승인) + 43f3fe8 빌드. 현재(54554a6)와 375·390·430에서 비교.
+- 원인: 12-08 STEP 06~08의 재질 층(`ui/liquidGlass.css`·`opticalMaterial.css`·`tactileMaterial.css`)이 `?optics=b`를 기본값으로 덮어씀 → Ink 활성 Dock·세그먼트·보기 전환이 흰색으로, 카테고리 Optical Frame이 사라짐. 그 외 직접 변경: MY 진입 안경 심볼 → 사람 아이콘, '전체 의류' 제목 숨김, 카테고리 이름/수 배치 변경, Living Signature 대기 모션 삭제, Soft Opal 전송 버튼 교체, Optical Pocket 배경 블러 제거.
+- 복원: 승인 재질을 기본값으로(`livingOptics.ts` 기본 a, b·c는 `?optics=` 옵션으로 보존), STEP 06-B 판 제거 규칙은 b에서만, 안경 심볼·'전체 의류'·이름/수 배치·Signature 대기 모션·Soft Opal 전송·Pocket 블러 복원.
+- 발전(작게): Optical Frame을 반투명 진주 + 헤어라인으로 가볍게, 카테고리 이름 15/600·수 12 tabular, 떠 있는 조작부(Dock·Composer·Floating Tools) 유리를 더 얇고 맑게(blur 22·saturate 1.4·채움 .66).
+- 유지한 12-08 이후 개선: 옷 안에서 펼치는 상세 행, '함께 담기', 옷장 화면 유지(전환 속도), 작은 소품 여백, 화면 로딩 실패 복구 등 기능·성능 변경 전부. Living(#/living)·ML·Agent·Vision·iOS·인프라 코드는 건드리지 않음.
+- 검증: 승인/현재/복원 3안 × 375·390·430 비교, 조작 영상(승인·복원), 옷장 흐름 9단계 × 3너비 오류 없음, 4너비 × 13경로 smoke, lint·test·typecheck·build:alpha 통과. 실기기 미검증.
+- 범위 밖으로 남긴 차이: 홈 날씨 상세(체감·풍속·강수확률) 표시 변경, MY 상단 통계 카드 추가, 캘린더 월/주 전환 — 승인 후 다음 단계에서 판단.
+
 ### 2026-12-11 · 운영 배포 (`design/liquid-polish` → `main`, 사용자 승인)
 - `main` 43f3fe8 → 54554a6 fast-forward. 운영 deployment `dpl_5Q9bdrmwasGQGLxxyAsqkLESYapQ` READY, alias `personal-fashion-app.vercel.app` 연결, 커밋 SHA 일치.
 - 롤백 지점: 직전 운영 `dpl_2MY3c61nPdnrAaHTxTySGV8D5Fth` (43f3fe8).

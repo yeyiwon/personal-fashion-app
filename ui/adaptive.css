@@ -35,8 +35,9 @@
   opacity:var(--pocket-frost);
   visibility:hidden;
   pointer-events:none;
-  /* A three-item menu does not blur the whole wardrobe: a faint dim is enough to show where focus is. */
-  background:rgb(36 38 40 / .06);
+  background:rgba(245,243,240,.08);
+  -webkit-backdrop-filter:blur(8px);
+  backdrop-filter:blur(8px);
 }
 .wardrobe-pocket:is([data-open=true],[data-moving]) .pocket-backdrop {visibility:visible;pointer-events:auto}
 .pocket-surface {
