@@ -1,23 +1,7 @@
 /* Calendar & Style Archive (2026-12). PRODUCT styling on top of the calendar engine in ui/Calendar.tsx. */
-/* Month/week: a small segmented switch at the end of the month row. */
-#root .journal-month .lk-month{grid-template-columns:44px minmax(0,1fr) 44px auto}
-#root .journal-month .calendar-scale{display:flex;gap:2px;padding:3px;border-radius:16px;margin-left:4px;
-  background:rgb(255 255 255 / .45);box-shadow:inset 0 .5px 0 rgb(255 255 255 / .7),0 0 0 .5px rgb(44 36 64 / .09)}
-#root .journal-month .calendar-scale button{border:0;background:none;height:28px;min-width:32px;padding:0 9px;border-radius:13px;font:inherit;font-size:13px;color:rgb(36 38 40 / .6);
-  transition:background-color var(--motion-state),color var(--motion-state)}
-#root .journal-month .calendar-scale button[aria-pressed=true]{background:#fff;color:var(--brand-ink);font-weight:600;box-shadow:0 0 0 .5px rgb(44 36 64 / .1),0 2px 6px -3px rgb(52 42 84 / .3)}
 /* Planned only: an open ring in the place of the worn mark. */
 #root .lk-dates .day-plan-mark{position:absolute;left:50%;bottom:-1px;width:6px;height:6px;border-radius:50%;transform:translateX(-50%);
   box-shadow:inset 0 0 0 1.2px rgb(110 98 150 / .8);pointer-events:none}
-/* Week: a row of the seven days' looks under the dates. */
-#root .journal-month .week-looks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:6px 0 2px}
-#root .journal-month .week-looks>button{border:0;padding:3px;height:86px;border-radius:12px;background:rgb(255 255 255 / .38);overflow:hidden;display:grid;place-items:stretch;
-  box-shadow:0 0 0 .5px rgb(44 36 64 / .06);transition:box-shadow var(--motion-state),background-color var(--motion-state)}
-#root .journal-month .week-looks>button>*{width:100%;height:100%;min-height:0}
-#root .journal-month .week-looks>button[aria-pressed=true]{background:rgb(255 255 255 / .8);box-shadow:0 0 0 1px rgb(36 38 40 / .5)}
-#root .journal-month .week-looks>button[data-planned]>*{opacity:.5}
-#root .journal-month .week-looks>button[data-planned]{box-shadow:inset 0 0 0 1px rgb(110 98 150 / .35)}
-#root .journal-month .week-looks>button[data-empty]{background:rgb(255 255 255 / .18)}
 /* Plans in the day panel. */
 #root .journal-day .journal-plan .journal-entry-top small{color:rgb(110 98 150);font-weight:600}
 #root .journal-day .journal-plan-add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px}

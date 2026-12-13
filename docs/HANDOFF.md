@@ -43,6 +43,10 @@
 
 ## 작업 기록
 
+### 2026-12-13 · 기록 달력 월/주 분리 제거 (`design/identity-recovery`, 운영 미반영)
+- 사용자 지시(12-10, 12-13 재확인): 달력은 월 하나만. `ui/Calendar.tsx`에서 주간 보기·월/주 전환 버튼·제목 탭 전환·주간 코디 썸네일 줄을 제거하고 제목은 일반 텍스트로. 계획일의 빈 고리 표시는 유지(옷 이미지 아님). 관련 CSS(`ui/archive.css`) 삭제, 제목 글꼴은 `ui/productJournal.css`에서 그대로 적용.
+- 검증: 날짜 선택·이전/다음 달 정상, 전환 버튼 0개, 375·390·430 화면, 4너비 × 13경로 smoke, lint·test·typecheck·build:alpha 통과.
+
 ### 2026-12-13 · Spatial Depth & Visual Refinement — 내 옷장·직접 코디 (`design/identity-recovery`, 운영 미반영)
 - 범위: 내 옷장(page-closet)과 직접 코디(page-direct)만. 새 엔진·데모 없이 기존 Optical Material 토큰과 기존 상태(data-tools-open, aria-pressed, data-dragging)만 사용.
 - 빛과 깊이: 두 화면에서만 Key Light를 왼쪽 위로(`--optic-light-x:-.5`) — 그림자가 오른쪽 아래로. 깊이 3단 `--depth-far/rest/lift`를 모든 의류가 공유.

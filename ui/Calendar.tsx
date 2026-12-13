@@ -1,13 +1,11 @@
-import {Fragment,useLayoutEffect,useRef,useState} from 'react';
-import {dateAtNoon,localDate,shiftDate} from '../lookEngine';
+import {Fragment,useLayoutEffect,useRef} from 'react';
+import {dateAtNoon,localDate} from '../lookEngine';
 import {fashionColor} from '../fashionColors';
 import {livingMaterial,softTiming} from './livingMaterial';
-import {Button,IconButton} from './controls';
-import {PiCaretDown,PiCaretLeft,PiCaretRight} from 'react-icons/pi';
-import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
-import {flipChildren} from '../core/interaction/dom';
-export default function Calendar({value:active,change:setSelected,countForDay,colorForDay,dayTitle,planned,tripsForDay,trips=[],thumbForDay}:{
-  /** Week view only: the day's look, so the archive shows clothes and not just dots. */
+import {IconButton} from './controls';
+import {PiCaretLeft,PiCaretRight} from 'react-icons/pi';
+export default function Calendar({value:active,change:setSelected,countForDay,colorForDay,dayTitle,planned,tripsForDay,trips=[]}:{
+  /** Unused: the calendar is month-only and never shows clothes in its cells (kept so callers stay valid). */
   thumbForDay?:(day:string)=>{node:import('react').ReactNode;planned:boolean}|null;
   value:string;change:(day:string)=>void;countForDay:(day:string)=>number;colorForDay:(day:string)=>string|undefined;dayTitle:(day:string)=>string;planned?:(day:string)=>boolean;tripsForDay?:(day:string)=>string[];trips?:readonly {id:string;destination:string;start:string;end:string}[];
 }) {
@@ -18,12 +16,7 @@ export default function Calendar({value:active,change:setSelected,countForDay,co
     first.getMonth() + 1,
     0,
   ).getDate();
-  const [weekly,setWeeklyState]=useState(false);
-  const reduced=useReducedMotion();
-  // Month ↔ week is one continuous change: the chosen day's week stays under the finger and the other
-  // weeks fold into it (or grow out of it); the selection never moves.
-  const setWeekly=(next:boolean)=>{if(next===weekly)return;flipChildren(datesRef.current,'button[data-day],.trip-ribbon',()=>setWeeklyState(next),
-    {key:el=>el.dataset.day??('trip:'+el.textContent+':'+el.style.gridRow),anchor:active});};
+  // One view only: the month. No month/week split, no clothes in the cells (user decision 12-10, 12-13).
   const datesRef=useRef<HTMLDivElement>(null);
   const destination=useRef('');
   const travel=useRef<Animation|null>(null);
@@ -33,9 +26,8 @@ export default function Calendar({value:active,change:setSelected,countForDay,co
   const selectedFill = active === today ? '#242628' : selectedColor
     ? `color-mix(in srgb, ${selectedColor} 43%, transparent)`
     : 'var(--brand-opal)';
-  const offset=dateAtNoon(active).getDay();
-  const visibleDates=Array.from({length:weekly?7:count},(_,i)=>weekly?shiftDate(active,i-offset):month+'-'+String(i+1).padStart(2,'0'));
-  const leading=weekly?0:first.getDay();
+  const visibleDates=Array.from({length:count},(_,i)=>month+'-'+String(i+1).padStart(2,'0'));
+  const leading=first.getDay();
   const weeks=Array.from({length:Math.ceil((leading+visibleDates.length)/7)},(_,index)=>{
     const dates=visibleDates.slice(Math.max(0,index*7-leading),(index+1)*7-leading);
     const firstCol=index===0?leading:0;
@@ -82,25 +74,18 @@ export default function Calendar({value:active,change:setSelected,countForDay,co
     draw();const resize=new ResizeObserver(draw);resize.observe(grid);return ()=>resize.disconnect();
   });
   function move(delta: number) {
-    const d = weekly?dateAtNoon(shiftDate(active,7*delta)):new Date(first.getFullYear(), first.getMonth() + delta, 1, 12);
+    const d = new Date(first.getFullYear(), first.getMonth() + delta, 1, 12);
     setSelected(localDate(d));
 
   }
   return (
     <>
       <div className="lk-month">
-        <IconButton aria-label={weekly?'이전 주':'이전 달'} onClick={()=>move(-1)}><PiCaretLeft/></IconButton>
-        <h2><Button type="button" aria-label={first.getFullYear()+'년 '+(first.getMonth()+1)+'월 · '+(weekly?'월간 보기':'주간 보기')} aria-expanded={!weekly} onClick={()=>setWeekly(!weekly)}>
-          <span>{first.getFullYear()}년 {first.getMonth()+1}월</span><PiCaretDown size={14}/>
-        </Button></h2>
-        <IconButton aria-label={weekly?'다음 주':'다음 달'} onClick={()=>move(1)}><PiCaretRight/></IconButton>
-        {/* The month/week switch is a visible control, not a hidden tap on the title. Switching keeps the chosen day. */}
-        <div className="calendar-scale" role="group" aria-label="보기 단위">
-          <button type="button" aria-pressed={!weekly} onClick={()=>setWeekly(false)}>월</button>
-          <button type="button" aria-pressed={weekly} onClick={()=>setWeekly(true)}>주</button>
-        </div>
+        <IconButton aria-label='이전 달' onClick={()=>move(-1)}><PiCaretLeft/></IconButton>
+        <h2><span>{first.getFullYear()}년 {first.getMonth()+1}월</span></h2>
+        <IconButton aria-label='다음 달' onClick={()=>move(1)}><PiCaretRight/></IconButton>
       </div>
-      <div className="lk-dates" ref={datesRef} style={{gridTemplateRows}} data-weekly={weekly||undefined}>
+      <div className="lk-dates" ref={datesRef} style={{gridTemplateRows}}>
         <span className="calendar-lens" aria-hidden="true"><i style={{backgroundColor:selectedFill}}/></span>
         {['일', '월', '화', '수', '목', '금', '토'].map((w) => (
           <span className="lk-wday" key={w}>
@@ -144,13 +129,6 @@ export default function Calendar({value:active,change:setSelected,countForDay,co
           style={{gridColumn:(left+1)+' / '+(right+1),gridRow:row+1+track}}>{trip.destination}</span>)}</Fragment>;
         })}
       </div>
-      {/* Week: the looks of the seven days in a row under the dates, worn or planned (a plan is drawn faint). */}
-      <AnimatePresence initial={false}>{weekly&&thumbForDay&&<motion.div key="week-looks" className="week-looks" role="group" aria-label="이번 주 코디"
-        initial={reduced?{opacity:0}:{opacity:0,height:0,y:-8}} animate={{opacity:1,height:'auto',y:0}} exit={reduced?{opacity:0}:{opacity:0,height:0,y:-8}}
-        transition={{duration:reduced?.1:.36,ease:[.3,.7,.2,1]}} style={{overflow:'hidden'}}>{visibleDates.map(date=>{
-        const thumb=thumbForDay(date);
-        return <button type="button" key={date} aria-pressed={date===active} data-planned={thumb?.planned||undefined} data-empty={!thumb||undefined}
-          aria-label={dayTitle(date)+(thumb?(thumb.planned?' 예정 코디':' 착용 코디'):' 기록 없음')} onClick={()=>setSelected(date)}>{thumb?.node}</button>;})}</motion.div>}</AnimatePresence>
     </>
   );
 }
