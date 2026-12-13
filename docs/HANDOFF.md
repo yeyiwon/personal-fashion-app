@@ -43,6 +43,13 @@
 
 ## 작업 기록
 
+### 2026-12-13 · Spatial Depth & Visual Refinement — 내 옷장·직접 코디 (`design/identity-recovery`, 운영 미반영)
+- 범위: 내 옷장(page-closet)과 직접 코디(page-direct)만. 새 엔진·데모 없이 기존 Optical Material 토큰과 기존 상태(data-tools-open, aria-pressed, data-dragging)만 사용.
+- 빛과 깊이: 두 화면에서만 Key Light를 왼쪽 위로(`--optic-light-x:-.5`) — 그림자가 오른쪽 아래로. 깊이 3단 `--depth-far/rest/lift`를 모든 의류가 공유.
+- 내 옷장: 두 벌 묶음의 뒤 옷은 한 단계 멀리(조금 작고 차분하게, 짧은 그림자), 묶음 아래 부드러운 접지 그림자(받침 없음), 한 벌 카테고리는 틀을 더 채움, 누르면 앞 옷이 4px 들림. 갤러리에서 옷을 고르면 앞으로 나오고(6px·1.06배·깊은 그림자) 나머지는 반 걸음 물러남.
+- 직접 코디: 콜라주 의류에 공유 깊이 그림자, 선택한 옷은 살짝 떠 있음, 드래그하면 들리고(9px·1.07배) 놓으면 살짝 튀며 안착. 아래 도구 막대 윗선에 작은 꼭짓점이 선택한 옷 아래로 미끄러져 옷과 도구를 연결. 선택 시 다른 옷 흐림을 .42 → .7로 완화.
+- 검증: 전후 375·390·430, 조작 영상(옷장·직접 코디 전후), 옷장 흐름 9단계 × 3너비, 코디 고정·교체·빼기·AI 제안 전후 동일, 다른 화면(홈·기록·MY·위시리스트·저장 코디) 전후 픽셀 차이 0%, 4너비 × 13경로 smoke, lint·test·typecheck·build:alpha 통과. 실기기 미검증.
+
 ### 2026-12-12 · Original Identity Recovery PHASE 01 — 옷장 메인·공통 내비 (`design/identity-recovery`, 운영 미반영)
 - 기준: brand-and-design.md(12-05 승인) + 43f3fe8 빌드. 현재(54554a6)와 375·390·430에서 비교.
 - 원인: 12-08 STEP 06~08의 재질 층(`ui/liquidGlass.css`·`opticalMaterial.css`·`tactileMaterial.css`)이 `?optics=b`를 기본값으로 덮어씀 → Ink 활성 Dock·세그먼트·보기 전환이 흰색으로, 카테고리 Optical Frame이 사라짐. 그 외 직접 변경: MY 진입 안경 심볼 → 사람 아이콘, '전체 의류' 제목 숨김, 카테고리 이름/수 배치 변경, Living Signature 대기 모션 삭제, Soft Opal 전송 버튼 교체, Optical Pocket 배경 블러 제거.

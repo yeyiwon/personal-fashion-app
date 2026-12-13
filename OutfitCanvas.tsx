@@ -629,7 +629,9 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
               else if (action === '맨 앞으로') move(focused.id, {...p, layer: 1 + Math.max(...members.map((g) => layout[g.id]?.layer ?? auto[g.id]!.layer))});
               else move(focused.id, {...p, scale: clamp((p.scale ?? 1) + (action === '크게' ? 0.1 : -0.1), 0.55, 1.45)});
             };
-            return <div className="canvas-context object-bar" role="toolbar" aria-label={focused.name+' 도구'} data-pinned={pinned||undefined}>
+            const anchor=(arranged(focused.id).x-50)/100*stage.w*fit; // px from the board's centre to the chosen piece
+            return <div className="canvas-context object-bar" role="toolbar" aria-label={focused.name+' 도구'} data-pinned={pinned||undefined}
+              style={{'--anchor':anchor+'px'} as CSSProperties}>
               {adjusting&&!pinned?<>
                 <button className="object-back" aria-label="도구로 돌아가기" onClick={()=>setAdjusting(false)}><PiCaretLeft/><span>조절</span></button>
                 {(['작게','크게','회전','맨 앞으로'] as const).map(action=><button key={action} className="object-text" onClick={()=>adjust(action)}>{action}</button>)}

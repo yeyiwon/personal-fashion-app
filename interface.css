@@ -559,7 +559,26 @@ html[data-bello-design] .space .space-menu {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 2px 3px #14141416);
+  /* Spatial Depth 12-13: the shared Key Light depth; a dropped piece settles with a slight overshoot. */
+  filter: var(--depth-rest, drop-shadow(0 2px 3px #14141416));
+  transition:
+    scale 0.46s cubic-bezier(0.34, 1.32, 0.5, 1),
+    translate 0.46s cubic-bezier(0.34, 1.32, 0.5, 1),
+    filter 0.32s ease;
+}
+#root .composed-board .wc-cutout[aria-pressed='true'] img {
+  scale: 1.025;
+  translate: 0 -3px;
+}
+#root .composed-board[data-dragging] .wc-cutout[aria-pressed='true'] img {
+  scale: 1.07;
+  translate: 0 -9px;
+  filter: var(--depth-lift);
+  transition: scale 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), translate 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.2s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .composed-board .wc-cutout img { transition: none; }
+  #root .composed-board .wc-cutout[aria-pressed='true'] img { scale: 1; translate: none; }
 }
 .composed-board .wc-cutout:focus-visible {
   outline: 2px solid var(--ink);
