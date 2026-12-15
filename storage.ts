@@ -585,6 +585,6 @@ export async function mergeBackup(
     }
     if (addedGarments || addedOutfits)
       await ensureDevice(tx, new Date().toISOString());
-    return { addedGarments, addedOutfits };
+    return { addedGarments, addedOutfits, mapped };
   });
 }

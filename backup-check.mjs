@@ -79,6 +79,7 @@ export async function verifyBackup(page, origin) {
     ],
     images: [{ garmentId: ids[1], ...image }],
     outfits: [outfit],
+    personal: {'look.wear': [{id:ids[3],date:createdAt.slice(0,10),name:'QA',note:'',garmentIds:outfit.garmentIds}]},
   };
   const put = async (value) =>
     input.setInputFiles({
@@ -90,9 +91,24 @@ export async function verifyBackup(page, origin) {
   await page
     .getByText('의류 1벌과 코디 0개를 추가했어요.', { exact: true })
     .waitFor();
+  await put({...second,personal:{'look.wear':[{id:'bad',garmentIds:null}]}});
+  await page.getByText(/착용 기록이 손상/).waitFor();
+  // Fail a single localStorage write after the IndexedDB transaction commits.
+  await page.evaluate(()=>{
+    const original=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+      if(key.endsWith('.look.wear')){
+        Storage.prototype.setItem=original;
+        throw new DOMException('test quota','QuotaExceededError');
+      }
+      return original.call(this,key,value);
+    };
+  });
+  await put(second);
+  await page.getByText(/옷과 코디는 가져왔지만/).waitFor();
   await put(second);
   await page
-    .getByText('의류 1벌과 코디 1개를 추가했어요.', { exact: true })
+    .getByText('의류 0벌과 코디 0개를 추가했어요. 취향과 기억도 합쳤어요.', { exact: true })
     .waitFor();
   await put(second);
   await page
@@ -104,6 +120,8 @@ export async function verifyBackup(page, origin) {
     images: [{ garmentId: ids[0], ...image, hash: '0'.repeat(64) }],
   });
   await page.getByText(/백업의 파일 형식이나 구성 항목이 손상/).waitFor();
+  await page.reload();
+  await input.waitFor({state:'attached'});
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: '사진과 코디 내보내기' }).click();
   const download = await downloadPromise;
@@ -111,6 +129,9 @@ export async function verifyBackup(page, origin) {
   const chunks = [];
   for await (const chunk of stream) chunks.push(chunk);
   const archive = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  const wear=archive.personal?.['look.wear'];
+  if(wear?.length!==1||JSON.stringify(wear[0].garmentIds)!==JSON.stringify([ids[0],ids[2]]))
+    throw Error('착용 기록 중복 또는 동일 사진의 기존 ID 연결 실패');
   const memberIds = archive.outfits.find((o) => o.id === outfit.id)?.garmentIds;
   if (JSON.stringify(memberIds) !== JSON.stringify([ids[0], ids[2]]))
     throw Error('동일 사진의 기존 ID로 코디 복원 실패');
@@ -123,5 +144,5 @@ export async function verifyBackup(page, origin) {
       buy.purchase.url
   )
     throw Error('원본 또는 구매 정보 누락');
-  return 'PASS: legacy photo import, hash-based deduplication, purchase-only garment, outfit member remap, idempotent retry, invalid digest rollback, exported original.';
+  return 'PASS: quota failure and retry, wear ID remap after reload, legacy photo import, hash-based deduplication, purchase-only garment, outfit member remap, idempotent retry, invalid digest rollback, exported original.';
 }

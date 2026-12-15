@@ -21,6 +21,7 @@ export interface SnapshotInput {
   personalize: boolean;
   now?: Date;
   modelVersion?: string | null;
+  comparison?:LearningSession['comparison'];
 }
 
 const DAY = 86_400_000;
@@ -80,7 +81,7 @@ export function buildSession(input: SnapshotInput): LearningSession {
     occasion: input.conditions.occasion, weather: input.conditions.weather, weatherSource: input.weatherSource,
     date: localDay(now), hourBucket: Math.floor(now.getHours() / 4), pinnedIds: [...(input.options.locked ?? [])], personalize: input.personalize,
   };
-  return { schemaVersion: SCHEMA_VERSION, sessionId: crypto.randomUUID(), surface: input.surface, createdAt: now.toISOString(),
+  return { schemaVersion: SCHEMA_VERSION, sessionId: crypto.randomUUID(), surface: input.surface, comparison:input.comparison, createdAt: now.toISOString(),
     policyVersion: POLICY_VERSION, featureVersion: FEATURE_VERSION, modelVersion: input.modelVersion ?? null, context, candidates, garments };
 }
 

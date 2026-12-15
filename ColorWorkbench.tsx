@@ -1,3 +1,4 @@
+import {canWear} from "./availability.ts";
 import { useSheetExpansion } from './ui/choices';
 import {WardrobeGrid} from './WardrobeGrid';
 import { PaintField } from './ui/PaintField';
@@ -82,7 +83,7 @@ export default function ColorWorkbench({
     [garments],
   );
   const current = worn.length ? worn : fallback;
-  const chosen=garments.find(g=>g.id===source&&g.color.toLowerCase()===color.toLowerCase()&&g.condition!=='수선 필요');
+  const chosen=garments.find(g=>g.id===source&&g.color.toLowerCase()===color.toLowerCase()&&canWear(g));
   const colorBase=chosen&&!current.includes(chosen.id)?[...current.filter(id=>{
     const cat=garments.find(g=>g.id===id)?.category;
     return cat!==chosen.category&&!(chosen.category==='원피스'&&(cat==='상의'||cat==='하의'))&&!(cat==='원피스'&&(chosen.category==='상의'||chosen.category==='하의'));

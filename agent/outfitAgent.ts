@@ -1,3 +1,5 @@
+import {walkingRequest} from '../wearComfort.ts';
+import {canWear,unavailable} from "../availability.ts";
 import type { StyleMemory } from '../outfitHarmony';
 import type { Garment } from '../domain';
 import { matchesGarment, namedOutfitColor, swatches } from '../fashionColors';
@@ -103,18 +105,18 @@ export const wardrobeTools = {
   search_wardrobe(wardrobe: Garment[], terms: Term[]) {
     const excluded = terms.filter((t) => t.exclude);
     return wardrobe.filter(
-      (g) => g.condition !== '수선 필요' && !excluded.some((t) => match(g, t)),
+      (g) => canWear(g) && !excluded.some((t) => match(g, t)),
     );
   },
   recommend_outfit(
     items: Garment[],
     conditions: Conditions,
-    options: OutfitMemory & { locked: string[]; useWeather?: boolean },
+    options: OutfitMemory & { locked: string[]; walking?: boolean; useWeather?: boolean },
   ) {
     return arrange(items, conditions, options).map((g) => g.id);
   },
   verify_outfit(ids: string[], items: Garment[], locked: string[]) {
-    const byId = new Map(items.map((g) => [g.id, g]));
+    const byId = new Map(items.filter(canWear).map((g) => [g.id, g]));
     const categories = new Set(ids.map((id) => byId.get(id)?.category));
     return (
       ids.length > 0 &&
@@ -138,6 +140,8 @@ export function executeOutfit(
   const pool = wardrobeTools.search_wardrobe(inventory, terms);
   calls.push({ name: 'search_wardrobe', count: pool.length });
   const miss = (message: string) => ({ ids: [] as string[], calls, message });
+  const blocked=inventory.find(g=>(context.lockedIds?.includes(g.id)||context.anchorId===g.id)&&!canWear(g))
+  if(blocked)return miss(blocked.name+' · '+unavailable(blocked)+'. 다른 옷을 고정하거나 옷 상태를 확인해 주세요.')
   if (!pool.length)
     return miss(
       '조건에 맞는 옷이 없어요. 옷장을 확인하거나 제외 조건을 바꿔 주세요.',
@@ -167,6 +171,7 @@ export function executeOutfit(
   }
   const ids = wardrobeTools.recommend_outfit(pool, conditions, {
     ...memory,
+    walking: walkingRequest(question),
     useWeather: context.useWeather,
     color: color?.hex ?? memory.color,
     locked,

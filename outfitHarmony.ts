@@ -114,7 +114,7 @@ export function seasonMismatch(g: Piece, climate: ClimateName) {
   return !tags.some(s => climateSeasons[climate].includes(s));
 }
 
-export type WearRow = { date?: string; garmentIds: string[] };
+export type WearRow = { comfort?:import("./wearComfort").Comfort; date?: string; garmentIds: string[] };
 export type Feedback =
   | { kind: 'rejected'; ids: string[]; at?: string }            // the whole look was dismissed
   | { kind: 'accepted'; ids: string[]; at?: string }            // saved or worn as suggested

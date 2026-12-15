@@ -1,3 +1,4 @@
+import {photoTraits} from './photoTraits';
 // STEP 09: the pixel steps around the cutout model, as pure functions so they run in a worker
 // (inference/pixelWorker.ts) and, if a worker cannot start, inline with exactly the same logic.
 import { refineMatte, cleanTransparentMatte } from '../alphaMatte';
@@ -35,7 +36,7 @@ export type FinishIn = Px & { openings: boolean; transparent: boolean; plain?: U
 export type FinishOut =
   | { ok: false; reason: 'no-boundary' | 'unclear' }
   | { ok: true; data: Uint8ClampedArray; needsReview: boolean; usedFallback: boolean; box: { left: number; top: number; right: number; bottom: number };
-      palette: ReturnType<typeof garmentPalette>['colors']; color: string };
+      traits:ReturnType<typeof photoTraits>; palette: ReturnType<typeof garmentPalette>['colors']; color: string };
 /** Model guide (if any) → refined matte, review flag, bounds and palette. */
 export function finishMatte(input: FinishIn): FinishOut {
   const { width, height, data, openings, transparent, plain, plainOk, guide } = input;
@@ -59,5 +60,6 @@ export function finishMatte(input: FinishIn): FinishOut {
   // STEP 05: palette from garment pixels only; its primary becomes the stored color.
   const palette = garmentPalette(data, width, height).colors;
   const color = palette[0]?.hex ?? representativeColor(data, width, height, true);
-  return { ok: true, data, needsReview, usedFallback, box: { left, top, right, bottom }, palette, color };
+  const box={left,top,right,bottom};
+  return { ok:true, data, needsReview, usedFallback, box, palette, color, traits:photoTraits(data,width,box) };
 }

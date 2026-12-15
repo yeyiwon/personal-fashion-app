@@ -127,6 +127,8 @@ export function ShoppingReview({subject,question,change,openCanvas,weather}:Prop
     }catch(e){notify(message(e));}finally{setWorking(false);lock.current=false;}
   }
   const viewed=candidate&&photoUrl?{...candidate,image:photoUrl,photoUnavailable:false}:candidate;
+  const [choice,setChoice]=useState('');
+  const comparison=result?.comparisons.find(c=>JSON.stringify(c.withItem.ids)===choice)??result?.comparisons[0];
   const pool=new Map(garments.map(g=>[g.id,g]));if(viewed)pool.set(viewed.id,viewed);
   const fitRequested=/사이즈|치수|실측|기장|레이어링|핏/.test(question);
   return <section ref={host} className="shopping-review" aria-label="구매 판단">
@@ -135,7 +137,7 @@ export function ShoppingReview({subject,question,change,openCanvas,weather}:Prop
     <header className="shopping-hero">
       <span className="shopping-hero-stage">{viewed&&!viewed.photoUnavailable?<GarmentPhoto item={viewed} cutout/>:photoUrl?<img src={photoUrl} alt="첨부한 상품 사진"/>:null}</span>
       <div><small>{attachment?.legacy?'저장한 구매 후보':attachment?.photoKey?'촬영 사진 · 상품 미식별':existing?.ownership==='candidate'?'위시리스트':'구매 후보'}{candidate?.brand?' · '+candidate.brand:''}</small><strong>{candidate?.name??attachment?.name}</strong>
-        {result&&candidate&&<Palette ids={[candidate.id,...result.simulated.ids.filter(id=>id!==candidate.id)]} pool={pool}/>}</div></header>
+        {result&&candidate&&<Palette ids={[candidate.id,...(comparison?.withItem??result.simulated).ids.filter(id=>id!==candidate.id)]} pool={pool}/>}</div></header>
     {attachment&&<>
       {!attachment.image&&!!attachment.merchantImages?.length&&<label className="shopping-photo-permission"><input type="checkbox" checked={!!attachment.merchantPhoto} onChange={e=>patch({merchantPhoto:e.target.checked})}/>판매처 사진을 표시·비교할 권한이 있어요</label>}
       {attachment.image&&licensedProduct(attachment.url)&&<small>사진 · {licensedProduct(attachment.url)!.author} · <a href={licensedProduct(attachment.url)!.source} target="_blank" rel="noreferrer">출처</a> · <a href={licensedProduct(attachment.url)!.terms} target="_blank" rel="noreferrer">{licensedProduct(attachment.url)!.license}</a></small>}
@@ -145,7 +147,8 @@ export function ShoppingReview({subject,question,change,openCanvas,weather}:Prop
       {attachment.url&&<a href={attachment.url} target="_blank" rel="noreferrer">판매처에서 상품 확인</a>}
     </>}
     {result&&candidate&&<>
-      <blockquote className="shopping-verdict"><h3>{existing&&(existing.ownership??'owned')==='owned'?'내가 보유한 상품':result.verdict.title}</h3><p>{result.verdict.reason}</p></blockquote>
+      <blockquote className="shopping-verdict"><h3>{existing&&(existing.ownership??'owned')==='owned'?'내가 보유한 상품':result.verdict.title}</h3><p>{result.verdict.reason}</p>
+        {result.coverage.summary&&<p>{result.coverage.summary}</p>}</blockquote>
       <dl className="purchase-facts" aria-label="확인한 정보">{purchaseFacts(candidate,result.price).map(f=><div key={f.label} data-unknown={!f.known||undefined}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>
       {/* Garment relationship: the candidate against what is already in the wardrobe, closest first. */}
       {result.matches.length>0&&<section className="shopping-relations" aria-label="이미 가진 옷과의 관계"><h4>이미 가진 옷</h4><ol>
@@ -158,9 +161,20 @@ export function ShoppingReview({subject,question,change,openCanvas,weather}:Prop
       {result.formula&&<p>반복된 착장 기록 · {result.formula}</p>}
       {!!result.declared.length&&<p>직접 알려준 취향 · {result.declared.join(' · ')}</p>}
       {/* Outfit compatibility: the same occasion side by side — without it, and with it. */}
-      <section className="shopping-looks-compare" aria-label="코디 비교">{[{title:'지금 옷장으로',look:result.alternative},{title:'이 상품을 더하면',look:result.simulated}].map(({title,look})=>{
+      {result.missing.length>0&&<p>지금 입을 수 있는 {result.missing.join('와 ')}가 필요해요.</p>}
+      {comparison&&<div className="purchase-pairs">
+        <strong>함께 입을 조합 {result.comparisons.length}개</strong>
+        {result.comparisons.length>1&&<div role="group" aria-label="조합 선택">{result.comparisons.map((pair,i)=>{
+          const key=JSON.stringify(pair.withItem.ids);
+          return <button type="button" key={key} aria-label={'조합 '+(i+1)} aria-pressed={comparison===pair} onClick={()=>setChoice(key)}>{i+1}</button>;
+        })}</div>}
+        <p aria-live="polite">{comparison.substitute
+          ? '대체할 옷 · '+(pool.get(comparison.substitute.ids.find(id=>!comparison.withItem.ids.includes(id))!)?.name??'보유 의류')
+          :'같은 조합에 대신 넣을 비슷한 옷을 찾지 못했어요.'}</p>
+      </div>}
+      <section className="shopping-looks-compare" aria-label="코디 비교">{[{title:'지금 옷장으로',look:comparison?.substitute??result.alternative},{title:'이 상품을 더하면',look:comparison?.withItem??result.simulated}].map(({title,look})=>{
         const items=look.ids.flatMap(id=>pool.get(id)??[]);
-        return <div className="shopping-look" key={title} data-with={look.ids.includes(candidate.id)||undefined}><h4>{title}</h4>{items.length===look.ids.length&&items.length>0?<><LookThumbnail items={items}/>{look.fitNote&&<p>{look.fitNote}</p>}<Button disabled={working||(look.ids.includes(candidate.id)&&optionPending)} onClick={()=>void perform(look.ids)}>직접 코디에서 열기</Button></>:<p>{look.message}</p>}</div>;
+        return <div className="shopping-look" key={title} data-with={look.ids.includes(candidate.id)||undefined}><h4>{title}</h4>{items.length===look.ids.length&&items.length>0?<><LookThumbnail items={items}/>{items.some(g=>!g.image||g.photoUnavailable)&&<p>사진 없음 · {items.filter(g=>!g.image||g.photoUnavailable).map(g=>g.name).join(' · ')}</p>}{look.fitNote&&<p>{look.fitNote}</p>}<Button disabled={working||(look.ids.includes(candidate.id)&&optionPending)} onClick={()=>void perform(look.ids)}>직접 코디에서 열기</Button></>:<p>{look.message}</p>}</div>;
       })}</section>
       <PriceHistory candidate={candidate}/>
       {result.price&&<details><summary>{result.price.source} · {money(result.price.amount,result.price.currency)}</summary><p>현재 가격은 판매처에서 확인해 주세요.</p><label>예상 착용 횟수<input type="number" min="1" step="1" inputMode="numeric" value={wears} onChange={e=>setWears(e.target.value)}/></label>{result.costPerWear&&<output>예상 1회당 {money(result.costPerWear.amount,result.costPerWear.currency)}</output>}</details>}

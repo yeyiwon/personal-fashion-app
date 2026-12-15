@@ -62,3 +62,8 @@
 .shopping-review .shopping-hero-stage>*,.shopping-review .shopping-relations .relation-photo>*{position:absolute!important;inset:8%;width:auto!important;height:auto!important;max-width:none;min-height:0!important}
 .shopping-review .shopping-hero-stage img,.shopping-review .shopping-relations .relation-photo img{width:100%!important;height:100%!important;object-fit:contain;position:static}
 .shopping-review header.shopping-hero>.shopping-hero-stage img{flex:none}
+.shopping-review .purchase-pairs{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.shopping-review .purchase-pairs>div{display:flex;flex-wrap:wrap;gap:4px}
+.shopping-review .purchase-pairs button{min-width:44px;min-height:44px;border:1px solid currentColor;border-radius:50%;background:transparent;color:inherit}
+.shopping-review .purchase-pairs button[aria-pressed=true]{background:#222;color:white}
+.shopping-review .purchase-pairs p{flex-basis:100%;margin:0}

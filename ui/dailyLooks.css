@@ -1,0 +1,9 @@
+.day-options{display:grid;gap:4px;padding:0 0 14px;word-break:keep-all}
+.day-options p{font-size:13px;color:var(--muted,#595960);margin:4px 0 10px;line-height:1.5}
+.day-options>button[aria-pressed]{display:grid;grid-template-columns:36% 1fr 22px;gap:12px;align-items:center;padding:12px 0;background:none;border:none;border-top:1px solid #80808036;text-align:left;color:inherit;font:inherit}
+.day-options .look-thumbnail{background:transparent;aspect-ratio:1.22}
+.day-options strong,.day-options small{display:block}
+.day-options strong{font-size:16px;letter-spacing:-.04em}
+.day-options small{margin-top:5px;font-size:13px;line-height:1.45;color:var(--muted,#595960)}
+.day-options>button[aria-pressed]>span:last-child{font-size:22px;text-align:center}
+.day-options>button[aria-pressed=true]>span:last-child{background:var(--ink,#242427);color:white;border-radius:50%;font-size:14px;line-height:22px}

@@ -1,3 +1,4 @@
+import {canWear} from "./availability.ts";
 // OKLab distances use linear sRGB. Reduce chroma at the sRGB boundary without changing a requested hue.
 export type Tone = { l: number; a: number; b: number };
 export const methods = [
@@ -171,7 +172,7 @@ export function matchLook<T extends Piece>(
       .filter(
         (g) =>
           g.category === item.category &&
-          g.condition !== '수선 필요' &&
+          canWear(g) &&
           !used.has(g.id),
       )
       .map((g) => ({ g, score: distance(perceptual(g.color), target) }))

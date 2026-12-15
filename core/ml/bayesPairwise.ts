@@ -18,6 +18,15 @@ export function prior(n: number, opts: { anchor?: number; trust?: number; sigma0
 /** MAP fit given a prior. Returns the posterior (mean = ŵ, precision = Hessian at ŵ). */
 export function fit(pairs: readonly Pair[], p0: Posterior, iters = 30): Posterior & { iterations: number; logPosterior: number } {
   const n = p0.mean.length; let w = p0.mean.slice(); let it = 0;
+  const logPosterior = (v: Vec) => {
+    const dw = v.map((x,i)=>x-p0.mean[i]!);
+    let value = -.5 * dot(dw,p0.precision.map(row=>dot(row,dw)));
+    for(const {d,weight} of pairs){
+      const margin=dot(d,v);
+      value+=weight*(Math.min(0,margin)-Math.log1p(Math.exp(-Math.abs(margin))));
+    }
+    return value;
+  };
   const hessian = (w: Vec) => {
     const H = p0.precision.map(r => r.slice());
     for (const { d, weight } of pairs) { const p = sigmoid(dot(d, w)), c = weight * p * (1 - p); if (!c) continue;
@@ -28,11 +37,18 @@ export function fit(pairs: readonly Pair[], p0: Posterior, iters = 30): Posterio
     const g = p0.precision.map((r, i) => -dot(r, w.map((x, k) => x - p0.mean[k]!)) + 0 * i);
     for (const { d, weight } of pairs) { const q = weight * (1 - sigmoid(dot(d, w))); for (let i = 0; i < n; i++) g[i]! += q * d[i]!; }
     const step = solveSPD(hessian(w), g);
-    w = w.map((x, i) => x + step[i]!);
-    if (Math.max(...step.map(Math.abs)) < 1e-8) { it++; break; }
+    // Repeated, near-identical choices can push a full Newton step past the optimum.
+    // Backtrack until the regularized log likelihood improves.
+    const before=logPosterior(w),slope=dot(g,step);
+    let scale=1;
+    while(scale>=1e-8){
+      const next=w.map((x,i)=>x+scale*step[i]!);
+      if(logPosterior(next)>=before+1e-4*scale*slope){w=next;break;}
+      scale/=2;
+    }
+    if(scale<1e-8||scale*Math.max(...step.map(Math.abs))<1e-8){it++;break;}
   }
-  let lp = 0; for (const { d, weight } of pairs) lp += weight * Math.log(Math.max(1e-300, sigmoid(dot(d, w))));
-  const dw = w.map((x, i) => x - p0.mean[i]!); lp -= .5 * dot(dw, p0.precision.map(r => dot(r, dw)));
+  const lp=logPosterior(w);
   return { mean: w, precision: hessian(w), iterations: it, logPosterior: lp };
 }
 /** Incremental learning: fold new comparisons into an existing posterior. */

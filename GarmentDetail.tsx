@@ -1,3 +1,4 @@
+import {canWear,unavailable} from "./availability.ts";
 import {licensedProduct} from './licensedProduct';
 import {useOpenShopping} from './agent/openShopping';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
@@ -18,6 +19,7 @@ import {fashionColor} from './fashionColors';
 
 export default function GarmentDetail({go}:PageProps){
   const {stylingGarments,garments,mode,activeGarmentId,setSelectedIds,refresh,notify}=useStudio();
+  const [washing,setWashing]=useScopedState<string[]>('laundry',[]);
   const style=useGarmentStyling(go);
   const shop=useOpenShopping(go);
   const [,setFitting]=useScopedState('fitting.garment','');
@@ -61,7 +63,14 @@ export default function GarmentDetail({go}:PageProps){
     {header&&mode==='personal'&&createPortal(<IconButton aria-label="의류 더보기" onClick={()=>setPanel('manage')}><PiDotsThreeBold/></IconButton>,header)}
     <figure className="garment-hero" data-shared-garment={item.id}><GarmentPhoto item={item} shared cutout/></figure>
     <div className="garment-identity"><small>{item.category==='기타'?'소품':item.category}</small><div><h1>{item.name}</h1><span><i style={{background:item.color}}/>{color}</span></div>
-      <div className="garment-tags">{[item.material,fit,item.ownership && item.ownership!=='owned'?destinations[item.ownership]:item.condition].filter(Boolean).map(s=><small key={s}>{s}</small>)}</div></div>
+      <div className="garment-tags">{[item.material,fit,item.ownership && item.ownership!=='owned'?destinations[item.ownership]:(unavailable(item)||item.condition)].filter(Boolean).map(s=><small key={s}>{s}</small>)}</div></div>
+    {(!item.ownership||item.ownership==='owned')&&<div className="wash-state">
+      <small>{unavailable(item)?'오늘 추천에서 제외':'오늘 코디에 사용 가능'}</small>
+      <Button variant="secondary" aria-pressed={washing.includes(item.id)} onClick={()=>{
+        try{setWashing(prev=>prev.includes(item.id)?prev.filter(id=>id!==item.id):[...prev,item.id])}
+        catch(e){notify(message(e))}
+      }}>{washing.includes(item.id)?'세탁 완료':'세탁 중으로 표시'}</Button>
+    </div>}
     <Disclosure title="의류 정보"><dl>{[['분류',item.category],['대표색',color],['브랜드',item.brand],['소재',item.material],['계절',item.season],['스타일',item.style]].filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></Disclosure>
     {item.product&&<Disclosure title={item.product.match==='confirmed'?'확인한 상품':item.product.match==='reference'?'참고 상품':'상품 미식별'}><dl>
       {Object.entries({'상품명':item.product.title,'판매처 품번':item.product.sku,'옵션':item.product.variant,'색상':item.product.colorName,'판매처 표시 가격':item.product.listedPrice!=null?String(item.product.listedPrice)+' '+(item.product.currency??''):''}).filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
@@ -70,7 +79,7 @@ export default function GarmentDetail({go}:PageProps){
       {licensedProduct(item.product.url)?.source===item.product.imageUrl && item.product.imageUrl&&<small>상품 사진 및 배경 분리본 · Daniel Furon / Wikimedia Foundation · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a> · <a href={item.product.imageUrl}>원본</a></small>}
       {captureUrl&&<img src={captureUrl} style={{maxWidth:'100%'}} alt="상품 검색에 사용한 촬영 원본"/>}</Disclosure>}
     <Disclosure title="구매 정보">{purchase||item.price!=null?<dl>{[['구매일',purchase?.purchasedAt],['판매처',purchase?.shop],['가격',item.price!=null?item.price.toLocaleString('ko-KR')+'원':'']].filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}{purchase?.url&&<div><dt>상품 링크</dt><dd><a href={purchase.url} target="_blank" rel="noreferrer">판매처 열기</a></dd></div>}</dl>:<p>등록한 구매 정보가 없어요.</p>}</Disclosure>
-    <footer className="detail-actions"><Button variant="primary" disabled={item.condition==='수선 필요'} onClick={()=>style(item,true)}><Icon name="ai"/>이 옷으로 AI 코디</Button>
+    <footer className="detail-actions"><Button variant="primary" disabled={!canWear(item)} onClick={()=>style(item,true)}><Icon name="ai"/>이 옷으로 AI 코디</Button>
       <Button onClick={()=>style(item,false)}>직접 코디</Button>
       <Button onClick={()=>shop(item.id)}>구매 판단</Button>
       {item.ownership&&item.ownership!=='owned'?<Button variant="primary" onClick={async()=>{try{await updateGarment(item.id,{...item,ownership:'owned'});await refresh();notify('같은 사진과 정보로 내 옷장에 추가했어요.');}catch(e){notify(message(e));}}}>보유 의류로 전환</Button>:<Button variant="secondary" onClick={()=>{setFitting(item.id);go('fitting');}}><Icon name="fit"/>가상 피팅</Button>}</footer>

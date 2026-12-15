@@ -1,3 +1,6 @@
+import {useScanIndex} from './useScanIndex';
+import {scanFrame,closestScan} from './scanMatch';
+import {automaticShots,createMeter,frameWidth,frameHeight} from './scanMeter';
 import { IconButton, Button } from "./ui/controls";
 import { useEffect, useRef, useState } from 'react';
 import { IMAGE_ACCEPT } from './images';
@@ -18,11 +21,13 @@ function Shot({ file, remove }: { file: File; remove: () => void }) {
 }
 
 export default function Capture({
-  onReview,
+  onReview,onScan,initialShot,
 }: {
+  initialShot?:File|null;
+  onScan:(file:File)=>void;
   onReview: (files: File[]) => void;
 }) {
-  const [shots, setShots] = useState<File[]>([]);
+  const [shots, setShots] = useState<File[]>(initialShot?[initialShot]:[]);
   const [active, setActive] = useState(false);
   const [requesting, setRequesting] = useState(false);
   const [error, setError] = useState('');
@@ -33,6 +38,59 @@ export default function Capture({
   const video = useRef<HTMLVideoElement>(null);
   const album = useRef<HTMLInputElement>(null);
   const sequence = useRef(0);
+  const [meter]=useState(createMeter);
+  const [automatic,setAutomatic]=useState(false);
+  const [hint,setHint]=useState('');
+  const refs=useScanIndex(automatic);
+  const currentRefs=useRef(refs);
+  useEffect(()=>{currentRefs.current=refs},[refs]);
+  const full=shots.length>=24;
+  useEffect(()=>{
+    if(!automatic||!active||busy||full)return;
+    const preview=document.createElement('canvas');
+    preview.width=frameWidth;
+    preview.height=frameHeight;
+    const ctx=preview.getContext('2d',{willReadFrequently:true});
+    function pause(){
+      meter.reset();
+      if(document.hidden)setAutomatic(false);
+    }
+    let lastTime=-1,tick=0,notice='';
+    const small=document.createElement('canvas');
+    const brush=small.getContext('2d',{willReadFrequently:true});
+
+    const timer=window.setInterval(()=>{
+      const source=video.current;
+      if(document.hidden||lock.current||!source||source.readyState<2||source.paused||lastTime===source.currentTime)return;
+      lastTime=source.currentTime;
+      try{
+        if(!ctx)throw new Error();
+        ctx.drawImage(source,0,0,frameWidth,frameHeight);
+        const pixels=ctx.getImageData(0,0,frameWidth,frameHeight).data;
+        const sample=meter.read(pixels,performance.now());
+        if(brush&&tick++%3===0&&source.videoWidth&&source.videoHeight){
+          const scale=192/Math.max(source.videoWidth,source.videoHeight);
+          const w=small.width=Math.max(1,Math.round(source.videoWidth*scale));
+          const h=small.height=Math.max(1,Math.round(source.videoHeight*scale));
+          brush.drawImage(source,0,0,w,h);
+          const parts=scanFrame(brush.getImageData(0,0,w,h).data,w,h).filter(Boolean);
+          const names=parts.map(part=>closestScan(part,currentRefs.current??[])).filter(Boolean);
+          notice=names.length>1?'내 옷과 비슷한 후보 '+names.length+'벌':names.length?'비슷한 옷 · '+names[0]:parts.length>1?parts.length+'개 영역 감지':'';
+        }
+        setHint([sample.hint.startsWith('비슷한 컷')&&notice?'다음 옷으로':sample.hint,notice].filter(Boolean).join(' · '));
+        if(sample.ready)void capture(pixels);
+      }catch{
+        setAutomatic(false);
+        setError('자동 촬영을 사용할 수 없어요. 셔터를 눌러 주세요.');
+      }
+    },120);
+    document.addEventListener('visibilitychange',pause);
+    return ()=>{
+      clearInterval(timer);
+      meter.reset();
+      document.removeEventListener('visibilitychange',pause);
+    };
+  },[automatic,active,busy,full,meter]);
 
   function stop() {
     recording.current?.getTracks().forEach((track) => track.stop());
@@ -87,10 +145,12 @@ export default function Capture({
       if (live.current) setRequesting(false);
     }
   }
-  async function capture() {
+  async function capture(sample?:Uint8ClampedArray) {
     const source = video.current;
     if (lock.current || !source?.videoWidth || shots.length >= 24) return;
     lock.current = true;
+    if(!sample)setAutomatic(false);
+    setError('');
     setBusy(true);
     try {
       const frame = document.createElement('canvas');
@@ -116,9 +176,13 @@ export default function Capture({
         '촬영 의류 ' + ++sequence.current + '.jpg',
         { type: 'image/jpeg' },
       );
-      if (live.current) setShots((current) => [...current, file]);
+      if (live.current) {
+        if(sample){meter.remember(file,sample);automaticShots.add(file);}
+        if(shots.length>=23)setAutomatic(false);
+        setShots(current=>current.length<24?[...current,file]:current);
+      }
     } catch (err) {
-      if (live.current) setError(message(err));
+      if (live.current) {setAutomatic(false);setError(message(err));}
     } finally {
       lock.current = false;
       if (live.current) setBusy(false);
@@ -157,6 +221,11 @@ export default function Capture({
           <i />
           <i />
         </div>
+        {active&&!full&&<button type="button" className="wc-auto-shot" aria-label="자동 촬영" aria-pressed={automatic}
+          onClick={()=>{setHint('옷이 겹치지 않게 보여주세요');setAutomatic(!automatic)}}>
+          {automatic?'자동 촬영 중지':'자동 촬영'}
+        </button>}
+        {automatic&&!full&&<span className="wc-auto-hint" role="status">{hint}</span>}
         <span className="wc-counter">{shots.length} / 24</span>
       </div>
       {error && (
@@ -167,8 +236,8 @@ export default function Capture({
       <div className="wc-shutterbar">
         <Button variant="custom"
           className="wc-tool"
-          onClick={() => album.current?.click()}
-          disabled={shots.length >= 24}
+          onClick={() => {setAutomatic(false);album.current?.click()}}
+          disabled={busy || full}
         >
           <Icon name="photo" />
           앨범
@@ -177,13 +246,13 @@ export default function Capture({
           className="wc-shutter"
           disabled={!active || busy || shots.length >= 24}
           aria-label="사진 촬영"
-          onClick={capture}
+          onClick={()=>void capture()}
         >
           <i />
         </Button>
         <Button variant="custom"
           className="wc-tool"
-          disabled={!shots.length}
+          disabled={!shots.length||busy}
           onClick={() => onReview(shots)}
         >
           <Icon name="check" />
@@ -204,14 +273,16 @@ export default function Capture({
       />
       {shots.length > 0 && (
         <>
+          {shots.length===1&&<Button disabled={busy} onClick={()=>onScan(shots[0])}>여러 벌 찾기</Button>}
           <div className="wc-film">
             {shots.map((file, i) => (
               <Shot
                 key={file.name + file.lastModified + i}
                 file={file}
-                remove={() =>
-                  setShots((current) => current.filter((_, n) => n !== i))
-                }
+                remove={() => {
+                  meter.forget(file);
+                  setShots((current) => current.filter((_, n) => n !== i));
+                }}
               />
             ))}
           </div>

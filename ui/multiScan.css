@@ -1,0 +1,26 @@
+.multi-scan{display:grid;gap:12px;padding:8px 0 16px}
+.multi-scan p{margin:0;font-size:14px;line-height:1.5;word-break:keep-all}
+.multi-photo{position:relative;justify-self:center;width:fit-content;max-width:100%;user-select:none}
+.multi-photo[data-edit=true]{touch-action:none;cursor:crosshair}
+.multi-photo{overflow:hidden;border-radius:20px;background:#ddd}
+.multi-photo .scan-base{display:block;width:auto;max-width:100%;max-height:48dvh;filter:brightness(.89) saturate(.65)}
+.multi-photo button,.multi-photo>i{position:absolute;box-sizing:border-box;padding:0;min-width:0;min-height:0;border:0;background:none;transition:filter .22s;filter:drop-shadow(0 3px 4px #271e161c)}
+.multi-photo button[aria-pressed=true]{filter:drop-shadow(0 1px 1px #fff9) drop-shadow(0 5px 5px #271e1638)}
+.multi-photo button:disabled{pointer-events:none;opacity:1}
+.scan-cut{position:absolute;inset:0;overflow:hidden;mask-size:100% 100%;transition:opacity .2s}
+.scan-cut img{position:absolute;max-width:none;max-height:none}
+.scan-cut i{position:absolute;inset:0;background:linear-gradient(118deg,transparent 35%,#fff9 49%,transparent 63%);animation:scan-light 1.2s both}
+@keyframes scan-light{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
+.multi-photo [aria-pressed=false] .scan-cut{opacity:.08}
+.multi-photo span{position:absolute;bottom:7%;left:50%;transform:translateX(-50%);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ffffffae;color:#18191a;box-shadow:inset 0 1px 1px white,inset 0 -1px 2px #ffffff9e,0 2px 7px #18181830;backdrop-filter:blur(8px) saturate(150%);font-size:15px}
+.multi-photo [aria-pressed=false] span{background:#2229;color:white}
+.multi-photo[data-adjust=true] button,.multi-photo>i{outline:1px dashed white;outline-offset:-2px;border-radius:8px}
+.scan-summary,.multi-tools{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:14px}
+.scan-summary button{background:#8881;border-radius:24px;padding:0 14px}
+.multi-tools{flex-wrap:wrap}
+.multi-tools button{flex:1 0 auto}
+@media(prefers-reduced-motion:reduce){.scan-cut i{animation:none;background:none}.scan-cut,.multi-photo button{transition:none}}
+.scan-similar{font-size:14px;text-align:left;overflow-wrap:anywhere}
+.scan-similar label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.scan-similar input{accent-color:currentColor}
+.multi-scan .scan-similar label input[type=checkbox]{flex:0 0 19px;width:19px;height:19px;min-height:0;padding:0;margin:0 3px;appearance:auto}

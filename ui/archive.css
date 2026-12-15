@@ -57,3 +57,15 @@
 /* Trip day chips: "12월 13일" with the weekday letter beside it, no brackets. */
 #root .journey-days button b{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap}
 #root .journey-days button b em{font-style:normal;font-weight:500;font-size:.9em;color:rgb(36 38 40 / .62)}
+
+#root .page-wear .journal-day{margin-top:12px;padding:14px 0 56px;border-top:1px solid #37384f21}
+#root .page-wear .travel-day-preview{display:grid;grid-template-columns:minmax(114px,2fr) 3fr;align-items:center;gap:4px 10px;padding:12px 8px;border-block:1px solid #38364412}
+#root .travel-day-preview .journal-collage{grid-column:2;grid-row:1/3;width:100%;height:145px;margin:0}
+#root .travel-day-preview .trip-return{align-self:end;padding:0;gap:6px;min-height:48px}
+#root .travel-day-preview .trip-return small{display:block;font-size:11px;line-height:1.6}
+#root .travel-day-preview>small{align-self:start;margin:0 0 0 22px;font-size:12px}
+#root .travel-day-preview .look-thumbnail{height:145px;width:100%;max-width:none}
+@media(prefers-reduced-motion:no-preference){
+  .travel-day-preview .journal-collage{animation:diary-photo .32s cubic-bezier(.22,.7,.25,1)}
+  @keyframes diary-photo{from{opacity:0;transform:translateY(6px)}}
+}

@@ -108,9 +108,15 @@ main.page-closet:has(.wardrobe-workspace[data-stage=detail]) .living-wardrobe { 
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws-shelf-piece::before { content: ""; position: absolute; left: 14%; right: 14%; top: 74px; height: 8px; border-radius: 50%;
   background: radial-gradient(closest-side, rgb(36 32 40 / .16), transparent); pointer-events: none; }
-.ws-shelf-remove { position: absolute; top: -2px; right: -2px; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 50%;
-  background: var(--material-solid); color: rgb(36 38 40 / .72); font-size: 13px;
-  box-shadow: var(--elevation-control); }
+.ws-shelf-remove { position:absolute; inset:0; width:100%; height:100%; background:transparent; border:0; border-radius:12px; cursor:pointer; }
+.ws-shelf-piece:active img { opacity:.6; }
+.wardrobe-workspace[data-stage=focus] .ws-head { grid-template-columns:auto minmax(0,1fr) 44px auto; gap:6px; }
+.wardrobe-workspace .ws-head:has(.ws-hero[hidden]) { grid-template-columns:minmax(0,1fr) 44px auto; }
+.ws-clear { min-width:44px; min-height:44px; font-size:13px; font-weight:500; background:none; border:0; padding:0 6px; white-space:nowrap; color:inherit; cursor:pointer; }
+.ws-gather[data-purpose=look] .ws-shelf-piece { width:clamp(48px,calc((100% - 40px)/6),76px); }
+.ws-gather[data-purpose=look] .ws-shelf-piece > span,.ws-gather[data-purpose=look] .ws-shelf-piece::before { display:none; }
+.ws-gather[data-purpose=look] .ws-shelf-piece img { width:100%; height:72px; }
+
 /* A pair is a comparison: both pieces large and equal. */
 .ws-gather[data-purpose=pair] .ws-shelf { justify-content: center; gap: 18px; }
 .ws-gather[data-purpose=pair] .ws-shelf-piece { width: min(42%, 150px); }
@@ -152,3 +158,4 @@ main.page-closet:has(.wardrobe-workspace[data-purpose=piece]) .living-wardrobe {
   content: ""; position: fixed; inset: auto 0 0; height: calc(env(safe-area-inset-bottom, 0px) + 40px); z-index: 39; pointer-events: none;
   background: linear-gradient(to bottom, rgb(246 245 247 / 0), rgb(246 245 247 / .96) 55%);
 }
+.wardrobe-workspace[data-stage=focus] .ws-title :is(h2,small) { margin:0; padding:0; line-height:1.4; }

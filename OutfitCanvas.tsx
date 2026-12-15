@@ -1,3 +1,4 @@
+import {canWear} from "./availability.ts";
 import { openSession, addToSession, record, recordInGroup, exposeWhenSeen, currentSession } from './learning/recorder';
 import { lookKey } from './outfitHarmony';
 import { firstConditions } from './lookEngine';
@@ -231,7 +232,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
         (g) =>
           g.category === focused.category &&
           !ids.includes(g.id) &&
-          g.condition !== '수선 필요',
+          canWear(g),
       )
     : [];
   // Candidates for the chosen slot, ranked against the pieces that stay (pinned ones included) by colour,
@@ -243,7 +244,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
   // Predictive: a look with no shoes while the closet has some. Offered once in the row, never applied on its own.
   const shoeGap=useMemo(()=>{
     if(!members.length||members.some(g=>g.category==='신발'))return null;
-    const shoes=garments.filter(g=>g.category==='신발'&&!ids.includes(g.id)&&(g.ownership??'owned')==='owned'&&g.condition!=='수선 필요');
+    const shoes=garments.filter(g=>g.category==='신발'&&!ids.includes(g.id)&&(g.ownership??'owned')==='owned'&&canWear(g));
     if(!shoes.length)return null;
     const best=rankReplacements(shoes,members,history_)[0];
     return best&&!predictDismissed.includes(lookKey(ids))?best:null;

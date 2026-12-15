@@ -1,3 +1,7 @@
+import type {photoTraits} from './inference/photoTraits';
+import {trialWorkspace} from './agent/preview';
+import {intakeTags} from './intakeTags';
+import {useStudio,useScopedState} from './studio';
 import type {GarmentPaletteColor} from './domain';
 import {onModelProgress} from './subjectMask';
 import {analyzeShopping} from './shoppingIntelligence';
@@ -5,7 +9,7 @@ import {destinations,type Ownership} from './productEvidence';
 import {PhotoPicker} from './ui/PhotoPicker';
 import { Select } from "./ui/choices";
 import { Button, TextField, Disclosure } from "./ui/controls";
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CATEGORIES,
   CONDITIONS,
@@ -18,7 +22,6 @@ import {
 import { type PreparedImage, localImageProcessor } from './images';
 import { separatePhoto, separatePhotoOnce } from './photoTools';
 import { fashionColor, swatches } from './fashionColors';
-import { categoryFromText } from './localVision';
 import { suggestCategory } from './stylistActions';
 import { addGarment, updateGarment, listGarments, getImage, addGarmentWithoutPhoto } from './storage';
 import { Sheet, Icon, usePhoto, message, GarmentPhoto } from './presentation';
@@ -47,13 +50,13 @@ export function GarmentForm({
   // Owned pieces that look alike (category + measured color + name traits). A hint, never a block:
   // likeness is not identity (shoppingIntelligence.ts says "duplicate" only on product-page or SKU evidence).
   const [lookalikes,setLookalikes]=useState<Garment[]>([]);
-  const [draft, setDraft] = useState<GarmentDraft>(() =>
+  const [raw, setDraft] = useState<GarmentDraft>(() =>
       edit ? { ...edit } : { name: '', ownership:destination, ...initial, category: initial?.category??'기타' },
     ),
     lock = useRef(false);
   const [analysis, setAnalysis] = useState('');
   const touchedCategory = useRef(false);
-  const [hasCategory, confirmCategory] = useState(!!edit);
+  const [confirmedCategory, confirmCategory] = useState(!!edit);
 
   const masking = useRef<AbortController | null>(null);
   const [separating, setSeparating] = useState(false);
@@ -61,7 +64,7 @@ export function GarmentForm({
   const [download,setDownload]=useState<{loaded:number;total:number}|null>(null);
   useEffect(()=>onModelProgress(p=>setDownload(p)),[]);
   const preCutoutColor = useRef<string|undefined>(undefined);
-  const [cutout, setCutout] = useState<{ preview: Blob; color: string; needsReview:boolean; palette?:GarmentPaletteColor[] } | null>(
+  const [cutout, setCutout] = useState<{ preview: Blob; color: string; needsReview:boolean; traits:ReturnType<typeof photoTraits>; palette?:GarmentPaletteColor[] } | null>(
     null,
   );
   const [useCutout, setUseCutout] = useState(false);
@@ -69,6 +72,21 @@ export function GarmentForm({
     (useCutout ? cutout?.preview : prepared?.preview) ?? null,
   );
   const touchedColor=useRef(false);
+  const {garments,mode}=useStudio();
+  const [personalize]=useScopedState('agent.personalize',true);
+  const touchedTags=useRef({material:false,season:false});
+  const {draft,category:tagCategory,hints}=useMemo(()=>{
+    if(edit||!autoAnalyze)return {draft:raw,category:undefined,hints:[]};
+    return intakeTags(raw,personalize&&(mode==='personal'||trialWorkspace)?garments:[],{category:touchedCategory.current,color:touchedColor.current,...touchedTags.current});
+  },[raw,garments,mode,personalize,edit,autoAnalyze]);
+  const hasCategory=confirmedCategory||!!tagCategory;
+  const traits=autoAnalyze&&!edit?cutout?.traits:undefined;
+  const photoCategory=!hasCategory?traits?.category:undefined;
+  const photoStyle=raw.style===undefined?[traits?.pattern,traits?.category===(photoCategory??draft.category)?traits?.design:undefined].filter(Boolean).join(' · '):'';
+  function acceptTraits(){
+    if(photoCategory){touchedCategory.current=true;confirmCategory(true)}
+    setDraft(d=>({...d,...(photoCategory?{category:photoCategory}:{}),...(photoStyle?{style:photoStyle}:{})}));
+  }
   const [approved,setApproved]=useState(false);
   const [maskFailed,setMaskFailed]=useState(false);
   async function removeBackground(source=prepared, fresh=false) {
@@ -84,14 +102,13 @@ export function GarmentForm({
       if (request.signal.aborted) return;
       setCutout(result);
       setUseCutout(true);
-      const named=categoryFromText(draft.name||file?.name||edit?.name||'');
-      const inferred=named??result.category??(autoAnalyze?await suggestCategory(source.preview,request.signal).catch(()=>null):null);
+      const inferred=result.category??(autoAnalyze?await suggestCategory(source.preview,request.signal).catch(()=>null):null);
       if(request.signal.aborted)return;
       if(inferred&&!touchedCategory.current)confirmCategory(true);
       setDraft(d=>{preCutoutColor.current=d.color;return {...d,color:touchedColor.current || d.product?.match==='reference'?d.color:result.color,
         ...(result.palette?.length&&d.product?.match!=='reference'?{palette:result.palette}:{}),
         category:inferred&&!touchedCategory.current?inferred:d.category};});
-      setAnalysis((result.fallback?'이 기기에서 분리 모델을 쓸 수 없어 단순한 방식으로 배경을 지웠어요. 경계와 색이 틀릴 수 있으니 확인하고, 이상하면 원본만 보관해 주세요. ':'')+(named?'이름에서 분류를, 분리한 옷 사진에서 색을 읽었어요.':'옷 사진에서 분류와 색을 읽었어요.')+((result.palette?.length??0)>1?' 여러 색이 보여 보조색도 함께 저장해요.':'')+' 저장 전에 확인해 주세요.');
+      setAnalysis((result.fallback?'이 기기에서 분리 모델을 쓸 수 없어 단순한 방식으로 배경을 지웠어요. 경계와 색이 틀릴 수 있으니 확인하고, 이상하면 원본만 보관해 주세요. ':'')+'사진에서 대표색을 읽었어요.'+((result.palette?.length??0)>1?' 여러 색이 보여 보조색도 함께 저장해요.':'')+' 저장 전에 확인해 주세요.');
     } catch (err) {
       if (!request.signal.aborted){setMaskFailed(true);setAnalysis(message(err)+' 원본만 보관하면 코디에는 사진이 표시되지 않아요.');}
     } finally {
@@ -116,6 +133,7 @@ export function GarmentForm({
   },[edit,draft]);
   useEffect(() => {
     let live = true;
+    touchedTags.current={material:false,season:false};
     touchedCategory.current = !!edit||!!initial?.category;touchedColor.current=!!edit||!!initial?.color;
 
     confirmCategory(!!edit||!!initial?.category);
@@ -136,10 +154,9 @@ export function GarmentForm({
     setDraft({
       ownership:destination, ...initial,
       name: initial?.name ?? file.name.replace(/\.[^.]+$/, '').slice(0, 80),
-      category: initial?.category || (autoAnalyze&&categoryFromText(file.name)) || '기타',
+      category: initial?.category || '기타',
       condition: '착용 중',
     });
-    if(autoAnalyze&&categoryFromText(file.name))confirmCategory(true);
     localImageProcessor
       .prepare(file)
       .then((data) => {
@@ -209,7 +226,7 @@ export function GarmentForm({
             required
             maxLength={80}
             value={draft.name}
-            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+            onChange={(e) => setDraft({ ...raw, name: e.target.value })}
           />
         </label>
         <div className="fields">
@@ -220,7 +237,7 @@ export function GarmentForm({
               required value={hasCategory ? draft.category : ''}
               onValueChange={choice => {
                 touchedCategory.current = true; confirmCategory(true);
-                setDraft({ ...draft, category: choice as Category });
+                setDraft({ ...raw, category: choice as Category });
               }}
             >
               <option value="" disabled>종류 선택</option>
@@ -234,7 +251,7 @@ export function GarmentForm({
             <Select aria-label="대표색" className="intake-color" leading={<i aria-hidden="true" style={{background:draft.color??'#888888'}}/>}
               value={draft.color?fashionColor(draft.color,{name:draft.name??'',material:draft.material}).name:''}
               onValueChange={choice => {touchedColor.current=true;setDraft({
-                  ...draft, colorLocked: true,
+                  ...raw, colorLocked: true,
                   color: swatches.find((s) => s.name === choice)!.hex,
                   // The person's choice replaces the measured primary; measured secondary colors stay.
                   ...(draft.palette?.length?{palette:[{...draft.palette[0]!,hex:swatches.find((s) => s.name === choice)!.hex},...draft.palette.slice(1)]}:{}),
@@ -255,14 +272,14 @@ export function GarmentForm({
           </span>)}
         </div>}
         {!productFlow&&!edit&&destination!=='candidate'&&<label>저장 위치<Select aria-label="저장 위치" value={draft.ownership??'owned'} onValueChange={v=>setDraft(d=>({...d,ownership:v as Ownership}))}>{Object.entries(destinations).map(([v,label])=><option key={v} value={v}>{label}</option>)}</Select></label>}
-        <label>소재 <TextField maxLength={80} placeholder="미확인 · 선택 입력" value={draft.material??''} onChange={e=>setDraft({...draft,material:e.target.value})}/></label>
+        <label>소재 <TextField maxLength={80} placeholder="미확인 · 선택 입력" value={draft.material??''} onChange={e=>{touchedTags.current.material=true;setDraft({...raw,material:e.target.value})}}/></label>
         <Disclosure title="상세 정보" className="garment-attributes">
           {(!draft.ownership || draft.ownership==='owned')&&<label>
             상태
             <Select
               aria-label="상태"
               value={draft.condition ?? '착용 중'}
-              onValueChange={choice => setDraft({ ...draft, condition: choice as Condition })}
+              onValueChange={choice => setDraft({ ...raw, condition: choice as Condition })}
             >
               {CONDITIONS.map((x) => (
                 <option key={x}>{x}</option>
@@ -282,7 +299,7 @@ export function GarmentForm({
               value={draft.price ?? ''}
               onChange={(e) =>
                 setDraft({
-                  ...draft,
+                  ...raw,
                   price: e.target.value === '' ? null : Number(e.target.value),
                 })
               }
@@ -304,7 +321,7 @@ export function GarmentForm({
               <TextField
                 value={draft[key] ?? ''}
                 maxLength={80}
-                onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+                onChange={(e) => {if(key==='season')touchedTags.current.season=true;setDraft({ ...raw, [key]: e.target.value })}}
               />
             </label>
           ))}
@@ -374,8 +391,13 @@ setAnalysis(touchedColor.current?'원본만 보관해요. 코디에 사용할 �
             {analysis}
           </p>
         )}
+        {(photoCategory||photoStyle)&&<Button variant="secondary" type="button" disabled={busy||needsApproval} onClick={acceptTraits}>
+          {[photoCategory,photoStyle].filter(Boolean).join(' · ')} 적용하기
+        </Button>}
+        {traits&&raw.style&&<p className="wc-form-note">스타일 · {raw.style}</p>}
+        {!!hints.length&&<p className="wc-form-note" role="status">자동 분류 · {hints.join(' · ')}<br/>저장 전에 확인해 주세요.</p>}
         {productFlow&&<strong>{draft.name||'상품 정보'}</strong>}
-        {productFlow?<details className="product-fields" key={initial?.product?.url} open={!draft.name||!hasCategory||(manual&&!draft.color)||undefined}><summary>정보 수정</summary>{fields}</details>:fields}
+        {productFlow?<details className="product-fields" key={initial?.product?.url} open={!initial?.name||!initial.category||(manual&&!initial.color)||undefined}><summary>정보 수정</summary>{fields}</details>:fields}
         {(error || maskFailed || cutout?.needsReview) && !edit && !onChooseImage && queuedFile && <PhotoPicker
           label="다른 사진으로 다시 시도"
           choose={([nextFile])=>setReplacement({source:queuedFile,file:nextFile})}

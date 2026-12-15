@@ -169,3 +169,12 @@
 #root .density-grid .wc-piece[data-category=기타] .wc-piece-photo img{padding:3%}
 #root .density-grid .wc-piece:is([data-category=가방],[data-category=신발]) .wc-piece-photo img{padding:7%}
 #root .density-grid .wc-piece:is([data-category=원피스],[data-category=하의]) .wc-piece-photo img{padding:4% 10%}
+
+#root .living-wardrobe .wc-grid.density-grid{gap:14px 12px;padding:0}
+#root .living-wardrobe .density-grid>div:has(>.wc-piece){
+  min-width:0;padding:8px 9px 12px;border-radius:19px;
+  background:linear-gradient(145deg,#ffffff78,#d8d6e526);
+  box-shadow:inset 0 1px 1px #fff,inset 0 0 0 1px #4c466012,0 7px 16px -11px #37304b38;
+}
+#root .living-wardrobe .density-grid .wc-piece{width:100%;min-width:0}
+#root .living-wardrobe .density-grid .wc-piece-photo{background:none;box-shadow:none}

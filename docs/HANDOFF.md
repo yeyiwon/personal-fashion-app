@@ -2,10 +2,11 @@
 
 새 세션은 이 파일부터 읽는다. 작업이 끝날 때마다 **현재 상태** 표를 갱신하고 **작업 기록** 맨 위에 항목을 추가한다.
 
-## 현재 상태 · 2026-12-09 10:30 KST
+## 현재 상태 · 2026-12-15 (운영 정보는 이전 기록)
 
 | 항목 | 값 |
 | --- | --- |
+| 로컬 기능 | 옷장 사진으로 개별 해제 및 전체 해제, 캘린더 선택일 표시, 여행 의류 도구 분리, 의류별 카드, 여행 하루 한 코디와 날씨 지표, 기록 카드 드래그, 여행 일자별 카드와 선택형 준비물, 홈 정적 플랫레이 및 선택 편집 바, 자동 연속 촬영(노출 변동 보정), 유사 컷 억제, 여러 벌 찾기(실사진 검증 대기), 착용 가능 상태 반영, 오늘의 코디 비교(상의·하의·원피스 다양성 우선), 개인화 추천과 초기화, 구매 전 대체 코디 비교, 촬영 중 보유 옷 비교, 밝기·각도 보정과 부분 겹침 분리, 등록 자동 분류, 사진 기반 형태·패턴 제안, 기간별 옷 검색, 검색 후 짝 추천과 연속 교체, 선택 조합 홈 적용, 대화로 오늘 착용 기록, 상황별 착용감 반영, 30일 옷장 활용도 분석, 구매 전 대체 가능 조합 집계, 추천 제외 사유 확인, 백업 착용 기록 연결 복구 · docs/BELLO-ROADMAP.md |
 | 저장소 | [yeyiwon/personal-fashion-app](https://github.com/yeyiwon/personal-fashion-app) (public) |
 | 운영 | [personal-fashion-app.vercel.app](https://personal-fashion-app.vercel.app) · Vercel 프로젝트 `personal-fashion-app` (team `yeyiwons-projects`) · Vercel Authentication 켜짐(all) |
 | 운영 배포 | `dpl_77RXdy2qRCoHEUZ6PVdSQfW616MP` → `main` `7afbe1a` (STEP 05, READY, alias `personal-fashion-app.vercel.app` 확인). 이후 문서만 바뀐 재배포가 있을 수 있음 |
@@ -42,6 +43,129 @@
 5. 비전 후속: 실사진 정답 세트, WebGPU 실기기 측정, Mac 로컬 FashionSigLIP 일괄 임베딩, OCR을 런타임 라우터·프로파일러에 연결.
 
 ## 작업 기록
+
+### 2026-12-15 · 선택 상태 정리 (e96ecfa 기반 로컬)
+- Calendar, LookDiary, recordStack에서 선택일만 채우고 오늘은 윤곽으로 구분. 날짜 변경 시 같은 여행 사진 DOM 유지.
+- TripWorkspace, travel.css에서 의류 도구를 코디 아래로 이동. WardrobeWorkspace와 해당 CSS에서 중복 × 제거, 개별 사진 및 전체 해제 분리.
+- Chrome 샘플 검증. 날짜 반복 선택 320/390/900, 여행 선택일 유지, 여행 편집 320/480, 옷장 390에서 5벌→4벌→전체 해제. 실기기와 Safari는 후속 검증 필요. 운영 배포 없음.
+
+
+### 2026-12-15 · 옷장과 기록 화면 (e96ecfa 기반 로컬)
+- LivingWardrobe 분류 안 개별 카드, LookDiary 여행 일정과 코디 병렬 표시, ContextChat 입력과 패널 전환 조정. TripWorkspace는 날짜별 day 슬롯으로 통합, journeys의 준비물 계산은 화면에서 day만 요청. 기존 밤 기록은 보존.
+- Chrome 샘플에서 상의 진입, 캘린더 대화 열고 닫기, 날짜 변경, 320px 준비물 확인. 여행 예보는 테스트 데이터. build:alpha, lint(경고 16개), travel-records-check 통과. 실제 휴대폰과 실시간 예보 미검증.
+
+### 2026-12-15 · 기록 화면과 하단 탭 (e96ecfa 기반 로컬)
+- ui/appSurface.css에서 옷장과 기록 스크롤 영역을 탭 위로 분리. ContextChat에서 가로세로 비율이 달라지는 공유 모션 제거. TripWorkspace 여행 준비물은 날짜별 코디 편집 메뉴로 이동. RecordStack 드래그 임계값과 카드 깊이를 조정하고 가로 휠 지원.
+- Chrome 샘플에서 390px 좌우 50px 드래그, 가로 휠, 상세 열기, 캘린더 대화 닫기와 320px 여행 준비물 열기 확인. build:alpha, lint 통과. 실기기 터치 및 트랙패드 관성 추가 검증 필요.
+
+### 2026-12-15 · 홈 플랫레이 (e96ecfa 기반 로컬)
+- SpaceHome, spaceEngine, ui/flatLay.ts, ui/flatHome.css에서 등록 사진 비율을 유지하고 정지 위치를 고정. AgentBrief와 OutfitTools에서 입력을 보존하며 선택 편집 바로 전환. HomeWeather의 지역 설정에서 상세 날씨 확인 가능.
+- Chrome 샘플 320/390/1280에서 선택 전후 옷과 하단 위치 동일. 고정·해제·교체·코디 제거·AI 입력 진입, Enter/Escape 및 초안 유지 확인. flat-lay-check 12건, build:alpha와 lint(경고 16) 통과. 개인화 재검사 16건 통과(추천 14.3ms).
+- 실제 폰의 터치와 사용자 사진 배치는 추가 검증 필요. 사진 접기 변환 및 배포 제외.
+
+### 2026-12-15 · 로컬 백업 안정성 (e96ecfa 기반 로컬)
+- storage.ts와 backup.ts에서 중복 사진 병합 시 착용 기록에도 ID 매핑 적용. personalBackup.ts에서 기록 구조 검사 및 기기 기록 우선 병합, Settings.tsx에서 부분 복원 안내.
+- backup-check.mjs 새 Chrome 프로필에서 기존 연결 오류 재현 후 복원·저장 실패 재시도·재내보내기 통과. build:alpha 및 lint(경고 16) 통과. personal-intelligence-check의 백업 병합 통과, 고부하 환경 추천 성능 298.3ms 및 208.9ms로 80ms 기준 실패. 두 저장소 간 원자적 복원, 실기기, 클라우드는 미검증. 다음 후보는 성능 점검. 배포 없음.
+
+### 2026-12-15 · 오늘의 코디 다양성 검증 (e96ecfa 기반 로컬)
+- dailyLooks.ts 대안 순서 및 원피스 외 조합 보완, SpaceHome.tsx 선택 키를 의류 조합으로 변경. scripts/daily-quality-check.mjs 32조건 96개 중 기본 의류 반복 23→0. 상세 기준은 BELLO-ROADMAP.md 참고.
+- daily-looks, comfort, wardrobe-usage 검사와 lint(경고 16), build:alpha 통과. Chrome 390×844 샘플 데이트 조건 두 번째 코디 선택과 새로고침 유지 확인. 실제 만족도, 실기기 미검증. 다음 후보는 저장·복구 검사. 운영 배포 없음.
+
+### 2026-12-15 · 연속 촬영 검증 (e96ecfa 기반 로컬)
+- scanMeter.ts에서 화면 전체 밝기 변화량을 빼고 색·윤곽 잔차로 중복을 검사한다. 낮은 대비라도 경계가 충분하면 통과시킨다.
+- scripts/scan-meter-check.mjs, scan-batch-check.mjs와 scan-capsule.rgba.gz, multi-scan-check.mjs, scan-match-check.mjs, build:alpha, lint(경고 16) 통과. 합성 누락 5→0, 중복 14→0. Chrome 가상 카메라 2장 검토 진입. 직접 WebP 해독 실패와 네트워크 오류, 측정 조건은 BELLO-ROADMAP.md 참고. 실기기 등록과 실제 추천 수락률 미검증. 배포 없음.
+
+### 2026-12-15 · 20단계 추천 제외 사유 확인 (e96ecfa 기반 로컬)
+- lookEngine.ts의 추천 후보 필터와 분류별 정렬을 공유해 agent/wardrobeUsage.ts에서 현재 조건을 설명한다. shoppingIntelligence.ts의 예상 활용도 표시 회귀도 복구했다.
+- scripts/wardrobe-usage-check.mjs, build:alpha(타입 포함), lint(경고 16), 격리 복사본 npm test 통과. python-hcl2 부재로 infra-check 생략. Chrome 샘플 390×844 세탁 중 표시와 1280×844 복수 후보 응답, 선택 유지 확인.
+- 과거 추천 추적 및 실기기 검증은 미완료. 추가 기능보다 실기기 10벌 등록과 실제 착용 전환 검증을 우선 제안한다. 배포 없음.
+
+### 2026-12-15 · 19단계 구매 전 대체 가능 조합 확인 (e96ecfa 기반 로컬)
+- shoppingIntelligence.ts와 agent/ShoppingReview.tsx에서 후보만 바꿀 수 있는 조합 수와 대체품 착용일을 안내한다. 단순 용도 중복과 부분 대체만으로 구매 불필요 판정을 내리지 않는다.
+- scripts/shopping-intelligence-check.mjs, wardrobe-usage-check.mjs, lint, typecheck, Vite 메모리 빌드 통과. Chrome 샘플 390×844와 1280×900에서 가로 넘침 없이 3개 조합과 두 번째 선택을 확인했다. 디스크 부족으로 전체 테스트 및 배포 빌드는 미검증. 사진 비교는 테스트 입력으로 확인했고 실제 촬영은 미검증. 다음 후보는 추천 제외 사유 안내.
+
+### 2026-12-15 · 18단계 활용도와 덜 입은 옷 추천 (e96ecfa 기반 로컬)
+- dailyLooks.ts의 30일 착용일 집계를 agent/wardrobeUsage.ts와 공유한다. AgentBrief.tsx에서 홈 적용, ContextChat.tsx에서 제안만 한다.
+- scripts/wardrobe-usage-check.mjs, daily-looks-check.mjs, comfort-check.mjs, wardrobe-search-check.mjs, wear-today-check.mjs, lint, build:alpha(타입 포함), 격리 npm test 통과. python-hcl2 미설치로 infra-check 제외.
+- Chrome 샘플 390×844에서 2/21개 10%와 스커트 포함 다섯 품목 홈 반영 확인. 실제 기기 및 대규모 옷장 성능은 미검증. 다음 후보는 추천 제외 사유 안내.
+
+### 2026-12-15 · 17단계 착용감 반영 (e96ecfa 기반 로컬)
+- agent/comfortReport.ts와 agent/useWearToday.ts에서 오늘 착용한 조합에 피드백을 붙인다. styleJournal.ts와 outfitHarmony.ts에서 타입을 확장하고 LookDiary.tsx에서 옷 구성이 달라지면 피드백을 초기화한다.
+- wearComfort.ts와 lookEngine.ts에서 조합과 날씨를 비교하고 agent/outfitAgent.ts 및 agent/AgentBrief.tsx에서 걷기 요청과 착용감을 전달한다.
+- 임시 캐시 119개 정리 후 lint, build:alpha(타입 포함), scripts/comfort-check.mjs, wear-today-check.mjs, wardrobe-search-check.mjs, 격리 npm test 통과. python-hcl2 미설치로 infra-check 제외.
+- Chrome 샘플 390×844에서 세 가지 피드백 저장·새로고침 및 피드백만 삭제 후 착용 기록 유지 확인. 첫 캡처에서 이전 대화 위치가 보여 마지막 답변까지 스크롤해 다시 촬영. 실기기와 장기 추천 정확도 미검증. 다음 후보는 대화 스크롤 및 추천 이유 점검.
+
+### 2026-12-14 · 16단계 오늘 착용 보고 (e96ecfa 기반 로컬)
+- agent/wearToday.ts, useWearToday.ts, AgentBrief.tsx, ContextChat.tsx에서 명시적인 착용 보고를 look.wear에 연결했다. 개인화는 기존 캘린더 기반 모델을 사용한다.
+- scripts/wear-today-check.mjs, wardrobe-search-check.mjs, lint, build:alpha(타입 포함), 격리 npm test 통과. python-hcl2 미설치로 infra-check 제외. Chrome 390×844 및 1280×960 샘플 홈에서 두 번 보고 후 새로고침, 기록 한 건 및 5개 ID·대표색 유지 확인.
+- 실제 기기, 다른 화면에서의 보고 및 장기 추천 품질 미검증. 다음 후보는 기록한 코디의 착용감 피드백.
+
+### 2026-12-14 · 15단계 선택 조합 홈 적용 (e96ecfa 기반 로컬)
+- agent/completePair.ts, AgentBrief.tsx, ContextChat.tsx에서 직전 추천 두 벌과 기존 고정 조건을 검증하고 보유 옷으로 나머지를 채운다. 적용 전 복원 기록을 남긴다.
+- scripts/wardrobe-search-check.mjs, lint, build:alpha(타입 포함), 격리 npm test 통과. python-hcl2 미설치로 infra-check 제외. 샘플 Chrome 모바일 홈과 데스크톱 착용 기록 대화에서 두 번 교체 후 적용, 새로고침 후 다섯 ID 유지 확인.
+- 실기기 및 되돌리기 조작 미검증. 다음 후보는 적용한 조합의 대화형 착용 기록.
+
+### 2026-12-14 · 14단계 대화에서 추천한 옷 교체 (e96ecfa 기반 로컬)
+- agent/wardrobeFollowup.ts, AgentBrief.tsx, ContextChat.tsx, Conversation.tsx에서 검색 후 추천한 두 벌을 홈 코디와 분리해 수정한다. 기준 ID와 이전 후보, 제외 날짜, 페미닌 조건을 다음 응답으로 전달한다.
+- node scripts/wardrobe-search-check.mjs, lint, build:alpha(타입 포함), 격리 npm test 통과. python-hcl2 미설치로 infra-check 제외. Chrome 샘플에서 모바일 연속 교체, 데스크톱 전날 착용 제외 확인.
+- 실기기 미검증. 다음 후보는 선택한 조합을 홈 코디로 연결하는 기능.
+
+### 2026-12-14 · 13단계 검색 결과에 이어서 추천 (e96ecfa 기반 로컬)
+- agent/wardrobeFollowup.ts, wardrobeSearch.ts, AgentBrief.tsx, ContextChat.tsx, Conversation.tsx에서 직전 검색 결과와 번호 선택을 연결했다. 현재 코디를 수정하지 않는다.
+- scripts/wardrobe-search-check.mjs, lint, build:alpha(타입 검사 포함), 격리 npm test 통과. python-hcl2 미설치로 infra-check 제외. Chrome 샘플 모바일 단일 및 데스크톱 2번 선택 확인.
+- 실기기와 개인 데이터 미검증. 다음 후보는 기준 옷을 유지한 대안 추천.
+
+### 2026-12-14 · 12단계 옷장 검색
+- agent/wardrobeSearch.ts를 AgentBrief와 ContextChat에 연결했다. 한국어 규칙 기반이며 별도 모델 호출은 없다.
+- node scripts/wardrobe-search-check.mjs, Chrome 모바일 샘플에서 지난달 청바지 한 벌 표시 확인. 개인 데이터와 실기기는 미검증.
+
+### 2026-12-14 · 로드맵 11단계 (로컬, 미배포)
+
+inference/garmentFeatures.ts, photoTraits.ts, outlineModel.json에서 윤곽과 반복 무늬를 분석한다. pixelJobs.ts → photoTools.ts → GarmentForm.tsx에서 사용자 확인 후 빈 분류와 스타일을 채운다. scripts/build-outline-model.mjs 재생성 결과가 기준 JSON과 일치했다. scripts/photo-traits-check.mjs에서 한 개씩 제외해 정답 8, 보류 13, 오답 0. Chrome 샘플에서 일자형 적용과 다음 사진 초기화 확인. 실사진 일반화 미검증.
+
+build:alpha, lint 통과(경고 있음). 격리 npm test 중 style-engine 116.1ms로 중단, 단독 및 해당 단계부터 나머지 재실행 통과. python-hcl2 부재로 infra-check 생략.
+
+### 2026-12-14 · 로드맵 10단계 (로컬, 미배포)
+
+GarmentForm.tsx와 intakeTags.ts에서 신규 등록 시 사진·이름과 현재 옷장의 동명 의류를 참조한다. 수동 수정 및 빈 값 우선. ui/registration.css에서 펼친 입력란이 저장 버튼에 가려지지 않도록 했다. 기존 등록 데이터 변경 및 모델 재학습 없음.
+
+scripts/intake-tags-check.mjs, lint, build:alpha, 격리 복사본 npm test 통과. 경고 있음. python-hcl2 미설치로 infra-check 생략. Chrome 샘플에서 입력·수정·제거·다음 사진 확인. 개인 데이터 저장 및 실기기 미검증.
+
+### 2026-12-14 · 로드맵 9단계 (로컬, 미배포)
+
+scanMatch.ts와 useScanIndex.ts에서 밝기와 기울기를 보정하고 inference/regions.ts와 scanRegions.ts에서 색 차이가 큰 좁은 접촉 영역을 나눴다. scripts/scan-match-check.mjs에 회전·노출·접촉·오분리 검사를 추가했다. 합성 84건 정답 29→81, 오인 4→0, 보류 3건. Chrome 후보 검토에서 세 영역 중 두 이름 확인. 독립 실사진·실기기 미검증.
+
+lint, build:alpha, 격리 복사본 npm test, scan-match-check, multi-scan-check, scan-meter-check 통과. 기존 경고가 있고 python-hcl2 부재로 infra-check 생략. 조건과 한계는 docs/BELLO-ROADMAP.md 참조.
+
+### 2026-12-14 · 로드맵 8단계 (로컬, 미배포)
+
+Capture.tsx와 MultiScanEditor.tsx에 scanMatch.ts, useScanIndex.ts 기반 색·윤곽 비교를 연결했다. 선택적 제외와 복구는 ui/multiScan.css 및 편집기의 기존 선택 상태를 사용한다. 자동 삭제나 자동 등록은 없다.
+
+빌드와 lint 통과(경고 있음). 안내 문구 정리 후 Chrome 가상 카메라에서 합성 3벌 비교와 제외·복구를 재확인했다. scan-match-check, multi-scan-check, scan-meter-check 통과. 빌드 병행 시 shape-engine 10.21ms로 실패 후 단독 및 격리 복사본 npm test 재실행 통과. python-hcl2 부재로 infra-check 생략. 실물·기기별 정확도 미검증.
+
+### 2026-12-14 · 로드맵 7단계 (로컬, 미배포)
+
+shoppingIntelligence.ts에서 후보별 추천 조합을 같은 구성의 보유 옷 대안과 연결했다. agent/ShoppingReview.tsx와 agent/shoppingReview.css에서 조합 선택·부족 품목 안내를 추가했다. scripts/shopping-intelligence-check.mjs에 대체·중복·착용 불가·빈 옷장 검증을 추가했다.
+
+격리 복사본 npm test 통과. 추가 구매 테스트와 build:alpha, lint 통과(경고 있음). Chrome 샘플로 390px 및 1280px 확인. 추천 목록 크기는 신규 코디 수와 다르다. 실기기 및 운영 미검증.
+
+### 2026-12-14 · 로드맵 6단계 (로컬, 미배포)
+
+SpaceHome과 learning에서 비교·선택·교체·착용을 구분하고 옷장별로 기록한다. PersonalRanking에서 결과를 확인하고 Settings에서 추천 학습만 초기화한다. core/ml/bayesPairwise.ts에서 반복 선호 학습 시 과도한 가중치 갱신을 줄였다.
+
+build:alpha, daily-learning-check, personal-ranker-check, daily-looks-check, availability-check 및 별도 fixture 경로의 learning-check 통과. Chrome 샘플에서 선택과 초기화 확인. 실사용 효과와 실기기 검증은 남아 있다. 다음은 구매 전 비교다.
+
+### 2026-12-14 · 5단계 오늘의 코디
+SpaceHome.tsx의 기존 다른 코디 버튼에 비교 시트(ui/dailyLooks.css)를 연결했다. dailyLooks.ts와 lookEngine.ts에서 계획·외출 목적·유효한 날씨·착용 빈도·색 차이로 최대 세 조합을 고른다. daily-looks, availability, conversation, collaborative-styling, reference-styling 검사 통과. Chrome 샘플에서 기록 유무에 따른 표시, 적용과 새로고침 확인. 실기기와 실시간 예보는 미검증. 배포 없음.
+
+### 2026-12-14 · 스캔 화면 개선 및 4단계
+MultiScanEditor와 scanRegions에 실루엣 표시 및 편집 모드 적용. availability.ts, studio.tsx, GarmentDetail, lookEngine, 홈·옷장·여행·대화에 착용 가능 상태 반영. Chrome 390×844에서 스캔 편집 후 두 벌 검토와 세탁 상태 복귀 확인. multi-scan, scan-meter, availability, conversation, collaborative-styling, reference-styling 검사 통과. 세탁은 기기 로컬이며 실제 여행 및 실사진 검증은 남아 있다. 운영 배포 없음.
+
+### 2026-12-14 · 여러 벌 찾기
+Capture, RegistrationSheet에서 MultiScanEditor로 연결. scanRegions와 inference/regions에서 기기 내 영역 탐지 및 자르기. Chrome 합성 3벌 중 2벌 순차 검토 확인. 사진 드래그 시 시트 닫힘과 다음 검토 스크롤 위치 수정. scripts/multi-scan-check.mjs 및 scripts/scan-meter-check.mjs 통과. 실사진 오분리율과 저장은 미검증. 배포 없음. 세부 조건은 BELLO-ROADMAP.md 참고.
+
+### 2026-12-14 · 자동 촬영
+Capture, scanMeter, RegistrationSheet, closet.css에서 선택형 연속 촬영과 바로 검토를 연결했다. scripts/scan-meter-check.mjs와 Chrome 가상 카메라 검증. 수동 사진 경로 HTTP 429 및 실기기 검증 과제는 BELLO-ROADMAP.md 참고. 배포하지 않음.
 
 ### 2026-12-13 · 기록 달력 월/주 분리 제거 (`design/identity-recovery`, 운영 미반영)
 - 사용자 지시(12-10, 12-13 재확인): 달력은 월 하나만. `ui/Calendar.tsx`에서 주간 보기·월/주 전환 버튼·제목 탭 전환·주간 코디 썸네일 줄을 제거하고 제목은 일반 텍스트로. 계획일의 빈 고리 표시는 유지(옷 이미지 아님). 관련 CSS(`ui/archive.css`) 삭제, 제목 글꼴은 `ui/productJournal.css`에서 그대로 적용.

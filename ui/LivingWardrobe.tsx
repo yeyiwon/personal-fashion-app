@@ -136,7 +136,6 @@ export default function LivingWardrobe<T extends Piece>({items:garments,scope='c
         </button>;
       })}
     </div>:<div ref={grid} className="wc-grid density-grid" data-category-zoom={currentGroup?true:undefined} data-open={openAt>=0||undefined}>
-      {currentGroup&&categoryFrame(drill)}
       {visible.flatMap((g,i)=>{
         const tile=<motion.div key={g.id} layout={reduced||!expand?false:'position'} transition={lensSpring} data-open-piece={g.id===open||undefined}>
           <ProductTile name={g.name} category={g.category} photo={photo(g,!selecting)} tone={g.color || undefined}

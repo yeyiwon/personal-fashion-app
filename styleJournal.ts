@@ -1,6 +1,6 @@
 import type {Reading} from './homeWeatherData';
 import type {Garment,Outfit} from './domain';
-export type WearEntry = {id:string;date:string;name:string;note:string;garmentIds:string[];weather?:Reading;wornColor?:string};
+export type WearEntry = {comfort?:import("./wearComfort").Comfort;id:string;date:string;name:string;note:string;garmentIds:string[];weather?:Reading;wornColor?:string};
 type WornPiece = Pick<Garment,'id'|'category'|'color'>;
 const colorPriority:string[] = ['원피스','아우터','상의','하의'];
 const validColor = (color?:string) => !!color && /^#[0-9a-f]{6}$/i.test(color);

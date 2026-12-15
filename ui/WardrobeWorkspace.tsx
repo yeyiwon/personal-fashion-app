@@ -1,6 +1,7 @@
+import {unavailable} from '../availability';
 import {useEffect,useLayoutEffect,useMemo,useRef,type PointerEvent} from 'react';
 import {AnimatePresence,animate,motion,useReducedMotion} from 'motion/react';
-import {PiCaretDown,PiCoatHanger,PiInfo,PiSparkle,PiX,PiArrowUpRight,PiPlus,PiArrowsOutSimple} from 'react-icons/pi';
+import {PiCaretDown,PiCoatHanger,PiInfo,PiSparkle,PiArrowUpRight,PiPlus,PiArrowsOutSimple} from 'react-icons/pi';
 import {useScopedState,useStudio,type StudioGarment} from '../studio';
 import {arrange,firstConditions,type Conditions} from '../lookEngine';
 import {fashionColor} from '../fashionColors';
@@ -30,7 +31,7 @@ export function WardrobeWorkspace({item,items,anchor,stage,setStage,close,go,add
   fold:(ids:string[])=>void;
 }){
   const reduced=!!useReducedMotion();
-  const {stylingGarments,outfits,setSelectedIds,setEditLookId,setActiveGarmentId,selectedIds}=useStudio();
+  const {notify,stylingGarments,outfits,setSelectedIds,setEditLookId,setActiveGarmentId,selectedIds}=useStudio();
   // A draft built around this piece is resumed rather than replaced.
   const draft=selectedIds.includes(item.id)&&selectedIds.length>1;
   const history=useOutfitHistory();
@@ -86,10 +87,13 @@ export function WardrobeWorkspace({item,items,anchor,stage,setStage,close,go,add
   const gatheredIds=gathered.map(g=>g.id);
   const owned=stylingGarments.filter(g=>!g.ownership||g.ownership==='owned');
   function compose(withAi:boolean){
+    const keep=gatheredIds.length?gatheredIds:[item.id];
+    const blocked=withAi&&stylingGarments.find(g=>keep.includes(g.id)&&unavailable(g));
+    if(blocked){notify(blocked.name+' · '+unavailable(blocked)+'. 다른 옷을 선택해 주세요.');return;}
     // The previous draft stays recoverable with undo, as in the direct page.
     if(selectedIds.length)history.checkpoint(withAi?'AI 코디 추천':'새 코디');
     setEditLookId(null);
-    const keep=gatheredIds.length?gatheredIds:[item.id];
+
     if(withAi){
       // Every gathered piece is kept (pinned); the engine only fills what is missing.
       const pool=stylingGarments.filter(g=>!g.ownership||g.ownership==='owned'||keep.includes(g.id));
@@ -106,7 +110,7 @@ export function WardrobeWorkspace({item,items,anchor,stage,setStage,close,go,add
   // Folding the editor returns to the shelf with the look as it now is (pins, swaps and AI fills included).
   const back=()=>{if(stage==='compose')fold(selectedIds);else setStage('focus');};
   // Semantic relations for one piece: owned pieces the style engine would put with it, offered to gather.
-  const showCompanions=purpose==='piece'&&stage==='focus';
+  const showCompanions=!unavailable(item)&&purpose==='piece'&&stage==='focus';
   // The engine runs once per piece, not on every render of the surface.
   const companions=useMemo(()=>showCompanions
     ?arrange(owned.filter(g=>g.id!==item.id).concat(item),conditions,{locked:[item.id],useWeather:false}).filter(g=>g.id!==item.id).slice(0,3)
@@ -171,11 +175,11 @@ export function WardrobeWorkspace({item,items,anchor,stage,setStage,close,go,add
             ?<><small>코디 편집</small><h2>{selectedIds.length||items.length}벌</h2></>
             :purpose==='piece'||stage!=='focus'
             ?<><small><i style={{background:item.color}}/>{color.name} · {item.category==='기타'?'소품':item.category}</small><h2>{item.name}</h2></>
-            :<><small>{purpose==='pair'?'비교':'코디 모으는 중'}</small><h2>{items.length}벌 담음</h2></>}
+            :<><h2>{purpose==='pair'?'비교 중':'담은 옷'} · {items.length}벌</h2><small>사진을 누르면 빠져요</small></>}
         </div>
         <button className="ws-icon ws-ask" aria-label="이 옷에 대해 bello와 대화" onClick={openContextChat}><BelloSymbol/></button>
         {stage==='focus'
-          ?<button className="ws-icon" aria-label="선택 해제" onClick={close}><PiX/></button>
+          ?<button className="ws-clear" onClick={close}>{items.length>1?'전체 해제':'닫기'}</button>
           :<button className="ws-icon ws-fold" aria-label="옷장으로 돌아가기" onClick={back}><PiCaretDown/></button>}
       </motion.header>
       <AnimatePresence mode="popLayout" initial={false}>
@@ -193,7 +197,7 @@ export function WardrobeWorkspace({item,items,anchor,stage,setStage,close,go,add
             {gathered.map(g=><div key={g.id} role="listitem" className="ws-shelf-piece" data-shelf-id={g.id} data-focus={g.id===item.id||undefined}>
               <GarmentPhoto item={g} cutout/>
               <span>{g.name}</span>
-              <button className="ws-shelf-remove" aria-label={g.name+' 빼기'} onClick={()=>remove(g.id)}><PiX/></button>
+              <button className="ws-shelf-remove" aria-label={g.name+' 빼기'} title={g.name+' 빼기'} onClick={()=>remove(g.id)}/>
             </div>)}
           </div>
           <p className="ws-note" data-tone={(pair??note)?.points!==undefined&&(pair??note)!.points<0?'caution':undefined}>

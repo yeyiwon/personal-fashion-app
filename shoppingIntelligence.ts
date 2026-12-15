@@ -1,9 +1,11 @@
+import {canWear} from "./availability.ts";
 import {compareFit,measuredRow,measureNames,cm,type MeasuredRow} from './fitEvidence';
 import type {Garment, Outfit} from './domain';
 import {executeOutfit, wardrobeTools, type OutfitMemory} from './agent/outfitAgent';
 import {stylingMemories} from './agent/declaredTaste';
 import {catalogSwatch, garmentTypes} from './captureSearch';
 import {fashionColor, swatches} from './fashionColors';
+import {wearDays30} from "./dailyLooks.ts";
 import {affinity, firstConditions, suggestions, type Conditions} from './lookEngine';
 import {recurringFormula, styleSources} from './styleEvidence';
 import type {WearEntry} from './styleJournal';
@@ -39,8 +41,18 @@ export interface ShoppingMatch {
 type ShoppingLook = {ids:string[];message:string;fitNote?:string};
 type Verdict = {kind:'skip'|'hold'|'consider';title:string;reason:string};
 type Money = {amount:number;currency:string};
+export interface PurchaseCoverage {
+  checked:number;
+  replaceable:number;
+  substituteId?:string;
+  wornDays?:number;
+  summary:string;
+}
 export interface ShoppingAnalysis {
+  coverage:PurchaseCoverage;
   matches:ShoppingMatch[];
+  comparisons:{withItem:ShoppingLook; substitute?:ShoppingLook}[];
+  missing:string[];
   simulations:ShoppingLook[];
   alternatives:ShoppingLook[];
   simulated:ShoppingLook;
@@ -301,10 +313,10 @@ function verifiedLooks(pool:Garment[],context:ShoppingContext,memory:OutfitMemor
   // locked-out slots also bounds variation searches when the closet has many dresses or tops.
   const chosen=new Set(result.ids),fixed=new Set(locked);
   const slots=new Map(pool.filter(g=>chosen.has(g.id)).map(g=>[g.category,fixed.has(g.id)?g.id:'']));
-  const eligible=pool.filter(g=>g.condition!=='수선 필요' && slots.has(g.category) && (!slots.get(g.category)||slots.get(g.category)===g.id));
+  const eligible=pool.filter(g=>canWear(g) && slots.has(g.category) && (!slots.get(g.category)||slots.get(g.category)===g.id));
   for(const variant of suggestions(eligible,conditions,{...memory,locked,useWeather})){
     const ids=variant.map(i=>i.id);
-    if(all.some(look=>look.ids.join('\n')===ids.join('\n')))continue;
+    if(all.some(look=>look.ids.length===ids.length && ids.every(id=>look.ids.includes(id))))continue;
     if(wardrobeTools.verify_outfit(ids,pool,locked))all.push({ids,message:''});
   }
   const items=new Map(pool.map(g=>[g.id,g]));
@@ -339,7 +351,32 @@ function additionalColors(candidate:Garment,records:readonly Garment[],available
   }
   return [...colors];
 }
-function decide(candidate:Garment,inventory:Garment[],matches:ShoppingMatch[],simulated:ShoppingLook,alternative:ShoppingLook,otherColors:string[]):Verdict{
+// Count only verified swaps that preserve every other item in a displayed look.
+function purchaseCoverage(pairs:ShoppingAnalysis['comparisons'],wardrobe:Garment[],context:ShoppingContext):PurchaseCoverage{
+  const checked=pairs.length;
+  const counts=new Map<string,number>();
+  let replaceable=0;
+  for(const pair of pairs){
+    const id=pair.substitute?.ids.find(id=>!pair.withItem.ids.includes(id));
+    if(id){counts.set(id,(counts.get(id)??0)+1);replaceable++;}
+  }
+  const substituteId=[...counts].sort((a,b)=>b[1]-a[1])[0]?.[0];
+  const item=wardrobe.find(g=>g.id===substituteId);
+  let summary=!checked?'':replaceable
+    ? '확인한 '+checked+'개 조합'+(checked===replaceable?' 모두':' 중 '+replaceable+'개는')+' 내 옷만으로 완성할 수 있어요.'
+    : '확인한 '+checked+'개 조합에서 같은 구성으로 대신 입을 유사품을 찾지 못했어요.';
+  let wornDays:number|undefined;
+  if(item&&context.personalize!==false&&context.learn&&context.today&&/^\d{4}-\d{2}-\d{2}$/.test(context.today)){
+    const days=wearDays30(context.wear??[],context.today);
+    if(wardrobe.some(g=>days.has(g.id))){
+      wornDays=days.get(item.id)?.size??0;
+      summary+=' '+item.name+' · 최근 30일 착용 기록 '+wornDays+'일.';
+    }
+  }
+  return {checked,replaceable,substituteId,wornDays,summary};
+}
+
+function decide(candidate:Garment,inventory:Garment[],matches:ShoppingMatch[],simulated:ShoppingLook,alternative:ShoppingLook,otherColors:string[],coverage:PurchaseCoverage):Verdict{
   const identical=matches.find(m=>m.kind==='duplicate');
   if(identical){
     const item=inventory.find(g=>g.id===identical.id)!;
@@ -347,15 +384,22 @@ function decide(candidate:Garment,inventory:Garment[],matches:ShoppingMatch[],si
     return {kind:'skip',title:'이미 보유한 상품',reason:item.name+'와 확인된 상품 정보가 같아요. '+identical.reasons[0]};
   }
   if(!simulated.ids.length)return {kind:'hold',title:'판단할 근거가 더 필요해요',reason:simulated.message};
-  const replacement=matches.find(m=>alternative.ids.includes(m.id));
+  if(simulated.fitNote)return {kind:'hold',title:'겹쳐 입을 여유를 확인해 보세요',reason:simulated.fitNote};
+  const replacement=matches.find(m=>m.id===coverage.substituteId);
   if(replacement){
     const item=inventory.find(g=>g.id===replacement.id)!;
     if(otherColors.length)return {kind:'hold',title:'다른 색상도 비교해 보세요',reason:item.name+'로 비슷한 역할을 채울 수 있어요. 같은 상품에서 확인한 다른 색상은 '+otherColors.join(' · ')+'예요.'};
+    if(coverage.replaceable<coverage.checked)return {kind:'hold',title:'일부 조합만 대체할 수 있어요',reason:item.name+'로 바꾸기 어려운 조합을 먼저 확인해 보세요.'};
     const functionalDifference=replacement.differences.find(s=>/^(계절|용도|핏·기장|소재) 표기/.test(s));
     if(functionalDifference)return {kind:'consider',title:'활용할 상황에 따라 고려',reason:item.name+'로도 코디할 수 있어요. '+functionalDifference};
+    if(candidate.product?.method==='photo'&&!confirmed(candidate))return {kind:'hold',title:'비슷한 옷부터 입어 보세요',reason:'내 옷장에 비슷한 옷이 있어요. ‘'+item.name+'’의 소재와 핏을 비교해 보세요.'};
     return {kind:'skip',title:'보유한 옷으로 대체 가능',reason:item.name+'로도 코디를 구성할 수 있어요. '+replacement.reasons[0]};
   }
-  if(!inventory.some(g=>g.category===candidate.category && g.condition!=='수선 필요'))
+  if(matches.some(m=>m.kind==='similar'))return {kind:'hold',title:'비슷한 옷을 먼저 확인해 보세요',reason:'지금 같은 구성으로 바꿀 수 있는지는 확인되지 않았어요.'};
+  if(matches.some(m=>m.kind==='overlap'))return {kind:'hold',title:'용도가 겹치는 옷이 있어요',reason:'같은 용도만으로는 이 상품을 대신할 수 있다고 보기 어려워요.'};
+  if(inventory.some(g=>g.category===candidate.category)&&!inventory.some(g=>g.category===candidate.category&&g.condition==='착용 중'&&canWear(g)))
+    return {kind:'hold',title:'보유한 옷의 상태 확인',reason:'지금 입기 어려운 옷이 있어요. 다시 입을 수 있는지 먼저 확인해 보세요.'};
+  if(!inventory.some(g=>g.category===candidate.category))
     return {kind:'consider',title:'옷장에 더할 이유가 있어요',reason:'현재 착용 가능한 '+candidate.category+' 항목이 없고, 이 후보는 보유한 옷과 함께 코디할 수 있어요.'};
   return {kind:'consider',title:'활용할 상황에 따라 고려',reason:'이 후보를 넣은 코디가 가능해요. '+(alternative.ids.length?'현재 옷만으로 만든 코디와 비교해 보세요.':'구매 전 함께 입을 옷과 활용할 상황을 확인해 보세요.')};
 }
@@ -369,7 +413,7 @@ export function analyzeShopping(candidate:Garment,inventory:readonly Garment[],c
   const {memory,declared,formula,styleReasons}=shoppingMemory(candidate,pool,context);
   const pins=[...new Set(context.pins??[])];
   const requested={...requestedConditions(context),measured:context.measured};
-  const wearable=wardrobe.filter(g=>g.condition==='착용 중');
+  const wearable=wardrobe.filter(g=>g.condition==='착용 중' && canWear(g));
   const sim=verifiedLooks([...wearable,candidate],requested,memory,pins,candidate.id);
   // A single dress is wearable, but doesn't demonstrate pairing with an owned item.
   if(sim.best.ids.length===1){
@@ -378,9 +422,23 @@ export function analyzeShopping(candidate:Garment,inventory:readonly Garment[],c
   }
   const ownedPins=pins.filter(id=>id!==candidate.id);
   const pinnedSlot=wardrobe.find(g=>ownedPins.includes(g.id)&&g.category===candidate.category);
-  const swap=matches.map(m=>wardrobe.find(g=>g.id===m.id)!).find(g=>g.condition==='착용 중' && (!pinnedSlot || pinnedSlot.id===g.id));
+  const swap=matches.map(m=>wardrobe.find(g=>g.id===m.id)!).find(g=>g.condition==='착용 중' && canWear(g) && (!pinnedSlot || pinnedSlot.id===g.id));
   let alt=verifiedLooks(wearable,requested,memory,ownedPins,swap?.id);
   if(swap && !alt.best.ids.length)alt=verifiedLooks(wearable,requested,memory,ownedPins);
+  // Compare the same companions, without treating the generator's shortlist as exhaustive.
+  const available=new Map(wearable.map(g=>[g.id,g]));
+  const substitutes=matches.filter(m=>m.kind!=='overlap' && available.has(m.id));
+  const comparisons=sim.all.map(withItem=>{
+    for(const match of substitutes){
+      const ids=withItem.ids.map(id=>id===candidate.id?match.id:id);
+      if(!wardrobeTools.verify_outfit(ids,wearable,ownedPins))continue;
+      const fit=layerEvidence({ids,message:''},available,context.measured);
+      if(!fit.risk)return {withItem,substitute:{ids,message:''}};
+    }
+    return {withItem};
+  });
+  const categories=new Set([...wearable,candidate].map(g=>g.category));
+  const missing=categories.has('원피스')?[]:(['상의','하의'] as const).filter(c=>!categories.has(c));
   const price=priceOf(candidate);
   const wears=context.expectedWears;
   const costPerWear=price && wears!==undefined && Number.isSafeInteger(wears) && wears>0?
@@ -391,8 +449,9 @@ export function analyzeShopping(candidate:Garment,inventory:readonly Garment[],c
   if(!shoppingTone(candidate))gaps.push('후보의 대표색을 확인하면 배색을 비교할 수 있어요.');
   if(!price)gaps.push('가격과 통화를 확인하면 예상 착용당 비용을 계산할 수 있어요.');
   const otherColors=additionalColors(candidate,inventory,context.availableColors);
-  const verdict=decide(candidate,wardrobe,matches,sim.best,alt.best,otherColors);
-  return {matches,simulated:sim.best,alternative:alt.best,simulations:sim.all,alternatives:alt.all,verdict,price,costPerWear,otherColors,formula,declared,styleReasons,gaps};
+  const coverage=purchaseCoverage(comparisons,wardrobe,context);
+  const verdict=decide(candidate,wardrobe,matches,sim.best,alt.best,otherColors,coverage);
+  return {coverage,comparisons,missing,matches,simulated:sim.best,alternative:alt.best,simulations:sim.all,alternatives:alt.all,verdict,price,costPerWear,otherColors,formula,declared,styleReasons,gaps};
 }
 
 // ---------------------------------------------------------------- STEP 04: purchase fit summary for the agent and answer blocks
@@ -428,7 +487,8 @@ export function purchaseFit(candidate:Garment,inventory:readonly Garment[],conte
     ownedSame.length?`같은 ${candidate.category}를 ${ownedSame.length}벌 갖고 있어요`:`보유한 ${candidate.category}가 없어 빈 자리를 채워요`,
     ...(a.matches.filter(m=>m.kind==='duplicate').length?[`${a.matches.filter(m=>m.kind==='duplicate').map(m=>name(m.id)).join(', ')}와 거의 같아요`]:[]),
     ...(avoids.length?[`${[...new Set(avoids)].join(', ')}는 피하고 싶다고 하셨어요`]:likes.length?[`${[...new Set(likes)].join(', ')}를 좋아한다고 하셨어요`]:[]),
-    expectedLooks?`지금 옷과 확인한 코디 ${expectedLooks}개 · 예상 활용도예요(착용 기록 아님)`:'함께 입을 코디를 아직 만들지 못했어요',
+    expectedLooks?'예상 활용도 · 지금 옷과 가능한 코디 '+expectedLooks+'개':'함께 입을 코디를 아직 만들지 못했어요',
+    ...(a.coverage.summary?[a.coverage.summary]:[]),
     ...(candidate.season?[`${candidate.season}용`]:[]),
     ...(a.price?[]:['가격은 확인되지 않았어요']),
   ];

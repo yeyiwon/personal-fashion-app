@@ -1,3 +1,4 @@
+import {canWear} from "./availability.ts";
 import {useEffect,useRef,useState,type PointerEvent} from 'react';
 import {CATEGORIES,type Category} from './domain';
 import {fashionColor} from './fashionColors';
@@ -99,7 +100,7 @@ export function ReferenceStyling({session,change,openCanvas,question}:Props){
     return {look};
   });
   function direct(){
-    const ids=session.look?.ids??[],state=journal.capture(),pool=garments.filter(g=>g.condition!=='수선 필요');
+    const ids=session.look?.ids??[],state=journal.capture(),pool=garments.filter(g=>canWear(g));
     if(!wardrobeTools.verify_outfit(ids,pool,state.pins)){notify('옷장이나 고정한 옷이 바뀌었어요. 코디를 다시 찾아 주세요.');return;}
     journal.checkpoint('참고 코디 재구성');setEditLookId(null);setSelectedIds(ids);openCanvas();
   }

@@ -1,3 +1,4 @@
+import {canWear} from "../availability.ts";
 // One conversation engine for every screen. Small talk stays small talk; a task turn reads the
 // work context and answers with verified UI blocks built by the existing engines (lookEngine,
 // paletteHarmony). With no model connected the text comes from rules and is labelled so.
@@ -151,7 +152,7 @@ async function* rules(text:string,snapshot:ContextSnapshot,work:WorkContext|null
         const look=lookFor(deps.garments,conditions,[cand.id],v);
         if(look.length>1&&!looks.some(l=>l.join()===look.join()))looks.push(look);
       }
-      const partners=deps.garments.filter(g=>owned(g)&&g.category!==cand.category&&g.condition!=='수선 필요');
+      const partners=deps.garments.filter(g=>owned(g)&&g.category!==cand.category&&canWear(g));
       const categories=[...new Set(looks.flat().filter(id=>id!==cand.id).map(id=>byId(id)!.category))];
       const sameKind=deps.garments.filter(g=>owned(g)&&g.category===cand.category).length;
       yield say(looks.length?particle(cand.name,'는은')+' 내 옷으로 코디 '+looks.length+'개를 만들 수 있어요. 같은 분류의 옷은 이미 '+sameKind+'벌 있어요.':'내 옷장에서 '+particle(cand.name,'와과')+' 함께 입을 조합을 찾지 못했어요.');

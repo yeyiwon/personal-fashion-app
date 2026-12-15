@@ -1,3 +1,6 @@
+import {withAvailability} from './availability';
+import {localDate} from './lookEngine';
+import type {Journey} from './journeys';
 import {BrandWordmark} from './ui/BrandWordmark';
 import {Spinner} from './ui/Spinner';
 import { Toast } from './ui/controls';
@@ -211,7 +214,16 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     sampleOutfits,
   );
   const [sampleCandidates]=useKey<StudioGarment[]>(wardrobePrefix+'sample.shopping.candidates',[]);
-  const stylingGarments=useMemo(()=>mode==='sample'?[...sampleGarments,...sampleCandidates]:snapshot.garments,[mode,sampleCandidates,snapshot.garments]);
+  const [washing]=useKey<string[]>(scoped+'laundry',[]);
+  const [trips]=useKey<Journey[]|null>(scoped+'look.journeys',null);
+  const [today,setToday]=useState(()=>localDate());
+  useEffect(()=>{
+    const tick=()=>setToday(localDate());
+    const timer=setInterval(tick,60000);
+    document.addEventListener('visibilitychange',tick);
+    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',tick)};
+  },[]);
+  const stylingGarments=useMemo(()=>withAvailability(mode==='sample'?[...sampleGarments,...sampleCandidates]:snapshot.garments,washing,trips??[],today),[mode,sampleCandidates,snapshot.garments,washing,trips,today]);
   const garments=useMemo(()=>stylingGarments.filter(g=>!g.ownership||g.ownership==='owned'),[stylingGarments]);
   const outfits = mode === 'sample' ? sampleLooks : snapshot.outfits;
   async function saveLook(name: string, ids: string[], id?: string) {

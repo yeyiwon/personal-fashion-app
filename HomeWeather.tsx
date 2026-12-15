@@ -85,6 +85,7 @@ export default function HomeWeather({
       <div className="climate-place"><time>{date}</time><button type="button" aria-label="날씨 지역 설정" onClick={()=>{setQuery('');setChoosePlace(true);}}><PiMapPin/>{reading?.label??(typeof source==='object'?source.name:'지역 설정')}</button></div>
       <CompactWeather reading={reading} unavailable={<>{!failed&&<Spinner/>} {failed?'날씨를 확인할 수 없어요':'날씨 확인 중'}</>}/>
     </div>{choosePlace&&<BottomSheet title="날씨 지역" onClose={()=>setChoosePlace(false)}>
+      {inline && reading && <CompactWeather reading={reading}/>}
       <PlaceSearch label="날씨 지역" value={query} change={setQuery} choose={place=>{setSource(place);setChoosePlace(false);}}/>
       <button type="button" className="device-weather" onClick={()=>{setSource('device');setChoosePlace(false);}}><PiMapPin/>현재 위치 사용</button>
 

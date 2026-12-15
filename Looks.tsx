@@ -1,3 +1,4 @@
+import {canWear} from "./availability.ts";
 import { Select } from "./ui/choices";
 import { Button, TextField, Toggle, Disclosure } from "./ui/controls";
 import { testWardrobe } from './studio';
@@ -218,7 +219,7 @@ function OutfitComposer({ page, go }: PageProps) {
   const [editingSave, setEditingSave] = useState(false);
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
-  const subset = garments.filter((g) => g.condition !== '수선 필요');
+  const subset = garments.filter((g) => canWear(g));
   const inColor = page === 'colors' || page === 'palette';
   const result = page === 'result';
   const fromColor = inColor || (result && source === 'colors');

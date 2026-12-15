@@ -126,7 +126,7 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false, 
     ),
   );
   return {
-    preview,needsReview,fallback:usedFallback,
+    preview,needsReview,fallback:usedFallback,traits:finished.traits,
     color,palette,
     category,
   };

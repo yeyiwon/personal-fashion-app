@@ -1,3 +1,4 @@
+import {flatLay} from './ui/flatLay';
 import { composeLayout, silhouette, type Pose, type Silhouette } from './outfitLayout';
 import { design, styled } from './design/runtime';
 // 코디 공간의 움직임. 화면 가운데에는 늘 오늘의 코디가 같은 크기로 놓이고, 옷장은 아래 유리 서랍 안에 있다.
@@ -330,7 +331,10 @@ export class Space {
   private lookBounds: {width:number; height:number} | null = null;
   private reflow() {
     const worn = this.bodies.filter(b=>b.worn);
-    this.poses = composeLayout(worn, this.lookBounds?.width ?? 390, this.lookBounds?.height ?? 572, design.spread, {}, this.lookBounds ? 'home' : 'studio');
+    const bounds = this.lookBounds;
+    const floor = bounds && this.root.hasAttribute('data-agent-home') && !this.root.hasAttribute('data-palette-sheet')
+      ? flatLay(worn,bounds.width,bounds.height) : undefined;
+    this.poses = floor ?? composeLayout(worn, this.lookBounds?.width ?? 390, this.lookBounds?.height ?? 572, design.spread, {}, this.lookBounds ? 'home' : 'studio');
   }
   private wornAt(body: Body) {
     const p = this.poses[body.id];
@@ -647,7 +651,7 @@ export class Space {
     const gid = target.closest<HTMLElement>('[data-gid]')?.dataset.gid ?? null;
     // 손이 닿은 옷은 눌린 만큼 살짝 들어간다.
     const touched = gid ? this.byId.get(gid) : undefined;
-    if (touched && !this.reduced) touched.vs -= touched.worn ? 0.5 : 0.18;
+    if (touched && !this.reduced && !this.root.hasAttribute('data-flat-home')) touched.vs -= touched.worn ? 0.5 : 0.18;
     this.scrollV = 0;
     this.press = {
       id: e.pointerId,
@@ -901,6 +905,7 @@ export class Space {
           Math.abs(body.alpha - a.alpha) > 0.01
         )
           moving = true;
+        else if (body.worn && this.root.hasAttribute('data-flat-home')) this.snap(body);
       }
     }
 
@@ -912,6 +917,7 @@ export class Space {
         shown = `translate3d(${(x - body.w / 2).toFixed(1)}px,${(y - body.h / 2).toFixed(1)}px,0) rotate(${body.r.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
       if (shown !== body.shown) {
         body.el.style.transform = body.shown = shown;
+        if (body.worn && scale>0 && this.lookBounds)body.el.style.setProperty('--badge-scale',String(1/scale));
         // 후보 점은 옷이 얼마나 작게 놓였든 같은 크기로 보이게 한다.
         if (body.el.dataset.pick)
           body.el.style.setProperty('--dot', (1 / scale).toFixed(2));

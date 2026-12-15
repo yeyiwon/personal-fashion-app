@@ -10,7 +10,7 @@ import { Select } from "./ui/choices";
 import {fashionColor} from './fashionColors';
 import CalendarGrid from './ui/Calendar';
 import { Button, IconButton } from './ui/controls';
-import { useEffect, useRef, useState, useMemo, type FormEvent } from 'react';
+import { useEffect, useState, useMemo, type FormEvent } from 'react';
 import {
   useStudio,
   useScopedState,
@@ -29,7 +29,7 @@ import {
 } from './lookEngine';
 import TripWorkspace from './TripWorkspace';
 import {useJourneys,includesDay,outfitAt} from './journeys';
-import { motion, AnimatePresence } from 'motion/react';
+
 import { LookHead } from './Looks';
 
 import { outfitLensColor, wornDays, plansForDate, type OutfitPlan, type WearEntry as WearEvent } from './styleJournal';
@@ -41,13 +41,8 @@ const dayTitle = dayText;
 const legacyTitle = (date: string) => dateAtNoon(date).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'});
 /** The day heading stays mounted while the date changes; only the text rolls, in the direction of travel. */
 function DayHeading({date}:{date:string}){
-  const prev=useRef(date);const dir=date>=prev.current?1:-1;
-  useEffect(()=>{prev.current=date;},[date]);
   const p=dayParts(date);
-  return <h2 className="day-heading" aria-live="polite"><AnimatePresence initial={false} mode="popLayout" custom={dir}>
-    <motion.span key={date} custom={dir} variants={{enter:(d:number)=>({y:d*18,opacity:0}),center:{y:0,opacity:1},exit:(d:number)=>({y:-d*18,opacity:0})}}
-      initial="enter" animate="center" exit="exit" transition={{duration:.2,ease:[.2,.8,.2,1]}}>
-      {p.date}<small>{p.weekday}</small></motion.span></AnimatePresence></h2>;
+  return <h2 className="day-heading" aria-live="polite" aria-atomic="true"><span>{p.date}<small>{p.weekday}</small></span></h2>;
 }
 function WearCollage({items,layout}:{items:StudioGarment[];layout?:Layout}){
   if(!items.length)return null;
@@ -103,6 +98,7 @@ function Wear({ go, editing, finish }: Pick<PageProps, 'go'> & {editing?:WearEve
     const row: WearEvent = {
       id: editing?.id ?? crypto.randomUUID(),
       weather,
+      comfort: editing?.date===day && lookKey(editing.garmentIds)===lookKey(items.map(g=>g.id)) ? editing.comfort : undefined,
       wornColor: editing?.wornColor && editing.garmentIds.join()===items.map(g=>g.id).join() ? editing.wornColor : outfitLensColor(items),
       date: day,
       name: name.trim() || dayTitle(day),
@@ -111,7 +107,7 @@ function Wear({ go, editing, finish }: Pick<PageProps, 'go'> & {editing?:WearEve
     };
     setEntries(prev => editing ? prev.map(old=>old.id===editing.id?row:old) : [...prev,row]);
     // Wearing a recommended look is an outcome of that session (when one is open on home).
-    if(!editing)recordInGroup(mode,'home','worn',{ids:row.garmentIds,candidateId:lookKey(row.garmentIds)});
+    if(!editing&&row.date===localDate())recordInGroup(mode,'home','worn',{ids:row.garmentIds,candidateId:lookKey(row.garmentIds)});
     storeDraft(null);setSelectedDay(day);
     notify('착용 기록을 저장했어요.');
     if(finish) finish(day); else go('wear');
@@ -195,12 +191,12 @@ function Calendar({ go }: Pick<PageProps, 'go'>) {
     <section className="journal-day">
       <header><DayHeading date={active}/>{active<=localDate() && !editor &&
         <IconButton aria-label="착장 기록 추가" onClick={()=>setEditor('new')}><Icon name="plus"/></IconButton>}</header>
-      {editor ? <Wear key={editor==='new'?'new':editor.id} editing={editor==='new'?undefined:editor} go={go} finish={select}/> : <motion.div key={active} className="journal-day-body" initial={{opacity:.4}} animate={{opacity:1}} transition={{duration:.18,ease:[.2,.7,.2,1]}}>
+      {editor ? <Wear key={editor==='new'?'new':editor.id} editing={editor==='new'?undefined:editor} go={go} finish={select}/> : <div className="journal-day-body">
         {wornColor&&<p className="journal-worn-color"><i aria-hidden="true" style={{backgroundColor:wornColor}}/>착장 대표색 · {fashionColor(wornColor).name}</p>}
         {dayTrips.map(trip=>{
           const ids=outfitAt(trip,active,'day');
           return <div className="travel-day-preview" key={trip.id}>
-            <button type="button" className="trip-return" onClick={()=>{setFocus(trip.id);setTravelDay(active);go('travel');}}><PiSuitcaseRolling/><span>{trip.destination} 여행<small>{trip.start} – {trip.end}</small></span><Icon name="right"/></button>
+            <button type="button" className="trip-return" onClick={()=>{setFocus(trip.id);setTravelDay(active);go('travel');}}><PiSuitcaseRolling/><span>{trip.destination} 여행<small>{trip.start.slice(5).replace('-','.')} – {trip.end.slice(5).replace('-','.')}</small></span><Icon name="right"/></button>
             {idsToItems(ids,garments).length>0&&<><small>여행 추천 코디</small>{photos(ids)}</>}
           </div>;
         })}
@@ -226,8 +222,8 @@ function Calendar({ go }: Pick<PageProps, 'go'>) {
           <div className="plan-picker">{outfits.filter(o=>!scheduled.some(s=>s.id===o.id)).map(o=><button type="button" key={o.id} onClick={()=>{setPlans(prev=>[...prev,{date:active,outfitId:o.id}]);setPlanning(false);notify(dayTitle(active)+'에 계획했어요.');}}>
             <LookThumbnail items={idsToItems(o.garmentIds,garments)} layout={layouts[o.id]}/><span>{lookTitle(o)}</span></button>)}</div>
         </BottomSheet>}
-        {!chosen.length && !scheduled.length && <div className="journal-empty"><PiCalendarBlank/><p>{active>localDate()&&!dayTrips.length?(outfits.length?'예정된 코디가 없어요. 저장한 코디로 계획할 수 있어요.':'예정된 코디가 없어요. 코디를 저장하면 날짜에 계획할 수 있어요.'):'이날 남긴 착장이 없어요.'}</p></div>}
-      </motion.div>}
+        {!chosen.length && !scheduled.length && !dayTrips.length && <div className="journal-empty"><PiCalendarBlank/><p>{active>localDate()&&!dayTrips.length?(outfits.length?'예정된 코디가 없어요. 저장한 코디로 계획할 수 있어요.':'예정된 코디가 없어요. 코디를 저장하면 날짜에 계획할 수 있어요.'):'이날 남긴 착장이 없어요.'}</p></div>}
+      </div>}
     </section>
 
   </>;

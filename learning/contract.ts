@@ -49,6 +49,7 @@ export interface Candidate {
 }
 
 export interface LearningSession {
+  comparison?: {ids:string[]; promotedFrom?:number};
   schemaVersion: number; sessionId: string; surface: Surface; createdAt: string;
   policyVersion: string; featureVersion: string; modelVersion: string | null;
   context: SessionContext;

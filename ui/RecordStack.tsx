@@ -12,13 +12,13 @@ function Layer({id,index,activeIndex,gallery,position,fold,label,activate,childr
 }){
   const reduced=useReducedMotion(),front=index===activeIndex,adjacent=Math.abs(index-activeIndex)===1;
   const x=useTransform(()=>clamp(index-position.get(),-2,2)*cardStep*100*fold.get()+'%');
-  // Coverflow, restrained: the look in the middle faces you; its neighbours turn only slightly (14°) and step
+  // Coverflow, restrained: the look in the middle faces you; its neighbours turn in perspective and step
   // back, so you read the one you are on and still see what is next on either side.
-  const rotateY=useTransform(()=>clamp(index-position.get(),-1,1)*-14*fold.get());
-  const scale=useTransform(()=>1-.13*Math.min(1.6,Math.abs(index-position.get()))*fold.get());
+  const rotateY=useTransform(()=>clamp(index-position.get(),-1,1)*-26*fold.get());
+  const scale=useTransform(()=>1-.17*Math.min(1.6,Math.abs(index-position.get()))*fold.get());
   const opacity=useTransform(()=>{
     const depth=Math.abs(index-position.get());
-    const peek=clamp(1.7-depth,0,1);
+    const peek=clamp(1.92-depth,0,1);
     return 1-fold.get()*(1-peek);
   });
   const zIndex=useTransform(()=>Math.round(1000-80*Math.min(10,Math.abs(index-position.get()))*fold.get()));
@@ -67,11 +67,26 @@ export function RecordStack<T extends {id:string}>({rows,index,gallery,title,cho
   },[fold,gallery,reduced]);
   useEffect(()=>()=>position.stop(),[position]);
 
+  // One change per trackpad gesture, including its momentum tail.
+  const wheel=useRef({time:-Infinity,delta:0,committed:false});
+  function scrollDeck(e:React.WheelEvent<HTMLDivElement>){
+    if(gallery||rows.length<2||drag.current||e.ctrlKey||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
+    const w=wheel.current;
+    if(e.timeStamp-w.time>160){w.delta=0;w.committed=false;}
+    w.time=e.timeStamp;
+    if(w.committed)return;
+    w.delta+=e.deltaX*(e.deltaMode===1?16:e.deltaMode===2?e.currentTarget.clientWidth:1);
+    if(Math.abs(w.delta)<32)return;
+    w.committed=true;
+    const next=clamp(index+Math.sign(w.delta),0,rows.length-1);
+    if(next!==index)choose(next);
+  }
   function down(e:PointerEvent<HTMLDivElement>){
     if(!e.isPrimary||e.button!==0)return;
     suppressClick.current=false;
     if(gallery||rows.length<2)return;
     const start=position.get();
+    if(e.target instanceof Element)e.target.setPointerCapture(e.pointerId);
     position.stop();
     drag.current={pointer:e.pointerId,start,startX:e.clientX,startY:e.clientY,lastX:e.clientX,time:e.timeStamp,
       velocity:0,travel:Math.max(1,e.currentTarget.querySelector('.record-slot')?.clientWidth??e.currentTarget.clientWidth)*cardStep,moving:false};
@@ -80,7 +95,7 @@ export function RecordStack<T extends {id:string}>({rows,index,gallery,title,cho
     const d=drag.current;if(!d||d.pointer!==e.pointerId)return;
     const dx=e.clientX-d.startX;
     if(!d.moving){
-      if(Math.abs(dx)<6||Math.abs(dx)<Math.abs(e.clientY-d.startY))return;
+      if(Math.abs(dx)<4||Math.abs(dx)<Math.abs(e.clientY-d.startY))return;
       d.moving=true;suppressClick.current=true;e.currentTarget.setPointerCapture(e.pointerId);
     }
     const dt=e.timeStamp-d.time;
@@ -99,8 +114,8 @@ export function RecordStack<T extends {id:string}>({rows,index,gallery,title,cho
     let next=index;
     if(d.moving&&!cancelled){
       const offset=(d.startX-e.clientX)/d.travel;
-      const projected=offset+velocity*.12;
-      if(Math.abs(projected)>.24)next=clamp(index+Math.sign(projected),0,rows.length-1);
+      const projected=Math.abs(offset)>=.16?offset:offset+velocity*.11;
+      if(Math.abs(projected)>=.16)next=clamp(index+Math.sign(projected),0,rows.length-1);
     }
     snap(next,d.moving&&!cancelled?velocity:0);
     if(next!==index)choose(next);
@@ -120,7 +135,7 @@ export function RecordStack<T extends {id:string}>({rows,index,gallery,title,cho
       }
     }}>
     <div ref={container} className={gallery?'saved-gallery':'record-deck'}
-      onPointerDown={down} onPointerMove={move} onPointerUp={e=>finish(e)}
+      onWheel={scrollDeck} onDragStart={e=>e.preventDefault()} onPointerDown={down} onPointerMove={move} onPointerUp={e=>finish(e)}
       onPointerCancel={e=>finish(e,true)} onPointerLeave={e=>{if(!drag.current?.moving)finish(e,true);}}
       onLostPointerCapture={e=>{if(e.target===e.currentTarget)finish(e,true);}}
       onClickCapture={e=>{if(e.detail&&suppressClick.current){e.stopPropagation();suppressClick.current=false;}}}>

@@ -12,6 +12,7 @@ try{
   const trip={start:day,end:next,defaults:[{day:['top','shoe']}],looks:{},extra:[],excluded:[],forecastLooks:{[day]:{night:['coat','shoe']}}};
   assert.deepEqual(outfitAt(trip,next,'night'),['top','shoe']);
   assert.deepEqual(new Set(packingIds(trip)),new Set(['coat','top','shoe']));
+  assert.deepEqual(new Set(packingIds(trip,["day"])),new Set(["top","shoe"]));
   const locked=toggleDayLock(trip,day);
   assert.deepEqual(outfitAt({...locked,forecastLooks:{}},day,'night'),['coat','shoe']);
   assert.equal(changeDayLook(locked,day,['other']),locked);

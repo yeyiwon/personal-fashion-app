@@ -1,3 +1,4 @@
+import {canWear} from "./availability.ts";
 import {executeOutfit} from './agent/outfitAgent';
 import {garmentType} from './captureSearch';
 import {type Garment,type Category} from './domain';
@@ -108,7 +109,7 @@ export async function croppedReference(blob:Blob,region:ReferenceRegion){
   try{return await png(raster(bitmap,region.box,800).canvas);}finally{bitmap.close();}
 }
 
-const wearable=(g:Garment)=>(!g.ownership||g.ownership==='owned') && g.condition!=='수선 필요';
+const wearable=(g:Garment)=>(!g.ownership||g.ownership==='owned') && canWear(g);
 const cdist=(a:string,b:string)=>{const x=lab(a),y=lab(b);return Math.hypot(x.light-y.light,x.a-y.a,x.b-y.b);};
 export function reconstructReference(regions:ReferenceRegion[],items:StudioGarment[],conditions:Conditions,pins:string[],distances:Record<string,Record<string,number>>={},useWeather=false):ReferenceLook{
   const pool=items.filter(wearable),rows:MatchRow[]=[],chosen:string[]=[];

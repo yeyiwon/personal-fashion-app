@@ -6,6 +6,7 @@ import {
   type Outfit,
 } from './domain';
 import { prepareImage, type PreparedImage, MAX_IMAGE_BYTES } from './images';
+import { validatePersonal } from './personalBackup';
 import { mergeBackup } from './storage';
 
 const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
@@ -96,6 +97,13 @@ export async function importWardrobe(file: File) {
   }
   if (garments.some((g) => images.has(g.id) === (g.photoUnavailable === true)))
     invalid();
-  const merged = await mergeBackup(garments, outfits, images);
-  return { ...merged, personal: json.personal as unknown };
+  const personal = validatePersonal(json.personal);
+  const {mapped, addedGarments, addedOutfits} = await mergeBackup(garments, outfits, images);
+  // Retain historical IDs for garments already removed from the exported wardrobe.
+  if (personal?.['look.wear']) {
+    for (const row of personal['look.wear']) {
+      row.garmentIds = [...new Set(row.garmentIds.map(id => mapped.get(id) ?? id))];
+    }
+  }
+  return { addedGarments, addedOutfits, personal };
 }

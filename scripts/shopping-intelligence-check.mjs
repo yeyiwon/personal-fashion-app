@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'vite';
 
-const vite=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false},appType:'custom'});
+const vite=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},server:{middlewareMode:true,hmr:false,ws:false},appType:'custom'});
 try{
   const {analyzeShopping,compareShoppingItems,shoppingTone,purchaseFacts}=await vite.ssrLoadModule('/shoppingIntelligence.ts');
   const item=(id,name,category,extra={})=>({id,name,category,color:'#202020',price:null,ownership:'owned',condition:'착용 중',...extra});
@@ -96,5 +96,45 @@ try{
   const bare=Object.fromEntries(purchaseFacts(item('b','후보','상의',{ownership:'candidate'})).map(f=>[f.label,f]));
   assert.ok(['상품','가격','소재','실측'].every(k=>bare[k].value==='미확인'&&!bare[k].known));
   assert.match(bare['색상'].value,/판매처 옵션 미확인/);assert.equal(bare['색상'].known,false);
+  const pairs=analyzeShopping(candidate,owned).comparisons;
+  assert.ok(pairs.length>0);
+  assert.equal(new Set(pairs.map(p=>JSON.stringify([...p.withItem.ids].sort()))).size,pairs.length);
+  for(const pair of pairs){
+    assert.deepEqual(pair.substitute?.ids,pair.withItem.ids.map(id=>id===candidate.id?top.id:id));
+  }
+  for(const state of [{washing:true},{packedFor:['trip']},{condition:'수선 필요'}]){
+    const report=analyzeShopping(candidate,[{...top,...state},pants,otherWish]);
+    assert.equal(report.coverage.replaceable,0);
+    assert.ok(report.comparisons.length && report.comparisons.every(pair=>!pair.substitute));
+    assert.deepEqual(analyzeShopping(candidate,[{...pants,...state}]).missing,['하의']);
+  }
+  assert.deepEqual(analyzeShopping(candidate,[]).comparisons,[]);
+  assert.deepEqual(analyzeShopping(candidate,[item('dress','원피스','원피스')]).missing,[]);
+  const history={learn:true,today:'2026-12-15',wear:['2026-12-15','2026-12-15','2026-11-16','2026-11-15','2026-12-16'].map(date=>({date,garmentIds:['top']}))};
+  const coverage=analyzeShopping(candidate,owned,history).coverage;
+  assert.equal(coverage.checked,pairs.length);
+  assert.equal(coverage.replaceable,pairs.length);
+  assert.equal(coverage.substituteId,'top');
+  assert.equal(coverage.wornDays,2);
+  for(const change of [{personalize:false},{learn:false},{wear:[]}]){
+    assert.equal(analyzeShopping(candidate,owned,{...history,...change}).coverage.wornDays,undefined);
+  }
+  assert.equal(analyzeShopping(candidate,owned,{...history,wear:[{date:history.today,garmentIds:['pants']}]}).coverage.wornDays,0);
+  const snapshot=item('photo','첨부한 상품 사진','상의',{ownership:'temporary',product:{method:'photo',match:'unidentified'}});
+  const snap=analyzeShopping(snapshot,[top,pants],{visualDistances:{top:0.04}});
+  assert.equal(snap.matches[0]?.kind,'similar');
+  assert.equal(snap.coverage.replaceable,1);
+  assert.equal(snap.verdict.kind,'hold');
+  const weak=analyzeShopping(item('A','셔츠','상의',{color:''}),[item('B','셔츠','상의',{color:''}),pants]);
+  assert.equal(weak.matches[0]?.kind,'overlap');
+  assert.equal(weak.coverage.replaceable,0);
+  assert.equal(weak.verdict.kind,'hold');
+  const chest=chestRound=>({unit:'cm',size:'M',values:{chestRound}});
+  const jacket=item('want','재킷','아우터',{ownership:'candidate'});
+  const layers=[item('have','재킷','아우터'),top,item('large','셔츠','상의'),pants];
+  const partial=analyzeShopping(jacket,layers,{measured:{want:chest(120),have:chest(100),top:chest(90),large:chest(110)}});
+  assert.equal(partial.coverage.checked,2);
+  assert.equal(partial.coverage.replaceable,1);
+  assert.equal(partial.verdict.kind,'hold');
   console.log('PASS shopping identity, variant conflicts, measured photo support, real owned outfits, pins, weather, preferences, confirmed colors, cost per wear');
 }finally{await vite.close();}

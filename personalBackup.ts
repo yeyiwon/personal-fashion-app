@@ -31,18 +31,46 @@ function keepExisting(current: unknown, incoming: unknown) {
   return { ...incoming as Record<string, unknown>, ...base };
 }
 
+type WearRecord = {id:string; date:string; garmentIds:string[]};
+type BackupSection = PersonalSection & {'look.wear'?: WearRecord[]};
+
+export function validatePersonal(section: unknown): BackupSection | undefined {
+  if (section == null) return;
+  if (typeof section !== 'object' || Array.isArray(section))
+    throw Error('개인화 백업 형식을 확인해 주세요.');
+  if (JSON.stringify(section).length > MAX_BYTES) throw Error('개인화 데이터가 너무 커서 복원하지 않았어요.');
+  const data=section as BackupSection;
+  const wear=data['look.wear'];
+  if (wear!==undefined && (!Array.isArray(wear) || wear.some(row=>
+    !row || typeof row.id!=='string' || !row.id || typeof row.date!=='string' ||
+    !Array.isArray(row.garmentIds) || row.garmentIds.some(id=>typeof id!=='string'||!id))))
+    throw Error('착용 기록이 손상되어 복원을 취소했어요.');
+  return data;
+}
+
+function mergeWear(current: unknown, incoming: WearRecord[]) {
+  if (current!==null && !Array.isArray(current)) throw Error('기기 착용 기록을 확인해 주세요.');
+  const rows: WearRecord[]=Array.isArray(current)?[...current]:[];
+  const ids=new Set(rows.map(row=>row?.id));
+  for(const row of incoming){
+    if(ids.has(row.id))continue;
+    ids.add(row.id);
+    rows.push(row);
+  }
+  return rows;
+}
+
 /** Validates the section's shape and merges it into this device's scoped storage. Returns keys changed. */
 export function restorePersonal(section: unknown, prefix: string, mode: string, storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage) {
-  if (!section || typeof section !== 'object' || Array.isArray(section)) return [];
-  if (JSON.stringify(section).length > MAX_BYTES) throw Error('개인화 데이터가 너무 커서 복원하지 않았어요.');
+  const data=validatePersonal(section);
+  if(!data)return [];
   const changed: Key[] = [];
   for (const key of PERSONAL_KEYS) {
-    const incoming = (section as Record<string, unknown>)[key];
+    const incoming = data[key];
     if (incoming === undefined) continue;
     const k = storageKey(prefix, mode, key);
-    let current: unknown;
-    try { current = JSON.parse(storage.getItem(k) ?? 'null'); } catch { current = null; }
-    const merged = Array.isArray(incoming) ? union(current, incoming) : keepExisting(current, incoming);
+    const current:unknown=JSON.parse(storage.getItem(k) ?? 'null');
+    const merged = key==='look.wear' ? mergeWear(current,data['look.wear']!) : Array.isArray(incoming) ? union(current, incoming) : keepExisting(current, incoming);
     if (!same(merged, current)) { storage.setItem(k, JSON.stringify(merged)); changed.push(key); }
   }
   return changed;

@@ -1,3 +1,9 @@
+import {wardrobeUsage} from './wardrobeUsage';
+import {buildStyleMemory} from '../styleMemory';
+import {useWearToday} from './useWearToday';
+import {completePair} from './completePair';
+import {wardrobeTurn} from './wardrobeFollowup';
+import {canWear} from "../availability.ts";
 import {ProactivePrompt} from './ProactivePrompt';
 import {createPortal} from 'react-dom';
 import {useComposerDraft} from './useComposerDraft';
@@ -11,7 +17,7 @@ import {FocusChat,useFocusHistory} from './FocusChat';
 import { Button, IconButton, Disclosure } from "../ui/controls";
 import {Conversation,type Exchange} from './Conversation';
 import type {WearEntry,OutfitPlan} from '../styleJournal';
-import {fashionColor,matchesGarment,namedOutfitColor,swatches} from '../fashionColors';
+import {fashionColor,namedOutfitColor,swatches} from '../fashionColors';
 import {harmony,methods,matchLook} from '../paletteHarmony';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useScopedState, useStudio, testWardrobe } from '../studio';
@@ -43,18 +49,20 @@ import {useOutfitHistory} from '../outfitHistory';
 import {takeGarmentChat} from './homeSelection';
 type Proposal = { question: string; ids: string[]; occasion: string; climate: string; anchor: string; calls: ToolCall[]; reason?: string; model?:string };
 type Props = {
+  editor?:React.ReactNode; choices?:string[]; currentChoice?:string;
   directSlot?:HTMLDivElement|null;
   expanded:boolean;setExpanded:(open:boolean)=>void;palette:boolean; shuffle:()=>void; save:()=>void; saved:boolean; canSave:boolean;
   setDrawer: (open: boolean) => void;
   weather: Reading | null; worn: string[]; compact: boolean;
   apply: (ids: string[],record?:boolean) => void; navigate: (page: string) => void; resize: () => void;
 };
-export default function AgentBrief({ directSlot,expanded,setExpanded:setChatOpen,palette,shuffle,save,saved,canSave,setDrawer, weather, worn, compact, apply, navigate, resize }: Props) {
-  const { mode, garments:owned,stylingGarments,selectedIds, outfits, saveLook } = useStudio();
+export default function AgentBrief({ editor,choices,currentChoice,directSlot,expanded,setExpanded:setChatOpen,palette,shuffle,save,saved,canSave,setDrawer, weather, worn, compact, apply, navigate, resize }: Props) {
+  const { mode, garments:owned,stylingGarments,selectedIds, outfits, saveLook,notify,setEditLookId } = useStudio();
   const garments=useMemo(()=>[...owned,...stylingGarments.filter(g=>g.ownership&&g.ownership!=='owned'&&selectedIds.includes(g.id))],[owned,stylingGarments,selectedIds]);
   const [pins,setPins]=useScopedState<string[]>('look.pinned',[]);
   const setExpanded=useFocusHistory('home',setChatOpen);
   const recordContext=useRef<import("./homeSelection").RecordContext|undefined>(undefined);
+  const reportWear=useWearToday();
   const [exchanges,setExchanges]=useScopedState<Exchange[]>('agent.conversation',[]);
   const [pending,setPending]=useState(''),[partial,setPartial]=useState('');
   const journal=useOutfitHistory();
@@ -178,7 +186,7 @@ export default function AgentBrief({ directSlot,expanded,setExpanded:setChatOpen
     setQuery('');setPartial('');setBusy(true); setPending(question);setExpanded(true);setNotice('');setMissing('');
     try {
       const record=recordContext.current;
-      if(record?.source==='wear'&&/입었던|입은 코디|착장.*보여/.test(question)){
+      if(record?.source==='wear'&&!/지난|저번|이번|어제|오늘|최근/.test(question)&&/입었던|입은 코디|착장.*보여/.test(question)){
         const entry=history.find(e=>e.id===record.wearId);
         const pieces=entry?.garmentIds.flatMap(id=>owned.find(g=>g.id===id)??[])??[];
         respond(question,entry?entry.date+'에 남긴 착장이에요.'+(pieces.length?' '+pieces.map(g=>g.name).join(' · '):' 현재 옷장에 남은 의류가 없어요.'):'선택한 날짜까지 남긴 착장 기록이 없어요.',pieces.length?{kind:'outfit',ids:pieces.map(g=>g.id),source:'착장 기록'}:{});return;
@@ -223,16 +231,29 @@ export default function AgentBrief({ directSlot,expanded,setExpanded:setChatOpen
         const details=[explicitPrefs.style,explicitPrefs.color?fashionColor(explicitPrefs.color).name:'',...notes.filter(n=>!omitted.includes(n))].filter(Boolean);
         respond(question,details.length?details.join(' · '):'아직 직접 저장한 취향이나 기억이 없어요.',{followup:'memory'});return;
       }
-      if(/지난|저번|어제|착장 기록/.test(question)&&/입었|뭐 입|착장|기록/.test(question)){
-        const date=/어제/.test(question)?shiftDate(localDate(),-1):undefined;
-        const row=[...history].filter(r=>r.date && (!date||r.date===date)).sort((a,b)=>b.date.localeCompare(a.date)).at(0);
-        respond(question,row?row.date+'에 남긴 착장이에요.':'해당하는 착장 기록이 없어요.',row?{kind:'wardrobe',ids:row.garmentIds.filter(id=>owned.some(g=>g.id===id))}:{});return;
+      const wearAnswer=reportWear(question,worn,exchanges.at(-1));
+      if(wearAnswer){respond(question,wearAnswer,{source:'착용 기록'});return;}
+      const completed=completePair(question,exchanges.at(-1),stylingGarments,history,start);
+      if(completed){
+        if(!completed.ids.length){respond(question,completed.answer);return;}
+        if(!commit(completed.ids))return;
+        setEditLookId(null);
+        respond(question,completed.answer,{kind:'outfit',ids:completed.ids,source:'내 옷장'});
+        returnToCanvas.current=false;
+        recordContext.current=undefined;
+        closeChat();
+        notify('선택한 조합을 홈에 적용했어요.');
+        return;
       }
-      if(/옷장/.test(question)&&/찾아|검색|보여/.test(question)&&!/코디|추천/.test(question)){
-        const term=question.replace(/내\s*옷장(?:에서|에|에는)?|보여\s*줘|찾아\s*줘|검색해\s*줘|있는|좀|[?.!]/g,' ').trim();
-        const found=term?owned.filter(g=>matchesGarment(g,term)):owned;
-        respond(question,found.length?'옷장에서 '+found.length+'벌을 찾았어요.':'일치하는 옷이 없어요.',{kind:'wardrobe',ids:found.map(g=>g.id)});return;
+      const climateNow=weather&&Math.abs(Date.now()-weather.at)<90*60000?homeClimate(weather):undefined;
+      const usage=wardrobeUsage(question,owned,history,today,currentIds,{...conditions,weather:climateNow??conditions.weather},
+        {locked:start.pins,useWeather:!!climateNow,...explicitPrefs,memory:personalize?buildStyleMemory({notes,omitted,wear:history,today}):undefined},personalize);
+      if(usage){
+        if(usage.kind==='outfit'&&usage.ids&&!commit(usage.ids))return;
+        respond(question,usage.answer,{kind:usage.kind,ids:usage.ids,source:'내 옷장'});return;
       }
+      const found=wardrobeTurn(question,exchanges.at(-1),stylingGarments,history);
+      if(found){respond(question,found.answer,{kind:'wardrobe',ids:found.ids,pairRequest:found.pairRequest,pair:found.pair,source:'내 옷장'});return;}
       if(/저장/.test(question) && !/저장한|저장된|하지\s*마|말아/.test(question)){
         if(!currentIds.length){respond(question,'먼저 저장할 코디를 입혀 주세요.');return;}
         const day=shiftDate(localDate(),/모레/.test(question)?2:/내일/.test(question)?1:0);
@@ -320,7 +341,7 @@ export default function AgentBrief({ directSlot,expanded,setExpanded:setChatOpen
           if(applies)signals[item.id]=(signals[item.id]??0)+(memory.avoid?-18:8);
         }
       }
-      const result = executeOutfit(question, garments, choice.conditions, {fit:personalize?body.fit:undefined,style:(personalize&&explicitPrefs.style)||rememberedStyle||'',color:requestedColor||(personalize&&explicitPrefs.color)||rememberedColor||'', signals}, {
+      const result = executeOutfit(question, garments, choice.conditions, {memory:personalize?{wear:history.filter(w=>w.comfort&&w.date<=today)}:undefined,fit:personalize?body.fit:undefined,style:(personalize&&explicitPrefs.style)||rememberedStyle||'',color:requestedColor||(personalize&&explicitPrefs.color)||rememberedColor||'', signals}, {
         anchorId:base?.id, lockedIds:pins.filter(id=>currentIds.includes(id)), useWeather:!!live || stated,
       });
 
@@ -383,7 +404,7 @@ export default function AgentBrief({ directSlot,expanded,setExpanded:setChatOpen
   function cancel(){activeRequest.current?.abort();activeRequest.current=null;if(pending)respond(pending,'응답을 중단했어요.',{retry:true});setPartial('');setPending('');setBusy(false);setNotice('요청을 취소했어요.');}
   const same = !!proposal && worn.length === proposal.ids.length && worn.every(id=>proposal.ids.includes(id));
   const remembered = !!proposal && favorites.some(ids=>ids.length===proposal.ids.length && ids.every(id=>proposal.ids.includes(id)));
-  const usable = garments.filter(g=>g.condition!=='수선 필요');
+  const usable = garments.filter(g=>canWear(g));
 
   const questions:Question[]=expanded&&!exchanges.length&&!pending?contextualSuggestions({
     record:recordContext.current,owned,selected:attached??(selectedIds.includes(anchorId)?anchor:undefined),hasPhoto:!!photoBlob,
@@ -416,17 +437,17 @@ export default function AgentBrief({ directSlot,expanded,setExpanded:setChatOpen
     });
     return ()=>cancelAnimationFrame(frame);
   },[mode,garments]);
-  const chat=<FocusChat typing={!!query} open={expanded} close={closeChat} suggestions={!exchanges.length&&!pending&&<ChatSuggestions prompts={questions.map(q=>q.text)} choose={chooseQuestion}/>} composer={<Composer photoField={albumField} field={input} text={query} change={setQuery} expanded={expanded} open={()=>setExpanded(true)} busy={busy} reading={readingPhoto} listening={listening}
+  const chat=<FocusChat typing={!!query} open={expanded} close={closeChat} suggestions={!exchanges.length&&!pending&&<ChatSuggestions prompts={questions.map(q=>q.text)} choose={chooseQuestion}/>} composer={<><div className="flat-input-slot" inert={!!editor}><Composer photoField={albumField} field={input} text={query} change={setQuery} expanded={expanded} open={()=>setExpanded(true)} busy={busy} reading={readingPhoto} listening={listening}
       submit={()=>sendQuery(query)} cancel={cancel} voice={speech?()=>{setExpanded(true);if(localVoice.current||listening)dictate();else setSheet('voice');}:undefined}
       pickLink={()=>setSheet('link')} attach={f=>void fromPhoto(f)} hasGarments={!!usable.length} pickGarment={()=>setSheet('anchor')} preview={photoPreview}
-      attachment={(attached?((attached.ownership==='candidate'?'위시리스트 · ':attached.ownership==='temporary'?'임시 · ':'')+attached.name):'')||(photoBlob?'첨부한 상품 사진':'')} remove={()=>{setAttachedId('');setPhotoBlob(null);}}/>}><Conversation openShoppingCanvas={()=>{window.history.replaceState({...window.history.state,belloFocus:undefined},'');returnToCanvas.current=false;recordContext.current=undefined;setChatOpen(false);navigate('direct');}} navigate={navigate} rows={exchanges} pending={pending} partial={partial} busy={busy} close={closeChat} apply={applyExchange} ask={q=>void recommend(q)}
+      attachment={(attached?((attached.ownership==='candidate'?'위시리스트 · ':attached.ownership==='temporary'?'임시 · ':'')+attached.name):'')||(photoBlob?'첨부한 상품 사진':'')} remove={()=>{setAttachedId('');setPhotoBlob(null);}}/></div>{editor}</>}><Conversation openShoppingCanvas={()=>{window.history.replaceState({...window.history.state,belloFocus:undefined},'');returnToCanvas.current=false;recordContext.current=undefined;setChatOpen(false);navigate('direct');}} navigate={navigate} rows={exchanges} pending={pending} partial={partial} busy={busy} close={closeChat} apply={applyExchange} ask={q=>void recommend(q)}
       update={(id,patch)=>{if(patch.ids&&!applyExchange(patch.ids))return;setExchanges(prev=>prev.map(row=>row.id===id?{...row,...patch}:row));}}/></FocusChat>;
   return <section className="agent-brief" aria-label="오늘의 스타일링" data-chat-open={expanded||undefined} ref={panel} data-hud>
 
     <div className="brief-footer" ref={footer} data-expanded={expanded}>
     {!compact && completeLook && !palette && <>
       <div className="look-actions">
-        <IconButton aria-label="다른 코디" onClick={shuffle}><Icon name="shuffle" size={24}/></IconButton>
+        <IconButton aria-label="다른 코디" onClick={shuffle}><Icon name="shuffle" size={24}/><span aria-hidden="true" className="flat-pages">{choices?.map((id,i)=><i key={id} data-current={id===currentChoice||(!choices.includes(currentChoice??'')&&!i)||undefined}/>)}</span></IconButton>
         <IconButton aria-label={saved?'코디 저장 해제':'코디 저장'} aria-pressed={saved} onClick={save} disabled={!canSave}><Icon name={saved?'saved-mark':'save'} size={24}/></IconButton>
       </div>
     </>}

@@ -1,4 +1,5 @@
 import {deviceStylistAvailable} from './stylistActions';
+import {resetRanker} from './learning/apply';
 import PersonalRanking from './ui/PersonalRanking';
 import {PaletteRibbon,WearRhythm} from './ui/StyleSignals';
 import RollingNumber from './ui/RollingNumber';
@@ -409,7 +410,14 @@ function DataSettings({ inline = false }: { inline?: boolean }) {
                 if (file)
                   void run(async () => {
                     const result = await importWardrobe(file);
-                    const personal = restorePersonal(result.personal, wardrobePrefix, mode);
+                    let personal;
+                    try {
+                      personal = restorePersonal(result.personal, wardrobePrefix, mode);
+                    } catch {
+                      window.dispatchEvent(new Event('studio-scope-change'));
+                      await refresh();
+                      throw Error('옷과 코디는 가져왔지만 착용 기록과 취향은 일부 누락될 수 있어요. 저장 공간과 백업 파일을 확인하고 다시 가져오세요.');
+                    }
                     if (personal.length) window.dispatchEvent(new Event('studio-scope-change'));
                     await refresh();
                     return (
@@ -595,9 +603,9 @@ function LearningData({mode}:{mode:string}){
     <input ref={file} hidden type="file" accept=".json,application/json" aria-label="학습 기록 파일" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;
       void f.text().then(t=>importDataset(backend,JSON.parse(t))).then(r=>{setStatus('추천 '+r.sessions+'회와 행동 '+r.events+'개를 합쳤어요.');refreshCounts();}).catch(err=>setStatus(err instanceof Error?err.message:'가져오지 못했어요.'));}}/>
     {!confirm?<Button variant="secondary" className="quiet" onClick={()=>setConfirm(true)}>학습 기록 초기화</Button>
-      :<div className="learning-reset"><p>학습 기록만 지워요. 옷장·코디·착장 기록은 그대로예요.</p>
+      :<div className="learning-reset"><p>추천 학습 기록과 개인 순위 모델을 지우고 기본 순서로 돌아가요. 옷장·코디·착장 기록은 그대로예요.</p>
         <Button variant="secondary" onClick={()=>setConfirm(false)}>취소</Button>
-        <Button variant="primary" onClick={()=>void Promise.all([backend.clear('sessions'),backend.clear('events')]).then(()=>{setConfirm(false);setStatus('학습 기록을 초기화했어요.');refreshCounts();})}>초기화</Button></div>}
+        <Button variant="primary" onClick={()=>void resetRanker(mode).then(()=>{setConfirm(false);setStatus('추천 학습 기록과 모델을 초기화했어요.');refreshCounts();}).catch(()=>setStatus('초기화를 완료하지 못했어요. 다시 시도해 주세요.'))}>초기화</Button></div>}
     {status&&<p role="status" className="settings-hint">{status}</p>}
   </div>;
 }

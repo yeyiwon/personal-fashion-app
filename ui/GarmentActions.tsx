@@ -1,3 +1,4 @@
+import {unavailable} from '../availability';
 import {useOpenShopping} from '../agent/openShopping';
 import {useOutfitHistory} from '../outfitHistory';
 import {useState} from 'react';
@@ -12,16 +13,17 @@ import {GarmentTools} from './GarmentTools';
 export function useGarmentStyling(go:(page:string)=>void){
   const journal=useOutfitHistory();
   const [,setFocus]=useScopedState('look.focus','');
-  const {mode,selectedIds,setSelectedIds}=useStudio();
+  const {mode,selectedIds,setSelectedIds,notify,stylingGarments}=useStudio();
   const [,setPins]=useScopedState<string[]>('look.pinned',[]);
   const [,setAnchor]=useScopedState('agent.anchor','');
   return function style(item:StudioGarment,chat:boolean,look=selectedIds,existingLocks?:string[],record?:import("../agent/homeSelection").RecordContext){
-    const ids=Array.from(new Set([...look,item.id]));
+    if(chat&&unavailable(item)){notify(item.name+' · '+unavailable(item)+'. 다른 옷을 선택해 주세요.');return;}
+    const ids=Array.from(new Set([...look,item.id])).filter(id=>!chat||!stylingGarments.some(g=>g.id===id&&unavailable(g)));
     if(!selectedIds.includes(item.id)||ids.some(id=>!selectedIds.includes(id))||(chat&&!existingLocks&&!journal.capture().pins.includes(item.id)))journal.checkpoint('스타일링 의류 선택');
     setSelectedIds(ids);setFocus(item.id);
     if(chat){
       setAnchor(item.id);
-      setPins(previous=>existingLocks??Array.from(new Set([...previous.filter(id=>ids.includes(id)),item.id])));
+      setPins(previous=>existingLocks?.filter(id=>ids.includes(id))??Array.from(new Set([...previous.filter(id=>ids.includes(id)),item.id])));
       tryOnHome(mode,ids);requestGarmentChat(mode,item.id,existingLocks!==undefined,record);
     }
     go(chat?'home':'direct');

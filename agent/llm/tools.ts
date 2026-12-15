@@ -1,3 +1,4 @@
+import {canWear} from "../../availability.ts";
 import type { Garment } from '../../domain';
 import { fashionColor } from '../../fashionColors';
 import { matchesOccasion, occasions, climates, type Conditions } from '../../lookEngine';
@@ -424,7 +425,7 @@ export class ToolRegistry {
         if (!look.includes(target)) return this.reject('invalid_arguments', '바꿀 옷이 현재 코디에 없습니다.');
         if (pins.includes(target)) return this.reject('pin_violation', `${this.byId.get(target)!.name}은(는) 고정되어 있어 바꿀 수 없습니다.`);
         const category = this.byId.get(target)!.category;
-        const candidates = c.garments.filter(g => g.category === category && !look.includes(g.id) && g.condition !== '수선 필요');
+        const candidates = c.garments.filter(g => g.category === category && !look.includes(g.id) && canWear(g));
         const next = replacement ? candidates.find(g => g.id === replacement) : candidates[0];
         if (!next) return this.reject('no_result', replacement ? '같은 분류의 입을 수 있는 다른 옷이 아닙니다.' : '같은 분류의 교체 후보가 없습니다.');
         const result = look.map(x => (x === target ? next.id : x));
@@ -485,7 +486,7 @@ export class ToolRegistry {
       }
       case 'plan_trip': {
         if (!c.trip) return this.reject('not_allowed', '지금 보고 있는 여행이 없습니다. 여행 화면에서 요청해 주세요.');
-        const t = c.trip, owned = c.garments.filter(g => (g.ownership ?? 'owned') === 'owned' && g.condition !== '수선 필요');
+        const t = c.trip, owned = c.garments.filter(g => (g.ownership ?? 'owned') === 'owned' && canWear(g));
         const days: { date: string; ids: string[]; locked: boolean }[] = [];
         let previous: string[] = [];
         for (const date of t.days) {

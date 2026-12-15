@@ -32,7 +32,7 @@ const idle = (job: () => void) => {
 };
 
 /** The session a later edit belongs to, per screen group, for 30 minutes. */
-const current = new Map<string, { sessionId: string; at: number; session?: LearningSession; input?: Omit<SnapshotInput, 'candidates' | 'surface'> }>();
+const current = new Map<string, { mode:string; sessionId: string; at: number; session?: LearningSession; input?: Omit<SnapshotInput, 'candidates' | 'surface'> }>();
 const GROUP = (s: Surface) => s.startsWith('home') || s === 'chat' ? 'home' : 'canvas';
 const LIFETIME = 30 * 60_000;
 export function currentSession(group: 'home' | 'canvas') {
@@ -55,7 +55,7 @@ export function openSession(mode: string, input: SnapshotInput): string | null {
   const sessionId: string = crypto.randomUUID();
   const group = GROUP(input.surface);
   const { candidates: _c, surface: _s, ...rest } = input;
-  current.set(group, { sessionId, at: Date.now(), input: rest });
+  current.set(group, { mode, sessionId, at: Date.now(), input: rest });
   const ready = new Promise<void>(resolve => idle(() => {
     enqueue(async () => {
       const t = performance.now();
@@ -63,11 +63,12 @@ export function openSession(mode: string, input: SnapshotInput): string | null {
       learningStats.buildMs.push(performance.now() - t); if (learningStats.buildMs.length > 50) learningStats.buildMs.shift();
       session = await shadowScores(mode, session);
       const c = current.get(group); if (c?.sessionId === sessionId) c.session = session;
-      built.set(sessionId, session);
+      built.set(mode + ':' + sessionId, session);
       await learningBackend(mode).put('sessions', session); learningStats.sessions++;
     }).finally(resolve);
   }));
   pending.set(sessionId, ready);
+  void ready.then(()=>pending.delete(sessionId));
   return sessionId;
 }
 const pending = new Map<string, Promise<void>>();
@@ -77,13 +78,13 @@ const built = new Map<string, LearningSession>();
 /** A shuffle or a new chat proposal inside the same session: append the candidate, then mark it exposed. */
 export function addToSession(mode: string, group: 'home' | 'canvas', ids: readonly string[]) {
   const c = currentSession(group);
-  if (!c || !learningEnabled(mode)) return null;
+  if (!c || c.mode!==mode || !learningEnabled(mode)) return null;
   const candidateId = lookKey([...ids]);
   void (pending.get(c.sessionId) ?? Promise.resolve()).then(() => enqueue(async () => {
     if (!c.session || !c.input) return;
     const next = addCandidate(c.session, ids, c.input).session;
     c.session = await shadowScores(mode, next);
-    built.set(c.sessionId, c.session);
+    built.set(mode + ':' + c.sessionId, c.session);
     await learningBackend(mode).put('sessions', c.session);
   }));
   c.at = Date.now();
@@ -98,7 +99,8 @@ export function record(mode: string, sessionId: string | null | undefined, type:
     sessionId, at: new Date().toISOString(), type, ...extra };
   void (pending.get(sessionId) ?? Promise.resolve()).then(() => enqueue(async () => {
     // An outcome for an outfit the session never offered (e.g. an edited look) keeps its ids but no candidate.
-    const s = built.get(sessionId);
+    const s = built.get(mode + ':' + sessionId);
+    if(!s||!learningEnabled(mode))return;
     if (event.candidateId && s && !s.candidates.some(c => c.candidateId === event.candidateId)) {
       delete event.candidateId; if (once) event.eventId = crypto.randomUUID();
     }
@@ -109,7 +111,7 @@ export function record(mode: string, sessionId: string | null | undefined, type:
 /** Edits and feedback attach to the current session of the group, if there is one. */
 export function recordInGroup(mode: string, group: 'home' | 'canvas', type: EventType, extra: Parameters<typeof record>[3] = {}) {
   const c = currentSession(group);
-  if (!c) return;
+  if (!c || c.mode!==mode) return;
   c.at = Date.now();
   record(mode, c.sessionId, type, extra);
 }
@@ -136,4 +138,15 @@ export function exposeWhenSeen(mode: string, sessionId: string | null, candidate
 }
 
 /** Wait for queued writes (tests, export). */
-export const flushLearning = () => queue;
+export async function flushLearning(){
+  await Promise.all([...pending.values()])
+  await queue
+}
+
+export async function clearRecords(mode:string){
+  for(const [group,c] of current)if(c.mode===mode)current.delete(group)
+  await flushLearning()
+  const b=learningBackend(mode)
+  for(const s of await b.all<LearningSession>('sessions'))built.delete(mode + ':' + s.sessionId)
+  await Promise.all([b.clear('sessions'),b.clear('events')])
+}

@@ -45,7 +45,7 @@ button.context-chip[aria-pressed=true]::before { background: linear-gradient(135
 .context-dock .composer-anchor { width: 100%; flex: none; }
 .context-peek[data-has-answer] .composer-anchor { box-shadow: inset 0 .6px 0 rgb(36 38 40 / .08); }
 /* The composer is the card's bottom edge here, not a second floating bar. */
-#root .route-layer:has(.context-chat[data-stage=peek]) > .focus-layer[data-open=false] .agent-composer.agent-composer {
+#root .route-layer:has(.context-chat:not([data-stage=full]) .context-dock) > .focus-layer[data-open=false] .agent-composer.agent-composer {
   background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0 0 26px 26px; }
 
 .answer-source { display: block; margin-top: 4px; color: rgb(36 38 40 / .5); font: var(--type-caption, 11px/1.3 sans-serif); }

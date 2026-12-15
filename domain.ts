@@ -41,6 +41,9 @@ export interface GarmentDraft extends Attributes {
 }
 
 export interface Garment extends Attributes {
+  // Derived at runtime from device-local records. Never part of GarmentDraft.
+  washing?:boolean;
+  packedFor?:string[];
   id: string;
   name: string;
   category: Category;

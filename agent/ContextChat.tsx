@@ -1,3 +1,11 @@
+import {wardrobeUsage} from './wardrobeUsage';
+import {buildStyleMemory} from '../styleMemory';
+import {useWearToday} from './useWearToday';
+import {useOutfitHistory} from '../outfitHistory';
+import {tryOnHome} from './homeSelection';
+import {completePair} from './completePair';
+import {wardrobeTurn} from './wardrobeFollowup';
+import {canWear,forJourney} from "../availability.ts";
 // The conversation outside home: one small entry, one surface that grows with the conversation.
 // idle  → a small bello lens above the navigation (or the button a workspace provides)
 // peek  → the composer and the latest answer over the screen; the screen stays usable
@@ -68,7 +76,9 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
   const [element,setElement]=useState<HTMLDivElement|null>(null);
   useStoredPageContext(page,element,go);
   const work=useCurrentWorkContext();
-  const {stylingGarments,outfits,notify}=useStudio();
+  const {stylingGarments,outfits,notify,mode,setSelectedIds,setEditLookId}=useStudio();
+  const homeHistory=useOutfitHistory('home');
+  const reportWear=useWearToday();
   const [exchanges,setExchanges]=useScopedState<Exchange[]>('agent.conversation',[]);
   const [conditions]=useScopedState<Conditions>('look.conditions',firstConditions);
   const [wear]=useScopedState<WearEntry[]>('look.wear',[]);
@@ -108,12 +118,13 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[exchanges.length]);
 
-  const usable=useMemo(()=>stylingGarments.filter(g=>g.condition!=='수선 필요'),[stylingGarments]);
+
   async function send(text=draft.text){
     const question=text.trim();
     if(!question||run.current)return;
     const {scope}=classifyTurn(question,work);
     const shared=scope==='task'&&includeWork?work:null;
+    const usable=(shared?.trip?forJourney(stylingGarments,shared.trip.id):stylingGarments).filter(canWear);
     const {actions:_actions,...visibleWork}=shared??{actions:undefined};void _actions;
     const snapshot:ContextSnapshot={scope,work:shared?visibleWork as ContextSnapshot['work']:null,
       preferences:personalize?{style:prefs.style,color:prefs.color,stated:stylingMemories(notes.filter(n=>!omitted.includes(n)))}:null,
@@ -121,6 +132,41 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
     // Memory requests are answered here and never sent anywhere; sensitive text is refused, not stored.
     const command=memoryCommand(question);
     if(command.handled){change({text:''});setExchanges(prev=>[...prev.slice(-59),{id:crypto.randomUUID(),question,answer:command.answer,source:'bello 기억',scope}]);return;}
+    const wearAnswer=reportWear(question,homeHistory.capture().ids,exchanges.at(-1),true);
+    if(wearAnswer){
+      change({text:''});
+      setExchanges(prev=>[...prev.slice(-59),{id:crypto.randomUUID(),question,answer:wearAnswer,source:'착용 기록',scope:'task'}]);
+      return;
+    }
+    const completed=completePair(question,exchanges.at(-1),stylingGarments,wear,homeHistory.capture());
+    if(completed){
+      change({text:''});
+      setExchanges(prev=>[...prev.slice(-59),{id:crypto.randomUUID(),question,answer:completed.answer,
+        kind:completed.ids.length?'outfit':undefined,ids:completed.ids,source:'내 옷장',scope:'task'}]);
+      if(!completed.ids.length)return;
+      homeHistory.checkpoint('AI 코디 변경');
+      setEditLookId(null);
+      setSelectedIds(completed.ids);
+      tryOnHome(mode,completed.ids);
+      setStage('idle');
+      go('home');
+      notify('선택한 조합을 홈에 적용했어요.');
+      return;
+    }
+    const home=homeHistory.capture();
+    const usage=wardrobeUsage(question,stylingGarments,wear,localDate(),home.ids,conditions,
+      {locked:home.pins,useWeather:false,...prefs,memory:personalize?buildStyleMemory({notes,omitted,wear,today:localDate()}):undefined},personalize);
+    if(usage){
+      change({text:''});
+      setExchanges(prev=>[...prev.slice(-59),{id:crypto.randomUUID(),question,...usage,source:'내 옷장',scope:'task'}]);
+      return;
+    }
+    const found=wardrobeTurn(question,exchanges.at(-1),stylingGarments,wear);
+    if(found){
+      change({text:''});
+      setExchanges(prev=>[...prev.slice(-59),{id:crypto.randomUUID(),question,answer:found.answer,kind:'wardrobe',ids:found.ids,pairRequest:found.pairRequest,pair:found.pair,source:'내 옷장',scope:'task'}]);
+      return;
+    }
     // A plain "not this" about the look on screen is a rejection signal (weak; one look, not a style).
     if(work?.outfit?.ids.length&&/별로|마음에\s*안|맘에\s*안|싫어/.test(question)&&!/좋아|선호/.test(question))logTaste({kind:'rejected',ids:work.outfit.ids,occasion:conditions.occasion});
     // One task per request; a double tap on the same screen does not start a second one.
@@ -215,12 +261,15 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
   return <div className="context-chat" ref={el=>{root.current=el;setElement(el);}} data-stage={stage} hidden={hidden}>
     <AnimatePresence initial={false}>
       {stage==='idle'&&work?.kind!=='wardrobe-workspace'&&<motion.button key="entry" className="context-entry" type="button" aria-label="bello와 대화" data-reading={reading||undefined}
-        layoutId={reduced?undefined:'bello-context-surface'} transition={{type:'spring',stiffness:300,damping:30}}
+        initial={{opacity:0,scale:.88}} animate={{opacity:1,scale:1,transition:{duration:reduced?0:.2,delay:reduced?0:.14}}} exit={{opacity:0,scale:.88}} transition={{duration:reduced?0:.2}}
         onClick={()=>setStage('peek')}><BelloSymbol/></motion.button>}
-    </AnimatePresence>
-    {stage!=='idle'&&<div className="context-dock">
-      {/* One surface: the lens grows into this card, and the composer is its bottom edge. */}
-      <motion.div className="context-peek" layoutId={reduced?undefined:'bello-context-surface'} transition={{type:'spring',stiffness:300,damping:30}} data-has-answer={!!(latest||pending)||undefined}>
+      {stage!=='idle'&&<motion.div key="panel" className="context-dock"
+        initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0,pointerEvents:'none',transition:{duration:reduced?0:.24,ease:'easeIn'}}}
+        transition={{duration:reduced?0:.26,ease:[.22,.7,.3,1]}}>
+      <motion.div className="context-peek" style={{transformOrigin:'right bottom'}}
+        initial={{clipPath:'inset(0 0 0 65% round 26px)'}} animate={{clipPath:'inset(0 0 0 0% round 26px)'}}
+        exit={{clipPath:'inset(0 0 0 65% round 26px)',transition:{duration:reduced?0:.24,ease:'easeIn'}}}
+        transition={{duration:reduced?0:.32,ease:[.25,.8,.24,1]}}  data-has-answer={!!(latest||pending)||undefined}>
         <div className="context-peek-head">
           {work&&work.kind!=='closet'&&work.kind!=='travel'?<button type="button" className="context-chip" aria-pressed={includeWork} onClick={()=>setIncludeWork(v=>!v)}
             title={includeWork?'이 화면의 옷과 코디를 함께 보내요':'화면 정보 없이 대화해요'}>{includeWork?work.label:'화면 정보 없이'}</button>:<span className="context-chip" data-static>{work?.label??'bello'}</span>}
@@ -239,13 +288,15 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
         {!pending&&!latest&&(()=>{const cut=[...tasks.tasks].reverse().find(t=>t.interrupted&&t.state==="failed");return cut?<div className="task-resume" role="status">
           <span>중단된 작업 · {cut.title}</span><button type="button" onClick={()=>{tasks.drop(cut.id);void send(cut.title);}}>다시 시도</button>
           <button type="button" aria-label="중단된 작업 닫기" onClick={()=>tasks.drop(cut.id)}><PiX/></button></div>:null;})()}
-        <FocusChat open={stage==='full'} close={()=>{field.current?.blur();setStage('peek');}} subtitle={work?.label} typing={!!draft.text} composer={composer}>
+        <FocusChat open={stage==='full'} close={()=>{field.current?.blur();setStage('peek');}} subtitle={work?.label} typing={!!draft.text} composer={<motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0,transition:{duration:reduced?0:.12}}}
+          transition={{duration:reduced?0:.18,delay:reduced?0:.08}}>{composer}</motion.div>}>
           <Conversation rows={exchanges} pending={pending} partial={partial} status={status} busy={busy} close={()=>setStage('peek')} navigate={go}
             apply={ids=>{const r=work?.actions?.applyOutfit?.(ids,work.revision);if(r)applied(r);return !!r?.ok;}}
             ask={q=>void send(q)} update={(id,patch)=>setExchanges(prev=>prev.map(row=>row.id===id?{...row,...patch}:row))}/>
         </FocusChat>
       </motion.div>
-    </div>}
+      </motion.div>}
+    </AnimatePresence>
   </div>;
 }
 

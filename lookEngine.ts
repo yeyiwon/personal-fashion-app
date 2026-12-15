@@ -1,3 +1,5 @@
+import {comfortScorer} from './wearComfort.ts';
+import {canWear,unavailable} from "./availability.ts";
 import type { Garment, Category } from './domain';
 import { lab } from './colorScience.ts';
 import { colorPair, feedbackPair, josa, lookKey, paletteEcho, patternLoad, pieceMemory, saturationLoad, seasonMismatch, stylePair, type Reason, type StyleMemory } from './outfitHarmony.ts';
@@ -112,8 +114,11 @@ export function colorFamily(hex: string) {
 
 type Item = Garment & { material?: string };
 export type LookOptions = {
+  planned?: string[];
+  rotateFrom?: ReadonlySet<string>;
   locked?: string[];
   variation?: number;
+  walking?: boolean;
   useWeather?: boolean;
   color?: string;
   harmony?: Harmony;
@@ -154,6 +159,9 @@ function slotsFor(available: Item[], locked: Item[], conditions: Conditions, opt
 function pieceReasons(g: Item, index: number, conditions: Conditions, options: LookOptions, pinned: boolean): Reason[] {
   const out: Reason[] = [];
   const text = g.name + ' ' + (g.material ?? '');
+  if(options.rotateFrom&&!pinned&&!options.rotateFrom.has(g.id))
+    out.push({kind:'rotation',text:g.name+' · 앞선 코디와 다른 옷',ids:[g.id],points:14});
+  if(options.planned?.includes(g.id))out.push({kind:'explicit',text:g.name+' · 오늘의 예정 코디',ids:[g.id],points:20});
   if (pinned) out.push({ kind: 'pin', text: `${josa(g.name,'를을')} 고정했어요`, ids: [g.id], points: 0 });
   if (matchesOccasion(g, conditions.occasion)) out.push({ kind: 'occasion', text: `${josa(g.name,'는은')} ${conditions.occasion}에 맞아요`, ids: [g.id], points: 15 });
   if (options.useWeather !== false) {
@@ -177,21 +185,17 @@ function pieceReasons(g: Item, index: number, conditions: Conditions, options: L
 }
 const total = (reasons: Reason[]) => reasons.reduce((sum, r) => sum + r.points, 0);
 
-/**
- * Whole-outfit recommendation. Each slot keeps its best candidates, then a beam search scores
- * the outfit together (color and style pairs, saturation, feedback on pairs) instead of picking
- * every slot on its own. Returns distinct looks with their garment IDs and reasons. No model calls.
- */
-export function recommendLooks<T extends Item>(items: T[], conditions: Conditions, options: LookOptions = {}, count = 3): RecommendedLook<T>[] {
+function lookPool<T extends Item>(items:T[],options:LookOptions){
   const lockedIds = new Set(options.locked ?? []);
   const excluded = new Set((options.exclude ?? []).filter((id) => !lockedIds.has(id)));
-  const available = items.filter((g) => g.condition !== '수선 필요' && !excluded.has(g.id) &&
+  const available = items.filter((g) => canWear(g) && !excluded.has(g.id) &&
     (options.candidates !== 'exclude' || !g.ownership || g.ownership === 'owned' || lockedIds.has(g.id)));
   const locked = [...lockedIds].flatMap((id) => available.filter((g) => g.id === id));
-  const memory = options.memory ?? {};
-  type State = { items: T[]; score: number; reasons: Reason[] };
-  let beam: State[] = [{ items: [], score: 0, reasons: [] }];
-  slotsFor(available, locked, conditions, options).forEach((category, index) => {
+  return {lockedIds,available,locked};
+}
+
+const blockingReason=(x:Reason)=>(x.kind==='explicit'&&x.points<=-40)||x.kind==='season';
+function slotPool<T extends Item>(available:T[],locked:T[],category:Category,index:number,conditions:Conditions,options:LookOptions){
     const fixed = locked.find((g) => g.category === category);
     const owned = (g: T) => !g.ownership || g.ownership === 'owned';
     let choices = fixed ? [fixed as T] : available.filter((g) => g.category === category);
@@ -199,11 +203,46 @@ export function recommendLooks<T extends Item>(items: T[], conditions: Condition
     let scored = choices.map((g) => ({ g, reasons: pieceReasons(g, index, conditions, options, g === fixed) }));
     // Hard constraints when the slot has another option: a piece the user said to avoid, or one
     // tagged only for another season. Pinned pieces are always kept.
-    const blocked = (r: Reason[]) => r.some((x) => (x.kind === 'explicit' && x.points <= -40) || x.kind === 'season');
+    const blocked = (r: Reason[]) => r.some(blockingReason);
     if (!fixed && scored.some((s) => !blocked(s.reasons))) scored = scored.filter((s) => !blocked(s.reasons));
     const pool = scored
       .sort((a, b) => total(b.reasons) - total(a.reasons) || a.g.id.localeCompare(b.g.id))
       .slice(0, 10);
+    return {fixed,pool};
+}
+
+// Recheck current constraints only. A past outfit may have used different inputs.
+export function explainCandidate(g:Item,items:Item[],conditions:Conditions,options:LookOptions){
+  const state=unavailable(g);
+  if(state)return state+' 상태라 지금은 추천에서 빠져요.';
+  const {available,locked}=lookPool(items,options);
+  if(!available.includes(g))return '현재 추천 대상에서 제외돼 있어요.';
+  const index=slotsFor(available,locked,conditions,options).indexOf(g.category);
+  if(index<0)return '현재 조건의 기본 코디에는 '+g.category+' 자리가 없어요.';
+  const {fixed,pool}=slotPool(available,locked,g.category,index,conditions,options);
+  if(fixed&&fixed.id!==g.id)return '같은 분류의 ‘'+fixed.name+'’ 고정을 풀면 비교할 수 있어요.';
+  if(!pool.some(p=>p.g.id===g.id)){
+    const conflict=pieceReasons(g,index,conditions,options,false).find(blockingReason);
+    if(conflict&&pool.some(p=>!p.reasons.some(blockingReason)))return conflict.text+'. 다른 후보가 있어 이번 비교에서 빠져요.';
+    return '같은 분류에서 먼저 비교하는 상위 10개 안에 들지 않았어요.';
+  }
+  if(!fixed&&['아우터','가방','기타'].includes(g.category)&&total(pool[0]!.reasons)<-15)
+    return '현재 조건에 맞는 '+g.category+' 후보가 없어 이 분류를 생략해요.';
+  return '지금은 추천 후보에 들어가요. 이전 코디에서 빠진 정확한 이유는 확인할 수 없어요.';
+}
+
+/**
+ * Whole-outfit recommendation. Each slot keeps its best candidates, then a beam search scores
+ * the outfit together (color and style pairs, saturation, feedback on pairs) instead of picking
+ * every slot on its own. Returns distinct looks with their garment IDs and reasons. No model calls.
+ */
+export function recommendLooks<T extends Item>(items: T[], conditions: Conditions, options: LookOptions = {}, count = 3): RecommendedLook<T>[] {
+  const {lockedIds,available,locked}=lookPool(items,options);
+  const memory = options.memory ?? {};
+  type State = { items: T[]; score: number; reasons: Reason[] };
+  let beam: State[] = [{ items: [], score: 0, reasons: [] }];
+  slotsFor(available, locked, conditions, options).forEach((category, index) => {
+    const {fixed,pool}=slotPool(available,locked,category,index,conditions,options);
     if (!pool.length) return;
     // Outerwear, bags and accessories are optional: leave the slot empty rather than add a piece
     // that only fits badly (a winter coat on a mild day).
@@ -219,8 +258,10 @@ export function recommendLooks<T extends Item>(items: T[], conditions: Condition
     if (next.length) beam = next.slice(0, 32);
   });
   const rejected = new Set((memory.feedback ?? []).filter((f) => f.kind === 'rejected').map((f) => lookKey(f.ids)));
+  const comfortRows=memory.wear?.filter(w=>w.comfort&&(!memory.today||!w.date||w.date<=memory.today))??[];
+  const comfort=comfortRows.length?comfortScorer(comfortRows,items,options.useWeather===false?undefined:conditions.weather,options.walking):undefined;
   let looks = beam.filter((s) => s.items.length).map((s) => {
-    const loads = [saturationLoad(s.items), patternLoad(s.items)].filter((r): r is Reason => !!r);
+    const loads = [saturationLoad(s.items), patternLoad(s.items), ...(comfort?.(s.items)??[])].filter((r): r is Reason => !!r);
     return loads.length ? { ...s, score: s.score + loads.reduce((n, r) => n + r.points, 0), reasons: [...s.reasons, ...loads] } : s;
   });
   const kept = looks.filter((s) => !rejected.has(lookKey(s.items.map((g) => g.id))));
@@ -314,13 +355,14 @@ export function shuffleLook<T extends Item>(
   available: T[],
   locked: string[],
 ): T[] {
+  current=current.filter(canWear)
   const occupied = new Set(current.map(g => g.id));
   const alternatives = current.map((g) =>
     locked.includes(g.id)
       ? []
       : available.filter(
           (o) =>
-            o.condition !== '수선 필요' &&
+            canWear(o) &&
             o.category === g.category &&
             !occupied.has(o.id),
         ),
@@ -346,13 +388,14 @@ export function shuffleLook<T extends Item>(
 export function lookShortfall(items: readonly Item[], options: Pick<LookOptions, 'locked' | 'exclude' | 'candidates'> = {}) {
   const locked = new Set(options.locked ?? []);
   const excluded = new Set((options.exclude ?? []).filter((id) => !locked.has(id)));
-  const usable = items.filter((g) => g.condition !== '수선 필요' && !excluded.has(g.id) && (options.candidates !== 'exclude' || !g.ownership || g.ownership === 'owned' || locked.has(g.id)));
+  const usable = items.filter((g) => canWear(g) && !excluded.has(g.id) && (options.candidates !== 'exclude' || !g.ownership || g.ownership === 'owned' || locked.has(g.id)));
   const has = (c: Category) => usable.some((g) => g.category === c);
   const why = (c: Category) => {
     const all = items.filter((g) => g.category === c);
     if (!all.length) return `${c}가 옷장에 없어요`;
     if (all.every((g) => g.condition === '수선 필요')) return `${c}가 모두 수선 필요 상태예요`;
-    if (!all.some((g) => g.condition !== '수선 필요' && (!g.ownership || g.ownership === 'owned'))) return `${c}는 위시리스트에만 있어요`;
+    if (all.every(g=>!canWear(g))) return c+' 전체가 '+[...new Set(all.map(unavailable))].join(' 또는 ')+' 상태예요. 옷 상태를 확인해 주세요'
+    if (!all.some((g) => canWear(g) && (!g.ownership || g.ownership === 'owned'))) return `${c}는 위시리스트에만 있어요`;
     return `남은 ${c}를 모두 제외했어요`;
   };
   const out: string[] = [];

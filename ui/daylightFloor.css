@@ -1,0 +1,33 @@
+.daylight-floor{
+  position:absolute;inset:0;pointer-events:none;
+  mask-image:linear-gradient(transparent 6%,#000 25%,#000 71%,transparent 92%);
+}
+.daylight-floor{
+  background-color:color-mix(in srgb,#e0dedb calc(var(--sun-level,0)*100%),#e0e4ef);
+  background-size:170px;
+}
+.daylight-floor::before,.daylight-floor::after{
+  content:"";position:absolute;inset:0;
+}
+.daylight-floor::before{
+  background:radial-gradient(ellipse 85% 58% at var(--light-x,50%) 38%,#fffef6ed 0%,#fffaf2ab 43%,transparent 94%);
+  opacity:var(--sun-level,0);
+}
+.daylight-floor::after{
+  background:radial-gradient(ellipse 90% 62% at var(--light-x,50%) 45%,#ffbd655c,transparent 86%);
+  opacity:var(--sun-heat,0);
+}
+#root.bello-app-shell .space:has(.daylight-floor) .g[data-worn="1"]{
+  --lift-y:4px;--soft:3px;
+}
+#root.bello-app-shell .space:has(.daylight-floor) .g[data-worn="1"]:is([data-garment-category="가방"],[data-garment-category="신발"]){
+  --lift-y:8px;--soft:6px;
+}
+#root.bello-app-shell .space:has(.daylight-floor) .g[data-worn="1"] img{
+  filter:drop-shadow(0 1px 1px #231b1554) drop-shadow(var(--cast-x,0px) var(--lift-y) var(--soft) #271c1633)!important;
+}
+#root .space[data-agent-home] canvas.cloth-plane{
+  position:absolute;inset:0;width:100%;height:100%;z-index:5;
+  background:transparent;pointer-events:none;opacity:1;visibility:visible;
+}
+#root .space .g[data-surface=true] img{opacity:0!important}

@@ -968,3 +968,15 @@ dialog:has(.sheet)::backdrop {
 :root{--garment-depth:drop-shadow(.6px 1.6px 1.1px #32282028) drop-shadow(1px 5px 4px #332b2217)}
 .look-thumbnail img,.wc-piece-photo img{filter:var(--garment-depth)}
 @media(prefers-reduced-motion:no-preference){.wc-piece-photo img{transition:transform .24s cubic-bezier(.22,.86,.35,1.15)}.wc-piece[aria-pressed=true] .wc-piece-photo img{transform:translateY(-2px)}}
+
+.wc-viewfinder .wc-auto-shot,.wc-viewfinder .wc-auto-hint{
+  position:absolute;left:12px;background:#141517bf;color:white;
+  font:550 13px/1.35 var(--ui-font,sans-serif);border-radius:24px;
+  padding:8px 14px;z-index:2;
+}
+.wc-viewfinder .wc-auto-shot{top:12px;min-height:44px;border:1px solid #fff6;cursor:pointer}
+.wc-viewfinder .wc-auto-shot[aria-pressed=true]{background:white;color:#191a1b}
+.wc-viewfinder .wc-auto-hint{bottom:10px;max-width:calc(100% - 110px);pointer-events:none}
+.garment-view .wash-state{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-block:6px}
+.garment-view .wash-state small{font-size:13px;color:var(--muted)}
+.garment-view:has(.wash-state) .garment-hero{height:clamp(215px,calc(100dvh - 476px),456px)}

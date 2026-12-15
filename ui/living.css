@@ -105,3 +105,6 @@ html:has(.closet-compose),#root main:has(~ * .closet-compose),#root :is(main,.pa
 /* MY · data: honest storage state (local only until sync is connected). */
 #root .backup-state{display:grid;gap:2px;margin:6px 0 10px;font-size:13px;color:rgb(36 38 40 / .7)}
 #root .backup-state span:first-child{color:var(--brand-ink);font-weight:500}
+#root .ranker .comparison-report{display:grid;gap:4px;font-size:13px;line-height:1.5;word-break:keep-all}
+#root .comparison-report strong{font-size:14px;color:var(--ink,#242628)}
+#root .comparison-report small{font-size:12px;margin-top:3px}

@@ -26,11 +26,11 @@ export function outfitAt(trip:Journey,date:string,period:Period){
  const ids=trip.looks[date]?.[period]??trip.forecastLooks?.[date]?.[period]??trip.defaults[i%trip.defaults.length]?.[period]??(period==='night'?(trip.looks[date]?.day??trip.forecastLooks?.[date]?.day??trip.defaults[i%trip.defaults.length]?.day):undefined)??[];
  return ids.filter(id=>!trip.excluded.includes(id));
 }
-export function packingIds(trip:Journey){
+export function packingIds(trip:Journey,periods:readonly Period[]=['day','night']){
  const ids=new Set<string>(trip.extra);
  const count=tripLength(trip.start,trip.end);
  const explicit=new Set([...Object.keys(trip.looks),...Object.keys(trip.forecastLooks??{})]);
- for(const period of ['day','night'] as const){
+ for(const period of periods){
    const used=new Map<number,number>();
    for(const date of explicit){
      if(!includesDay(trip,date))continue;

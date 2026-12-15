@@ -1,3 +1,4 @@
+import {canWear} from "./availability.ts";
 import type { Category, Garment } from './domain';
 import { sampleGarments } from './sample';
 
@@ -94,7 +95,7 @@ export function matchWardrobe<T extends Garment>(
   const compatible = garments
     .filter(
       (g) =>
-        canPair(g.category, product.category) && g.condition !== '수선 필요',
+        canPair(g.category, product.category) && canWear(g),
     )
     .sort(
       (a, b) =>
@@ -116,7 +117,7 @@ export function matchReference<T extends Garment>(
   garments: T[],
 ) {
   const ranked = garments
-    .filter((g) => g.condition !== '수선 필요')
+    .filter((g) => canWear(g))
     .sort(
       (a, b) => colorDistance(a.color, color) - colorDistance(b.color, color),
     );

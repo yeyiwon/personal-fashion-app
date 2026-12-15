@@ -51,9 +51,11 @@ try {
   assert.equal(buttons.length, 31);
   for (const [markup, date] of buttons) {
     const count = counts[date] ?? 0;
-    const stationary = date!=='2026-12-02' && (date===today || !!days.get(date)?.color);
-    assert.equal(markup.includes('class="journal-date-tint"'),stationary,date);
-    if(stationary && date!==today) assert.ok(markup.includes(days.get(date).color));
+    // The selected day is filled with ink, today keeps an outline, worn days keep their colour.
+    const tinted = date==='2026-12-02' || date===today || !!days.get(date)?.color;
+    assert.equal(markup.includes('class="journal-date-tint"'),tinted,date);
+    if(date==='2026-12-02') assert.ok(markup.includes('#242628'),date);
+    else if(tinted && date!==today) assert.ok(markup.includes(days.get(date).color));
     assert.ok(markup.includes('착용 기록 ' + count + '개'), date);
     assert.equal(markup.includes('예정 코디 있음'), plans.has(date), date);
     assert.equal(markup.includes('data-travel="true"'), tripDays.has(date), date);
@@ -81,10 +83,9 @@ try {
     }));
     const selected=[...view.matchAll(/<button\b[^>]*data-day="([^"]+)"[^>]*>[\s\S]*?<\/button>/g)].find(m=>m[1]===date)[0];
     assert.match(selected,/aria-pressed="true"/);
-    assert.equal(selected.includes('class="journal-date-tint"'),false,'no second lens on selected day');
-    assert.equal(view.match(/class="calendar-lens"/g)?.length,1);
-    const fill = view.match(/class="calendar-lens"[^>]*><i style="([^"]+)/)[1];
-    assert.ok(fill.includes(date===today?'#242628':color || 'var(--brand-opal)'),fill);
+    // One filled mark: the selected day, in ink, whatever its wear colour.
+    assert.equal(view.match(/background-color:#242628/g)?.length,1);
+    assert.ok(selected.includes('background-color:#242628'),date);
     assert.equal(selected.includes('착장 대표색'),!!color);
     assert.equal(view.includes('class="trip-ribbon"'),hasTrip);
     if(date===today)assert.match(selected,/aria-current="date"/);

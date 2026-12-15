@@ -1,3 +1,4 @@
+import {canWear} from "../availability.ts";
 import {UserMessage} from './UserMessage';
 import {ReferenceStyling} from '../ReferenceStylingView';
 import type {ReferenceSession} from '../referenceStyling';
@@ -29,7 +30,7 @@ import {BlockView} from './BlockView';
 import {useCurrentWorkContext} from './workContext';
 import {RULE_SOURCE} from './conversationAgent';
 
-export type Exchange = {reference?:ReferenceSession;shopping?:ShoppingSubject;shoppingWeather?:Conditions['weather'];id:string;question:string;answer:string;retry?:boolean;streamed?:boolean;source?:string;ids?:string[];reason?:string;weather?:string;method?:Method;colors?:string[];kind?:'outfit'|'wardrobe';followup?:'memory'|'register'|'candidates';products?:{title:string;url:string}[];
+export type Exchange = {pair?:import("./wardrobeFollowup").PairState;pairRequest?:string;reference?:ReferenceSession;shopping?:ShoppingSubject;shoppingWeather?:Conditions['weather'];id:string;question:string;answer:string;retry?:boolean;streamed?:boolean;source?:string;ids?:string[];reason?:string;weather?:string;method?:Method;colors?:string[];kind?:'outfit'|'wardrobe';followup?:'memory'|'register'|'candidates';products?:{title:string;url:string}[];
   /** where the person was when asking (STEP 02 context contract) */
   context?:{kind:string;label:string};scope?:'task'|'general';
   /** the agent task this answer closed (agent/agentTasks.ts) */
@@ -51,9 +52,9 @@ function OutfitResult({row,items,update,apply,close,busy,navigate}:Actions & {ro
   const saved=outfits.some(o=>o.garmentIds.length===ids.length && ids.every(id=>o.garmentIds.includes(id)));
   const actual=Array.from(new Set(items.map(g=>g.color))).slice(0,5);
   const pigments=row.colors??actual;
-  const candidates=selected?garments.filter(g=>g.category===selected.category && !ids.includes(g.id) && g.condition!=='수선 필요'):[];
+  const candidates=selected?garments.filter(g=>g.category===selected.category && !ids.includes(g.id) && canWear(g)):[];
   function revise(next:string[],extra:Partial<Exchange>={}) {
-    if(!wardrobeTools.verify_outfit(next,garments.filter(g=>g.condition!=='수선 필요'),locked)){notify('현재 옷장에서 이 조합을 적용할 수 없어요.');return;}
+    if(!wardrobeTools.verify_outfit(next,garments.filter(g=>canWear(g)),locked)){notify('현재 옷장에서 이 조합을 적용할 수 없어요.');return;}
     update(row.id,{ids:next,reason:undefined,colors:undefined,...extra});
   }
   async function save() {
