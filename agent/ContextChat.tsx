@@ -1,4 +1,5 @@
 import {wardrobeUsage} from './wardrobeUsage';
+import {TypingDots} from '../ui/TypingDots';
 import {buildStyleMemory} from '../styleMemory';
 import {useWearToday} from './useWearToday';
 import {useOutfitHistory} from '../outfitHistory';
@@ -278,7 +279,7 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
         </div>
         {(latest||pending)&&<div className="context-latest" aria-live="polite">
           {pending&&<TaskTrail task={tasks.tasks.at(-1)}/>}
-          {pending?(partial?<SignatureResponse identity={'pending:'+pending} text={partial} phase="streaming" streamed/>:<p className="context-pending" role="status">{status||' '}</p>):latest&&<>
+          {pending?(partial?<SignatureResponse identity={'pending:'+pending} text={partial} phase="streaming" streamed/>:<p className="context-pending"><TypingDots/>{status&&<span>{status}</span>}</p>):latest&&<>
             <TaskTrail task={tasks.tasks.find(t=>t.id===latest.taskId)} done/>
             <SignatureResponse identity={latest.id} text={latest.answer} phase="complete" streamed={latest.streamed}/>
             {latest.source===RULE_SOURCE&&<small className="answer-source">{RULE_SOURCE}</small>}

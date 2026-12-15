@@ -83,3 +83,7 @@
 #root .collection .record-deck .record-card:active{cursor:grabbing}
 #root .record-deck .record-art{pointer-events:none}
 #root .record-deck{overscroll-behavior-x:contain}
+.record-dots{display:flex;align-items:center;gap:6px;height:17px}
+.record-dots i{display:block;width:6px;height:6px;border-radius:3px;background:#8c899455;transition:width .24s cubic-bezier(.22,1,.36,1),background-color .24s ease}
+.record-dots i[data-current]{width:18px;background:var(--brand-ink)}
+@media(prefers-reduced-motion:reduce){.record-dots i{transition:none}}

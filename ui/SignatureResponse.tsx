@@ -1,4 +1,4 @@
-import {Spinner} from './Spinner';
+import {TypingDots} from './TypingDots';
 import {useLayoutEffect,useRef,type CSSProperties} from 'react';
 import {livingMaterial} from './livingMaterial';
 import './signature.css';
@@ -31,6 +31,6 @@ export function SignatureResponse({text,phase='idle',identity,historical=false,s
     if(seen.size>240)seen.delete(seen.keys().next().value!);
   },[identity,text,phase,historical,streamed]);
   const style={'--reveal-time':livingMaterial.revealDuration+'ms','--reveal-blur':livingMaterial.initialBlur+'px'} as CSSProperties;
-  return <span className={'signature-response '+className} style={style}>{phase==='thinking'?<Spinner label="답변 대기 중"/>:null}
+  return <span className={'signature-response '+className} style={style}>{phase==='thinking'?<TypingDots/>:null}
     <span className="signature-copy"><span className="signature-readable">{text}</span><span aria-hidden="true" ref={host}/></span></span>;
 }

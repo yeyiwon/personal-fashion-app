@@ -246,6 +246,7 @@
 #root .focus-thread .dialogue-composition{gap:14px}
 #root .space[data-agent-home] .brief-footer .brief-heading{margin-bottom:clamp(6px,1.5dvh,14px)}
 .signature-response>.minimal-spinner{margin:3px}
+.signature-response>.typing-dots{margin:0 6px 0 0}
 
 #root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock {
   background:var(--hybrid-film),var(--shell-floating);box-shadow:var(--hybrid-rim),var(--hybrid-shadow);

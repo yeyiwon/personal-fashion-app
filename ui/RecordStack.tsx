@@ -144,8 +144,11 @@ export function RecordStack<T extends {id:string}>({rows,index,gallery,title,cho
         activate={()=>{if(gallery||index===i)open(i);else choose(i);}}>{render(row)}</Layer>)}
     </div>
     {!gallery&&rows.length>1&&<div className="record-position" role="status">
-      <span aria-hidden="true" className="record-progress"><i style={{width:100/rows.length+'%',transform:'translateX('+index*100+'%)'}}/></span>
-      <span aria-hidden="true">{index+1} / {rows.length}</span>
+      {/* Page dots while they fit; a long collection keeps the count. */}
+      {rows.length<=9
+        ?<span aria-hidden="true" className="record-dots">{rows.map((row,i)=><i key={row.id} data-current={i===index||undefined}/>)}</span>
+        :<><span aria-hidden="true" className="record-progress"><i style={{width:100/rows.length+'%',transform:'translateX('+index*100+'%)'}}/></span>
+          <span aria-hidden="true">{index+1} / {rows.length}</span></>}
       <span className="visually-hidden">{title(rows[index])}, 전체 {rows.length}개 중 {index+1}번째</span>
     </div>}
   </section>;
