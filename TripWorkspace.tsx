@@ -314,7 +314,7 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
      <p role="status">{withinHorizon&&status==='조회 중'&&<Spinner/>}{unavailable}</p>}
    {withinHorizon&&status==='조회 실패'&&<Button onClick={()=>retry(n=>n+1)}>{weather?'저장된 예보 · 다시 조회':'다시 조회'}</Button>}
  </div>
- {items.length>0&&<div className="journey-stage" data-date={date} data-period={period} ><LookThumbnail items={items} portrait selected={tool?.id} select={(id,el)=>setTool(tool?.id===id?null:{id,el})}/></div>}
+ {items.length>0&&<div className="journey-stage" data-date={date} data-period={period} ><LookThumbnail items={items} portrait selected={tool?.id} pinned={pins} select={(id,el)=>setTool(tool?.id===id?null:{id,el})}/></div>}
  {tool&&selected?<div ref={editBar} className="journey-item-tools" role="group" aria-label={selected.name+' 편집'}>
    <button type="button" disabled={dayLocked} aria-pressed={pins.includes(tool.id)} onClick={()=>setPin(tool.id)}>
      {pins.includes(tool.id)?<PiPushPinFill/>:<PiPushPin/>}{pins.includes(tool.id)?'고정 해제':'고정'}

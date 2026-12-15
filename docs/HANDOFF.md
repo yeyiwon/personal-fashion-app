@@ -44,6 +44,13 @@
 
 ## 작업 기록
 
+### 2026-12-15 · 품질 검토 3건 수정 (e96ecfa 기반 로컬, 화면 검증 대기)
+- 여행 고정 표시: LookThumbnail에 선택형 `pinned` 추가(넘길 때만 핀 배지·`data-pinned`·라벨 "고정됨"), TripWorkspace가 `pins` 전달, ui/travel.css에 `.look-pin`.
+- 기록 날짜 헤더: ui/productJournal.css `.journal-day>header{min-height:44px}`. 오늘 이하 날짜에만 있는 + 버튼 때문에 헤더가 44↔23.8px로 바뀌어 아래가 20px 튀던 문제.
+- 여행 의류 터치 영역: ui/travel.css `.journey-stage .look-thumbnail>button::before`로 최소 44×44.
+- 검증: VM tsc에서 이번 변경으로 인한 오류 0. 단 `node_modules/react-icons/pi/index.d.ts`가 디스크에 없어 TS7016이 전 파일에서 발생(이번 변경과 무관, `npm ci` 필요). lint·build:alpha는 Mac 전용 바이너리라 VM에서 실행 불가.
+- 미검증: 개발 서버(5194)가 내려가 있어 수정 후 화면·터치 영역 충돌·LookThumbnail 사용 화면 회귀를 아직 보지 못함. Safari·실기기 미검증. 커밋·배포 없음.
+
 ### 2026-12-15 · 선택 상태 정리 (e96ecfa 기반 로컬)
 - Calendar, LookDiary, recordStack에서 선택일만 채우고 오늘은 윤곽으로 구분. 날짜 변경 시 같은 여행 사진 DOM 유지.
 - TripWorkspace, travel.css에서 의류 도구를 코디 아래로 이동. WardrobeWorkspace와 해당 CSS에서 중복 × 제거, 개별 사진 및 전체 해제 분리.

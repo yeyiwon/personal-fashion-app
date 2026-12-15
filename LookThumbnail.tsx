@@ -4,10 +4,13 @@ import { centerThumbnail, photoOutline, type PhotoOutline } from './thumbnailGeo
 import { GarmentPhoto } from './presentation';
 import type { StudioGarment } from './studio';
 import type {Layout} from './outfitHistory';
+import {PiPushPinFill} from 'react-icons/pi';
 
-export default function LookThumbnail({ items, layout, portrait=false, shared=false, select, selected }: {
+export default function LookThumbnail({ items, layout, portrait=false, shared=false, select, selected, pinned }: {
   items: StudioGarment[];layout?:Layout;portrait?:boolean;shared?:boolean;
   select?:(id:string,el:HTMLElement)=>void;selected?:string;
+  /** Pieces the person fixed. Marked so the state stays visible after the edit bar closes. */
+  pinned?:readonly string[];
 }) {
   const host=useRef<HTMLDivElement>(null);
   const [size,measure]=useState({width:220,height:portrait?295:150});
@@ -41,15 +44,15 @@ export default function LookThumbnail({ items, layout, portrait=false, shared=fa
     }} className="look-thumbnail" data-portrait={portrait||undefined}
       role={select?"group":"img"} aria-label={items.map(g=>g.name).join(' · ')}>
       {items.map(g=>{
-        const p=positions[g.id],Element=select?'button':'span';
+        const p=positions[g.id],Element=select?'button':'span',fixed=!!pinned?.includes(g.id);
         return <Element key={g.id} data-piece-id={g.id} type={select?'button':undefined}
-          aria-label={select?g.name+' 선택':undefined} aria-pressed={select?g.id===selected:undefined}
+          aria-label={select?g.name+(fixed?' 선택 · 고정됨':' 선택'):undefined} data-pinned={fixed||undefined} aria-pressed={select?g.id===selected:undefined}
           onClick={select?e=>select(g.id,e.currentTarget):undefined}
           style={{
             left:p.x/width*100+'%', top:p.y/height*100+'%',
             width:p.width/width*100+'%', height:p.height/height*100+'%', zIndex:p.layer,
             transform:'translate(-50%,-50%) rotate('+p.angle+'deg)',
-          }}><GarmentPhoto item={g} cutout shared={shared}/></Element>;
+          }}><GarmentPhoto item={g} cutout shared={shared}/>{fixed&&<span className="look-pin" aria-hidden="true"><PiPushPinFill/></span>}</Element>;
       })}
     </div>
   );

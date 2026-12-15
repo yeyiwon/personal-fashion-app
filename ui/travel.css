@@ -260,6 +260,18 @@
   width:21px;height:21px;border-radius:50%;color:white;background:#242628;
   font:600 13px system-ui;box-shadow:0 0 0 1px #fffc;pointer-events:none
 }
+/* A fixed piece keeps a pin after the edit bar closes (the same mark as on home). */
+#root .journey-stage .look-thumbnail .look-pin{
+  position:absolute;inset:20% auto auto 15%;display:grid;place-items:center;
+  width:21px;height:21px;border-radius:50%;color:#242628;background:white;
+  box-shadow:0 0 0 1px #2426281f,0 1px 2px #24262829;pointer-events:none
+}
+#root .journey-stage .look-thumbnail .look-pin svg{width:13px;height:13px}
+/* Small pieces (bag, shoes) are tappable at 44px even when the photo is smaller. */
+#root .journey-stage .look-thumbnail>button::before{
+  content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);
+  transform:translate(-50%,-50%)
+}
 #root .journey-item-tools{
   display:grid;grid-template-columns:1.15fr 1fr 1.1fr 44px;align-items:center;
   background:#242628;color:#fff;border-radius:24px;scroll-margin-bottom:8px
