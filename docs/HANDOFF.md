@@ -44,12 +44,15 @@
 
 ## 작업 기록
 
-### 2026-12-15 · 품질 검토 3건 수정 (e96ecfa 기반 로컬, 화면 검증 대기)
-- 여행 고정 표시: LookThumbnail에 선택형 `pinned` 추가(넘길 때만 핀 배지·`data-pinned`·라벨 "고정됨"), TripWorkspace가 `pins` 전달, ui/travel.css에 `.look-pin`.
-- 기록 날짜 헤더: ui/productJournal.css `.journal-day>header{min-height:44px}`. 오늘 이하 날짜에만 있는 + 버튼 때문에 헤더가 44↔23.8px로 바뀌어 아래가 20px 튀던 문제.
-- 여행 의류 터치 영역: ui/travel.css `.journey-stage .look-thumbnail>button::before`로 최소 44×44.
-- 검증: VM tsc에서 이번 변경으로 인한 오류 0. 단 `node_modules/react-icons/pi/index.d.ts`가 디스크에 없어 TS7016이 전 파일에서 발생(이번 변경과 무관, `npm ci` 필요). lint·build:alpha는 Mac 전용 바이너리라 VM에서 실행 불가.
-- 미검증: 개발 서버(5194)가 내려가 있어 수정 후 화면·터치 영역 충돌·LookThumbnail 사용 화면 회귀를 아직 보지 못함. Safari·실기기 미검증. 커밋·배포 없음.
+### 2026-12-15 · 품질 검토 3건 수정 + 채팅 점·페이지 도트·당겨서 새로고침 → 운영 배포 (`codex/bello-scan`)
+- 커밋: 032f11c(e96ecfa 이후 로컬 작업 일괄), 9fed64a(3건 수정), c810dbe·이번 커밋(추가 3건).
+- 3건: 여행 고정 핀 배지(LookThumbnail `pinned`, 여행만 전달), 기록 날짜 헤더 `min-height:44px`(20px 점프 제거), 여행 의류 최소 44×44 터치 영역.
+- 추가: 채팅 대기 중 세 점(ui/TypingDots.tsx, reduced-motion 정지), 저장 코디 페이지 도트(9개 이하, 초과 시 숫자 유지), 홈·옷장·기록 탭 맨 위에서 당겨서 새로고침(ui/PullToRefresh.tsx, 터치 전용, 시트·채팅·작업 공간·가로 드래그 영역 제외, touchcancel은 새로고침 안 함).
+- calendar-state-check를 선택일 채움(렌즈 없음) 기준으로 갱신.
+- 검증: 깨끗한 설치(Linux)에서 lint(경고 16, 오류 0)·typecheck·build:alpha·npm test 전 항목 통과(infra-check는 python-hcl2 없어 생략). Vercel Preview 실제 렌더링으로 날짜 헤더 고정, 핀 배지 유지, 의류 터치 충돌 없음, 페이지 도트·드래그 연동, 당겨서 새로고침(카드 위 무시, 짧게 당기면 복귀), 채팅 세 점 표시 확인(375·390 에뮬레이션).
+- 미검증: iPhone Safari·실기기 터치, 320·430·데스크톱 전체 회귀, 옷장 작업 공간 개선과 모션 통일(이번 범위에서 미착수).
+- 로컬 주의: 작업 폴더 `node_modules/react-icons/pi/index.d.ts` 누락으로 로컬 typecheck가 실패함 → `npm ci`로 복구.
+- 운영 롤백 지점: `dpl_5Q9bdrmwasGQGLxxyAsqkLESYapQ`(54554a6).
 
 ### 2026-12-15 · 선택 상태 정리 (e96ecfa 기반 로컬)
 - Calendar, LookDiary, recordStack에서 선택일만 채우고 오늘은 윤곽으로 구분. 날짜 변경 시 같은 여행 사진 DOM 유지.

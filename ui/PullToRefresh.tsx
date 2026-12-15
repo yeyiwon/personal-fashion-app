@@ -43,10 +43,11 @@ export function PullToRefresh(){
       const next=Math.max(0,Math.min(MAX,(dy-8)*.5));
       pullRef.current=next;setPull(next);
     };
-    const end=()=>{
+    const end=(e:TouchEvent)=>{
       const s=g.current;g.current=null;
       if(!s?.on)return;
-      if(pullRef.current>=TRIGGER){setBusy(true);setPull(TRIGGER);window.setTimeout(()=>location.reload(),280);}
+      // An interrupted touch (call, system gesture) never reloads.
+      if(e.type==='touchend'&&pullRef.current>=TRIGGER){setBusy(true);setPull(TRIGGER);window.setTimeout(()=>location.reload(),280);}
       else{pullRef.current=0;setPull(0);}
     };
     document.addEventListener('touchstart',start,{passive:true});
