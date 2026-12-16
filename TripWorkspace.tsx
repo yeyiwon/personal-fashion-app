@@ -1,4 +1,5 @@
 import {WeatherArt} from './ui/WeatherArt';
+import RollingNumber from './ui/RollingNumber';
 import {canWear,forJourney} from "./availability.ts";
 import {useOutfitHistory,type Layouts} from './outfitHistory';
 import {BelloSymbol} from './ui/BelloSymbol';
@@ -331,7 +332,7 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
  ]}/>}
  {items.length>0&&<IconButton aria-label={dayLocked?'날짜 고정 해제':'날짜 고정'} title={dayLocked?'날짜 고정 해제':'날짜 고정'} aria-pressed={dayLocked} data-locked={dayLocked||undefined} onClick={()=>patch(t=>toggleDayLock(t,date))}>{dayLocked?<PiLockSimple/>:<PiLockSimpleOpen/>}</IconButton>}
  {garments.length>0&&<IconButton aria-label="다른 여행 코디" disabled={dayLocked} onClick={shuffle}><PiArrowsClockwise/></IconButton>}
- {items.length>0&&<IconButton aria-label={saved?'저장됨':'여행 코디 저장'} disabled={saving||saved} onClick={async()=>{setSaving(true);try{await saveLook(trip.destination+' · '+shortDate(date),items.map(g=>g.id));}catch{notify('코디 저장에 실패했어요.');}finally{setSaving(false);}}}>{saved?<PiCheck/>:<PiBookmarkSimple/>}</IconButton>}</div>}
+ {items.length>0&&<IconButton aria-label={saved?'저장됨':'여행 코디 저장'} disabled={saving||saved} onClick={async()=>{setSaving(true);try{await saveLook(trip.destination+' · '+shortDate(date),items.map(g=>g.id));}catch{notify('코디 저장에 실패했어요.');}finally{setSaving(false);}}}>{saving?<Spinner/>:saved?<PiCheck className="morph-done"/>:<PiBookmarkSimple/>}</IconButton>}</div>}
  {swap&&<BottomSheet title="여행 의류 교체" onClose={()=>setSwap('')}><WardrobeGrid compact items={alternatives(swap)} onPick={g=>{patch(t=>changeDayLook(t,date,outfitAt(t,date,period).map(id=>id===swap?g.id:id),period));setSwap('');}}/></BottomSheet>}
  <SignatureResponse text={reason} identity={'trip-reason:'+trip.id+date} phase="complete"/>
  </article>
@@ -349,7 +350,7 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
    const order=['아우터','상의','원피스','하의','신발','가방','기타'];
    const sorted=[...bag].sort((a,b)=>order.indexOf(a.category)-order.indexOf(b.category));
    return <section className="journey-packing" aria-label="여행 준비물">
-     <header><h3>준비물</h3><small aria-live="polite">{bag.length}벌 중 {packed}벌 챙김</small></header>
+     <header><h3>준비물</h3><small aria-live="polite">{bag.length}벌 중 <RollingNumber value={packed}/>벌 챙김</small></header>
      <ul>{sorted.map(g=>{const done=trip.packed.includes(g.id),days=usage.get(g.id)??[];
        return <li key={g.id}><label data-done={done||undefined}>
          <input type="checkbox" checked={done} onChange={()=>patch(t=>({...t,packed:done?t.packed.filter(id=>id!==g.id):[...t.packed,g.id]}))}/>

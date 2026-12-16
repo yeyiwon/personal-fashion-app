@@ -289,3 +289,15 @@
   @keyframes trip-tools-in{from{opacity:0;transform:translateY(3px)}}
 }
 #root .route-layer:has(.journey-item-tools) .context-entry{display:none}
+/* Lift and dim: the chosen piece rises a little; the rest of the look steps back while the tools are open. */
+#root .journey-stage .look-thumbnail>button{transition:opacity .2s ease,translate .26s cubic-bezier(.22,1,.36,1)}
+#root .journey-stage .look-thumbnail:has(>button[aria-pressed=true])>button:not([aria-pressed=true]){opacity:.5}
+#root .journey-stage .look-thumbnail>button[aria-pressed=true]{translate:0 -4px}
+#root .journey-stage .look-thumbnail>button[aria-pressed=true] img{filter:drop-shadow(0 10px 12px rgb(40 32 48 / .22))}
+/* The pin lands with one small press-and-settle when a piece is fixed. */
+#root .journey-stage .look-thumbnail .look-pin{animation:bello-pin-in .34s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes bello-pin-in{0%{scale:.5;opacity:0}60%{scale:1.1;opacity:1}100%{scale:1}}
+@media(prefers-reduced-motion:reduce){
+  #root .journey-stage .look-thumbnail>button{transition:none}
+  #root .journey-stage .look-thumbnail .look-pin{animation:none}
+}

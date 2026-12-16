@@ -1,4 +1,6 @@
 import {canWear} from "./availability.ts";
+import RollingNumber from './ui/RollingNumber';
+import {Spinner} from './ui/Spinner';
 import { openSession, addToSession, record, recordInGroup, exposeWhenSeen, currentSession } from './learning/recorder';
 import { lookKey } from './outfitHarmony';
 import { firstConditions } from './lookEngine';
@@ -105,7 +107,7 @@ export function SavedOutfits({go}:PageProps){
     if(next){setSelected(next.id);setRemoving(false);setRenaming(false);}
   }
   return <LayoutGroup id="saved-collection"><section className="collection" ref={collection}>
-    <div className="saved-toolbar"><span>저장한 코디 {outfits.length}개</span><div>
+    <div className="saved-toolbar"><span>저장한 코디 <RollingNumber value={outfits.length}/>개</span><div>
       {current&&<MorphingSegmentedControl className="saved-view-switch" label="저장 코디 보기 방식" value={gallery?'gallery':'stack'} change={view=>switchView(view==='gallery')} options={collectionViews}/>}
       {sorted.length>1&&<DropdownMenu label={'저장한 코디 정렬 · '+savedSortLabels[order]} trigger={<PiSortAscending/>}
         items={(Object.keys(savedSortLabels) as SavedSort[]).map(key=>({label:savedSortLabels[key]+(key===order?' ✓':''),action:()=>{
@@ -524,7 +526,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
         <div className="canvas-header-actions">
           {(history.undo||history.redo)&&<><button aria-label="되돌리기" title={history.undo} disabled={!history.undo||!!replacement} onClick={()=>{setToolAnchor(null);history.restore('past');}}><PiArrowCounterClockwise/></button>
           <button aria-label="다시 실행" title={history.redo} disabled={!history.redo||!!replacement} onClick={()=>{setToolAnchor(null);history.restore('future');}}><PiArrowClockwise/></button></>}
-          {!!ids.length&&<button aria-label="코디 저장" disabled={busy||!!replacement} onClick={()=>void commit()}><PiBookmarkSimple/></button>}
+          {!!ids.length&&<button aria-label="코디 저장" disabled={busy||!!replacement} onClick={()=>void commit()}>{busy?<Spinner/>:<PiBookmarkSimple/>}</button>}
         </div></div>
         {error&&!sheet&&<p role="alert">{error}</p>}
       <div className="wc-editor">

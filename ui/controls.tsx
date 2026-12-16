@@ -23,8 +23,11 @@ type ButtonProps = ComponentPropsWithoutRef<'button'> & {
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { variant = 'quiet', busy, disabled, children, ...props }, ref,
 ) {
-  const content=<>{busy && <Spinner/>}{children}</>;
-  const state={'data-ui':'button','data-variant':variant,'aria-busy':busy||props['aria-busy'],disabled:disabled||busy};
+  // A primary button that can be busy morphs in place: the ink shape closes into a circle around the
+  // spinner and opens back to the label. The box keeps its size, so nothing around it moves.
+  const morph=busy!==undefined&&variant==='primary';
+  const content=morph?<><span className="morph-label">{children}</span>{busy&&<Spinner/>}</>:<>{busy && <Spinner/>}{children}</>;
+  const state={'data-ui':'button','data-variant':variant,'data-morph':morph||undefined,'aria-busy':busy||props['aria-busy'],disabled:disabled||busy};
   // The wardrobe engine owns the transforms of draggable garments.
   if(variant==='custom')return <button {...props} {...state} ref={ref}>{content}</button>;
   return <motion.button {...props as HTMLMotionProps<'button'>} {...state} ref={ref}

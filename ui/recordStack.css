@@ -87,3 +87,12 @@
 .record-dots i{display:block;width:6px;height:6px;border-radius:3px;background:#8c899455;transition:width .24s cubic-bezier(.22,1,.36,1),background-color .24s ease}
 .record-dots i[data-current]{width:18px;background:var(--brand-ink)}
 @media(prefers-reduced-motion:reduce){.record-dots i{transition:none}}
+/* Month change: the new month slides in from the side it came from (first render stays still). */
+@media(prefers-reduced-motion:no-preference){
+  .journal-month .lk-dates[data-turn]{animation:month-in .26s cubic-bezier(.22,1,.36,1) both}
+  .journal-month .lk-dates[data-turn="-1"]{animation-name:month-in-back}
+  .journal-month .lk-month h2>span[data-turn]{display:inline-block;animation:month-in .26s cubic-bezier(.22,1,.36,1) both}
+  .journal-month .lk-month h2>span[data-turn="-1"]{animation-name:month-in-back}
+  @keyframes month-in{from{opacity:0;translate:14px 0}}
+  @keyframes month-in-back{from{opacity:0;translate:-14px 0}}
+}

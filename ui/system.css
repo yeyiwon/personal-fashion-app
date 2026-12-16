@@ -41,6 +41,11 @@
  border:1px solid var(--ui-line);border-radius:var(--ui-radius);background:var(--pearl-sheet);box-shadow:var(--ui-shadow);
  transition:opacity var(--ui-fast),translate var(--ui-fast);font-size:14px;outline:none}
 .ui-options[data-closed]{opacity:0;translate:0 -3px}
+/* Menus grow out of the button that opened them (origin set from the trigger) and list their items in order. */
+.ui-options[data-origin]{translate:none;transition:opacity .16s ease-out,scale .24s cubic-bezier(.22,1,.36,1)}
+.ui-options[data-origin][data-closed]{opacity:0;scale:.9;translate:none}
+.ui-options[data-origin] .ui-option{animation:bello-item-in .22s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0) * 30ms)}
+@keyframes bello-item-in{from{opacity:0;translate:0 4px}}
 .ui-option,.ui-options button.ui-option {width:100%;min-height:44px;display:flex;align-items:center;gap:9px;padding:6px 10px;
  background:none;color:inherit;border:0;border-radius:9px;text-align:start;font:inherit;cursor:pointer;box-sizing:border-box}
 .ui-option[data-focus]{background:var(--ui-soft)}.ui-option[data-selected]{font-weight:680}
@@ -140,3 +145,11 @@ input[data-ui=slider]::-moz-range-thumb{width:18px;height:18px;border:0;border-r
 #root .tray-categories .ui-segments{width:max-content;min-width:100%;box-sizing:border-box}
 #root .tray-categories .ui-segments>button{flex:1 0 auto;padding-inline:8px}
 #root .market-search .garment-search{width:100%}
+
+/* Morph: a busy primary button closes into a circle around its spinner (clip only, so the layout stays still). */
+:is(#root,.ui-dialog) button[data-ui=button][data-morph]{position:relative;clip-path:inset(-24px round 999px);transition:clip-path .34s cubic-bezier(.22,1,.36,1)}
+:is(#root,.ui-dialog) button[data-ui=button][data-morph][aria-busy=true]{clip-path:inset(0 calc(50% - 24px) round 24px);opacity:1}
+button[data-morph] .morph-label{display:inline-flex;align-items:center;gap:inherit;transition:opacity .16s ease}
+button[data-morph][aria-busy=true] .morph-label{opacity:0}
+button[data-morph]>.minimal-spinner{position:absolute;left:50%;top:50%;margin:-10px 0 0 -10px;border-color:rgb(255 255 255 / .3);border-top-color:#fff}
+@media(prefers-reduced-motion:reduce){button[data-morph],button[data-morph] .morph-label{transition:none}}

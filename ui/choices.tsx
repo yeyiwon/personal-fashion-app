@@ -1,8 +1,9 @@
 import {useSwipeDismiss} from './useSwipeDismiss';
+import {DISMISS} from './motionTokens';
 import {useSheetMorph} from './sheetMorph';
 import {sheetResizeTransition,surfaceSpring} from './livingMaterial';
 import {MorphingSegmentedControl} from './MorphingSegmentedControl';
-import {createContext,useContext,Children, isValidElement, useRef, useState,useEffect,useLayoutEffect, type ReactNode, type ReactElement } from 'react';
+import {createContext,useContext,Children,isValidElement,useRef,useState,useEffect,useLayoutEffect,type ReactNode,type ReactElement,type CSSProperties} from 'react';
 import {Listbox,ListboxButton,ListboxOptions,ListboxOption,Combobox as HeadlessCombo,ComboboxInput,ComboboxButton,ComboboxOptions,ComboboxOption,Menu,MenuButton,MenuItems,MenuItem,Popover as HPopover,PopoverButton,PopoverPanel,TabGroup,TabPanels,TabPanel,Dialog as HDialog,DialogPanel,DialogTitle,DialogBackdrop } from '@headlessui/react';
 import {PiCaretLeft,PiCaretDown,PiCheck,PiX} from 'react-icons/pi';
 import {motion, useReducedMotion,useDragControls} from 'motion/react';
@@ -55,10 +56,21 @@ export function Combobox({options,value,change,label,inline=false,name,disabled,
     </ComboboxOptions>
   </HeadlessCombo>;
 }
+/** The panel grows out of the control that opened it, whichever side the anchor placed it on. */
+export function originFrom(trigger:HTMLElement|null){
+  return (panel:HTMLElement|null)=>{
+    if(!panel||!trigger)return;
+    const place=()=>{const b=trigger.getBoundingClientRect(),r=panel.getBoundingClientRect();if(!r.width)return;
+      panel.style.transformOrigin=`${Math.round(b.left+b.width/2-r.left)}px ${Math.round(b.top+b.height/2-r.top)}px`;};
+    // The anchor positions the panel over the next frames; follow it until it settles.
+    let n=0;const follow=()=>{place();if(++n<8)requestAnimationFrame(follow);};follow();
+  };
+}
 export function DropdownMenu({label,trigger,items}:{label:string;trigger:ReactNode;items:{label:string;action:()=>void}[]}) {
-  return <Menu><MenuButton as={IconButton} aria-label={label}>{trigger}</MenuButton>
-    <MenuItems modal={false} transition anchor="bottom end" className="ui-options">{items.map(o=><MenuItem key={o.label}>
-      <button type="button" className="ui-option" onClick={o.action}>{o.label}</button></MenuItem>)}</MenuItems></Menu>;
+  const button=useRef<HTMLButtonElement>(null);
+  return <Menu><MenuButton as={IconButton} ref={button} aria-label={label}>{trigger}</MenuButton>
+    <MenuItems ref={originFrom(button.current)} modal={false} transition anchor="bottom end" className="ui-options" data-origin="">{items.map((o,i)=><MenuItem key={o.label}>
+      <button type="button" className="ui-option" style={{'--i':Math.min(i,8)} as CSSProperties} onClick={o.action}>{o.label}</button></MenuItem>)}</MenuItems></Menu>;
 }
 export function Popover({label,trigger,children,triggerClass='ui-select',panelClass=''}:{
   label:string;trigger:ReactNode;children:ReactNode|((close:()=>void)=>ReactNode);triggerClass?:string;panelClass?:string;
@@ -133,7 +145,7 @@ function DragSheet({title,children,onClose,onBack,registration,dismissible=true,
       drag="y" dragListener={false} dragControls={controls} dragConstraints={{top:0,bottom:0}} dragElastic={{top:.04,bottom:.55}} dragMomentum={false}
       onDragStart={()=>{dragged.current=true;}}
       onDragEnd={(_,info)=>{
-        if(info.offset.y>65 || info.velocity.y>650){
+        if(info.offset.y>DISMISS.distance || (info.velocity.y>DISMISS.velocity*1000&&info.offset.y>DISMISS.minFlick)){
           dismiss();
         }else if(info.offset.y< -28)setManual(true);
       }}

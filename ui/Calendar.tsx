@@ -1,4 +1,4 @@
-import {Fragment} from 'react';
+import {Fragment,useRef} from 'react';
 import {dateAtNoon,localDate} from '../lookEngine';
 import {fashionColor} from '../fashionColors';
 import {IconButton} from './controls';
@@ -9,6 +9,9 @@ export default function Calendar({value:active,change:setSelected,countForDay,co
   value:string;change:(day:string)=>void;countForDay:(day:string)=>number;colorForDay:(day:string)=>string|undefined;dayTitle:(day:string)=>string;planned?:(day:string)=>boolean;tripsForDay?:(day:string)=>string[];trips?:readonly {id:string;destination:string;start:string;end:string}[];
 }) {
   const month=active.slice(0,7);
+  // Month changes slide in the direction of travel; picking a day in the same month does not move the grid.
+  const shown=useRef(month);const dir=month===shown.current?0:month>shown.current?1:-1;shown.current=month;
+  const turn=useRef(0);if(dir)turn.current=dir;
   const first = dateAtNoon(month + '-01');
   const count = new Date(
     first.getFullYear(),
@@ -48,10 +51,10 @@ export default function Calendar({value:active,change:setSelected,countForDay,co
     <>
       <div className="lk-month">
         <IconButton aria-label='이전 달' onClick={()=>move(-1)}><PiCaretLeft/></IconButton>
-        <h2><span>{first.getFullYear()}년 {first.getMonth()+1}월</span></h2>
+        <h2><span key={month} data-turn={turn.current||undefined}>{first.getFullYear()}년 {first.getMonth()+1}월</span></h2>
         <IconButton aria-label='다음 달' onClick={()=>move(1)}><PiCaretRight/></IconButton>
       </div>
-      <div className="lk-dates"  style={{gridTemplateRows}}>
+      <div className="lk-dates" key={month} data-turn={turn.current||undefined} style={{gridTemplateRows}}>
         {['일', '월', '화', '수', '목', '금', '토'].map((w) => (
           <span className="lk-wday" key={w}>
             {w}

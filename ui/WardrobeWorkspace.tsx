@@ -1,4 +1,5 @@
 import {unavailable} from '../availability';
+import RollingNumber from './RollingNumber';
 import {useEffect,useLayoutEffect,useMemo,useRef,type PointerEvent} from 'react';
 import {AnimatePresence,animate,motion,useReducedMotion} from 'motion/react';
 import {PiCaretDown,PiCoatHanger,PiInfo,PiSparkle,PiArrowUpRight,PiPlus,PiArrowsOutSimple} from 'react-icons/pi';
@@ -172,10 +173,10 @@ export function WardrobeWorkspace({item,items,anchor,stage,setStage,close,go,add
         <div className="ws-hero" ref={hero} data-size={stage==='detail'?'large':'small'} hidden={items.length>1}><GarmentPhoto item={item} cutout/></div>
         <div className="ws-title">
           {stage==='compose'&&items.length>1
-            ?<><small>코디 편집</small><h2>{selectedIds.length||items.length}벌</h2></>
+            ?<><small>코디 편집</small><h2><RollingNumber value={selectedIds.length||items.length}/>벌</h2></>
             :purpose==='piece'||stage!=='focus'
             ?<><small><i style={{background:item.color}}/>{color.name} · {item.category==='기타'?'소품':item.category}</small><h2>{item.name}</h2></>
-            :<><h2>{purpose==='pair'?'비교 중':'담은 옷'} · {items.length}벌</h2><small>사진을 누르면 빠져요</small></>}
+            :<><h2>{purpose==='pair'?'비교 중':'담은 옷'} · <RollingNumber value={items.length}/>벌</h2><small>사진을 누르면 빠져요</small></>}
         </div>
         <button className="ws-icon ws-ask" aria-label="이 옷에 대해 bello와 대화" onClick={openContextChat}><BelloSymbol/></button>
         {stage==='focus'

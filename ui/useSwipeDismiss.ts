@@ -1,4 +1,5 @@
 import {useLayoutEffect,useRef} from 'react';
+import {DISMISS} from './motionTokens';
 
 type Point={x:number;y:number;t:number};
 
@@ -37,8 +38,8 @@ export function useSwipeDismiss(node:HTMLElement|null,enabled:boolean,close:()=>
     }
     function end(t:number,cancelled=false){
       if(!claimed){clear();return;}
-      const height=surface.clientHeight,threshold=kind==='sheet'?64:Math.min(128,Math.max(60,height*.14));
-      const fast=last&&t-last.t<90&&velocity>.65&&offset>28;
+      const height=surface.clientHeight,threshold=kind==='sheet'?DISMISS.distance:Math.min(128,Math.max(60,height*.14));
+      const fast=last&&t-last.t<90&&velocity>DISMISS.velocity&&offset>DISMISS.minFlick;
       const commit=!cancelled&&(offset>=threshold||fast);
       suppressUntil=performance.now()+350;start=last=null;id=-1;claimed=false;
       if(commit){callback.current();return;}

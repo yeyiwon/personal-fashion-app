@@ -44,6 +44,17 @@
 
 ## 작업 기록
 
+### 2026-12-17 · 모션 레퍼런스 적용 (`codex/bello-scan`, Preview 검수 대기)
+- 참고: 사용자가 보낸 모바일 모션 용어 레퍼런스(Morph, Rolling numbers, Staggering, Origin awareness, Lift and blur, Fling, Squash and stretch 등).
+- Morph: 공통 `Button`에 `busy`를 넘기는 primary 버튼은 그 자리에서 원으로 닫히며 스피너가 됨(clip-path만 바뀌어 레이아웃 고정). 여행·코디 저장 아이콘은 스피너 → 체크.
+- Origin awareness + Staggering: `DropdownMenu`가 누른 ⋯ 버튼 위치에서 커지며 열리고, 항목이 30ms 간격으로 차례로 나타남(ui/choices.tsx `originFrom`, ui/system.css).
+- Fling: 바텀시트·채팅 닫기 기준을 `ui/motionTokens.ts` 하나로(64px 또는 0.65px/ms 플릭).
+- Rolling numbers: 옷장 작업 공간 벌 수, 저장 코디 개수, 여행 준비물 챙김 수.
+- Lift and blur: 여행 코디에서 고른 옷은 4px 떠오르고 나머지는 50%로 물러남. Squash: 고정 핀이 한 번 눌렸다 자리 잡음.
+- 캘린더 월 이동: 이동한 방향에서 새 달이 밀려 들어옴(같은 달 날짜 선택은 움직이지 않음).
+- 적용 안 함: 카드 스택(이미 끝 저항 있음), Change blindness·Shared element(기존 유지), Squash의 버튼 전체 적용(12-08 모션 절제 방침).
+- 검증: 컨테이너 headless Chrome에서 빌드본을 320·390·430으로 렌더링, 애니메이션 10% 속도 캡처로 모프·메뉴·캘린더 전환 프레임 확인. lint(오류 0, 경고 16)·typecheck·build:alpha·관련 테스트 통과. 실기기·Safari 미검증.
+
 ### 2026-12-15 · 품질 검토 3건 수정 + 채팅 점·페이지 도트·당겨서 새로고침 → 운영 배포 (`codex/bello-scan`)
 - 커밋: 032f11c(e96ecfa 이후 로컬 작업 일괄), 9fed64a(3건 수정), c810dbe·이번 커밋(추가 3건).
 - 3건: 여행 고정 핀 배지(LookThumbnail `pinned`, 여행만 전달), 기록 날짜 헤더 `min-height:44px`(20px 점프 제거), 여행 의류 최소 44×44 터치 영역.
