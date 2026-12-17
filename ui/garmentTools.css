@@ -99,8 +99,8 @@
    Opacity is not used: the pieces overlap, and a translucent piece lets the one under it show through. */
 #root .wc.magnetic-canvas .wc-editor:has(.object-bar) .composed-board:not([data-dragging]) .wc-cutout:not([aria-pressed=true]) img{filter:var(--depth-far) var(--recede)}
 /* While its tools are open the chosen piece lifts above the others so it is never hidden behind them; it returns to its
-   layer when the bar closes (맨 앞으로 is the lasting change). */
-#root .wc.magnetic-canvas .wc-editor:has(.object-bar) .composed-board .wc-cutout[aria-pressed=true]{z-index:calc(var(--layer) + 100)}
+   layer when the bar closes. In the adjust face the real order shows, so 앞으로/뒤로 are seen as they happen. */
+#root .wc.magnetic-canvas .wc-editor:has(.object-bar:not([data-adjusting])) .composed-board .wc-cutout[aria-pressed=true]{z-index:calc(var(--layer) + 100)}
 /* Spatial Depth 12-13: the object bar points at its garment — a small caret on the top rule, under the chosen piece. */
 #root.bello-app-shell .page-frame .wc-editor .canvas-context.object-bar{position:relative}
 #root.bello-app-shell .page-frame .wc-editor .canvas-context.object-bar::before{
@@ -112,6 +112,9 @@
    the composer. */
 #root .wc.magnetic-canvas .composed-board:not([data-drawer=true]):not([data-replacing=true]){
   height:clamp(230px,calc(100dvh - 334px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),640px)}
+/* The direct styling page hides the tab bar while a look is being made; the canvas takes that height. */
+#root .page-frame:is(.page-direct,.page-edit-look) .wc.magnetic-canvas:not(.embedded-canvas) .composed-board:not([data-drawer=true]):not([data-replacing=true]){
+  height:clamp(230px,calc(100dvh - 272px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),700px)}
 /* Intelligence in the workspace: the AI proposal, its reasons and its basis sit above the candidates. */
 #root .wc .swap-stage .swap-why{display:grid;gap:4px;text-align:left;padding:4px 6px 6px}
 #root .wc .swap-stage .swap-title{margin:0;display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:650;letter-spacing:-.01em;color:var(--brand-ink)}
@@ -138,3 +141,5 @@
   #root.bello-app-shell .page-frame .wc-editor .object-bar>*{animation:bello-tool-in var(--motion-reveal) both;animation-delay:calc(min(var(--i,0),8) * var(--motion-stagger))}
 }
 @keyframes bello-tool-in{from{opacity:0;translate:0 6px}}
+/* Adjust face: five icon actions share the width after the way back, so it also fits a 320px screen. */
+#root.bello-app-shell .page-frame .wc-editor .object-bar[data-adjusting]>button:not(.object-back){flex:1 1 0;width:auto;min-width:0}

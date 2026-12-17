@@ -383,7 +383,7 @@ function App() {
   }
   return <>{[...retained,...screens].map(screen=><div className="route-layer" hidden={screen!==page} key={screen==='candidates'?'closet':chatRoute(screen)}><RouteLayer active={screen===page} watch={chatRoute(screen)==='home'&&['direct','edit-look'].includes(page)?directSlot:null} render={()=>frame(screen==='records'?lastRecord.current:screen,screen===page)}/></div>)}
     <PullToRefresh/>
-    {!profilePages.has(page) && !['garment','fitting'].includes(page) && <NavigationRail hidden={page==='palette'} active={tab} follow={follow} openColor={id=>go('palette',id)} homePieces={page==='home'||page==='palette' ? selectedIds.flatMap(id=>stylingGarments.find(g=>g.id===id)??[]) : []}/>}
+    {!profilePages.has(page) && !['garment','fitting'].includes(page) && <NavigationRail hidden={page==='palette'||['direct','edit-look'].includes(page)} active={tab} follow={follow} openColor={id=>go('palette',id)} homePieces={page==='home'||page==='palette' ? selectedIds.flatMap(id=>stylingGarments.find(g=>g.id===id)??[]) : []}/>}
   </>;
 }
 import './ui/productJournal.css';

@@ -13,7 +13,7 @@ import {lookTitle} from './styleJournal';
 import {localDate,shuffleLook,affinity} from './lookEngine';
 import {rankReplacements} from './replacementRanking';
 import type {WearEntry} from './styleJournal';
-import {PiCardsThree,PiSquaresFour,PiSortAscending,PiDotsThree,PiArrowCounterClockwise,PiArrowClockwise,PiShuffle,PiCoatHanger,PiPushPinFill,PiPushPin,PiArrowsClockwise,PiMinus,PiSlidersHorizontal,PiSparkle,PiShoppingBagOpen,PiCaretLeft,PiCheck} from 'react-icons/pi';
+import {PiCardsThree,PiSquaresFour,PiSortAscending,PiDotsThree,PiArrowCounterClockwise,PiArrowClockwise,PiShuffle,PiCoatHanger,PiPushPinFill,PiPushPin,PiArrowsClockwise,PiMinus,PiSlidersHorizontal,PiSparkle,PiShoppingBagOpen,PiCaretLeft,PiCheck,PiArrowsInSimple,PiArrowsOutSimple,PiArrowLineUp,PiArrowLineDown} from 'react-icons/pi';
 import { Button, TextField } from "./ui/controls";
 import { BottomSheet, DropdownMenu } from './ui/choices';
 import LookThumbnail from './LookThumbnail';
@@ -168,6 +168,12 @@ export function SavedOutfits({go}:PageProps){
 import {useOpenShopping} from './agent/openShopping';
 // embedded: rendered inside the wardrobe workspace instead of the direct page. Same editor,
 // the workspace supplies the heading and the way back to the wardrobe.
+type Adjust='작게'|'크게'|'회전'|'앞으로'|'뒤로';
+// Size, turn and stacking for the chosen piece: icons with a short word, the same form as the main tools.
+const ADJUSTS:[Adjust,React.ReactNode,string][]=[
+  ['작게',<PiArrowsInSimple key="s"/>,'작게'],['크게',<PiArrowsOutSimple key="l"/>,'크게'],
+  ['회전',<PiArrowClockwise key="r"/>,'15도 회전'],['앞으로',<PiArrowLineUp key="f"/>,'맨 앞으로'],['뒤로',<PiArrowLineDown key="b"/>,'맨 뒤로'],
+];
 export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: { openDock?: boolean; pickFromWardrobe?: () => void } }) {
   const shop=useOpenShopping(go);
   const history=useOutfitHistory();
@@ -639,18 +645,27 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
               and AI 수정; replacing, removing and adjusting wait until the pin is released. */}
           {focused && toolAnchor && !replacement && (()=>{
             const pinned=locked.includes(focused.id);
-            const adjust=(action:'작게'|'크게'|'회전'|'맨 앞으로')=>{
+            const adjust=(action:Adjust)=>{
               const p = arranged(focused.id), pose = auto[focused.id]!;
+              const layerOf=(id:string)=>layout[id]?.layer ?? auto[id]!.layer;
               if (action === '회전') move(focused.id, {...p, angle: ((p.angle ?? pose.angle) + 15) % 360});
-              else if (action === '맨 앞으로') move(focused.id, {...p, layer: 1 + Math.max(...members.map((g) => layout[g.id]?.layer ?? auto[g.id]!.layer))});
+              else if (action === '앞으로') move(focused.id, {...p, layer: 1 + Math.max(...members.map((g) => layerOf(g.id)))});
+              else if (action === '뒤로') {
+                // Under everything else: the others step up one layer so no layer goes below the board.
+                history.checkpoint('의류 배치');
+                const positions={...layout};
+                members.forEach(g=>{if(g.id!==focused.id)positions[g.id]={...arranged(g.id),layer:layerOf(g.id)+1};});
+                positions[focused.id]={...p,layer:Math.min(...members.map(g=>layerOf(g.id)))};
+                setLayout(positions);
+              }
               else move(focused.id, {...p, scale: clamp((p.scale ?? 1) + (action === '크게' ? 0.1 : -0.1), 0.55, 1.45)});
             };
             const anchor=(arranged(focused.id).x-50)/100*stage.w*fit; // px from the board's centre to the chosen piece
-            return <div className="canvas-context object-bar" role="toolbar" aria-label={focused.name+' 도구'} data-pinned={pinned||undefined}
+            return <div className="canvas-context object-bar" role="toolbar" aria-label={focused.name+' 도구'} data-pinned={pinned||undefined} data-adjusting={adjusting&&!pinned||undefined}
               style={{'--anchor':anchor+'px'} as CSSProperties}>
               {adjusting&&!pinned?<>
                 <button className="object-back" style={{'--i':0} as CSSProperties} aria-label="도구로 돌아가기" onClick={()=>setAdjusting(false)}><PiCaretLeft/><span>조절</span></button>
-                {(['작게','크게','회전','맨 앞으로'] as const).map((action,i)=><button key={action} className="object-text" style={{'--i':i+1} as CSSProperties} onClick={()=>adjust(action)}>{action}</button>)}
+                {ADJUSTS.map(([action,icon,label],i)=><button key={action} style={{'--i':i+1} as CSSProperties} aria-label={label} onClick={()=>adjust(action)}>{icon}<small>{action}</small></button>)}
               </>:<>
                 <b style={{'--i':0} as CSSProperties}>{focused.name}{aiInLook.includes(focused.id)&&<em className="ai-tag" title="AI가 바꾼 옷">AI</em>}</b>
                 <button style={{'--i':1} as CSSProperties} aria-pressed={pinned} aria-label={pinned?'고정 해제':'이 옷 고정'} onClick={toggleLock}>{pinned?<PiPushPinFill/>:<PiPushPin/>}<small>{pinned?'고정됨':'고정'}</small></button>

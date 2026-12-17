@@ -555,6 +555,9 @@ html[data-bello-design] .space .space-menu {
 .composed-board .wc-cutout:active {
   transition: none;
 }
+/* The finger owns a piece once it touches it: the page must not start scrolling (iOS would cancel the drag and
+   leave the piece trailing off-axis), and a long press must not open the image callout. */
+.composed-board .wc-cutout { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .composed-board .wc-cutout img {
   width: 100%;
   height: 100%;
@@ -570,10 +573,13 @@ html[data-bello-design] .space .space-menu {
   scale: 1.025;
   translate: 0 -3px;
 }
+/* Picked up straight: lifted along the vertical only (no sideways shadow that reads as a tilt), above every other
+   piece while it is carried. */
+#root .composed-board[data-dragging] .wc-cutout[aria-pressed='true'] { z-index: calc(var(--layer) + 200); }
 #root .composed-board[data-dragging] .wc-cutout[aria-pressed='true'] img {
-  scale: 1.07;
-  translate: 0 -9px;
-  filter: var(--depth-lift);
+  scale: 1.04;
+  translate: 0 -6px;
+  filter: drop-shadow(0 2px 2px rgb(44 40 48 / .08)) drop-shadow(0 14px 16px rgb(58 52 64 / .16));
   transition: scale 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), translate 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.2s ease;
 }
 @media (prefers-reduced-motion: reduce) {
