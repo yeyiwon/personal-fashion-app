@@ -2,15 +2,16 @@
 
 새 세션은 이 파일부터 읽는다. 작업이 끝날 때마다 **현재 상태** 표를 갱신하고 **작업 기록** 맨 위에 항목을 추가한다.
 
-## 현재 상태 · 2026-12-15 (운영 정보는 이전 기록)
+## 현재 상태 · 2026-12-17
 
 | 항목 | 값 |
 | --- | --- |
 | 로컬 기능 | 옷장 사진으로 개별 해제 및 전체 해제, 캘린더 선택일 표시, 여행 의류 도구 분리, 의류별 카드, 여행 하루 한 코디와 날씨 지표, 기록 카드 드래그, 여행 일자별 카드와 선택형 준비물, 홈 정적 플랫레이 및 선택 편집 바, 자동 연속 촬영(노출 변동 보정), 유사 컷 억제, 여러 벌 찾기(실사진 검증 대기), 착용 가능 상태 반영, 오늘의 코디 비교(상의·하의·원피스 다양성 우선), 개인화 추천과 초기화, 구매 전 대체 코디 비교, 촬영 중 보유 옷 비교, 밝기·각도 보정과 부분 겹침 분리, 등록 자동 분류, 사진 기반 형태·패턴 제안, 기간별 옷 검색, 검색 후 짝 추천과 연속 교체, 선택 조합 홈 적용, 대화로 오늘 착용 기록, 상황별 착용감 반영, 30일 옷장 활용도 분석, 구매 전 대체 가능 조합 집계, 추천 제외 사유 확인, 백업 착용 기록 연결 복구 · docs/BELLO-ROADMAP.md |
 | 저장소 | [yeyiwon/personal-fashion-app](https://github.com/yeyiwon/personal-fashion-app) (public) |
 | 운영 | [personal-fashion-app.vercel.app](https://personal-fashion-app.vercel.app) · Vercel 프로젝트 `personal-fashion-app` (team `yeyiwons-projects`) · Vercel Authentication 켜짐(all) |
-| 운영 배포 | `dpl_77RXdy2qRCoHEUZ6PVdSQfW616MP` → `main` `7afbe1a` (STEP 05, READY, alias `personal-fashion-app.vercel.app` 확인). 이후 문서만 바뀐 재배포가 있을 수 있음 |
-| 롤백 지점 | `dpl_3ekqM5wQBFGM5RLxc5SEH6J5yoCe` → `90c644e` (STEP 05 반영 직전 운영) |
+| 운영 배포 | `dpl_2aA53Low7D6QsKsZK9YLQqcp6NLe` → `main` `f3beb3d` (2026-12-15 품질 수정 3건 + 채팅 점·페이지 도트·당겨서 새로고침) |
+| 롤백 지점 | `dpl_5Q9bdrmwasGQGLxxyAsqkLESYapQ` → `54554a6` (f3beb3d 직전 운영) |
+| Preview 대기 | `codex/bello-scan`: 모션 레퍼런스(`fb3817b`) + 스타일링 대표 화면(아래 12-17 기록). 운영 반영은 사용자 승인 후 |
 | main | `feature/on-device-vision-runtime`와 같음 (… → STEP 04 → STEP 05) |
 | 운영 미반영 브랜치 | `poc/native-capacitor` `5d20747`(네이티브 PoC). STEP 05 Preview 브랜치 `feature/on-device-vision-runtime`은 iPhone 검증용으로 유지 |
 | 미커밋 | `docs/qa/spatial-product/step06/destination.jpg`(사용자 결정 전까지 그대로), `ios/`(네이티브 PoC 빌드 산출물, 커밋하지 않음) |
@@ -43,6 +44,20 @@
 5. 비전 후속: 실사진 정답 세트, WebGPU 실기기 측정, Mac 로컬 FashionSigLIP 일괄 임베딩, OCR을 런타임 라우터·프로파일러에 연결.
 
 ## 작업 기록
+
+### 2026-12-17 · 스타일링 대표 화면 (직접 코디 `#/direct`, `codex/bello-scan`, Preview 검수 대기)
+- 목적: UI/UX 디자인 시스템 명세의 1차 범위. 공통 토큰·모션을 정리하고 스타일링 화면 하나만 실제로 다듬는다. 다른 화면 확장은 사용자 승인 후.
+- 검토에서 찾은 문제: ① 옷을 고르면 나머지가 `opacity .7`로 물러나 겹친 옷이 비쳐 보임(청바지 위에 가방 반쪽이 어둡게, 셔츠 소매 너머로 재킷) ② 저장이 아이콘 하나뿐이라 주 동작이 보이지 않고 저장됐는지 알 수 없음 ③ 도구 바의 옷 이름이 "워시드 데님 트..."로 잘림 ④ 교체 후보를 넘기거나 교체를 확정하면 옷이 순간 바뀌어 무엇이 바뀌었는지 놓침(Change blindness) ⑤ 고른 옷이 다른 옷 뒤에 있으면 가려진 채 선택됨(옷장 작업 공간의 코디 편집에서 니트 뒤 셔츠).
+- 토큰: `ui/brand.css`에 `--motion-exit`·`--motion-settle`·`--motion-stagger`·`--recede` 추가. `ui/motionTokens.ts`가 JS 쪽 단일 출처(SPRINGS 재노출, DURATION·EASE_IN 추가, CSS 값과 같은 수).
+- 구현 (`OutfitCanvas.tsx`, `ui/garmentTools.css`, `ui/stylingDock.css`):
+  - 물러남은 투명도 대신 채도·대비만 낮춤(`--recede`). 겹친 사진이 비치지 않는다.
+  - 도구가 열린 동안 고른 옷이 맨 위로 올라옴(바가 닫히면 원래 층으로, 지속 변경은 기존 "맨 앞으로").
+  - 저장: 검은 primary 알약 버튼 "저장" → 저장 중 원으로 닫힘(기존 Morph) → 캔버스가 저장본과 같으면 "✓ 저장됨"(Pearl). 다시 편집하면 "저장"으로 돌아옴. 고정 폭 78px라 헤더가 움직이지 않음.
+  - 도구 바: 이름 두 줄까지, 도구 칸 46px(터치 44px 이상), 라벨 11px. 바 높이를 안내 줄과 같은 52px로 고정(이전 1px 흔들림 제거). 도구가 30ms 간격으로 차례로 나타남.
+  - 새로 들어온 옷(교체 확정·추가)과 교체 후보만 페이드·스케일로 들어오고, 그대로인 옷은 움직이지 않음. 첫 화면은 애니메이션 없음. 감속 모드에서는 모두 정지.
+- 적용 안 함: Fling·Card stack·Squash(이 화면에 해당 조작 없음), 배경·장식 모션, 새 기능.
+- 검증 (컨테이너 headless Chrome, 빌드본, 샘플 옷장): 320·390·데스크톱 1280에서 가로 넘침 없음, 바 높이 52=52, 비선택 옷 opacity 1, 저장 → 저장됨 → 편집 후 저장 복귀, 빠른 연속 탭(옷 6회·저장 2회) 오류 없음, 교체 후보 전환 10% 속도 프레임 확인, 옷장 작업 공간 안 코디 편집 회귀 확인. lint 오류 0·typecheck·build:alpha·npm test 통과(calendar-state-check는 임시 폴더 정리 경합으로 한 번 실패, 재실행 통과).
+- 미해결: 샘플 옷장에서 "다른 코디"는 바꿀 보유 옷이 없어 변화 없음(기존 동작) — 실제 옷장에서 순차 등장 미확인. 교체 확정 직후 캔버스가 0.45초 동안 원래 높이로 커지며 도구 줄이 함께 내려옴(기존 전환). 여행 화면의 50% 물러남도 같은 비침 문제가 있을 수 있음(이번 범위 밖). 320px에서 긴 옷 이름은 두 줄에서 잘림. 실기기·Safari 미검증.
 
 ### 2026-12-17 · 모션 레퍼런스 적용 (`codex/bello-scan`, Preview 검수 대기)
 - 참고: 사용자가 보낸 모바일 모션 용어 레퍼런스(Morph, Rolling numbers, Staggering, Origin awareness, Lift and blur, Fling, Squash and stretch 등).

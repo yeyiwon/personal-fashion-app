@@ -82,6 +82,11 @@
   --motion-state: 220ms cubic-bezier(.22,1,.36,1);
   --motion-reveal: 320ms cubic-bezier(.22,1,.36,1);
   --motion-space: 520ms cubic-bezier(.22,1,.36,1);
+  --motion-exit: 160ms cubic-bezier(.4,0,1,1);             /* leaving is quicker than arriving */
+  --motion-settle: 460ms cubic-bezier(.34,1.32,.5,1);     /* a released object lands with a small overshoot */
+  --motion-stagger: 30ms;                                  /* step between items that arrive in order (max 8) */
+  /* An object that steps back stays solid (layered photos must never turn see-through) and only loses colour. */
+  --recede: saturate(.35) brightness(1.12) contrast(.78);
   /* Iconography — one family (Phosphor regular), optical sizes */
   --icon-s: 16px; --icon-m: 19px; --icon-l: 22px; --icon-stroke: 1.6px;
   /* Spacing — 4pt scale */

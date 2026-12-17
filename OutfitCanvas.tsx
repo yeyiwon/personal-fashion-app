@@ -1,6 +1,5 @@
 import {canWear} from "./availability.ts";
 import RollingNumber from './ui/RollingNumber';
-import {Spinner} from './ui/Spinner';
 import { openSession, addToSession, record, recordInGroup, exposeWhenSeen, currentSession } from './learning/recorder';
 import { lookKey } from './outfitHarmony';
 import { firstConditions } from './lookEngine';
@@ -14,7 +13,7 @@ import {lookTitle} from './styleJournal';
 import {localDate,shuffleLook,affinity} from './lookEngine';
 import {rankReplacements} from './replacementRanking';
 import type {WearEntry} from './styleJournal';
-import {PiCardsThree,PiSquaresFour,PiSortAscending,PiDotsThree,PiBookmarkSimple,PiArrowCounterClockwise,PiArrowClockwise,PiShuffle,PiCoatHanger,PiPushPinFill,PiPushPin,PiArrowsClockwise,PiMinus,PiSlidersHorizontal,PiSparkle,PiShoppingBagOpen,PiCaretLeft} from 'react-icons/pi';
+import {PiCardsThree,PiSquaresFour,PiSortAscending,PiDotsThree,PiArrowCounterClockwise,PiArrowClockwise,PiShuffle,PiCoatHanger,PiPushPinFill,PiPushPin,PiArrowsClockwise,PiMinus,PiSlidersHorizontal,PiSparkle,PiShoppingBagOpen,PiCaretLeft,PiCheck} from 'react-icons/pi';
 import { Button, TextField } from "./ui/controls";
 import { BottomSheet, DropdownMenu } from './ui/choices';
 import LookThumbnail from './LookThumbnail';
@@ -286,6 +285,9 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
   >(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // The save button says when what is on the canvas is exactly what was last saved, so a second tap is never a guess.
+  const signature=(list:readonly string[],positions:Layout)=>JSON.stringify([list,Object.entries(positions).filter(([id])=>list.includes(id)).sort()]);
+  const [savedSig,setSavedSig]=useState<string|null>(null);
   const lock = useRef(false);
   const board = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState({
@@ -497,6 +499,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
         }));
         setEditLookId(saved.id);
         setLayout(positions);
+        setSavedSig(signature(ids,positions));
         tactile('success'); // only after the save resolved
         recordInGroup(mode,'canvas','saved',{ids,candidateId:lookKey(ids)});
         notify('코디를 저장했어요.');
@@ -510,6 +513,12 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
       setBusy(false);
     }
   }
+  // Pieces new since the last committed change (shuffle, swap, add) arrive in order; the first paint does not animate.
+  const seen=useRef<string[]|null>(null);
+  const entering=useMemo(()=>new Set(seen.current?ids.filter(id=>!seen.current!.includes(id)):[]),[ids]);
+  const enterOrder=useMemo(()=>new Map([...entering].map((id,i)=>[id,i])),[entering]);
+  useEffect(()=>{seen.current=ids;},[ids]);
+  const saved=!busy&&savedSig!==null&&savedSig===signature(ids,layout);
   function newLook() {
     history.checkpoint('새 코디');
     setSharedPins([]);
@@ -526,7 +535,9 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
         <div className="canvas-header-actions">
           {(history.undo||history.redo)&&<><button aria-label="되돌리기" title={history.undo} disabled={!history.undo||!!replacement} onClick={()=>{setToolAnchor(null);history.restore('past');}}><PiArrowCounterClockwise/></button>
           <button aria-label="다시 실행" title={history.redo} disabled={!history.redo||!!replacement} onClick={()=>{setToolAnchor(null);history.restore('future');}}><PiArrowClockwise/></button></>}
-          {!!ids.length&&<button aria-label="코디 저장" disabled={busy||!!replacement} onClick={()=>void commit()}>{busy?<Spinner/>:<PiBookmarkSimple/>}</button>}
+          {!!ids.length&&<Button variant="primary" className="canvas-save" busy={busy} data-saved={saved||undefined}
+            aria-label={saved?'저장됨, 다시 저장':'코디 저장'} disabled={!!replacement} onClick={()=>void commit()}>
+            {saved?<><PiCheck aria-hidden="true" className="morph-done"/>저장됨</>:'저장'}</Button>}
         </div></div>
         {error&&!sheet&&<p role="alert">{error}</p>}
       <div className="wc-editor">
@@ -548,6 +559,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
                     key={g.id}
                     className={'wc-cutout' + (active === g.id ? ' active' : '')}
                     data-pinned={locked.includes(g.id)||undefined}
+                    data-enter={entering.has(g.id)||undefined} data-swap={replacement?.target===g.id||undefined}
                     aria-label={g.name + (locked.includes(g.id)?', 고정됨':'') + ' 위치 조절'}
                     aria-pressed={active === g.id}
                     style={
@@ -558,6 +570,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
                         height: pose.height * (spot.scale ?? 1) * stage.scale,
                         '--layer': spot.layer ?? pose.layer,
                         '--piece-angle': (spot.angle ?? pose.angle) + 'deg',
+                        '--i': enterOrder.get(g.id) ?? 0,
                       } as CSSProperties
                     }
                     disabled={!!replacement}
@@ -597,7 +610,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
                     }}
                   >
                     {/* Destination of the wardrobe → workspace shared-element transition (core/interaction/dom.ts). */}
-                    <span className="piece-vt" style={{viewTransitionName:groupName('look',g.id)}}><GarmentPhoto item={displayed} cutout shared /></span>
+                    <span className="piece-vt" style={{viewTransitionName:groupName('look',g.id)}}><GarmentPhoto key={displayed.id} item={displayed} cutout shared /></span>
                   </Button>
                 );
               })}</div>
@@ -636,17 +649,17 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
             return <div className="canvas-context object-bar" role="toolbar" aria-label={focused.name+' 도구'} data-pinned={pinned||undefined}
               style={{'--anchor':anchor+'px'} as CSSProperties}>
               {adjusting&&!pinned?<>
-                <button className="object-back" aria-label="도구로 돌아가기" onClick={()=>setAdjusting(false)}><PiCaretLeft/><span>조절</span></button>
-                {(['작게','크게','회전','맨 앞으로'] as const).map(action=><button key={action} className="object-text" onClick={()=>adjust(action)}>{action}</button>)}
+                <button className="object-back" style={{'--i':0} as CSSProperties} aria-label="도구로 돌아가기" onClick={()=>setAdjusting(false)}><PiCaretLeft/><span>조절</span></button>
+                {(['작게','크게','회전','맨 앞으로'] as const).map((action,i)=><button key={action} className="object-text" style={{'--i':i+1} as CSSProperties} onClick={()=>adjust(action)}>{action}</button>)}
               </>:<>
-                <b>{focused.name}{aiInLook.includes(focused.id)&&<em className="ai-tag" title="AI가 바꾼 옷">AI</em>}</b>
-                <button aria-pressed={pinned} aria-label={pinned?'고정 해제':'이 옷 고정'} onClick={toggleLock}>{pinned?<PiPushPinFill/>:<PiPushPin/>}<small>{pinned?'고정됨':'고정'}</small></button>
-                <button disabled={pinned||!alternatives.length} aria-label="같은 분류로 교체" onClick={()=>{setReplacement({target:focused.id,candidate:rankedItems[0]!.id});setToolAnchor(null);setDrawer(false);}}><PiArrowsClockwise/><small>교체</small></button>
-                <button disabled={pinned} aria-label="코디에서 빼기" onClick={()=>{tactile('lightImpact');toggle(focused.id);setToolAnchor(null);setActive('');}}><PiMinus/><small>빼기</small></button>
-                <button disabled={pinned} aria-label="크기와 회전 조절" onClick={()=>setAdjusting(true)}><PiSlidersHorizontal/><small>조절</small></button>
+                <b style={{'--i':0} as CSSProperties}>{focused.name}{aiInLook.includes(focused.id)&&<em className="ai-tag" title="AI가 바꾼 옷">AI</em>}</b>
+                <button style={{'--i':1} as CSSProperties} aria-pressed={pinned} aria-label={pinned?'고정 해제':'이 옷 고정'} onClick={toggleLock}>{pinned?<PiPushPinFill/>:<PiPushPin/>}<small>{pinned?'고정됨':'고정'}</small></button>
+                <button style={{'--i':2} as CSSProperties} disabled={pinned||!alternatives.length} aria-label="같은 분류로 교체" onClick={()=>{setReplacement({target:focused.id,candidate:rankedItems[0]!.id});setToolAnchor(null);setDrawer(false);}}><PiArrowsClockwise/><small>교체</small></button>
+                <button style={{'--i':3} as CSSProperties} disabled={pinned} aria-label="코디에서 빼기" onClick={()=>{tactile('lightImpact');toggle(focused.id);setToolAnchor(null);setActive('');}}><PiMinus/><small>빼기</small></button>
+                <button style={{'--i':4} as CSSProperties} disabled={pinned} aria-label="크기와 회전 조절" onClick={()=>setAdjusting(true)}><PiSlidersHorizontal/><small>조절</small></button>
                 {focused.ownership&&focused.ownership!=='owned'
-                  ?<button aria-label="구매 판단" onClick={()=>{setToolAnchor(null);shop(focused.id);}}><PiShoppingBagOpen/><small>구매</small></button>
-                  :<button aria-label={pinned||!rankedItems.length?'AI에게 나머지 수정 요청':'AI 교체 제안'} onClick={()=>{
+                  ?<button style={{'--i':5} as CSSProperties} aria-label="구매 판단" onClick={()=>{setToolAnchor(null);shop(focused.id);}}><PiShoppingBagOpen/><small>구매</small></button>
+                  :<button style={{'--i':5} as CSSProperties} aria-label={pinned||!rankedItems.length?'AI에게 나머지 수정 요청':'AI 교체 제안'} onClick={()=>{
                     // Unpinned piece with candidates: the AI works here, in the workspace. Otherwise (pinned piece,
                     // or nothing to swap) the request goes to the conversation with every pin kept.
                     if(!pinned&&rankedItems.length){setReplacement({target:focused.id,candidate:rankedItems[0]!.id,ai:true});setToolAnchor(null);setDrawer(false);return;}
