@@ -105,7 +105,7 @@ export function Conversation({rows,pending,partial,status,close,update,apply,ask
     {rows.map((row,index)=>{const items=(row.ids??[]).flatMap(id=>garments.find(g=>g.id===id)??[]);
       // Mark only real moves: the previous turn that carried a screen context was elsewhere.
       const moved=row.context&&rows.slice(0,index).reverse().find(r=>r.context)?.context?.label!==row.context.label;
-      return <motion.article key={row.id} data-turn initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}}>
+      return <motion.article key={row.id} data-turn data-arrive={!historyOnEntry.current.has(row.id)||undefined} initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}}>
       {moved&&row.scope==='task'&&<p className="context-shift">{row.context!.label}</p>}
       <UserMessage text={row.question} shopping={row.shopping} photoKey={row.reference?.photoKey}/><div className="dialogue-answer">{row.kind==='outfit'&&row.id===last&&!historyOnEntry.current.has(row.id)&&wardrobeTools.verify_outfit(row.ids??[],items,[])?<LivingSignature moment="outfit" small/>:<BelloSymbol/>}<div><SignatureResponse identity={row.id} text={row.answer} historical={historyOnEntry.current.has(row.id)} streamed={row.streamed} phase={row.id===last?'complete':'idle'}/></div></div>
       {row.reference&&<ReferenceStyling session={row.reference} question={row.question} change={reference=>update(row.id,{reference})} openCanvas={openShoppingCanvas??(()=>navigate('direct'))}/>}

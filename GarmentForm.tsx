@@ -8,8 +8,10 @@ import {analyzeShopping} from './shoppingIntelligence';
 import {destinations,type Ownership} from './productEvidence';
 import {PhotoPicker} from './ui/PhotoPicker';
 import { Select } from "./ui/choices";
-import { Button, TextField, Disclosure } from "./ui/controls";
+import { Button, TextField, Disclosure, interactionSpring } from "./ui/controls";
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {motion,useReducedMotion} from 'motion/react';
+import {PhotoLift,type CutoutFrame} from './ui/PhotoLift';
 import {
   CATEGORIES,
   categoryLabel,
@@ -59,13 +61,14 @@ export function GarmentForm({
   const touchedCategory = useRef(false);
   const [confirmedCategory, confirmCategory] = useState(!!edit);
 
+  const reduced=useReducedMotion();
   const masking = useRef<AbortController | null>(null);
   const [separating, setSeparating] = useState(false);
   // Real bytes of the first model download; inference itself has no measurable progress.
   const [download,setDownload]=useState<{loaded:number;total:number}|null>(null);
   useEffect(()=>onModelProgress(p=>setDownload(p)),[]);
   const preCutoutColor = useRef<string|undefined>(undefined);
-  const [cutout, setCutout] = useState<{ preview: Blob; color: string; needsReview:boolean; fallback?:boolean; traits:ReturnType<typeof photoTraits>; palette?:GarmentPaletteColor[] } | null>(
+  const [cutout, setCutout] = useState<{ preview: Blob; frame:CutoutFrame; color: string; needsReview:boolean; fallback?:boolean; traits:ReturnType<typeof photoTraits>; palette?:GarmentPaletteColor[] } | null>(
     null,
   );
   const [useCutout, setUseCutout] = useState(false);
@@ -345,7 +348,7 @@ export function GarmentForm({
         </p>
       )}
       <form className="intake-form" onSubmit={submit}>
-        {!manual && <div className="formPreview">
+        {!manual && !edit && prepared ? <PhotoLift photo={prepared.preview} cutout={cutout?.preview??null} frame={cutout?.frame} lifted={useCutout} working={separating}/> : !manual && <div className="formPreview">
           {edit && !cutout ? (
             <GarmentPhoto item={edit} />
           ) : url ? (
@@ -381,9 +384,9 @@ export function GarmentForm({
           </div>
         )}
         {needsReferenceColor && <p className="wc-form-note">내 옷의 실제 대표색을 골라 주세요.</p>}
-        {cutout?.needsReview && <label className="mask-confirm"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/>사람이나 주변 물체 없이 옷만 남았어요</label>}
-        {cutout?.needsReview && <Button type="button" onClick={()=>{setCutout(null);setUseCutout(false);setMaskFailed(true);if(!touchedColor.current)setDraft(d=>{const {palette:_drop,...rest}=d;return {...rest,color:preCutoutColor.current??d.color};});
-setAnalysis(touchedColor.current?'원본만 보관해요. 코디에 사용할 사진은 나중에 다시 선택할 수 있어요.':'원본만 보관해요. 분리 결과에서 읽은 색은 지웠으니 대표색을 직접 골라 주세요.');}}>원본만 보관하기</Button>}
+        {cutout?.needsReview && <div className="mask-row"><label className="mask-confirm"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/>사람이나 주변 물체 없이 옷만 남았어요</label>
+          <Button type="button" onClick={()=>{setCutout(null);setUseCutout(false);setMaskFailed(true);if(!touchedColor.current)setDraft(d=>{const {palette:_drop,...rest}=d;return {...rest,color:preCutoutColor.current??d.color};});
+setAnalysis(touchedColor.current?'원본만 보관해요. 코디에 사용할 사진은 나중에 다시 선택할 수 있어요.':'원본만 보관해요. 분리 결과에서 읽은 색은 지웠으니 대표색을 직접 골라 주세요.');}}>원본만 보관하기</Button></div>}
         {!duplicate&&!edit&&lookalikes.length>0&&<p className="wc-form-note" role="status">비슷한 옷이 이미 있어요: {lookalikes.map(g=>g.name).join(', ')}. 같은 옷이면 새로 등록하지 않아도 돼요.</p>}
         {duplicate && (
           <div className="wc-duplicate">
@@ -402,15 +405,15 @@ setAnalysis(touchedColor.current?'원본만 보관해요. 코디에 사용할 �
           </p>
         )}
         {photoFirst&&<div className="intake-kinds" role="group" aria-label="의류 종류">
-          {[...guesses,...CATEGORIES.filter(c=>!guesses.includes(c))].map(c=><Button key={c} type="button" variant={hasCategory&&draft.category===c?'primary':'secondary'}
-            aria-pressed={hasCategory&&draft.category===c} disabled={busy} onClick={()=>chooseCategory(c)}>{categoryLabel(c)}{guesses.includes(c)&&<small>추천</small>}</Button>)}
+          {[...guesses,...CATEGORIES.filter(c=>!guesses.includes(c))].map(c=><motion.span key={c} layout="position" transition={reduced?{duration:0}:interactionSpring}><Button type="button" variant={hasCategory&&draft.category===c?'primary':'secondary'}
+            aria-pressed={hasCategory&&draft.category===c} disabled={busy} onClick={()=>chooseCategory(c)}>{categoryLabel(c)}{guesses.includes(c)&&<small>추천</small>}</Button></motion.span>)}
         </div>}
         {photoStyle&&<Button variant="secondary" type="button" disabled={busy||needsApproval} onClick={acceptTraits}>
           {photoStyle} 적용하기
         </Button>}
         {traits&&raw.style&&<p className="wc-form-note">스타일 · {raw.style}</p>}
         {!!hints.length&&<p className="wc-form-note" role="status">자동 분류 · {hints.map(categoryLabel).join(' · ')}<br/>저장 전에 확인해 주세요.</p>}
-        {productFlow&&(!photoFirst||hasCategory)&&<strong>{draft.name||'상품 정보'}</strong>}
+        {productFlow&&(!photoFirst||hasCategory)&&<strong className="intake-name" key={draft.category+(draft.color??'')}>{draft.color&&<i aria-hidden="true" style={{background:draft.color}}/>}{draft.name||'상품 정보'}</strong>}
         {productFlow?<details className="product-fields" key={initial?.product?.url} open={(photoFirst?maskFailed&&!draft.color:!initial?.name||!initial.category||(manual&&!initial.color))||undefined}><summary>이름·색·소재 수정<Icon name="down" size={15}/></summary>{fields}</details>:fields}
         {(error || maskFailed || cutout?.needsReview) && !edit && !onChooseImage && queuedFile && <PhotoPicker
           label="다른 사진으로 다시 시도"

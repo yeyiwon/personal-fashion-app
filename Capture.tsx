@@ -296,6 +296,7 @@ export default function Capture({
           {automatic?'자동 촬영 중지':'자동 촬영'}
         </button>}
         {automatic&&!full&&!viewing&&<span className="wc-auto-hint" role="status">{hint}</span>}
+        {shots.length>0&&active&&!viewing&&<i key={shots.length} className="wc-blink" aria-hidden="true"/>}
         {!viewing&&<span className="wc-counter">{shots.length} / 24</span>}
       </div>
       {error && (

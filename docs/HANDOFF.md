@@ -46,6 +46,16 @@
 
 ## 작업 기록
 
+### 2026-12-23 · UI·모션·생성형 UI (`polish/release-readiness`, Preview 검수 대기)
+- 사용자 요청: "ui 최고 성능으로 제너레이트 ui 모션 등등 적용해서 가장 예쁘게". 기존 브랜드와 모션 토큰 안에서 핵심 순간에 적용했다. 새 라이브러리·유료 서비스 없음.
+- 등록(`ui/PhotoLift.tsx`): 분리된 옷이 사진 속 실제 위치(`photoTools`의 `frame`)에서 시작해 배경이 물러난 뒤 제자리로 떠오른다. "원본과 비교"는 같은 길을 되돌아간다. 추천 칩이 앞으로 이동하고, 읽은 색이 이름 옆에 놓인다. 저장하면 옷이 내 옷 탭으로 날아간다(`fly` 재사용).
+- 촬영(`Capture.tsx`, `closet.css`): 셔터 순간 표시, 찍은 사진이 필름에 내려앉음.
+- 생성형 UI(`agent/contextChat.css`): 대화 답변 블록이 조립되듯 나타난다(옷이 하나씩 모임, 후보·상품·여행 날짜는 차례로, 배색은 위에서 채워지고 착용 막대가 자람). 새 답변에 한 번만 재생. 답변 카드는 불투명하게 바꿔 뒤의 옷 사진이 비치지 않는다.
+- 정리: 등록과 의류 상세의 하단 버튼 영역에 보이던 사각형 배경 제거, 상세 보조 버튼 3개를 한 줄로.
+- 테스트: 320·390·844×390·1280 가로 넘침 없음, `prefers-reduced-motion`에서 이동 없음. CPU 4배 제한에서 옷 떠오르기 p95 16.8ms, 저장 비행 최대 33ms, 50ms 초과 0. 첫 로딩 수치는 이전과 같은 수준(전송량 +23KB). lint 오류 0·typecheck·npm test·build:alpha 통과. 모두 Mac headless Chrome 결과다.
+- 미해결: 실기기 프레임·Safari 렌더링 미검증. 배색·착용 기록·여행 블록의 모션은 규칙만 넣었고 화면으로는 코디와 저장 코디 블록을 확인했다.
+- 다음 작업: iPhone에서 움직임 속도 확인 후 조절.
+
 ### 2026-12-23 · 출시 준비: 카메라와 사진 등록 (`polish/release-readiness`, Preview 검수 대기)
 - 목적: 전체 감사 후 매일 쓰는 데 가장 크게 막히는 카메라·등록 흐름부터 수정.
 - 변경 파일: `Capture.tsx`, `scanMeter.ts`, `closet.css`, `RegistrationSheet.tsx`, `GarmentForm.tsx`, `ui/registration.css`, `ui/choices.tsx`, `ui/flatHome.css`, `domain.ts`(`categoryLabel`)와 분류를 표시하는 화면들.

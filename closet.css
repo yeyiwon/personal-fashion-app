@@ -995,3 +995,15 @@ dialog:has(.sheet)::backdrop {
   .wc-capture>:not(.wc-viewfinder){grid-column:2;min-width:0}
   .wc-capture .wc-shutterbar{padding:4px 0}
 }
+
+/* Shutter: the finder closes for an instant and the shot lands in the film strip. */
+.wc-blink{position:absolute;inset:0;border-radius:inherit;background:#fff;opacity:0;pointer-events:none}
+.wc-shutter i{transition:scale var(--motion-release)}
+.wc-shutter:active i{scale:.86;transition:scale var(--motion-press)}
+@media(prefers-reduced-motion:no-preference){
+  .wc-blink{animation:wc-blink .28s ease-out}
+  .wc-film button img{animation:wc-land .46s cubic-bezier(.34,1.32,.5,1)}
+}
+@keyframes wc-blink{from{opacity:.72}}
+@keyframes wc-land{from{opacity:0;translate:0 -26px;scale:1.5}}
+@media(prefers-reduced-motion:reduce){.wc-shutter i{transition:none}}

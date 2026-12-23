@@ -166,3 +166,33 @@ button.context-chip[aria-pressed=true]::before { background: linear-gradient(135
 .answer-block.block-purchase-add>span:nth-child(2){display:grid;gap:2px}
 .answer-block.block-purchase-add small{font-size:12px;color:rgb(36 38 40 / .55)}
 .answer-block.block-purchase-add .block-actions{grid-column:1/-1}
+
+/* Generated answers assemble: each piece comes to its place, then holds still. New answers only (data-arrive). */
+/* Garment photos behind an answer would read as part of it, so an answer sits on solid pearl. */
+body #root#root .context-chat .context-peek[data-has-answer]{background-color:#fafbfc}
+.context-latest[data-block]{max-height:min(58dvh,520px)}
+.context-latest[data-block] .block-outfit .look-thumbnail{height:clamp(150px,24dvh,230px)}
+@media(prefers-reduced-motion:no-preference){
+  [data-arrive] .answer-block{animation:block-open .32s cubic-bezier(.22,1,.36,1) both}
+  [data-arrive] .look-thumbnail>[data-piece-id]{animation:piece-join .56s cubic-bezier(.34,1.2,.5,1) both;animation-delay:calc(90ms + var(--n,0)*55ms)}
+  [data-arrive] .look-thumbnail>:nth-child(1){--n:0;--from:-26px 10px}
+  [data-arrive] .look-thumbnail>:nth-child(2){--n:1;--from:24px 14px}
+  [data-arrive] .look-thumbnail>:nth-child(3){--n:2;--from:-18px 26px}
+  [data-arrive] .look-thumbnail>:nth-child(4){--n:3;--from:20px 24px}
+  [data-arrive] .look-thumbnail>:nth-child(n+5){--n:4;--from:0 28px}
+  [data-arrive] :is(.block-row,.block-compare,.trip-plan-days,.trip-plan-packing ul,.products-strip,.block-prices ul,.block-profile ul,.block-saved)>*{animation:block-rise .36s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(80ms + var(--n,7)*30ms)}
+  [data-arrive] :is(.block-row,.block-compare,.trip-plan-days,.trip-plan-packing ul,.products-strip,.block-prices ul,.block-profile ul,.block-saved)>:nth-child(1){--n:0}
+  [data-arrive] :is(.block-row,.block-compare,.trip-plan-days,.trip-plan-packing ul,.products-strip,.block-prices ul,.block-profile ul,.block-saved)>:nth-child(2){--n:1}
+  [data-arrive] :is(.block-row,.block-compare,.trip-plan-days,.trip-plan-packing ul,.products-strip,.block-prices ul,.block-profile ul,.block-saved)>:nth-child(3){--n:2}
+  [data-arrive] :is(.block-row,.block-compare,.trip-plan-days,.trip-plan-packing ul,.products-strip,.block-prices ul,.block-profile ul,.block-saved)>:nth-child(4){--n:3}
+  [data-arrive] .palette-strip i{animation:pigment-pour .52s cubic-bezier(.22,1,.36,1) both;transform-origin:50% 0}
+  [data-arrive] .palette-strip i:nth-child(2){animation-delay:60ms}
+  [data-arrive] .palette-strip i:nth-child(3){animation-delay:120ms}
+  [data-arrive] .palette-strip i:nth-child(n+4){animation-delay:180ms}
+  [data-arrive] .block-wear .wear-bar::after{animation:bar-grow .6s cubic-bezier(.22,1,.36,1) .22s both;transform-origin:0 50%}
+}
+@keyframes block-open{from{opacity:0;translate:0 8px}}
+@keyframes block-rise{from{opacity:0;translate:0 10px}}
+@keyframes piece-join{from{opacity:0;translate:var(--from,0 20px);scale:.86}}
+@keyframes pigment-pour{from{transform:scaleY(0)}}
+@keyframes bar-grow{from{transform:scaleX(0)}}

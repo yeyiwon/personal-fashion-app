@@ -12,6 +12,7 @@ import {IMAGE_ACCEPT} from './images';
 import {useStudio} from './studio';
 import {agentPreview} from './agent/preview';
 import Capture from './Capture';
+import {fly} from './core/interaction/dom';
 import './ui/registration.css';
 
 // Keep the unfinished photo batch in memory only, scoped to the active wardrobe.
@@ -84,6 +85,8 @@ export default function RegistrationSheet({onClose,go,camera=false,initialMethod
     }
     if(saved.current){setMode('personal');void refresh();}
     if(item&&next==='direct'){setEditLookId(null);setSelectedIds([...new Set([...selectedIds,item.id])]);}
+    // The last piece travels into the wardrobe tab; the sheet can close under it.
+    if(item&&next==='closet')fly(document.querySelector('.photo-lift[data-lifted] .lift-piece'),document.querySelector('.bottom-navigation button,.bottom-navigation a'),{ms:620});
     onClose();if(item)go(next);
   }
   function choose(next:Method){

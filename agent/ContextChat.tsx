@@ -102,6 +102,9 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
   const field=useRef<HTMLTextAreaElement>(null);
   const sessionStart=useRef(exchanges.length);
   const latest=exchanges.length>sessionStart.current?exchanges.at(-1):undefined;
+  // An answer assembles once; reopening the panel shows it at rest.
+  const shown=useRef('');
+  useEffect(()=>{if(stage!=='peek'&&latest)shown.current=latest.id;},[stage,latest]);
 
   // A request from a workspace control opens this surface only on the visible screen.
   useEffect(()=>{
@@ -277,7 +280,7 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
           <button type="button" className="context-icon" aria-label="대화 크게 보기" onClick={()=>setStage('full')}><PiArrowsOutSimple/></button>
           <button type="button" className="context-icon" aria-label="대화 닫기" onClick={()=>{field.current?.blur();setStage('idle');}}><PiX/></button>
         </div>
-        {(latest||pending)&&<div className="context-latest" aria-live="polite">
+        {(latest||pending)&&<div className="context-latest" aria-live="polite" data-block={!pending&&!!latest?.blocks?.length||undefined} data-arrive={!pending&&!!latest&&shown.current!==latest.id||undefined}>
           {pending&&<TaskTrail task={tasks.tasks.at(-1)}/>}
           {pending?(partial?<SignatureResponse identity={'pending:'+pending} text={partial} phase="streaming" streamed/>:<p className="context-pending"><TypingDots/>{status&&<span>{status}</span>}</p>):latest&&<>
             <TaskTrail task={tasks.tasks.find(t=>t.id===latest.taskId)} done/>

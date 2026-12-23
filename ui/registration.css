@@ -1,4 +1,5 @@
-body:has(.intake-dialog) .bottom-navigation{display:none}
+/* Hidden, not removed: a saved piece flies to its place in the bar (RegistrationSheet). */
+body:has(.intake-dialog) .bottom-navigation{visibility:hidden}
 .intake-dialog .ui-backdrop{background:radial-gradient(ellipse at 18% 70%,var(--soft-opal),transparent 70%),#27303516;backdrop-filter:blur(2.5px);animation:sheet-atmosphere .4s ease-out}
 @keyframes sheet-atmosphere{from{opacity:0}to{opacity:1}}
 .intake-dialog:has([data-closing]) .ui-backdrop{opacity:0;transition:opacity .45s}
@@ -111,4 +112,34 @@ body:has(.intake-dialog) .bottom-navigation{display:none}
 .intake-dialog .intake-form .actions>p{text-align:center}
 .intake-dialog .intake-form .mask-confirm{display:flex;align-items:center;gap:10px;min-height:44px;margin:6px 0;font:var(--type-button)}
 .intake-dialog .intake-form .mask-confirm input{flex:none;width:22px;height:22px;min-height:0;margin:0}
-.intake-form .actions:has(>p){background:linear-gradient(transparent,#f9f7f4 14px);padding-top:16px}
+
+
+/* The photo and the garment that leaves it (ui/PhotoLift.tsx). Only opacity, translate and scale move. */
+.intake-panel .intake-form .photo-lift{position:relative;height:clamp(150px,31dvh,280px);border-radius:22px;isolation:isolate;
+  background:radial-gradient(62% 16% at 50% 91%,rgb(58 50 68 / .13),transparent 72%),radial-gradient(80% 62% at 50% 38%,#fff,transparent 78%),linear-gradient(160deg,#f7f6f4,#eceaf0)}
+.intake-panel .intake-form .photo-lift img{position:absolute;inset:0;padding:12px;box-sizing:border-box}
+.photo-lift .lift-photo{transition:opacity var(--motion-space)}
+.photo-lift[data-lifted] .lift-photo{opacity:0}
+.photo-lift .lift-piece{opacity:0;filter:var(--garment-depth);will-change:translate,scale}
+.photo-lift[data-lifted] .lift-piece{opacity:1}
+.photo-lift::after{content:"";position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity var(--motion-state);
+  background:linear-gradient(100deg,transparent 34%,rgb(255 255 255 / .62) 46%,rgb(226 219 236 / .5) 53%,transparent 66%)}
+.photo-lift[data-working]::after{opacity:1}
+.intake-form .intake-name{display:flex;align-items:center;gap:9px;font:var(--type-section,600 17px/1.35 var(--ui-font))}
+.intake-form .intake-name i{flex:none;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(36 38 40 / .14),inset 0 2px 3px rgb(255 255 255 / .28)}
+/* Sticky actions reach the sheet edges, so no rectangle shows on the pearl. */
+.intake-dialog .intake-form .actions{margin-inline:-18px;padding:16px 18px 10px;background:linear-gradient(rgb(241 239 244 / 0),rgb(241 239 244) 16px);bottom:calc(-1*max(14px,env(safe-area-inset-bottom)))}
+@media(max-height:480px){.intake-dialog .intake-form .actions{position:static}.intake-panel .intake-form .photo-lift{height:150px}}
+@media(prefers-reduced-motion:no-preference){
+  .photo-lift[data-working]::after{animation:lift-sweep 1.9s cubic-bezier(.45,0,.4,1) infinite}
+  .intake-form .intake-name{animation:lift-settle .32s cubic-bezier(.22,1,.36,1)}
+  .intake-form .intake-name i{animation:pigment-drop .46s cubic-bezier(.34,1.32,.5,1) .06s both}
+  .intake-kinds small{animation:lift-settle .32s cubic-bezier(.22,1,.36,1) .3s both}
+}
+@keyframes lift-sweep{from{transform:translateX(-72%)}to{transform:translateX(72%)}}
+@keyframes lift-settle{from{opacity:0;translate:0 5px}}
+@keyframes pigment-drop{from{opacity:0;scale:.2}}
+@media(prefers-reduced-motion:reduce){.photo-lift .lift-photo,.photo-lift::after{transition:none}}
+.intake-dialog .intake-form .mask-row .mask-confirm{width:auto;flex:0 1 auto;gap:8px;letter-spacing:-.02em}
+.intake-form .mask-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:8px}
+.intake-dialog .intake-panel .intake-form .mask-row button[data-ui]{min-height:44px;padding-inline:0!important;color:var(--secondary);white-space:nowrap}

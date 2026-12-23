@@ -117,6 +117,7 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false, 
       cached:null,loadMs:null,preMs:null,inferMs:null,postMs:null,totalMs:0,heapMB:null,longFrames:null,worstFrameMs:null,outcome:'fallback',error:guide===undefined?'model unavailable':'model result rejected',externalCalls:0});
   pixels.data.set(finished.data);
   const pad=2;
+  const frame={x:(left-pad)/canvas.width,y:(top-pad)/canvas.height,width:(right-left+1+2*pad)/canvas.width,height:(bottom-top+1+2*pad)/canvas.height};
   canvas.width=right-left+1+2*pad;canvas.height=bottom-top+1+2*pad;
   ctx.putImageData(pixels, pad-left, pad-top);
   const preview = await new Promise<Blob>((resolve, reject) =>
@@ -126,7 +127,7 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false, 
     ),
   );
   return {
-    preview,needsReview,fallback:usedFallback,traits:finished.traits,
+    preview,frame,needsReview,fallback:usedFallback,traits:finished.traits,
     color,palette,
     category,
   };

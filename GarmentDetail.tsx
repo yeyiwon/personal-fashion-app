@@ -81,8 +81,8 @@ export default function GarmentDetail({go}:PageProps){
       {captureUrl&&<img src={captureUrl} style={{maxWidth:'100%'}} alt="상품 검색에 사용한 촬영 원본"/>}</Disclosure>}
     <Disclosure title="구매 정보">{purchase||item.price!=null?<dl>{[['구매일',purchase?.purchasedAt],['판매처',purchase?.shop],['가격',item.price!=null?item.price.toLocaleString('ko-KR')+'원':'']].filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}{purchase?.url&&<div><dt>상품 링크</dt><dd><a href={purchase.url} target="_blank" rel="noreferrer">판매처 열기</a></dd></div>}</dl>:<p>등록한 구매 정보가 없어요.</p>}</Disclosure>
     <footer className="detail-actions"><Button variant="primary" disabled={!canWear(item)} onClick={()=>style(item,true)}><Icon name="ai"/>이 옷으로 AI 코디</Button>
-      <Button onClick={()=>style(item,false)}>직접 코디</Button>
-      <Button onClick={()=>shop(item.id)}>구매 판단</Button>
+      <Button variant="secondary" onClick={()=>style(item,false)}>직접 코디</Button>
+      <Button variant="secondary" onClick={()=>shop(item.id)}>구매 판단</Button>
       {item.ownership&&item.ownership!=='owned'?<Button variant="primary" onClick={async()=>{try{await updateGarment(item.id,{...item,ownership:'owned'});await refresh();notify('같은 사진과 정보로 내 옷장에 추가했어요.');}catch(e){notify(message(e));}}}>보유 의류로 전환</Button>:<Button variant="secondary" onClick={()=>{setFitting(item.id);go('fitting');}}><Icon name="fit"/>가상 피팅</Button>}</footer>
     {panel==='manage'&&<BottomSheet title="의류 관리" onClose={close}>{([['edit','의류 정보 수정','edit'],['photo','사진 변경','camera'],['delete','의류 삭제','delete']] as const).map(([p,label,icon])=><ListRow key={p} label={label} icon={<Icon name={icon}/>} open={()=>setPanel(p)}/>)}</BottomSheet>}
     {panel==='edit'&&<GarmentForm files={[]} edit={item} onClose={close} onSaved={()=>{void refresh();setPanel('');notify('변경사항을 저장했어요.');}}/>}
