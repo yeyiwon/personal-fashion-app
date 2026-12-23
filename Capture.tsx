@@ -290,7 +290,7 @@ export default function Capture({
           <div><Button variant="secondary" onClick={()=>remove(viewing)}>삭제하고 다시 찍기</Button>
             <Button variant="secondary" onClick={()=>setViewing(null)}>계속 촬영</Button></div>
         </div>}
-        {active&&canSwitch&&!viewing&&<IconButton type="button" className="wc-switch" aria-label={facing==='environment'?'전면 카메라로 바꾸기':'후면 카메라로 바꾸기'} disabled={requesting||busy} onClick={switchCamera}><PiCameraRotate/></IconButton>}
+        {active&&canSwitch&&!viewing&&<button type="button" className="wc-switch" aria-label={facing==='environment'?'전면 카메라로 바꾸기':'후면 카메라로 바꾸기'} disabled={requesting||busy} onClick={switchCamera}><PiCameraRotate/></button>}
         {active&&!full&&!viewing&&<button type="button" className="wc-auto-shot" aria-label="자동 촬영" aria-pressed={automatic}
           onClick={()=>{setHint('옷이 겹치지 않게 보여주세요');setAutomatic(!automatic)}}>
           {automatic?'자동 촬영 중지':'자동 촬영'}

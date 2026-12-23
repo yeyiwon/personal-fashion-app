@@ -2,7 +2,7 @@
 
 새 세션은 이 파일부터 읽는다. 작업이 끝날 때마다 **현재 상태** 표를 갱신하고 **작업 기록** 맨 위에 항목을 추가한다.
 
-## 현재 상태 · 2026-12-17
+## 현재 상태 · 2026-12-23
 
 | 항목 | 값 |
 | --- | --- |
@@ -12,6 +12,7 @@
 | 운영 배포 | `dpl_2aA53Low7D6QsKsZK9YLQqcp6NLe` → `main` `f3beb3d` (2026-12-15 품질 수정 3건 + 채팅 점·페이지 도트·당겨서 새로고침) |
 | 롤백 지점 | `dpl_5Q9bdrmwasGQGLxxyAsqkLESYapQ` → `54554a6` (f3beb3d 직전 운영) |
 | Preview 대기 | `codex/bello-scan`: 모션 레퍼런스(`fb3817b`) + 스타일링 대표 화면(아래 12-17 기록). 운영 반영은 사용자 승인 후 |
+| 로컬 검수 대기 | `polish/release-readiness`(`codex/bello-scan` 기반, push 안 함): 카메라·사진 등록 흐름·가로 화면. 아래 12-23 기록 |
 | main | `feature/on-device-vision-runtime`와 같음 (… → STEP 04 → STEP 05) |
 | 운영 미반영 브랜치 | `poc/native-capacitor` `5d20747`(네이티브 PoC). STEP 05 Preview 브랜치 `feature/on-device-vision-runtime`은 iPhone 검증용으로 유지 |
 | 미커밋 | `docs/qa/spatial-product/step06/destination.jpg`(사용자 결정 전까지 그대로), `ios/`(네이티브 PoC 빌드 산출물, 커밋하지 않음) |
@@ -44,6 +45,14 @@
 5. 비전 후속: 실사진 정답 세트, WebGPU 실기기 측정, Mac 로컬 FashionSigLIP 일괄 임베딩, OCR을 런타임 라우터·프로파일러에 연결.
 
 ## 작업 기록
+
+### 2026-12-23 · 출시 준비: 카메라와 사진 등록 (`polish/release-readiness`, 로컬, push 안 함)
+- 목적: 전체 감사 후 매일 쓰는 데 가장 크게 막히는 카메라·등록 흐름부터 수정.
+- 변경 파일: `Capture.tsx`, `scanMeter.ts`, `closet.css`, `RegistrationSheet.tsx`, `GarmentForm.tsx`, `ui/registration.css`, `ui/choices.tsx`, `ui/flatHome.css`, `domain.ts`(`categoryLabel`)와 분류를 표시하는 화면들.
+- 구현: 보이는 영역만 저장, 가로 배치, 끊김·거부 복구, 전후면 전환, 다시 찍기, 바로 등록 화면, 종류 한 번 선택, 저장 불가 이유, 자동 이름, 가로 홈 옷 크기.
+- 테스트: lint 오류 0, typecheck, `npm test`, build:alpha 통과. 수치와 전후 화면은 [docs/qa/release-readiness](qa/release-readiness/README.md).
+- 미해결: 실기기 전부 미검증, 가방 사진 미검증, 종류 자동 추천은 현재 Mac·Chrome 내장 AI가 있을 때만 나온다. 로딩 속도는 그대로다.
+- 다음 작업: 공개 사진으로 학습한 작은 분류기를 넣을지 사용자 결정(임시 실험: 시험용 372장 중 55%에 추천, 그중 95% 정답. 단 아우터는 추천이 나온 것 중 20%만 정답이라 그대로는 넣을 수 없음). Preview에서 iPhone 확인.
 
 ### 2026-12-17 · 스타일링 화면 후속: 하단 탭 숨김, 조절 아이콘, 집기 (`codex/bello-scan`, Preview 검수 대기)
 - 사용자 요청: 직접 코디에서 하단 탭(내옷·bello·캘린더)이 거슬림 · 옷 바꾸기/아래로 내리기를 아이콘 액션으로 · 옷이 비뚤게 집힘(직접 코디·옷장).
