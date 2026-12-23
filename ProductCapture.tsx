@@ -17,7 +17,7 @@ import {describePhoto,visualDistance} from './visualProduct';
 import {getImage} from './storage';
 import {useStudio} from './studio';
 import {message,usePhoto} from './presentation';
-import {CATEGORIES,type Category,type Garment,type GarmentDraft} from './domain';
+import {CATEGORIES,categoryLabel,type Category,type Garment,type GarmentDraft} from './domain';
 import {productFitFields,type SizeChart} from './fitEvidence';
 import type {ProductEvidence} from './productEvidence';
 
@@ -284,7 +284,7 @@ export default function ProductCapture({photo,order,backRef,onStage,active=true,
     </>}
     {order&&!product&&<><label>주문 상품명<TextField value={q} maxLength={70} onChange={e=>changeQuery(e.target.value)}/></label><Button disabled={!!busy||q.trim().length<2} onClick={()=>search()}>다시 검색</Button></>}
     {(photo||order)&&<>
-      {!product&&hits.length>1&&<label>후보 정렬<Select aria-label="후보 정렬" value={kind} onValueChange={v=>setKind(v as Category|'')}><option value="">의류 먼저</option>{CATEGORIES.map(c=><option key={c} value={c}>{c} 먼저</option>)}</Select></label>}
+      {!product&&hits.length>1&&<label>후보 정렬<Select aria-label="후보 정렬" value={kind} onValueChange={v=>setKind(v as Category|'')}><option value="">의류 먼저</option>{CATEGORIES.map(c=><option key={c} value={c}>{categoryLabel(c)} 먼저</option>)}</Select></label>}
       {!product&&hits.length>0&&!orderedHits.length&&<p role="status">판매처 후보 중 선택한 종류를 확인할 수 없어요. 종류를 바꾸거나 상품 링크를 입력해 주세요.</p>}
       {!product&&searched&&fine&&searched!==fine&&!orderedHits.length&&<Button disabled={!!busy} onClick={()=>{setQ(fine);search(fine);}}>선택한 종류로 다시 검색</Button>}
       {!product&&!!orderedHits.length&&<ul className="product-hits">{orderedHits.map(h=><li key={h.url}><button onClick={()=>lookup(h.url)}>{licensedProduct(h.url)&&<img src={licensedProduct(h.url)!.file} alt=""/>}<span>{h.title}<small>{[h.shop,h.sku&&h.sku.toLowerCase()===searched.toLowerCase()?'판매처 품번 일치':fine?'선택한 종류 일치':''].filter(Boolean).join(' · ')}</small></span></button></li>)}</ul>}
@@ -319,7 +319,7 @@ export default function ProductCapture({photo,order,backRef,onStage,active=true,
       {(!publicImage||photo)&&<PhotoPicker label="내 대표 사진 선택" choose={files=>{manualImage.current=true;setPickedView(null);setUseRemote(false);setPersonal(files[0]);}}/>}
       {!!views.length&&<>
         <label>사진 속 색상<Select aria-label="사진 속 색상" value={viewColor} onValueChange={value=>{setViewColor(value);const v=views.find(v=>!value||v.color===value);if(v)selectView(v);}}>
-          <option value="">전체 색상</option>{[...new Set(views.map(v=>v.color))].map(c=><option key={c}>{c}</option>)}</Select></label>
+          <option value="">전체 색상</option>{[...new Set(views.map(v=>v.color))].map(c=><option key={c} value={c}>{categoryLabel(c)}</option>)}</Select></label>
         <div className="capture-images" role="group" aria-label="상품 단독 영역 선택">{views.filter(v=>!viewColor||v.color===viewColor).map(v=><button type="button"
           key={v.index+':'+v.bounds.x+':'+v.bounds.y} aria-label={v.color+' 단독 영역 '+(views.indexOf(v)+1)} aria-pressed={pickedView===v} onClick={()=>selectView(v)}>
           <img src={v.thumbnail} alt={v.color+' 상품 영역'}/></button>)}</div>

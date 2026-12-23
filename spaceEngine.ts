@@ -42,7 +42,7 @@ export const slotName: Record<Slot, string> = {
   bottom: '하의',
   shoes: '신발',
   bag: '가방',
-  etc: '소품',
+  etc: '액세서리',
 };
 export const slotOrder: Slot[] = ['outer', 'top', 'bottom', 'shoes', 'bag', 'etc'];
 const depth: Record<Slot, number> = {

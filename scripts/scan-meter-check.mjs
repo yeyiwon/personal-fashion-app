@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createMeter,frameWidth,frameHeight,quality} from '../scanMeter.ts';
+import {createMeter,frameWidth,frameHeight,quality,visibleCrop} from '../scanMeter.ts';
 function frame(tone,background=200){
   const p=new Uint8ClampedArray(frameWidth*frameHeight*4);
   for(let y=0;y<frameHeight;y++)for(let x=0;x<frameWidth;x++){
@@ -35,3 +35,8 @@ assert.equal(detected(frame(20,180)),false)
 assert.equal(detected(frame(70,200)),true)
 assert.equal(detected(frame(40,200)),false)
 console.log('PASS brighter and darker repeats, distinct foreground')
+
+assert.deepEqual(visibleCrop(1080,1920,400,500),{x:0,y:285,w:1080,h:1350})
+assert.deepEqual(visibleCrop(1920,1080,400,500),{x:528,y:0,w:864,h:1080})
+assert.deepEqual(visibleCrop(1080,1920,0,0),{x:0,y:0,w:1080,h:1920})
+console.log('PASS saved photo matches the visible preview')

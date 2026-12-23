@@ -5,7 +5,7 @@ import {SegmentedControl, Button} from './ui/controls';
 import {Select} from './ui/choices';
 import {localDate, shiftDate} from './lookEngine';
 import {fashionColor, rankedGarmentColors, wardrobeColors} from './fashionColors';
-import {CATEGORIES, CONDITIONS} from './domain';
+import {CATEGORIES, categoryLabel, CONDITIONS} from './domain';
 import type {WearEntry} from './styleJournal';
 import {GarmentTile} from './WardrobeGrid';
 import LookThumbnail from './LookThumbnail';
@@ -124,7 +124,7 @@ export default function WardrobeAnalysis({go}: Pick<PageProps,'go'>) {
     {!garments.length&&<Button onClick={()=>go('register')}>보유 의류 등록하기</Button>}
     {!!garments.length&&<>
     <section><h2>카테고리별 구성</h2><div className="distribution-band" aria-hidden="true">{distribution.map(c=><i key={c.name} style={{flex:c.count,background:c.color}}/>)}</div>
-      <div className="distribution-choices">{distribution.map(c=><button key={c.name} aria-pressed={category===c.name} onClick={()=>{setCategory(category===c.name?'':c.name);setTone('');setAnchorId('');setPreviewGap(false);setColorLimit(6);setLimit(8);}}>{c.name==='기타'?'소품':c.name} <b>{c.count}</b></button>)}</div></section>
+      <div className="distribution-choices">{distribution.map(c=><button key={c.name} aria-pressed={category===c.name} onClick={()=>{setCategory(category===c.name?'':c.name);setTone('');setAnchorId('');setPreviewGap(false);setColorLimit(6);setLimit(8);}}>{categoryLabel(c.name)} <b>{c.count}</b></button>)}</div></section>
     {!group&&<section><h2>내 옷장의 색상 분포</h2><p>{category||'전체'} {scope.length}벌의 대표색을 확인할 수 없어요.</p></section>}
     {group&&<section><div className="analysis-heading"><h2>내 옷장의 색상 분포</h2><small>{category||'전체'} · {scope.length}벌</small></div>
       <div className="color-tiles" role="group" aria-label="색상별 보유 비중">{colors.map(c=>{

@@ -4,7 +4,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import SearchField from './ui/SearchField';
 import { GarmentPhoto, Icon } from './presentation';
 import { matchesGarment, fashionColor } from './fashionColors';
-import { CATEGORIES } from './domain';
+import { CATEGORIES, categoryLabel } from './domain';
 import { useStudio, type StudioGarment } from './studio';
 
 export function WardrobeGrid({
@@ -39,7 +39,7 @@ export function WardrobeGrid({
         <SearchField open={expanded} setOpen={setExpanded} value={search} change={v=>{setSearch(v);setLimit(24);}} label="의류 검색" placeholder="이름, 색상, 소재, 브랜드"/>{toolbar}
       </div>
       <div className="wardrobe-filters"><SegmentedControl scrollable label="분류 필터" value={category} change={v=>{setCategory(v);setLimit(24);}}
-        options={['전체',...CATEGORIES.filter(c=>garments.some(g=>g.category===c))].map(c=>({value:c,label:c==='기타'?'소품':c}))}/></div>
+        options={['전체',...CATEGORIES.filter(c=>garments.some(g=>g.category===c))].map(c=>({value:c,label:categoryLabel(c)}))}/></div>
       {colorFilter&&colors.length>0&&<div className="wardrobe-filters"><SegmentedControl scrollable label="의류 대표색" value={tone} change={v=>{setTone(v);setLimit(24);}} options={['',...colors].map(v=>({value:v,label:v||'모든 색'}))}/></div>}
       <div className={'wc-grid'  + (compact ? ' compact' : '')}>
         {shown.slice(0,limit).map((g) => (
@@ -81,6 +81,6 @@ export function ProductTile({name,photo,detail,tone,category,selected,entering,c
 
 export function GarmentTile({item:g,selected,entering,choose,shared=false}:{item:StudioGarment;shared?:boolean;selected?:boolean;entering?:boolean;choose:(element:HTMLButtonElement)=>void}){
   return <ProductTile category={g.category} name={g.name} photo={<GarmentPhoto item={g} cutout shared={shared}/>}
-    detail={(g.ownership==='candidate'?'위시리스트 · ':g.ownership==='temporary'?'임시 · ':'')+(g.category==='기타'?'소품':g.category)+' · '+fashionColor(g.color,g).name}
+    detail={(g.ownership==='candidate'?'위시리스트 · ':g.ownership==='temporary'?'임시 · ':'')+categoryLabel(g.category)+' · '+fashionColor(g.color,g).name}
     tone={g.color} selected={selected} entering={entering} choose={choose}/>;
 }

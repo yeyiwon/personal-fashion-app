@@ -1,5 +1,4 @@
 import MultiScan from './MultiScanEditor';
-import {automaticShots} from './scanMeter';
 import ProductCapture from './ProductCapture';
 import type {Garment,GarmentDraft} from './domain';
 import {destinations} from './productEvidence';
@@ -19,7 +18,7 @@ import './ui/registration.css';
 type PhotoDraft={files:File[];position:number;fields:Partial<GarmentDraft>;manual:boolean};
 const drafts=new Map<string,PhotoDraft>();
 const unidentifiedPhoto:Partial<GarmentDraft>={product:{match:'unidentified',method:'photo'}};
-function showPhotoStart(node:HTMLParagraphElement|null){
+function showPhotoStart(node:HTMLDivElement|null){
   const content=node?.closest('.intake-content');
   if(content)content.scrollTop=0;
 }
@@ -37,27 +36,31 @@ export default function RegistrationSheet({onClose,go,camera=false,initialMethod
   const previous=drafts.get(draftKey);
   const [method,setMethod]=useState<Method>(initialMethod??(camera?'camera':previous?.files.length?'album':'')),[files,setFiles]=useState<File[]>(previous?.files??[]);
   const backRef=useRef<(()=>boolean)|null>(null);
-  const [stage,setStage]=useState(''),[visitedLink,setVisitedLink]=useState(initialMethod==='link');
+  const [stage,setStage]=useState(!initialMethod&&!camera&&previous?.files.length&&previous.manual?'등록 정보':''),[visitedLink,setVisitedLink]=useState(initialMethod==='link');
   const auto=true;
   const [saving,setSaving]=useState(false);
   const [photoFields,setPhotoFields]=useState(previous?.fields??unidentifiedPhoto);
   const album=useRef<HTMLInputElement>(null),saved=useRef(0),reduced=useReducedMotion();
   const [batch,setBatch]=useState(0);
-  const [position,setPosition]=useState(previous?.position??0),[manualPhoto,setManualPhoto]=useState(previous?.manual??false);
+  const [position,setPosition]=useState(previous?.position??0),[manualPhoto,setManualPhoto]=useState(previous?.manual??true);
+  // Looking the product up is optional; the photo form comes first.
+  const [lookup,setLookup]=useState(previous?.manual===false);
   const lastSaved=useRef<Garment|null>(null);
   function track(g:Garment){
     lastSaved.current=g;
     saved.current++;
+    // Ask the browser not to evict the wardrobe when space runs low. Refusal changes nothing.
+    if(saved.current===1)void navigator.storage?.persist?.().catch(()=>{});
     if(mode==='personal')void refresh();
     try{sessionStorage.setItem('bello.intake.arrival',g.id);}catch{/* optional motion */}
     notify(destinations[g.ownership??'owned']+'에 저장했어요 · '+g.name);
   }
   function openPhoto(items:File[],index:number){
-    const quick=automaticShots.has(items[index]!);
     setPosition(index);
     setPhotoFields(unidentifiedPhoto);
-    setManualPhoto(quick);
-    setStage(quick?'등록 정보':'');
+    setManualPhoto(true);
+    setLookup(false);
+    setStage('등록 정보');
   }
   function advance(){
     if(position+1<files.length)openPhoto(files,position+1);
@@ -90,14 +93,14 @@ export default function RegistrationSheet({onClose,go,camera=false,initialMethod
   }
   function back(){
     if(saving)return;
-    if(method==='album'&&manualPhoto){setStage('');setManualPhoto(false);return;}
-    if((method==='link'||method==='album')&&backRef.current?.())return;
+    if((method==='link'||method==='album'&&!manualPhoto)&&backRef.current?.())return;
+    if(method==='album'&&!manualPhoto){setStage('등록 정보');setManualPhoto(true);return;}
     setStage('');
     setOriginal(null);
     setMethod(method==='camera'||method==='album'?'photo':'');
   }
   const atEntry=!stage&&(!method||method==='photo'||method==='link');
-  const title=atEntry?(destination==='candidate'?'위시리스트 추가':'새로운 옷'):methods.find(m=>m.key===method)?.name;
+  const title=method==='album'&&!manualPhoto?'상품 정보 찾기':atEntry?(destination==='candidate'?'위시리스트 추가':'새로운 옷'):methods.find(m=>m.key===method)?.name;
   if(scene)return <BottomSheet registration editing dismissible onBack={()=>setScene(null)} title="여러 벌 찾기" onClose={onClose}>
     <MultiScan file={scene} onCancel={()=>setScene(null)} onDone={items=>{setScene(null);review(items)}}/>
   </BottomSheet>;
@@ -109,15 +112,15 @@ export default function RegistrationSheet({onClose,go,camera=false,initialMethod
       <Button onClick={()=>choose('album')}><PiImages/>앨범에서 선택</Button>
       <Button onClick={()=>group.current?.click()}><PiImages/>한 장에서 여러 벌 찾기</Button>
       <input hidden ref={group} type="file" accept={IMAGE_ACCEPT} aria-label="여러 벌 사진 선택" onChange={e=>{setScene(e.target.files?.[0]??null);e.target.value=''}}/>
-      {files.length>0&&<Button onClick={()=>{setStage('');setMethod('album');}}>선택한 사진 계속</Button>}
+      {files.length>0&&<Button onClick={()=>{setStage(manualPhoto?'등록 정보':'');setMethod('album');}}>선택한 사진 계속</Button>}
     </div>}
     <input hidden type="file" accept={IMAGE_ACCEPT} multiple ref={album} aria-label="앨범 사진 파일" onChange={e=>{review(Array.from(e.target.files??[]));e.target.value='';}}/>
     <motion.div layout="position" transition={reduced?{duration:0}:interactionSpring} className="intake-review">
-      {files.length>0&&<div key={batch+':'+position} hidden={method!=='album'}>
-        {files.length>1&&<p ref={showPhotoStart}>사진 {position+1} / {files.length}</p>}
+      {files.length>0&&<div key={batch+':'+position} ref={showPhotoStart} hidden={method!=='album'}>
+        {files.length>1&&<p>사진 {position+1} / {files.length}</p>}
         {manualPhoto&&<GarmentForm productFlow destination={destination} embedded initial={photoFields} files={[files[position]!]} autoAnalyze={auto} onSaved={track} onClose={advance} onSaving={setSaving}/>}
-        {manualPhoto&&automaticShots.has(files[position]!)&&<Button disabled={saving} onClick={back}>상품 정보 찾기</Button>}
-        {(!manualPhoto||!automaticShots.has(files[position]!))&&<div hidden={manualPhoto}>
+        {manualPhoto&&<Button disabled={saving} onClick={()=>{setLookup(true);setManualPhoto(false);setStage('상품 정보 찾기');}}>상품 정보 찾기</Button>}
+        {lookup&&<div hidden={manualPhoto}>
           <ProductCapture active={method==='album'&&!manualPhoto} backRef={backRef} onStage={setStage} destination={destination} readOnSelect photo={files[position]} auto={auto} onSaved={track} onClose={advance} onSaving={setSaving} onManual={(_,fields)=>{setPhotoFields({...unidentifiedPhoto,...fields});setStage('등록 정보');setManualPhoto(true);}}/></div>}
         {files.length>1&&<Button disabled={saving} onClick={advance}>이 사진 건너뛰기</Button>}
       </div>}

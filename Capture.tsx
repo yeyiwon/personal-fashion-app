@@ -1,21 +1,30 @@
 import {useScanIndex} from './useScanIndex';
 import {scanFrame,closestScan} from './scanMatch';
-import {automaticShots,createMeter,frameWidth,frameHeight} from './scanMeter';
+import {createMeter,frameWidth,frameHeight,quality,visibleCrop} from './scanMeter';
 import { IconButton, Button } from "./ui/controls";
 import { useEffect, useRef, useState } from 'react';
 import { IMAGE_ACCEPT } from './images';
 import { Icon, message, usePhoto } from './presentation';
+import { PiCameraRotate } from 'react-icons/pi';
 
-function Shot({ file, remove }: { file: File; remove: () => void }) {
+type Facing='environment'|'user';
+function visible(source:HTMLVideoElement){
+  return visibleCrop(source.videoWidth,source.videoHeight,source.clientWidth,source.clientHeight);
+}
+function ShotView({file}:{file:File}){
+  const url=usePhoto(file);
+  return url?<img className="wc-shot-view" src={url} alt="촬영한 사진"/>:null;
+}
+function Shot({ file, selected, open }: { file: File; selected:boolean; open: () => void }) {
   const url = usePhoto(file);
   return (
     <IconButton
       type="button"
-      aria-label={file.name + ' 촬영 목록에서 제거'}
-      onClick={remove}
+      aria-label={file.name + ' 크게 보기'}
+      aria-pressed={selected}
+      onClick={open}
     >
       {url && <img alt="" src={url} />}
-      <span><Icon name="close" size={14}/></span>
     </IconButton>
   );
 }
@@ -32,6 +41,12 @@ export default function Capture({
   const [requesting, setRequesting] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [facing,setFacing]=useState<Facing>('environment');
+  const [canSwitch,setCanSwitch]=useState(false);
+  const [viewing,setViewing]=useState<File|null>(null);
+  // What the low-resolution sample says about the last manual shot. Advice only: the photo is kept.
+  const [advice,setAdvice]=useState<{file:File;text:string}|null>(null);
+  const native = useRef<HTMLInputElement>(null);
   const recording = useRef<MediaStream | null>(null);
   const live = useRef(true);
   const lock = useRef(false);
@@ -46,7 +61,7 @@ export default function Capture({
   useEffect(()=>{currentRefs.current=refs},[refs]);
   const full=shots.length>=24;
   useEffect(()=>{
-    if(!automatic||!active||busy||full)return;
+    if(!automatic||!active||busy||full||viewing)return;
     const preview=document.createElement('canvas');
     preview.width=frameWidth;
     preview.height=frameHeight;
@@ -65,14 +80,15 @@ export default function Capture({
       lastTime=source.currentTime;
       try{
         if(!ctx)throw new Error();
-        ctx.drawImage(source,0,0,frameWidth,frameHeight);
+        const crop=visible(source);
+        ctx.drawImage(source,crop.x,crop.y,crop.w,crop.h,0,0,frameWidth,frameHeight);
         const pixels=ctx.getImageData(0,0,frameWidth,frameHeight).data;
         const sample=meter.read(pixels,performance.now());
         if(brush&&tick++%3===0&&source.videoWidth&&source.videoHeight){
-          const scale=192/Math.max(source.videoWidth,source.videoHeight);
-          const w=small.width=Math.max(1,Math.round(source.videoWidth*scale));
-          const h=small.height=Math.max(1,Math.round(source.videoHeight*scale));
-          brush.drawImage(source,0,0,w,h);
+          const scale=192/Math.max(crop.w,crop.h);
+          const w=small.width=Math.max(1,Math.round(crop.w*scale));
+          const h=small.height=Math.max(1,Math.round(crop.h*scale));
+          brush.drawImage(source,crop.x,crop.y,crop.w,crop.h,0,0,w,h);
           const parts=scanFrame(brush.getImageData(0,0,w,h).data,w,h).filter(Boolean);
           const names=parts.map(part=>closestScan(part,currentRefs.current??[])).filter(Boolean);
           notice=names.length>1?'내 옷과 비슷한 후보 '+names.length+'벌':names.length?'비슷한 옷 · '+names[0]:parts.length>1?parts.length+'개 영역 감지':'';
@@ -90,7 +106,7 @@ export default function Capture({
       meter.reset();
       document.removeEventListener('visibilitychange',pause);
     };
-  },[automatic,active,busy,full,meter]);
+  },[automatic,active,busy,full,meter,viewing]);
 
   function stop() {
     recording.current?.getTracks().forEach((track) => track.stop());
@@ -99,19 +115,34 @@ export default function Capture({
   useEffect(() => {
     live.current = true;
     void enable();
+    // Phones pause or end the camera in the background; resume it, or reopen it when the track is gone.
+    const resume=()=>{
+      if(document.hidden||!recording.current)return;
+      if(recording.current.getVideoTracks().some(t=>t.readyState==='live'))void video.current?.play().catch(()=>{});
+      else lost();
+    };
+    document.addEventListener('visibilitychange',resume);
     return () => {
+      document.removeEventListener('visibilitychange',resume);
       live.current = false;
       stop();
     };
   }, []);
+  function lost(){
+    if(!live.current)return;
+    stop();
+    setAutomatic(false);
+    setActive(false);
+    setError('카메라 연결이 끊겼어요. 이미 찍은 사진은 남아 있으니, 다시 연결하거나 앨범에서 골라 주세요.');
+  }
   useEffect(() => {
     const player = video.current;
     if (active && player && recording.current) {
       player.srcObject = recording.current;
       void player.play().catch(() => {});
     }
-  }, [active]);
-  async function enable() {
+  }, [active,facing]);
+  async function enable(side:Facing=facing) {
     if (requesting) return;
     setRequesting(true);
     setError('');
@@ -122,7 +153,7 @@ export default function Capture({
         );
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
-          facingMode: { ideal: 'environment' },
+          facingMode: { ideal: side },
           width: { ideal: 1600 },
           height: { ideal: 2000 },
         },
@@ -132,9 +163,17 @@ export default function Capture({
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
+      stop();
       recording.current = stream;
+      stream.getVideoTracks()[0]?.addEventListener('ended',()=>{if(recording.current===stream)lost()});
+      if(video.current)video.current.srcObject=stream;
+      setFacing(side);
       setActive(true);
+      // Device labels and counts are only reliable once permission is granted.
+      const devices=await navigator.mediaDevices.enumerateDevices().catch(()=>[]);
+      if(live.current)setCanSwitch(devices.filter(d=>d.kind==='videoinput').length>1);
     } catch (err) {
+      if (live.current && !recording.current) setActive(false);
       if (live.current)
         setError(
           err instanceof DOMException && err.name === 'NotAllowedError'
@@ -145,6 +184,18 @@ export default function Capture({
       if (live.current) setRequesting(false);
     }
   }
+  function switchCamera(){
+    setAutomatic(false);
+    // iOS allows one open camera at a time, so release the current one first.
+    stop();
+    void enable(facing==='environment'?'user':'environment');
+  }
+  function remove(file:File){
+    meter.forget(file);
+    setShots(current=>current.filter(f=>f!==file));
+    setViewing(null);
+    setAdvice(current=>current?.file===file?null:current);
+  }
   async function capture(sample?:Uint8ClampedArray) {
     const source = video.current;
     if (lock.current || !source?.videoWidth || shots.length >= 24) return;
@@ -153,16 +204,25 @@ export default function Capture({
     setError('');
     setBusy(true);
     try {
+      const crop = visible(source);
       const frame = document.createElement('canvas');
       const factor = Math.min(
         1,
-        1800 / Math.max(source.videoWidth, source.videoHeight),
+        1800 / Math.max(crop.w, crop.h),
       );
-      frame.width = Math.round(source.videoWidth * factor);
-      frame.height = Math.round(source.videoHeight * factor);
+      frame.width = Math.round(crop.w * factor);
+      frame.height = Math.round(crop.h * factor);
       const ctx = frame.getContext('2d');
       if (!ctx) throw new Error('촬영 화면을 읽지 못했어요.');
-      ctx.drawImage(source, 0, 0, frame.width, frame.height);
+      ctx.drawImage(source, crop.x, crop.y, crop.w, crop.h, 0, 0, frame.width, frame.height);
+      let note='';
+      if(!sample){
+        const small=document.createElement('canvas');
+        small.width=frameWidth;small.height=frameHeight;
+        const brush=small.getContext('2d');
+        brush?.drawImage(frame,0,0,frameWidth,frameHeight);
+        if(brush)note=quality(brush.getImageData(0,0,frameWidth,frameHeight).data);
+      }
       const blob = await new Promise<Blob>((resolve, reject) =>
         frame.toBlob(
           (b) =>
@@ -177,7 +237,8 @@ export default function Capture({
         { type: 'image/jpeg' },
       );
       if (live.current) {
-        if(sample){meter.remember(file,sample);automaticShots.add(file);}
+        if(sample)meter.remember(file,sample);
+        setAdvice(note?{file,text:note}:null);
         if(shots.length>=23)setAutomatic(false);
         setShots(current=>current.length<24?[...current,file]:current);
       }
@@ -212,7 +273,10 @@ export default function Capture({
         ) : (
           <div className="wc-finder-start">
             <Icon name="camera" size={34} />
-            {requesting?<span role="status">카메라 연결 중</span>:<Button onClick={enable}>다시 연결</Button>}
+            {requesting?<span role="status">카메라 연결 중</span>:<>
+              <Button variant="secondary" onClick={()=>void enable()}>다시 연결</Button>
+              {matchMedia('(pointer:coarse)').matches&&<Button variant="secondary" onClick={()=>native.current?.click()}>기본 카메라 앱으로 촬영</Button>}
+            </>}
           </div>
         )}
         <div className="wc-reticle" aria-hidden="true">
@@ -221,18 +285,26 @@ export default function Capture({
           <i />
           <i />
         </div>
-        {active&&!full&&<button type="button" className="wc-auto-shot" aria-label="자동 촬영" aria-pressed={automatic}
+        {viewing&&<div className="wc-shot-review" role="group" aria-label="촬영한 사진 확인">
+          <ShotView file={viewing}/>
+          <div><Button variant="secondary" onClick={()=>remove(viewing)}>삭제하고 다시 찍기</Button>
+            <Button variant="secondary" onClick={()=>setViewing(null)}>계속 촬영</Button></div>
+        </div>}
+        {active&&canSwitch&&!viewing&&<IconButton type="button" className="wc-switch" aria-label={facing==='environment'?'전면 카메라로 바꾸기':'후면 카메라로 바꾸기'} disabled={requesting||busy} onClick={switchCamera}><PiCameraRotate/></IconButton>}
+        {active&&!full&&!viewing&&<button type="button" className="wc-auto-shot" aria-label="자동 촬영" aria-pressed={automatic}
           onClick={()=>{setHint('옷이 겹치지 않게 보여주세요');setAutomatic(!automatic)}}>
           {automatic?'자동 촬영 중지':'자동 촬영'}
         </button>}
-        {automatic&&!full&&<span className="wc-auto-hint" role="status">{hint}</span>}
-        <span className="wc-counter">{shots.length} / 24</span>
+        {automatic&&!full&&!viewing&&<span className="wc-auto-hint" role="status">{hint}</span>}
+        {!viewing&&<span className="wc-counter">{shots.length} / 24</span>}
       </div>
       {error && (
         <p role="alert" className="wc-alert">
           {error}
         </p>
       )}
+      {advice&&!viewing&&<p role="status" className="wc-shot-advice"><span>방금 사진을 확인해 보세요 · {advice.text}</span>
+        <Button onClick={()=>setViewing(advice.file)}>사진 보기</Button></p>}
       <div className="wc-shutterbar">
         <Button variant="custom"
           className="wc-tool"
@@ -244,7 +316,7 @@ export default function Capture({
         </Button>
         <Button variant="custom"
           className="wc-shutter"
-          disabled={!active || busy || shots.length >= 24}
+          disabled={!active || requesting || busy || !!viewing || shots.length >= 24}
           aria-label="사진 촬영"
           onClick={()=>void capture()}
         >
@@ -259,6 +331,8 @@ export default function Capture({
           확인
         </Button>
       </div>
+      <input hidden ref={native} type="file" aria-label="기본 카메라 앱으로 촬영" accept="image/*" capture="environment"
+        onChange={e=>{append(e.target.files);e.target.value='';}}/>
       <input
         hidden
         ref={album}
@@ -279,10 +353,8 @@ export default function Capture({
               <Shot
                 key={file.name + file.lastModified + i}
                 file={file}
-                remove={() => {
-                  meter.forget(file);
-                  setShots((current) => current.filter((_, n) => n !== i));
-                }}
+                selected={viewing===file}
+                open={()=>{setAutomatic(false);setViewing(viewing===file?null:file);}}
               />
             ))}
           </div>

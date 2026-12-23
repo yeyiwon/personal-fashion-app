@@ -1,6 +1,6 @@
 import {useLayoutEffect,useRef,useState} from 'react';
 import {PiCaretLeft,PiCaretRight,PiCoatHanger,PiGridFour,PiStackSimple,PiSlidersHorizontal} from 'react-icons/pi';
-import {CATEGORIES} from '../domain';
+import {CATEGORIES,categoryLabel} from '../domain';
 import {matchesGarment} from '../fashionColors';
 import {GarmentPhoto} from '../presentation';
 import type {StudioGarment} from '../studio';
@@ -65,7 +65,7 @@ export function StylingDock({hidden,items,ids,toggle,open,setOpen,register}:Prop
       <SegmentedControl label="선택할 옷장" options={sources} value={source} change={v=>{setSource(v);setCategory('');setFocus('');setLimit(30);}}/>
       <div className="styling-search"><input type="search" aria-label="코디 의류 검색" placeholder="이름, 색상, 소재, 브랜드" value={query} onChange={e=>{setQuery(e.target.value);setLimit(30);}}/><button aria-label="카테고리 필터" aria-expanded={filters} onClick={()=>setFilters(!filters)}><PiSlidersHorizontal/></button>
       <button aria-label={gallery?'스택으로 보기':'갤러리로 보기'} onClick={()=>setGallery(!gallery)}>{gallery?<PiStackSimple/>:<PiGridFour/>}</button></div>
-      {filters&&<SegmentedControl scrollable label="코디 카테고리" value={category} options={['',...CATEGORIES.filter(c=>sourceItems.some(g=>g.category===c))].map(c=>({value:c,label:c||'전체'}))} change={v=>{setCategory(v);setFocus('');setLimit(30);}}/>}
+      {filters&&<SegmentedControl scrollable label="코디 카테고리" value={category} options={['',...CATEGORIES.filter(c=>sourceItems.some(g=>g.category===c))].map(c=>({value:c,label:categoryLabel(c)||'전체'}))} change={v=>{setCategory(v);setFocus('');setLimit(30);}}/>}
       {!shown.length?<p className="styling-dock-empty">{sourceItems.length?'조건에 맞는 의류가 없어요.':<button onClick={register}>의류 등록</button>}</p>:gallery?<div className="styling-grid">{shown.slice(0,limit).map(g=><GarmentTile key={g.id} item={g} selected={ids.includes(g.id)} choose={()=>toggle(g.id)}/>)}{limit<shown.length&&<button onClick={()=>setLimit(limit+30)}>더 보기</button>}</div>:
       <><GarmentStack items={shown} value={selected.id} change={setFocus}/><button className="styling-stack-use" onClick={()=>toggle(selected.id)}>{ids.includes(selected.id)?'코디에서 빼기':'코디에 추가'}</button></>}
     </div></div>;

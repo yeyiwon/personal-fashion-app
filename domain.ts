@@ -10,6 +10,8 @@ export const CATEGORIES = [
 ] as const;
 export const CONDITIONS = ['착용 중', '보관 중', '수선 필요'] as const;
 export type Category = (typeof CATEGORIES)[number];
+/** Shown name. The stored value stays '기타' so existing wardrobes and backups keep working. */
+export const categoryLabel=(category:string)=>category==='기타'?'액세서리':category;
 export type Condition = (typeof CONDITIONS)[number];
 
 export interface PurchaseInfo {

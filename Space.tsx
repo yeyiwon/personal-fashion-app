@@ -8,7 +8,7 @@ import {
 import { flushSync } from 'react-dom';
 import { useStudio, type PageProps } from './studio';
 import { GarmentPhoto, Icon } from './presentation';
-import { CATEGORIES } from './domain';
+import { CATEGORIES, categoryLabel } from './domain';
 import './space.css';
 
 function morph(change: () => void) {
@@ -195,7 +195,7 @@ export default function Space({ go }: PageProps) {
               setActive(0);
             }}
           >
-            {t === '기타' ? '액세서리' : t}
+            {categoryLabel(t)}
           </button>
         ))}
       </div>

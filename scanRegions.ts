@@ -1,7 +1,6 @@
 import {prepareImage} from './images'
 import {subjectMask} from './subjectMask'
 import {plainMask,regions,type Box} from './inference/regions'
-import {automaticShots} from './scanMeter'
 
 export async function detect(file:File,signal:AbortSignal){
   const {preview}=await prepareImage(file)
@@ -53,7 +52,6 @@ export async function crops(photo:Blob,boxes:Box[],signal:AbortSignal){
       ctx.drawImage(img,b.x*img.width,b.y*img.height,b.w*img.width,b.h*img.height,0,0,canvas.width,canvas.height)
       const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(v=>v?resolve(v):reject(Error()),'image/png'))
       const file=new File([blob],'옷장-'+(files.length+1)+'.png',{type:blob.type})
-      automaticShots.add(file)
       files.push(file)
     }
     return files

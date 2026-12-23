@@ -1,5 +1,12 @@
 // Local low-resolution preview samples. Do not treat visual similarity as garment identity.
 export const frameWidth=64, frameHeight=80;
+/** The part of a camera frame an object-fit:cover preview actually shows, so the saved photo is what was framed. */
+export function visibleCrop(width:number,height:number,boxWidth:number,boxHeight:number){
+  if(!boxWidth||!boxHeight)return {x:0,y:0,w:width,h:height};
+  const scale=Math.max(boxWidth/width,boxHeight/height);
+  const w=Math.min(width,Math.round(boxWidth/scale)),h=Math.min(height,Math.round(boxHeight/scale));
+  return {x:Math.round((width-w)/2),y:Math.round((height-h)/2),w,h};
+}
 function difference(a:Uint8ClampedArray,b:Uint8ClampedArray){
   let delta=0;
   for(let i=0;i<a.length;i+=4)
@@ -65,6 +72,3 @@ export function createMeter(){
     }
   };
 }
-
-// Ephemeral provenance follows the File through the existing in-memory review queue.
-export const automaticShots = new WeakSet<File>();

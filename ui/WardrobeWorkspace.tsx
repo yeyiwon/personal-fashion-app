@@ -1,3 +1,4 @@
+import {categoryLabel} from '../domain';
 import {unavailable} from '../availability';
 import RollingNumber from './RollingNumber';
 import {useEffect,useLayoutEffect,useMemo,useRef,type PointerEvent} from 'react';
@@ -157,7 +158,7 @@ export function WardrobeWorkspace({item,items,anchor,stage,setStage,close,go,add
   const worn=wear.filter(w=>w.garmentIds.includes(item.id)).map(w=>w.date).sort();
   const looks=outfits.filter(o=>o.garmentIds.includes(item.id)).length;
   const facts=[
-    [item.category==='기타'?'소품':item.category,'분류'],[color.name,'대표색'],
+    [categoryLabel(item.category),'분류'],[color.name,'대표색'],
     ...(item.material?[[item.material,'소재']]:[]),...(item.season?[[item.season,'시즌']]:[]),
     ...(item.brand?[[item.brand,'브랜드']]:[]),
   ] as [string,string][];
@@ -175,7 +176,7 @@ export function WardrobeWorkspace({item,items,anchor,stage,setStage,close,go,add
           {stage==='compose'&&items.length>1
             ?<><small>코디 편집</small><h2><RollingNumber value={selectedIds.length||items.length}/>벌</h2></>
             :purpose==='piece'||stage!=='focus'
-            ?<><small><i style={{background:item.color}}/>{color.name} · {item.category==='기타'?'소품':item.category}</small><h2>{item.name}</h2></>
+            ?<><small><i style={{background:item.color}}/>{color.name} · {categoryLabel(item.category)}</small><h2>{item.name}</h2></>
             :<><h2>{purpose==='pair'?'비교 중':'담은 옷'} · <RollingNumber value={items.length}/>벌</h2><small>사진을 누르면 빠져요</small></>}
         </div>
         <button className="ws-icon ws-ask" aria-label="이 옷에 대해 bello와 대화" onClick={openContextChat}><BelloSymbol/></button>

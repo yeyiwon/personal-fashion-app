@@ -1,3 +1,4 @@
+import {categoryLabel} from '../domain';
 import {unavailable} from '../availability';
 import {useOpenShopping} from '../agent/openShopping';
 import {useOutfitHistory} from '../outfitHistory';
@@ -69,7 +70,7 @@ export function GarmentInline({item,close,go}:{item:StudioGarment;close:()=>void
     try{await updateGarment(item.id,{...item,ownership:'owned'});await refresh();close();notify('내 옷장으로 옮겼어요.');}
     catch(e){notify(message(e));}finally{setSaving(false);}
   }
-  const facts=[item.brand,item.category==='기타'?'소품':item.category,item.material,item.season].filter(Boolean);
+  const facts=[item.brand,categoryLabel(item.category),item.material,item.season].filter(Boolean);
   return <div className="garment-inline" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();close();}}}>
     <header>
       <div><strong>{item.name}</strong><small>{facts.join(' · ')}</small></div>

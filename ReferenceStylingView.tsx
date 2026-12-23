@@ -1,6 +1,6 @@
 import {canWear} from "./availability.ts";
 import {useEffect,useRef,useState,type PointerEvent} from 'react';
-import {CATEGORIES,type Category} from './domain';
+import {CATEGORIES,categoryLabel,type Category} from './domain';
 import {fashionColor} from './fashionColors';
 import {firstConditions,type Conditions} from './lookEngine';
 import {useScopedState,useStudio} from './studio';
@@ -131,10 +131,10 @@ export function ReferenceStyling({session,change,openCanvas,question}:Props){
     {active&&<fieldset disabled={!!busy} className="reference-region"><legend>{title(active)}</legend>
       <small>{active.origin==='pixel'?'사진의 분리된 색 영역':'직접 지정한 영역'} · 대표색 {fashionColor(active.color).name}{active.label?' · 기기 분류 제안 '+active.label:''}</small>
       <div className="reference-form">
-        <label>의류 종류<Select aria-label="영역 의류 종류" value={active.category??''} onValueChange={v=>patchRegion({category:v as Category,confirmed:false})}><option value="">종류 선택</option>{CATEGORIES.map(c=><option key={c}>{c}</option>)}</Select></label>
+        <label>의류 종류<Select aria-label="영역 의류 종류" value={active.category??''} onValueChange={v=>patchRegion({category:v as Category,confirmed:false})}><option value="">종류 선택</option>{CATEGORIES.map(c=><option key={c} value={c}>{categoryLabel(c)}</option>)}</Select></label>
         <label>보이는 옷 이름<input aria-label="영역 옷 이름" maxLength={65} placeholder="예: 크롭 재킷" value={active.name??''} onChange={e=>patchRegion({name:e.target.value})}/></label>
       </div>
-      <details><summary>실루엣·레이어·스타일 단서</summary><div className="reference-form">{features.map(field=><label key={field.key}>{field.label}<Select aria-label={field.label} value={String(active[field.key]??'')} onValueChange={value=>patchRegion({[field.key]:value})}><option value="">확인 전</option>{field.options.map(o=><option key={o}>{o}</option>)}</Select></label>)}
+      <details><summary>실루엣·레이어·스타일 단서</summary><div className="reference-form">{features.map(field=><label key={field.key}>{field.label}<Select aria-label={field.label} value={String(active[field.key]??'')} onValueChange={value=>patchRegion({[field.key]:value})}><option value="">확인 전</option>{field.options.map(o=><option key={o} value={o}>{categoryLabel(o)}</option>)}</Select></label>)}
         <label>확인한 소재 표기<input maxLength={60} value={active.material??''} onChange={e=>patchRegion({material:e.target.value})}/></label>
         <label>확인한 브랜드<input maxLength={60} value={active.brand??''} onChange={e=>patchRegion({brand:e.target.value})}/></label>
         <label>확인한 품번<input maxLength={60} value={active.sku??''} onChange={e=>patchRegion({sku:e.target.value})}/></label>

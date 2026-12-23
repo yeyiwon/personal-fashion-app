@@ -61,3 +61,9 @@
 }
 
 @keyframes bello-edit-in{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
+/* Phone on its side: the outfit uses the free middle column beside the logo and date instead of the strip under them. */
+@media(orientation:landscape) and (max-height:520px){
+  #root.bello-app-shell .space[data-flat-home]:not(.far) .home-look-surface{top:max(4px,env(safe-area-inset-top));inset-inline:150px;bottom:calc(var(--brief-foot,162px) - 34px)}
+  #root.bello-app-shell .space[data-flat-home]:not(.far) .home-look-surface .home-look-bounds{inset:0}
+  #root.bello-app-shell .space[data-flat-home] .look-actions button:first-child{left:auto;right:52px}
+}

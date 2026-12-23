@@ -2,7 +2,7 @@ import { Select } from "./ui/choices";
 import { Slider, SegmentedControl, Button, Disclosure } from "./ui/controls";
 import SearchField from './ui/SearchField';
 import { smallPhoto } from './photoTools';
-import { CATEGORIES, type Category } from './domain';
+import { CATEGORIES, categoryLabel, type Category } from './domain';
 import { mediaUrl } from './media';
 import {
   useEffect,
@@ -969,7 +969,7 @@ function ImageSearch({ page, go }: PageProps) {
         <section className="at-controls">
           {ref && <label className="reference-category">찾을 의류 분류
             <Select aria-label="찾을 의류 분류" value={ref.category??''} onValueChange={choice => setRef({...ref,category:choice as Category})}>
-              <option value="" disabled>분류 선택</option>{CATEGORIES.map(c=><option key={c}>{c}</option>)}
+              <option value="" disabled>분류 선택</option>{CATEGORIES.map(c=><option key={c} value={c}>{categoryLabel(c)}</option>)}
             </Select></label>}
           {result && <h2>비슷한 색의 {ref?.category??'옷'}</h2>}
           {result ? (
@@ -1327,7 +1327,7 @@ function Shopping({ page, go }: PageProps) {
             '기타',
           ].map((c) => (
             <Tab key={c} chosen={filter === c} onClick={() => setFilter(c)}>
-              {c === '기타' ? '액세서리' : c}
+              {categoryLabel(c)}
             </Tab>
           ))}
         </div>
@@ -1522,7 +1522,7 @@ function Shopping({ page, go }: PageProps) {
           <p className="at-product-meta">
             <i style={{ background: product.color }} />
             {product.tone} · {product.material} ·{' '}
-            {product.category === '기타' ? '액세서리' : product.category}
+            {categoryLabel(product.category)}
           </p>
           {priceCompare ? (
             <>

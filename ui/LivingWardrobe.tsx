@@ -1,7 +1,7 @@
 import {useMemo,useState,useRef,useLayoutEffect} from 'react';
 import {AnimatePresence,LayoutGroup,motion,useReducedMotion} from 'motion/react';
 import {useScopedState,type StudioGarment} from '../studio';
-import {CATEGORIES,type Category} from '../domain';
+import {CATEGORIES,categoryLabel,type Category} from '../domain';
 import {fashionColor,matchesGarment} from '../fashionColors';
 import {GarmentPhoto,Icon} from '../presentation';
 import {ProductTile} from '../WardrobeGrid';
@@ -18,7 +18,7 @@ type Density='전체 조망'|'갤러리'|'확대';
 // Older purchase candidates can have a photo before a category or a colour is known.
 export type DraftPiece=Pick<StudioGarment,'id'|'name'|'color'|'image'|'brand'|'material'|'season'> & {legacy:true;category:Category|''};
 type Piece=StudioGarment|DraftPiece;
-const categoryName=(category:string)=>category==='기타'?'소품':category || '미분류';
+const categoryName=(category:string)=>categoryLabel(category) || '미분류';
 export default function LivingWardrobe<T extends Piece>({items:garments,scope='closet',onPick,marked,arrival,selecting,extra,open,expand}:{
   items:T[];scope?:'closet'|'wish';onPick:(g:T,el:HTMLButtonElement)=>void;marked?:string[];arrival?:string;selecting:boolean;extra?:(g:T)=>ReactNode;
   /** Id of the piece whose detail is open in place: a row unfolds under that piece's row, the rest of the grid moves down. */
@@ -109,7 +109,7 @@ export default function LivingWardrobe<T extends Piece>({items:garments,scope='c
       <div className="elastic-bar"><SearchField open={focus} setOpen={setFocus} value={query} change={v=>{setQuery(v);setLimit(24);}} label="의류 검색" placeholder={scope==='wish'?'위시리스트에서 찾기':'내 옷에서 찾기'}/>
         <button ref={filterButton} aria-expanded={opened} aria-label="검색 필터" onClick={()=>{setDraft(filters);setOpened(!opened);}}><Icon name="settings"/>{active>0&&<small>{active}</small>}</button></div>
       <div className="elastic-options" inert={!opened} aria-hidden={!opened}><div><div className="elastic-fields">
-        <div><span className="field-caption">의류 유형</span><SegmentedControl scrollable label="의류 유형" value={draft.category} change={category=>setDraft({...draft,category})} options={['',...options.category].map(value=>({value,label:value==='기타'?'소품':value||'전체'}))}/></div>
+        <div><span className="field-caption">의류 유형</span><SegmentedControl scrollable label="의류 유형" value={draft.category} change={category=>setDraft({...draft,category})} options={['',...options.category].map(value=>({value,label:categoryLabel(value)||'전체'}))}/></div>
         {!!colors.size&&<div><span className="field-caption">색상</span><div className="filter-swatches">{Array.from(colors,([name,hex])=><button type="button" key={name} aria-pressed={draft.color===name} onClick={()=>setDraft({...draft,color:draft.color===name?'':name})}><i style={{backgroundColor:hex}}/>{name}</button>)}</div></div>}
         {(options.material.length>0||options.season.length>0)&&<details><summary>소재 · 시즌</summary>{(['material','season'] as const).filter(key=>options[key].length).map(key=><SegmentedControl key={key} scrollable label={key==='material'?'소재':'시즌'} value={draft[key]} change={v=>setDraft({...draft,[key]:v})} options={['',...options[key]].map(value=>({value,label:value||(key==='material'?'모든 소재':'모든 시즌')}))}/>)}</details>}
         </div><div className="elastic-actions"><button onClick={()=>{setDraft(noFilter);setFilters(noFilter);setDrill('');setLimit(24);}}>초기화</button><button onClick={()=>{setFilters(draft);setDrill('');setLimit(24);setOpened(false);filterButton.current?.focus();}}>필터 적용</button></div></div></div>
@@ -119,7 +119,7 @@ export default function LivingWardrobe<T extends Piece>({items:garments,scope='c
       <small aria-live="polite">{shown.length}벌</small>
       {!selecting&&<SegmentedControl label="옷장 보기" value={view} options={(['전체 조망','갤러리'] as const).map(value=>({value,label:<span title={value}><span className="sr-only">{value}</span>{value==='갤러리'?<PiGridFour aria-hidden="true"/>:<PiLayout aria-hidden="true"/>}</span>}))} change={v=>{if(v===view)return;if(v==='전체 조망')overview();else{setDrill('');zoom('갤러리');}}}/>}
     </div>
-    {Object.values(filters).some(Boolean)&&<button className="applied-filter" onClick={()=>{setDraft(filters);setOpened(true);}}>{Object.values(filters).filter(Boolean).map(v=>v==='기타'?'소품':v).join(' · ')} <Icon name="settings" size={15}/></button>}
+    {Object.values(filters).some(Boolean)&&<button className="applied-filter" onClick={()=>{setDraft(filters);setOpened(true);}}>{Object.values(filters).filter(Boolean).map(v=>categoryLabel(v)).join(' · ')} <Icon name="settings" size={15}/></button>}
     {shown.length===0?<p className="adaptive-empty">조건에 맞는 옷이 없어요.</p>:display==='전체 조망'?<div className="wardrobe-map" aria-label="카테고리별 옷장 지도">
       {groups.map(({category,items,front,back})=>{
         const key=category||'미분류';

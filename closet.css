@@ -454,7 +454,9 @@
   overflow: hidden;
   background: #202733;
   width: 100%;
-  aspect-ratio: 4/4.1;
+  aspect-ratio: 4/5;
+  /* Sheet header, shutter row and one film row stay on screen below the finder. */
+  max-height: max(150px, calc(100dvh - 300px));
   border-radius: 14px;
   color: #f4f7fb;
 }
@@ -476,7 +478,7 @@
 .wc-reticle {
   pointer-events: none;
   position: absolute;
-  inset: 12% 14%;
+  inset: max(13%, 66px) 9% max(11%, 48px);
 }
 .wc-reticle i {
   width: 20px;
@@ -560,14 +562,13 @@
   height: 100%;
   object-fit: cover;
 }
-.wc-film span {
-  position: absolute;
-  right: 1px;
-  top: 1px;
-  background: #222b;
-  color: #fff;
-  width: 19px;
-  height: 19px;
+.wc-film button[data-ui] {
+  border-radius: 10px;
+  overflow: hidden;
+}
+.wc-film button[aria-pressed='true'] {
+  outline: 2px solid var(--wc-ink);
+  outline-offset: -2px;
 }
 .wc-duplicate,
 .wc-ledger-img {
@@ -980,3 +981,17 @@ dialog:has(.sheet)::backdrop {
 .garment-view .wash-state{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-block:6px}
 .garment-view .wash-state small{font-size:13px;color:var(--muted)}
 .garment-view:has(.wash-state) .garment-hero{height:clamp(215px,calc(100dvh - 476px),456px)}
+.wc-viewfinder .wc-switch{position:absolute;top:12px;right:12px;z-index:2;width:44px;height:44px;border:1px solid #fff6;border-radius:50%;background:#141517bf;color:white;display:grid;place-items:center}
+.wc-viewfinder .wc-switch svg{width:22px;height:22px}
+.wc-shot-review{position:absolute;inset:0;z-index:3;background:#202733;display:flex;flex-direction:column}
+.wc-shot-view{flex:1;min-height:0;width:100%;object-fit:contain}
+.wc-shot-review>div{flex:none;display:flex;justify-content:center;gap:8px;padding:8px}
+.wc-shot-advice{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 0;font-size:13px;color:var(--wc-muted)}
+.wc-shot-advice button{flex:none}
+@media(orientation:landscape) and (max-height:520px){
+  .intake-dialog .intake-panel.sheet:has(.wc-capture){width:min(100%,760px)}
+  .wc-capture{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) 216px;column-gap:14px;align-content:start}
+  .wc-capture .wc-viewfinder{grid-column:1;grid-row:1/span 6;aspect-ratio:auto;max-height:none;height:max(150px,calc(100dvh - 118px))}
+  .wc-capture>:not(.wc-viewfinder){grid-column:2;min-width:0}
+  .wc-capture .wc-shutterbar{padding:4px 0}
+}

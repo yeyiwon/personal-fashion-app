@@ -115,7 +115,7 @@ function DragSheet({title,children,onClose,onBack,registration,dismissible=true,
     if(!flow||!content)return;
     const measure=()=>{
       const padding=getComputedStyle(content);
-      const chrome=Array.from(panel.children).filter(el=>el!==content).reduce((sum,el)=>sum+(el as HTMLElement).offsetHeight,0);
+      const chrome=Array.from(panel.children).filter(el=>el!==content).reduce((sum,el)=>{const box=getComputedStyle(el);return sum+(el as HTMLElement).offsetHeight+(parseFloat(box.marginTop)||0)+(parseFloat(box.marginBottom)||0);},0);
       setNaturalHeight(Math.ceil(chrome+flow.offsetHeight+parseFloat(padding.paddingTop)+parseFloat(padding.paddingBottom)+2));
     };
     measure();const observer=new ResizeObserver(measure);

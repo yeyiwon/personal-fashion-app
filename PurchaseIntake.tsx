@@ -14,7 +14,7 @@ import {readLabel} from './readLabel';
 import { separatePhoto } from './photoTools';
 import { readReceiptMessage } from './receiptMessage';
 import { portableSha256 } from './images';
-import { CATEGORIES, type Category,type Garment } from './domain';
+import { CATEGORIES,categoryLabel, type Category,type Garment } from './domain';
 import { IMAGE_ACCEPT, localImageProcessor } from './images';
 import { addPurchaseGarment, addGarmentWithoutPhoto, addGarment } from './storage';
 import { GarmentPhoto, Icon, message, usePhoto } from './presentation';
@@ -341,7 +341,7 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
               >
                 <option value="" disabled>종류 선택</option>
                 {CATEGORIES.map((c) => (
-                  <option key={c}>{c}</option>
+                  <option key={c} value={c}>{categoryLabel(c)}</option>
                 ))}
               </Select>
             </label>

@@ -76,6 +76,8 @@ body:has(.intake-dialog) .bottom-navigation{display:none}
 .intake-form input:not([type=file]):not([type=checkbox]) {background:rgb(248 250 249 / .88);border:1px solid #60747748;min-height:48px;border-radius:14px}
 .product-capture .product-hero{width:100%;height:clamp(130px,24dvh,230px);object-fit:contain}
 .product-photo-choices>summary,.product-fields>summary{cursor:pointer;padding:12px 0;font-weight:550}
+.product-fields>summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;box-sizing:border-box}
+.product-fields[open]>summary svg{transform:rotate(180deg)}
 .product-photo-choices[open],.product-fields[open]{display:grid;gap:12px}
 .intake-form:has(.product-fields) .actions{display:grid;gap:8px}
 .product-capture .link-field label[hidden]{display:none}
@@ -101,3 +103,12 @@ body:has(.intake-dialog) .bottom-navigation{display:none}
 .intake-form .intake-palette-chip button{width:22px;height:22px;border:0;border-radius:50%;background:transparent;color:var(--secondary);cursor:pointer}
 /* The three save actions otherwise cover the fields while editing on short screens. */
 .intake-form:has(.product-fields[open]) .actions{position:static}
+.intake-form .intake-kinds{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
+.intake-dialog .intake-form .intake-kinds button{min-height:44px;padding:0 14px;display:inline-flex;align-items:center;gap:6px;border-radius:14px}
+.intake-kinds small{font:var(--type-caption);opacity:.72}
+.intake-dialog .intake-form .actions:has(button[value="temporary"]){grid-template-columns:1fr 1fr}
+.intake-dialog .intake-form .actions:has(button[value="temporary"])>:is(p,button[value="owned"]){grid-column:1/-1;margin:0}
+.intake-dialog .intake-form .actions>p{text-align:center}
+.intake-dialog .intake-form .mask-confirm{display:flex;align-items:center;gap:10px;min-height:44px;margin:6px 0;font:var(--type-button)}
+.intake-dialog .intake-form .mask-confirm input{flex:none;width:22px;height:22px;min-height:0;margin:0}
+.intake-form .actions:has(>p){background:linear-gradient(transparent,#f9f7f4 14px);padding-top:16px}

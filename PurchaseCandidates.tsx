@@ -8,7 +8,7 @@ import {useRef,useState,type FormEvent} from 'react';
 import {BottomSheet,Select} from './ui/choices';
 import {Button,TextField} from './ui/controls';
 import {useScopedState,useStudio,type PageProps,type StudioGarment} from './studio';
-import {CATEGORIES,WardrobeError,type Category} from './domain';
+import {CATEGORIES,categoryLabel,WardrobeError,type Category} from './domain';
 import {addGarment,addGarmentWithoutPhoto,listGarments,storedPhoto,updateGarment} from './storage';
 import {prepareImage,IMAGE_ACCEPT} from './images';
 import {smallPhoto} from './photoTools';
@@ -162,7 +162,7 @@ export default function PurchaseCandidates({go,add,onChoose,onLegacy,marked,coll
  <input type="file" hidden ref={file} accept={IMAGE_ACCEPT} onChange={e=>void photo(e.target.files?.[0])}/>
  <label>상품명<TextField required maxLength={80} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label>
  <label>상품 링크<TextField type="url" maxLength={2048} value={draft.url} onChange={e=>setDraft({...draft,url:e.target.value})}/></label>
- <div className="adaptive-fieldpair"><label>분류<Select value={draft.category} onValueChange={v=>setDraft({...draft,category:v as Category})}><option value="">선택</option>{CATEGORIES.map(v=><option key={v}>{v}</option>)}</Select></label>
+ <div className="adaptive-fieldpair"><label>분류<Select value={draft.category} onValueChange={v=>setDraft({...draft,category:v as Category})}><option value="">선택</option>{CATEGORIES.map(v=><option key={v} value={v}>{categoryLabel(v)}</option>)}</Select></label>
  <label>가격 (원)<TextField type="number" min="0" max="9999999999" value={draft.price} onChange={e=>setDraft({...draft,price:e.target.value})}/></label></div>
  <label>대표색<Select value={draft.color} onValueChange={color=>setDraft({...draft,color})}><option value="">미입력</option>{draft.color&&!swatches.some(s=>s.hex===draft.color)&&<option value={draft.color}>{fashionColor(draft.color).name}</option>}{swatches.map(s=><option key={s.name} value={s.hex}>{s.name}</option>)}</Select></label></>}
  <label>메모<TextField maxLength={400} value={draft.note} onChange={e=>setDraft({...draft,note:e.target.value})}/></label>

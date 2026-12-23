@@ -1,3 +1,4 @@
+import {categoryLabel} from './domain';
 import {canWear,unavailable} from "./availability.ts";
 import {licensedProduct} from './licensedProduct';
 import {useOpenShopping} from './agent/openShopping';
@@ -62,7 +63,7 @@ export default function GarmentDetail({go}:PageProps){
   return <article className="detail-view garment-view">
     {header&&mode==='personal'&&createPortal(<IconButton aria-label="의류 더보기" onClick={()=>setPanel('manage')}><PiDotsThreeBold/></IconButton>,header)}
     <figure className="garment-hero" data-shared-garment={item.id}><GarmentPhoto item={item} shared cutout/></figure>
-    <div className="garment-identity"><small>{item.category==='기타'?'소품':item.category}</small><div><h1>{item.name}</h1><span><i style={{background:item.color}}/>{color}</span></div>
+    <div className="garment-identity"><small>{categoryLabel(item.category)}</small><div><h1>{item.name}</h1><span><i style={{background:item.color}}/>{color}</span></div>
       <div className="garment-tags">{[item.material,fit,item.ownership && item.ownership!=='owned'?destinations[item.ownership]:(unavailable(item)||item.condition)].filter(Boolean).map(s=><small key={s}>{s}</small>)}</div></div>
     {(!item.ownership||item.ownership==='owned')&&<div className="wash-state">
       <small>{unavailable(item)?'오늘 추천에서 제외':'오늘 코디에 사용 가능'}</small>
