@@ -88,11 +88,10 @@ export function GarmentForm({
   const traits=autoAnalyze&&!edit?cutout?.traits:undefined;
   // A guess from the photo is offered first, never chosen for the person.
   const [aiCategory,setAiCategory]=useState<Category|null>(null);
-  // The on-device outline match is not offered: on real photos half of its guesses were wrong (docs/qa/release-readiness).
-  const photoCategory=!hasCategory&&cutout?aiCategory??undefined:undefined;
+  const guesses:Category[]=!cutout?[]:aiCategory?[aiCategory]:traits?.kinds??[];
   // A photo on its own: kind first, everything else is optional and stays folded.
   const photoFirst=productFlow&&!edit&&!manual&&draft.product?.match==='unidentified';
-  const photoStyle=raw.style===undefined?[traits?.pattern,traits?.category===(photoCategory??draft.category)?traits?.design:undefined].filter(Boolean).join(' · '):'';
+  const photoStyle=raw.style===undefined?[traits?.pattern,traits?.category===draft.category&&hasCategory?traits?.design:undefined].filter(Boolean).join(' · '):'';
   function acceptTraits(){
     setDraft(d=>({...d,style:photoStyle}));
   }
@@ -403,8 +402,8 @@ setAnalysis(touchedColor.current?'원본만 보관해요. 코디에 사용할 �
           </p>
         )}
         {photoFirst&&<div className="intake-kinds" role="group" aria-label="의류 종류">
-          {(photoCategory?[photoCategory,...CATEGORIES.filter(c=>c!==photoCategory)]:CATEGORIES).map(c=><Button key={c} type="button" variant={hasCategory&&draft.category===c?'primary':'secondary'}
-            aria-pressed={hasCategory&&draft.category===c} disabled={busy} onClick={()=>chooseCategory(c)}>{categoryLabel(c)}{c===photoCategory&&<small>추천</small>}</Button>)}
+          {[...guesses,...CATEGORIES.filter(c=>!guesses.includes(c))].map(c=><Button key={c} type="button" variant={hasCategory&&draft.category===c?'primary':'secondary'}
+            aria-pressed={hasCategory&&draft.category===c} disabled={busy} onClick={()=>chooseCategory(c)}>{categoryLabel(c)}{guesses.includes(c)&&<small>추천</small>}</Button>)}
         </div>}
         {photoStyle&&<Button variant="secondary" type="button" disabled={busy||needsApproval} onClick={acceptTraits}>
           {photoStyle} 적용하기

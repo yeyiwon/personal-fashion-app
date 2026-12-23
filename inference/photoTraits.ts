@@ -1,5 +1,6 @@
 import type {Category} from '../domain'
 import model from './outlineModel.json'
+import {predictKinds} from './kindModel'
 import {fabricPattern,outline,type Bounds} from './garmentFeatures'
 
 type Shape=NonNullable<ReturnType<typeof outline>>
@@ -21,7 +22,7 @@ export function photoTraits(data:Uint8ClampedArray,w:number,box:Bounds){
   if(!shape)return {}
   const category=predictShape(shape)
   const pattern=fabricPattern(data,w,box)
-  return {category,pattern,design:designFromShape(shape,category)}
+  return {kinds:predictKinds(data,w,box),category,pattern,design:designFromShape(shape,category)}
 }
 
 export function designFromShape(shape:Shape,category?:Category){

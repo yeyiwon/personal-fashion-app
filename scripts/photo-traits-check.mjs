@@ -18,6 +18,13 @@ try{
  assert.equal(designFromShape(rows.find(r=>r.slug==='skirt'),'하의'),'A라인')
  assert.equal(designFromShape(rows.find(r=>r.slug==='shirt'),'상의'),undefined)
  assert.equal(predictShape(rows[0],[rows[0],{...rows[0],category:'기타'}]),undefined)
+ const {suggestKinds,kindScores,predictKinds}=await server.ssrLoadModule('/inference/kindModel.ts')
+ assert.deepEqual(suggestKinds([.97,.01,.01,.01,0,0]),['상의'])
+ assert.deepEqual(suggestKinds([.6,.03,.35,.02,0,0]),['상의','아우터'],'a top that could be outerwear offers both')
+ assert.deepEqual(suggestKinds([.3,.05,.6,.05,0,0]),['아우터','상의'])
+ assert.deepEqual(suggestKinds([.35,.3,.25,.1,0,0]),[],'unsure stays silent')
+ assert.ok(Math.abs(kindScores(Array(532).fill(0)).reduce((a,b)=>a+b)-1)<1e-6)
+ assert.deepEqual(predictKinds(new Uint8ClampedArray(64*64*4),64,{left:0,top:0,right:9,bottom:9}),[],'too small to judge')
  const w=192,b={left:16,top:16,right:175,bottom:175}
  const blank=new Uint8ClampedArray(w*w*4)
  assert.deepEqual(photoTraits(blank,w,b),{})
