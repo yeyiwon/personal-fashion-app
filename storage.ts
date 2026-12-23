@@ -5,6 +5,8 @@ import {
   WardrobeError,
 } from './domain';
 import type { Garment, GarmentDraft, Outfit } from './domain';
+import { categoryLabel } from './domain';
+import { fashionColor } from './fashionColors';
 import { MAX_IMAGE_BYTES, MAX_IMAGE_PIXELS } from './images';
 import type { PreparedImage } from './images';
 
@@ -179,6 +181,14 @@ export async function listOutfits(): Promise<Outfit[]> {
     result(tx.objectStore('outfits').getAll()),
   );
   return rows.sort(byRecent);
+}
+
+/** The piece already registered with exactly this photo, if any. */
+export async function garmentWithPhoto(hash: string): Promise<Garment | undefined> {
+  return transaction(['garments', 'images'], 'readonly', async (tx) => {
+    const id = await result(tx.objectStore('images').index('hash').getKey(hash));
+    return id === undefined ? undefined : result<Garment | undefined>(tx.objectStore('garments').get(id));
+  });
 }
 
 export async function getImage(
@@ -391,7 +401,7 @@ export async function storedPhoto(id:string,photo?:Blob):Promise<Blob|null>{
   const row=await transaction(['profile'],'readonly',tx=>result(tx.objectStore('profile').get(id)));
   return row?.photo instanceof Blob?row.photo:null;
 }
-export async function replaceGarmentPhoto(id:string,image:PreparedImage) {
+export async function replaceGarmentPhoto(id:string,{palette,...image}:PreparedImage&{palette?:Garment['palette']}) {
   validatePrepared(image);
   const verifiedAlpha=image.maskStatus==='ready' ? await verifyDisplayPreview(image.preview) : undefined;
   return transaction(['garments','images'],'readwrite',async tx=>{
@@ -403,29 +413,34 @@ export async function replaceGarmentPhoto(id:string,image:PreparedImage) {
     const updated={...garment,updatedAt:new Date().toISOString()};
     delete updated.photoUnavailable;
     const prior=await result<ImageRecord|undefined>(images.get(id));
-    if(!garment.colorLocked && !garment.product?.colorName && prior?.color===garment.color)updated.color=image.color;
+    if(!garment.colorLocked && !garment.product?.colorName && prior?.color===garment.color){
+      updated.color=image.color;
+      if(palette?.length)updated.palette=palette;else delete updated.palette;
+      // A name made from the old photo's colour follows the new one; a name the person wrote stays.
+      const named=(color:string)=>fashionColor(color).name+' '+categoryLabel(garment.category);
+      if(garment.name===named(garment.color))updated.name=named(image.color);
+    }
     const capture=prior?.capture??(garment.product?.method==='photo'?prior?.original:undefined);
     await result(images.put({...image,verifiedAlpha,garmentId:id,...(capture?{capture}:{})}));
     await result(garments.put(updated));
   });
 }
+/** Deletes pieces in one transaction. Pieces still used by a saved look are kept and returned. */
+export async function deleteGarments(ids: readonly string[]): Promise<{ deleted: string[]; kept: string[] }> {
+  return transaction(['garments', 'images', 'outfits'], 'readwrite', async (tx) => {
+    const members = tx.objectStore('outfits').index('member');
+    const used = await Promise.all(ids.map((id) => result(members.count(id))));
+    const deleted = ids.filter((_, i) => !used[i]);
+    await Promise.all(deleted.flatMap((id) => [
+      result(tx.objectStore('garments').delete(id)),
+      result(tx.objectStore('images').delete(id)),
+    ]));
+    return { deleted, kept: ids.filter((_, i) => used[i]) };
+  });
+}
 export async function deleteGarment(id: string): Promise<void> {
-  await transaction(
-    ['garments', 'images', 'outfits'],
-    'readwrite',
-    async (tx) => {
-      if (await result(tx.objectStore('outfits').index('member').count(id))) {
-        throw new WardrobeError(
-          'IN_USE',
-          '저장한 코디에서 이 옷을 먼저 빼 주세요.',
-        );
-      }
-      await Promise.all([
-        result(tx.objectStore('garments').delete(id)),
-        result(tx.objectStore('images').delete(id)),
-      ]);
-    },
-  );
+  if ((await deleteGarments([id])).kept.length)
+    throw new WardrobeError('IN_USE', '저장한 코디에서 이 옷을 먼저 빼 주세요.');
 }
 
 /** Existence check and outfit write are serialized with garment deletion, including other tabs. */
@@ -556,11 +571,11 @@ export async function mergeBackup(
       const old = await result<ImageRecord | undefined>(
         imageStore.get(garment.id),
       );
-      if (old && old.hash !== image.hash)
-        throw new WardrobeError(
-          'DUPLICATE',
-          '같은 의류 ID의 사진이 서로 달라 복원을 취소했어요.',
-        );
+      // The photo was changed here after the backup: this device's version stays, the rest still restores.
+      if (old || (await result(garmentStore.getKey(garment.id))) !== undefined) {
+        mapped.set(garment.id, garment.id);
+        continue;
+      }
       const identical = await result(
         imageStore.index('hash').getKey(image.hash),
       );

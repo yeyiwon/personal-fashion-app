@@ -6,6 +6,7 @@ const actions = [
   ['register', '새로운 옷 등록', 'plus'],
   ['direct', '직접 코디', 'closet'],
   ['wardrobe-analysis', '옷장 분석', 'grid'],
+  ['clear', '여러 벌 삭제', 'delete'],
 ] as const;
 
 // One playhead for the outline, labels and the fixed-strength background blur.
@@ -23,7 +24,7 @@ const collapse: Keyframe[] = [
   {offset:1, '--pocket-shape':'0', '--pocket-ink':'0', '--pocket-frost':'0'},
 ];
 
-export default function WardrobeTools({choose}: {choose:(key:string)=>void}) {
+export default function WardrobeTools({choose,hide=[]}: {choose:(key:string)=>void;hide?:string[]}) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -123,7 +124,7 @@ export default function WardrobeTools({choose}: {choose:(key:string)=>void}) {
       </button>
       <div className="pocket-actions" id={menuId} role="group" aria-label="옷장 도구 선택"
         ref={group} inert={!open} aria-hidden={!open}>
-        <div ref={content}>{actions.map(([key,label,icon]) => <button type="button" key={key}
+        <div ref={content}>{actions.filter(([key])=>!hide.includes(key)).map(([key,label,icon]) => <button type="button" key={key}
           onClick={() => {close(); choose(key);}}><Icon name={icon} size={19}/><span>{label}</span></button>)}</div>
       </div>
     </div>

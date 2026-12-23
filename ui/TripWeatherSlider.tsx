@@ -7,7 +7,9 @@ import {MorphingSelection} from './MorphingSegmentedControl';
 export function TripWeatherSlider({trip,date,select}:{trip:Journey;date:string;select:(day:string)=>void}){
   const dates=useMemo(()=>Array.from({length:tripLength(trip.start,trip.end)},(_,i)=>shiftDate(trip.start,i)),[trip.start,trip.end]);
   const drag=useRef<{x:number;left:number;id:number}|null>(null),moved=useRef(false);
-  return <div className="journey-days" role="group" aria-label="여행 날짜"
+  // Without any forecast a row of dashes says nothing: show the dates only.
+  const bare=!trip.climateRange&&!dates.some(d=>trip.forecast?.[d]);
+  return <div className="journey-days" data-bare={bare||undefined} role="group" aria-label="여행 날짜"
     onKeyDown={e=>{
       const step=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
       if(!step)return;
@@ -34,8 +36,8 @@ export function TripWeatherSlider({trip,date,select}:{trip:Journey;date:string;s
       const f=trip.forecast?.[d],r=f?.day??f?.night,climate=trip.climateRange?.[d];
       const parts=dayParts(d),label=parts.date+' '+parts.weekday;
       return <button type="button" key={d} data-segment={d} aria-pressed={date===d} aria-label={label+(f?' · 예보 '+f.high+'도 / '+f.low+'도':climate?' · 과거 기후':' · 예보 없음')} onClick={()=>select(d)}>
-        <b>{parts.date}<em>{parts.short}</em></b><span className="journey-sky">{r?<WeatherArt reading={r}/>:<span aria-hidden="true">—</span>}</span>
-        <small>{f?f.high+'° / '+f.low+'°':climate?'과거 기후':'미제공'}</small>
+        <b>{parts.date}<em>{parts.short}</em></b>{!bare&&<><span className="journey-sky">{r?<WeatherArt reading={r}/>:<span aria-hidden="true">—</span>}</span>
+        <small>{f?f.high+'° / '+f.low+'°':climate?'과거 기후':'미제공'}</small></>}
       </button>;
     })}
   </div>;

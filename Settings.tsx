@@ -384,7 +384,7 @@ function DataSettings({ inline = false }: { inline?: boolean }) {
         <h2>옷장 백업</h2>
         <BackupState mode={mode}/>
         <p>
-          등록한 옷, 코디, 원본 사진과 취향·기억·착장 기록을 JSON으로 보관해요. 신체 치수는 포함하지 않아요. 원본 사진에는 촬영
+          등록한 옷, 코디, 원본 사진과 취향·기억, 착장 기록, 여행·캘린더 계획, 위시리스트를 JSON으로 보관해요. 신체 치수는 포함하지 않아요. 원본 사진에는 촬영
           위치 등 메타데이터가 포함될 수 있어요.
         </p>
         {mode === 'personal' ? (
@@ -442,8 +442,7 @@ function DataSettings({ inline = false }: { inline?: boolean }) {
               }}
             />
             <p className="settings-hint">
-              기존 의류와 중복 사진은 유지하고 새 항목만 추가해요. 가져오기 최대
-              192MB.
+              기존 의류와 중복 사진은 유지하고 새 항목만 추가해요.
             </p>
           </>
         ) : (

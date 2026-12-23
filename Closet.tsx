@@ -1,5 +1,7 @@
 import PurchaseCandidates,{useWishlistCollection} from './PurchaseCandidates';
 import { Button, Disclosure, SegmentedControl } from "./ui/controls";
+import { BottomSheet } from './ui/choices';
+import { deleteGarments } from './storage';
 
 import WardrobeAnalysis from './WardrobeAnalysis';
 import WardrobeTools from './ui/WardrobeTools';
@@ -13,7 +15,7 @@ import MorphBar from './ui/MorphBar';
 import { fly, settleFlights, sharedGroup } from './core/interaction/dom';
 import GarmentDetail from './GarmentDetail';
 
-import { GarmentPhoto, Icon } from './presentation';
+import { GarmentPhoto, Icon, message } from './presentation';
 import { useStudio,useScopedState, testWardrobe, type PageProps } from './studio';
 import OutfitCanvas, { SavedOutfits } from './OutfitCanvas';
 import { WardrobeWorkspace, type WorkspaceStage } from './ui/WardrobeWorkspace';
@@ -104,9 +106,23 @@ function Recognition({ page, go }: PageProps) {
 import {GarmentActions,GarmentInline} from './ui/GarmentActions';
 import type {StudioGarment} from './studio';
 function Shelf({ page, go }: PageProps) {
-  const { garments, stylingGarments, mode, setMode,setSelectedIds,setEditLookId,notify } = useStudio();
+  const { garments, stylingGarments, mode, setMode,setSelectedIds,setEditLookId,notify,outfits,refresh } = useStudio();
   const wishlist=useWishlistCollection();
   const [picked,setPicked]=useScopedState<string[]|null>('closet.composeSelection',null);
+  // The same selection bar gathers pieces for a look or for deletion.
+  const [clearing,setClearing]=useState(false),[confirming,setConfirming]=useState(false),[deleting,setDeleting]=useState(false),[failure,setFailure]=useState('');
+  useEffect(()=>{if(!picked)setClearing(false);},[picked]);
+  const inLook=new Set(outfits.flatMap(o=>o.garmentIds)),keeping=(picked??[]).filter(id=>inLook.has(id)).length;
+  async function clear(){
+    if(!picked||deleting)return;
+    setDeleting(true);setFailure('');
+    try{const {deleted,kept}=await deleteGarments(picked);
+      setSelectedIds(ids=>ids.filter(id=>!deleted.includes(id)));
+      setWorkspace(old=>{const ids=old?.ids.filter(id=>!deleted.includes(id))??[];return old&&ids.length?{...old,ids}:null;});
+      await refresh();setConfirming(false);setPicked(null);
+      notify(deleted.length+'벌을 삭제했어요.'+(kept.length?' 저장한 코디에 있는 '+kept.length+'벌은 남겨 뒀어요.':''));
+    }catch(e){setFailure(message(e));}finally{setDeleting(false);}
+  }
   const [tools,setTools]=useState<{item:StudioGarment;anchor:HTMLButtonElement}|null>(null);
   const stackRef=useRef<HTMLSpanElement>(null),reducedMotion=useReducedMotion();
   const [inline,setInline]=useState('');
@@ -189,9 +205,10 @@ function Shelf({ page, go }: PageProps) {
             {mode==='sample'?'샘플 · ':''}{wish?wishlist.items.length:empty?0:garments.length}벌
           </p>
         </div>
-        <WardrobeTools choose={key=>{
+        <WardrobeTools hide={wish||empty||mode!=='personal'?['clear']:undefined} choose={key=>{
           if(key==='register')setRegister(true);
-          else if(key==='direct'&&(wish||!empty))setPicked(old=>old??[]);
+          else if(key==='direct'&&(wish||!empty)){setClearing(false);setPicked(old=>old??[]);}
+          else if(key==='clear'){setWorkspace(null);setPicked([]);setClearing(true);}
           else go(key);
         }}/>
       </div>
@@ -238,7 +255,7 @@ function Shelf({ page, go }: PageProps) {
         transition={{type:'spring',stiffness:420,damping:36}} data-count={picked.length}>
         {/* One liquid control: empty = a single pill; with picks the cancel drop splits off on the left and the ink
             "코디하기" drop swells out on the right (core/shape). Buttons ride the same springs as the form. */}
-        <MorphBar label="코디할 옷 선택" segments={W=>{
+        <MorphBar label={clearing?'삭제할 옷 선택':'코디할 옷 선택'} segments={W=>{
           const n=picked.length,ids=picked;
           return [
             {key:'cancel',layer:'light',x:0,w:64,as:'button',label:'선택 취소',onClick:()=>setPicked(null),content:<span className="seg-text">취소</span>},
@@ -246,13 +263,19 @@ function Shelf({ page, go }: PageProps) {
               <span className="compose-stack" ref={stackRef} aria-hidden="true">{ids.slice(-3).map((id,i,arr)=>{const g=garments.find(x=>x.id===id)??stylingGarments.find(x=>x.id===id);return g&&<motion.span key={id} layout className="compose-thumb" data-thumb={id}
                 style={{zIndex:i}} initial={{scale:.4,opacity:0}} animate={{scale:1,opacity:1}} transition={{type:'spring',stiffness:520,damping:34}}>
                 <GarmentPhoto item={g} cutout/>{i===arr.length-1&&n>3&&<small>+{n-3}</small>}</motion.span>;})}</span>
-              <span aria-live="polite" className="compose-count">{n?<><RollingNumber value={n}/>벌</>:'코디할 옷을 골라 주세요'}</span></span>},
-            {key:'go',layer:'ink',x:n?W-118:W-60,w:n?118:56,weight:n?1:0,as:'button',label:n+'벌로 코디하기',onClick:()=>{
+              <span aria-live="polite" className="compose-count">{n?<><RollingNumber value={n}/>벌</>:clearing?'삭제할 옷을 골라 주세요':'코디할 옷을 골라 주세요'}</span></span>},
+            {key:'go',layer:'ink',x:n?W-118:W-60,w:n?118:56,weight:n?1:0,as:'button',label:clearing?n+'벌 삭제':n+'벌로 코디하기',onClick:()=>{
+              if(clearing){setFailure('');setConfirming(true);return;}
               const pairs=ids.map(id=>({id,el:stackRef.current?.querySelector<HTMLElement>(`[data-thumb="${CSS.escape(id)}"]`)??document.querySelector<HTMLElement>(`.route-layer:not([hidden]) [data-piece-id="${CSS.escape(id)}"]`)}));
               sharedGroup(pairs,'look',()=>{setEditLookId(null);setSelectedIds(ids);setPicked(null);go('direct');});
-            },content:<span className="seg-text">코디하기</span>},
+            },content:<span className="seg-text">{clearing?'삭제':'코디하기'}</span>},
           ];}}/>
       </motion.div>}</AnimatePresence>,document.getElementById('root')??document.body)}
+      {confirming&&picked&&<BottomSheet title={picked.length+'벌을 삭제할까요?'} dismissible={!deleting} onClose={()=>setConfirming(false)}>
+        <p>{keeping===picked.length?'고른 옷이 모두 저장한 코디에 들어 있어요. 코디에서 먼저 빼 주세요.':'사진과 정보가 이 기기에서 지워지고 되돌릴 수 없어요.'+(keeping?' 저장한 코디에 들어 있는 '+keeping+'벌은 남겨 둬요.':'')}</p>
+        {failure&&<p role="alert">{failure}</p>}
+        <div className="photo-actions"><Button disabled={deleting} onClick={()=>setConfirming(false)}>취소</Button><Button variant="primary" disabled={deleting||keeping===picked.length} busy={deleting} onClick={()=>void clear()}>{keeping===picked.length?'삭제하기':picked.length-keeping+'벌 삭제하기'}</Button></div>
+      </BottomSheet>}
       {(register || deepLink) && <RegistrationSheet destination={wish?'candidate':'owned'} go={go} initialMethod={page==='purchase-link'?'link':undefined} camera={page==="camera"} onClose={()=>{setRegister(false);if(deepLink)go("closet");}}/>}
     </div>
   );

@@ -19,7 +19,8 @@ import {destinations} from './productEvidence';
 import {fashionColor} from './fashionColors';
 
 export default function GarmentDetail({go}:PageProps){
-  const {stylingGarments,garments,mode,activeGarmentId,setSelectedIds,refresh,notify}=useStudio();
+  const {stylingGarments,garments,outfits,mode,activeGarmentId,setSelectedIds,refresh,notify}=useStudio();
+  const [,setStack]=useScopedState('look.stackSelection','');
   const [washing,setWashing]=useScopedState<string[]>('laundry',[]);
   const style=useGarmentStyling(go);
   const shop=useOpenShopping(go);
@@ -27,7 +28,7 @@ export default function GarmentDetail({go}:PageProps){
   const item=stylingGarments.find(g=>g.id===activeGarmentId)??garments[0];
   const [panel,setPanel]=useState<''|'manage'|'edit'|'photo'|'delete'>('');
   const [header,setHeader]=useState<HTMLElement|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
-  const [draft,setDraft]=useState<PreparedImage|null>(null),preview=usePhoto(draft?.preview??null);
+  const [draft,setDraft]=useState<PreparedImage&{palette?:typeof item.palette}|null>(null),preview=usePhoto(draft?.preview??null);
   const [maskReview,setMaskReview]=useState<'required'|'confirmed'|null>(null);
   const preparing=useRef<AbortController|null>(null);
   useLayoutEffect(()=>setHeader(document.getElementById('garment-header-tools')),[]);
@@ -40,6 +41,7 @@ export default function GarmentDetail({go}:PageProps){
   const color=fashionColor(item.color,item).name;
   const fit=item.style?.match(/(?:슬림|레귤러|오버|루즈)\s?핏/)?.[0];
   const purchase=item.purchase;
+  const looks=outfits.filter(o=>o.garmentIds.includes(selected.id));
   function close(){if(!busy){setPanel('');setError('');setDraft(null);}}
   async function photo(file:File){
     preparing.current?.abort();const controller=new AbortController();preparing.current=controller;
@@ -48,7 +50,7 @@ export default function GarmentDetail({go}:PageProps){
       const matte=await separatePhoto(image.original,controller.signal,selected.category==='가방');
       controller.signal.throwIfAborted();
       setMaskReview(matte.needsReview?'required':null);
-      setDraft({...image,preview:matte.preview,color:matte.color,maskStatus:'ready'});
+      setDraft({...image,preview:matte.preview,color:matte.color,palette:matte.palette,maskStatus:'ready'});
     }catch(e){if(!controller.signal.aborted)setError(message(e));}finally{if(!controller.signal.aborted)setBusy(false);}
   }
   async function save(remove:boolean){
@@ -87,6 +89,6 @@ export default function GarmentDetail({go}:PageProps){
     {panel==='manage'&&<BottomSheet title="의류 관리" onClose={close}>{([['edit','의류 정보 수정','edit'],['photo','사진 변경','camera'],['delete','의류 삭제','delete']] as const).map(([p,label,icon])=><ListRow key={p} label={label} icon={<Icon name={icon}/>} open={()=>setPanel(p)}/>)}</BottomSheet>}
     {panel==='edit'&&<GarmentForm files={[]} edit={item} onClose={close} onSaved={()=>{void refresh();setPanel('');notify('변경사항을 저장했어요.');}}/>}
     {panel==='photo'&&<BottomSheet title="사진 변경" editing dismissible={!busy} onClose={close}><div className="photo-review">{preview?<img src={preview} alt="변경할 의류 사진"/>:<GarmentPhoto item={item} cutout/>}</div><PhotoActions choose={photo} disabled={busy}/>{draft&&maskReview&&<label className="mask-confirm"><input type="checkbox" checked={maskReview==='confirmed'} onChange={e=>setMaskReview(e.target.checked?'confirmed':'required')}/>사람이나 주변 물체 없이 옷만 남았어요</label>}{error&&<p role="alert">{error}</p>}<Button variant="primary" disabled={busy||!draft||maskReview==='required'} onClick={()=>void save(false)}>{busy?'사진 처리 중':'사진 저장'}</Button></BottomSheet>}
-    {panel==='delete'&&<BottomSheet title="이 의류를 삭제할까요?" dismissible={!busy} onClose={close}><p>{item.name}의 사진과 정보가 삭제돼요.</p>{error&&<p role="alert">{error}</p>}<div className="photo-actions"><Button disabled={busy} onClick={close}>취소</Button><Button variant="primary" disabled={busy} onClick={()=>void save(true)}>삭제하기</Button></div></BottomSheet>}
+    {panel==='delete'&&<BottomSheet title="이 의류를 삭제할까요?" dismissible={!busy} onClose={close}><p>{looks.length?'저장한 코디 '+looks.length+'개에 들어 있어요. 코디에서 이 옷을 빼거나 코디를 지운 다음 삭제할 수 있어요.':item.name+'의 사진과 정보가 이 기기에서 지워지고 되돌릴 수 없어요.'}</p>{error&&<p role="alert">{error}</p>}<div className="photo-actions"><Button disabled={busy} onClick={close}>취소</Button>{looks.length?<Button variant="primary" onClick={()=>{setStack(looks[0]!.id);setPanel('');go('saved');}}>저장한 코디 보기</Button>:<Button variant="primary" disabled={busy} onClick={()=>void save(true)}>삭제하기</Button>}</div></BottomSheet>}
   </article>;
 }

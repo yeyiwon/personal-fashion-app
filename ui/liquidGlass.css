@@ -251,3 +251,6 @@ html:not([data-optics=a]) body #root .route-layer:not([hidden])>.space{animation
 @media (prefers-reduced-motion:reduce){
   html:not([data-optics=a]) body #root .route-layer:not([hidden])>:is(.page-frame,.space){animation:none}
 }
+
+/* A message sits above the round chat button instead of running under it. */
+body:has(.context-chat .context-entry:not([data-reading])):not(:has(.space)) .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}

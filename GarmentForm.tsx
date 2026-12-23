@@ -26,7 +26,7 @@ import { type PreparedImage, localImageProcessor } from './images';
 import { separatePhoto, separatePhotoOnce } from './photoTools';
 import { fashionColor, swatches } from './fashionColors';
 import { suggestCategory } from './stylistActions';
-import { addGarment, updateGarment, listGarments, getImage, addGarmentWithoutPhoto } from './storage';
+import { addGarment, updateGarment, listGarments, garmentWithPhoto, getImage, addGarmentWithoutPhoto } from './storage';
 import { Sheet, Icon, usePhoto, message, GarmentPhoto } from './presentation';
 
 export function GarmentForm({
@@ -194,6 +194,13 @@ export function GarmentForm({
     void removeBackground(prepared);
     return ()=>{if(masking.current){masking.current.abort();masking.current=null;setSeparating(false);setAnalysis('');}};
   },[prepared,edit,manual]);
+  // Say so as soon as the photo is read, not after the form is filled in.
+  useEffect(()=>{
+    if(edit||manual||!prepared)return;
+    let live=true;
+    void garmentWithPhoto(prepared.hash).then(old=>{if(live&&old)setDuplicate(old);}).catch(()=>{});
+    return ()=>{live=false;};
+  },[prepared,edit,manual]);
   const needsReferenceColor=draft.product?.match==='reference' && !draft.color;
   const needsApproval=!!cutout?.needsReview&&!approved;
   const next = () => {
@@ -338,9 +345,9 @@ export function GarmentForm({
           ))}
         </Disclosure>
   </>;
-  const blocked=separating?'':needsApproval?'옷만 남았는지 확인하면 저장할 수 있어요.':!hasCategory?'종류를 골라 주세요.'
+  const blocked=duplicate?'같은 사진으로 등록한 옷이 이미 있어요.':separating?'':needsApproval?'옷만 남았는지 확인하면 저장할 수 있어요.':!hasCategory?'종류를 골라 주세요.'
     :needsReferenceColor||((manual||maskFailed)&&!draft.color)?'대표색을 골라 주세요.':!draft.name.trim()?'이름을 적어 주세요.':'';
-  const cannotSave=separating || needsReferenceColor || needsApproval || !hasCategory || !draft.name.trim() || (!edit && (manual ? !draft.color : (!prepared || (!cutout && (!maskFailed || !draft.color)))));
+  const cannotSave=separating || !!duplicate || needsReferenceColor || needsApproval || !hasCategory || !draft.name.trim() || (!edit && (manual ? !draft.color : (!prepared || (!cutout && (!maskFailed || !draft.color)))));
   const content = <>
       {!edit && files.length > 1 && (
         <p className="small">
@@ -416,7 +423,7 @@ setAnalysis(touchedColor.current?'원본만 보관해요. 코디에 사용할 �
         </Button>}
         {traits&&raw.style&&<p className="wc-form-note">스타일 · {raw.style}</p>}
         {!!hints.length&&<p className="wc-form-note" role="status">자동 분류 · {hints.map(categoryLabel).join(' · ')}<br/>저장 전에 확인해 주세요.</p>}
-        {productFlow&&(!photoFirst||hasCategory)&&<strong className="intake-name" key={draft.category+(draft.color??'')}>{draft.color&&<i aria-hidden="true" style={{background:draft.color}}/>}{draft.name||'상품 정보'}</strong>}
+        {productFlow&&!separating&&(!photoFirst||hasCategory)&&<strong className="intake-name" key={draft.category+(draft.color??'')}>{draft.color&&<i aria-hidden="true" style={{background:draft.color}}/>}{draft.name||'상품 정보'}</strong>}
         {productFlow?<details className="product-fields" key={initial?.product?.url} open={(photoFirst?maskFailed&&!draft.color:!initial?.name||!initial.category||(manual&&!initial.color))||undefined}><summary>이름·색·소재 수정<Icon name="down" size={15}/></summary>{fields}</details>:fields}
         {(error || maskFailed || cutout?.needsReview) && !edit && !onChooseImage && queuedFile && <PhotoPicker
           label="다른 사진으로 다시 시도"

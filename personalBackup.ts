@@ -2,11 +2,12 @@
 // inputs and corrections. Body measurements and photos are not part of this section.
 // Restore merges and never overwrites: lists are unioned, maps keep the values already on this device.
 export const PERSONAL_KEYS = ['agent.notes', 'agent.omittedMemories', 'agent.memoryMeta', 'agent.favorites', 'agent.manual',
-  'look.wear', 'look.feedback', 'look.preferences', 'taste.events', 'taste.suppressed'] as const;
+  'look.wear', 'look.feedback', 'look.preferences', 'taste.events', 'taste.suppressed',
+  'look.plans', 'look.journeys', 'look-layouts', 'purchase.candidates', 'laundry'] as const;
 type Key = (typeof PERSONAL_KEYS)[number];
 export type PersonalSection = Partial<Record<Key, unknown>>;
 
-const MAX_BYTES = 2 * 1024 * 1024;
+const MAX_BYTES = 10 * 1024 * 1024; // everything a browser's localStorage can hold
 const storageKey = (prefix: string, mode: string, key: string) => prefix + mode + '.' + key;
 
 export function collectPersonal(prefix: string, mode: string, storage: Pick<Storage, 'getItem'> = localStorage): PersonalSection {
@@ -23,7 +24,9 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 function union(current: unknown, incoming: unknown) {
   const base = Array.isArray(current) ? current : [];
   if (!Array.isArray(incoming)) return base;
-  return [...base, ...incoming.filter(x => !base.some(y => same(x, y)))];
+  // A trip or wishlist row edited on this device keeps its own version.
+  const id = (x: unknown) => (x as { id?: unknown } | null)?.id;
+  return [...base, ...incoming.filter(x => !base.some(y => (id(x) !== undefined && id(x) === id(y)) || same(x, y)))];
 }
 function keepExisting(current: unknown, incoming: unknown) {
   const base = current && typeof current === 'object' && !Array.isArray(current) ? current as Record<string, unknown> : {};
