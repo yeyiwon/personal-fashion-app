@@ -36,7 +36,7 @@ ContextChat ─ send()
        └─ 그 외 → STEP 02 conversationAgent 규칙 답변
 ```
 
-- **런타임 목록** `agent/llm/runtimes.ts`: Mac Foundation Models(dev 서버) → Mac 로컬 OpenAI 호환(기본 `127.0.0.1:11434`, `qwen3:4b`) → 외부 프록시(동의 시). 설정 키 `agent.localModel`, `agent.externalConsent`(기본 false).
+- **런타임 목록** `agent/llm/runtimes.ts`: Mac Foundation Models(dev 서버) → Mac 로컬 OpenAI 호환(기본 `127.0.0.1:11434`, 설치된 순서대로 `qwen3-vl:8b-instruct` → `qwen3:8b` → `qwen3:4b`. 셋 다 없으면 연결 안 됨으로 처리) → 외부 프록시(동의 시). 설정 키 `agent.localModel`, `agent.externalConsent`(기본 false).
 - **서버 프록시** `api/llm/[...route].js`: `LLM_BASE_URL`·`LLM_API_KEY`·`LLM_MODEL` 환경변수가 모두 있을 때만 켜진다. 키는 서버에만 있고, 요청에 `X-Bello-Consent: external` 헤더가 없으면 403. 모델은 서버가 정한다(클라이언트가 보낸 모델명 무시). 재시도·다른 공급자 폴백 없음. 본문은 로그에 남기지 않고 크기·시간만 남긴다. 클라이언트 어댑터는 `/api/llm` 외의 외부 URL을 거부한다.
 - **컨텍스트 길이**: 모델에는 짧은 브리프(화면·선택한 옷·현재 코디·고정·여행 날짜·날씨 출처)만 보낸다. 옷장 전체는 보내지 않고 도구로 필요한 만큼 읽는다. 이전 대화는 토큰 추정치 1,200 안에서 최근 것부터.
 - **요청 ID·Revision**: 요청마다 ID와 시작 시점 revision을 잡는다. 답이 왔을 때 화면 revision이 달라졌으면 적용하지 않고 그렇게 말한다.
@@ -69,12 +69,14 @@ ContextChat ─ send()
 
 해석: step03 100%는 규칙 플래너를 이 세트에 맞춰 넓혔기 때문이라 일반화 근거가 아니다. 처음 보는 말투(holdout)에서는 50%다. 대신 **안전 불변조건(고정·없는 옷·무승인 저장/적용·가격·날씨·삭제 주장)은 모든 세트에서 위반 0**이다. 자연스러운 이해 90% 목표는 실제 모델로만 확인할 수 있다.
 
+2026-12-23 실제 로컬 모델 결과는 `docs/qa/phase2-verification.md` §1.
+
 Mac에서 실행:
 
 ```sh
-ollama pull qwen3:4b
-node scripts/agent-eval.mjs --suite=step03  --adapter=openai --base=http://127.0.0.1:11434/v1 --model=qwen3:4b --out=/tmp/qwen-step03.json
-node scripts/agent-eval.mjs --suite=holdout --adapter=openai --base=http://127.0.0.1:11434/v1 --model=qwen3:4b
+ollama list   # 설치된 모델 확인, 아래 --model에 그 이름을 쓴다
+node scripts/agent-eval.mjs --suite=step03  --adapter=hybrid --base=http://127.0.0.1:11434/v1 --model=qwen3-vl:8b-instruct --out=/tmp/qwen-step03.json
+node scripts/agent-eval.mjs --suite=holdout --adapter=hybrid --base=http://127.0.0.1:11434/v1 --model=qwen3-vl:8b-instruct
 npm run dev:local   # 다른 창
 node scripts/agent-eval.mjs --suite=step03  --adapter=apple --base=http://127.0.0.1:5188
 ```

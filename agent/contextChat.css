@@ -167,7 +167,7 @@ body #root#root .context-chat .context-peek[data-has-answer]{background-color:#f
 .context-latest[data-block] .block-outfit .look-thumbnail{height:clamp(150px,24dvh,230px)}
 @media(prefers-reduced-motion:no-preference){
   [data-arrive] .answer-block{animation:block-open .32s cubic-bezier(.22,1,.36,1) both}
-  [data-arrive] .look-thumbnail>[data-piece-id]{animation:piece-join .56s cubic-bezier(.34,1.2,.5,1) both;animation-delay:calc(90ms + var(--n,0)*55ms)}
+  [data-arrive] .look-thumbnail>[data-piece-id]{animation:piece-join .42s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(40ms + var(--n,0)*30ms)}
   [data-arrive] .look-thumbnail>:nth-child(1){--n:0;--from:-26px 10px}
   [data-arrive] .look-thumbnail>:nth-child(2){--n:1;--from:24px 14px}
   [data-arrive] .look-thumbnail>:nth-child(3){--n:2;--from:-18px 26px}
@@ -184,7 +184,7 @@ body #root#root .context-chat .context-peek[data-has-answer]{background-color:#f
   [data-arrive] .palette-pairs li:nth-child(n+4)>button>i{animation-delay:90ms}
   .map-rows path{animation:thread-draw .42s cubic-bezier(.22,1,.36,1) both}
   .look-editor-swap,.wear-look,.map-focus{animation:block-rise .22s cubic-bezier(.22,1,.36,1) both}
-  [data-arrive] .block-wear .wear-bar::after{animation:bar-grow .6s cubic-bezier(.22,1,.36,1) .22s both;transform-origin:0 50%}
+  [data-arrive] .block-wear .wear-bar::after{animation:bar-grow .42s cubic-bezier(.22,1,.36,1) .12s both;transform-origin:0 50%}
 }
 @keyframes block-open{from{opacity:0;translate:0 8px}}
 @keyframes block-rise{from{opacity:0;translate:0 10px}}

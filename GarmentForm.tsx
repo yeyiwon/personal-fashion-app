@@ -80,7 +80,7 @@ export function GarmentForm({
   const [personalize]=useScopedState('agent.personalize',true);
   // Camera and album file names say nothing about the garment; name it by color and kind until the person types one.
   const [touchedName,setTouchedName]=useState(!!edit);
-  const fileNamed=!touchedName&&!initial?.name&&/^(?:촬영 의류|옷장|사진|스캔|img|dsc|pxl|image|photo|screenshot|[\d_\-. ]+$|[0-9a-f-]{20,}$)/i.test(raw.name);
+  const fileNamed=!touchedName&&!initial?.name&&/^(?:촬영 의류|옷장|사진|스캔|img|dsc|pxl|image|photo|screenshot|[\d_\-. ]+$|[0-9a-f-]{20,}$|[^\s가-힣]+$)/i.test(raw.name);
   const touchedTags=useRef({material:false,season:false});
   const {draft,category:tagCategory,hints}=useMemo(()=>{
     if(edit||!autoAnalyze)return {draft:raw,category:undefined,hints:[]};

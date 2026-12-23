@@ -12,14 +12,14 @@
 | 운영 배포 | `dpl_2aA53Low7D6QsKsZK9YLQqcp6NLe` → `main` `f3beb3d` (2026-12-15 품질 수정 3건 + 채팅 점·페이지 도트·당겨서 새로고침) |
 | 롤백 지점 | `dpl_5Q9bdrmwasGQGLxxyAsqkLESYapQ` → `54554a6` (f3beb3d 직전 운영) |
 | Preview 대기 | `codex/bello-scan`: 모션 레퍼런스(`fb3817b`) + 스타일링 대표 화면(아래 12-17 기록). 운영 반영은 사용자 승인 후 |
-| Preview 대기 | `polish/release-readiness`(`codex/bello-scan` 기반, Preview 검수 대기): 카메라·사진 등록 흐름·가로 화면·종류 추천. 운영 반영은 사용자 승인 후. 아래 12-23 기록 |
+| Preview 대기 | `polish/release-readiness`(`codex/bello-scan` 기반, Preview 검수 대기): 카메라·사진 등록 흐름·가로 화면·종류 추천·완성도 2단계. 운영 반영은 사용자 승인 후. 아래 12-23 기록 |
 | main | `feature/on-device-vision-runtime`와 같음 (… → STEP 04 → STEP 05) |
 | 운영 미반영 브랜치 | `poc/native-capacitor` `5d20747`(네이티브 PoC). STEP 05 Preview 브랜치 `feature/on-device-vision-runtime`은 iPhone 검증용으로 유지 |
 | 미커밋 | `docs/qa/spatial-product/step06/destination.jpg`(사용자 결정 전까지 그대로), `ios/`(네이티브 PoC 빌드 산출물, 커밋하지 않음) |
 
 ## 미해결과 미검증
 
-- **미검증**: 실제 iPhone Safari·실기기, 실제 LLM(Mac 미연결), 개인 옷장 실데이터.
+- **미검증**: 실제 iPhone Safari·실기기(실제 LLM은 Mac 로컬에서만 확인, `docs/qa/phase2-verification.md`), 개인 옷장 실데이터.
 - **학습 효과**: 취향 학습·개인화 추천 품질은 시뮬레이션으로만 확인. 사용 데이터(수락·교체·저장·착장, `taste.events`, `bello.ai.usage`)가 쌓이면 실제 수락률·수정 횟수·만족도로 검증하고 가중치를 보정한다.
 - **성능 (STEP 09로 이관)**: 작업 공간을 열 때 긴 프레임. 6배 CPU 제한에서 50ms 초과 프레임 7~10개(작업 공간 열기+AI 추천+스크롤, 약 300프레임). STEP 04 이전 커밋과 같은 수준이라 기존 문제다. STEP 09에서 shared-element FLIP·코디 계산 분리(Worker)·레이어 수를 집중 최적화한다. 심각한 저하가 보이면 즉시 수정한다.
 - **STEP 05 결정 (2026-12-07 사용자 승인)**: U2NETP FP32 320 유지, FP16·INT8 미채택(벤치마크 근거).
@@ -45,6 +45,17 @@
 5. 비전 후속: 실사진 정답 세트, WebGPU 실기기 측정, Mac 로컬 FashionSigLIP 일괄 임베딩, OCR을 런타임 라우터·프로파일러에 연결.
 
 ## 작업 기록
+
+### 2026-12-23 · 완성도 2단계 (`polish/release-readiness`, Preview 검수 대기)
+- 목적: 디자인 정밀도, 의도별 생성형 UI, 의류 인식 검증, 모션 재평가. 수치와 측정 조건은 모두 `docs/qa/phase2-verification.md`.
+- AI: 설치된 로컬 모델만 선택(`agent/llm/adapters.ts`, `runtimes.ts`), 규칙 답과 AI 답 표시 구분, 규칙이 답할 수 있으면 먼저 답한다(`agent/ContextChat.tsx`).
+- 생성형 UI: `agent/InsightBlocks.tsx`(코디 교체, 배색 대 실제 옷, 착용 달력, 옷장 연결 지도), `agent/BlockView.tsx`(날짜별 여행과 준비물), `agent/wardrobeLinks.ts`.
+- 인식: `inference/sceneLight.ts`(색 추정), 뒤집은 사진으로 두 번째 판정(`photoTools.ts`), 신발 한 켤레 묶기와 배경 주름 제거(`inference/regions.ts`, `scanRegions.ts`).
+- 디자인: 화면 좌우 기준선을 `--shell-gutter` 하나로 통일, 홈 로고 위치, 등록 시트, 44px 버튼, 데스크톱 하단 띠.
+- 모션: 분리 동작 560ms, 되돌리기 연속성(`ui/PhotoLift.tsx`).
+- 테스트: lint, typecheck, `npm test`(새 `scripts/insight-check.mjs` 포함), build:alpha, Chrome 전체 흐름, WebKit 화면 8개와 등록·저장.
+- 미해결: 무늬 배경의 여러 벌 분리(장면 정확도 32/60), 같은 색 천 위의 옷, 처음 보는 문장 이해(규칙 16/32, 모델 결합 22/32), 개인정보 보호 브라우징 저장 불가.
+- 현재 커밋: 이 항목이 포함된 커밋. 다음 작업: 실제 iPhone 확인, 운영 반영 여부 결정.
 
 ### 2026-12-23 · UI·모션·생성형 UI (`polish/release-readiness`, Preview 검수 대기)
 - 사용자 요청: "ui 최고 성능으로 제너레이트 ui 모션 등등 적용해서 가장 예쁘게". 기존 브랜드와 모션 토큰 안에서 핵심 순간에 적용했다. 새 라이브러리·유료 서비스 없음.

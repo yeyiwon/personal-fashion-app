@@ -107,9 +107,10 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false, 
   // then the model itself on the mirrored photo (a boundary it is unsure of moves).
   if(guide&&!prepared.transparent){
     agreed=plainOk&&agreement(prepared.plain,guide)>=.9;
-    if(!agreed&&!native?.cutout){
-      const mirror=await subjectMask(canvas,signal,{...schedule,mirror:true}).catch(error=>{if(signal.aborted)throw error;return null;});
-      agreed=!!mirror&&agreement(guide,mirror)>=.95;
+    if(!agreed){
+      // On this Mac the first reading may come from Apple Vision; then the small model itself is the second one.
+      const other=await subjectMask(canvas,signal,{...schedule,mirror:!native?.cutout}).catch(error=>{if(signal.aborted)throw error;return null;});
+      agreed=!!other&&agreement(guide,other)>=(native?.cutout?.9:.95);
     }
   }
   const finished=await finishInWorker({width:pixels.width,height:pixels.height,data:prepared.transparent?prepared.data:pixels.data,openings,

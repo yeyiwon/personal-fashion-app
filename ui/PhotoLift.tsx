@@ -15,6 +15,7 @@ function contained(img:HTMLImageElement):Rect{
 export function PhotoLift({photo,cutout,frame,lifted,working}:{photo:Blob|null;cutout:Blob|null;frame?:CutoutFrame;lifted:boolean;working:boolean}){
   const photoUrl=usePhoto(photo),cutoutUrl=usePhoto(cutout);
   const base=useRef<HTMLImageElement>(null),piece=useRef<HTMLImageElement>(null);
+  const midway=useRef<{translate:string;scale:string}|null>(null);
   const [loaded,setLoaded]=useState('');
   const ready=!!cutoutUrl&&loaded===cutoutUrl;
   const up=lifted&&ready;
@@ -25,11 +26,17 @@ export function PhotoLift({photo,cutout,frame,lifted,working}:{photo:Blob|null;c
     if(!c.w||!p.w)return;
     const inPhoto={translate:`${p.x+(frame.x+frame.width/2)*p.w-c.x-c.w/2}px ${p.y+(frame.y+frame.height/2)*p.h-c.y-c.h/2}px`,scale:String(frame.width*p.w/c.w)};
     const settled={translate:'0px 0px',scale:'1'};
+    const turn=midway.current;midway.current=null;
     const run=to.animate(up
-      ?[{...inPhoto,opacity:1},{...inPhoto,opacity:1,offset:.34,easing:'cubic-bezier(.34,1.18,.5,1)'},{...settled,opacity:1}]
-      :[{...settled,opacity:1,easing:'cubic-bezier(.22,1,.36,1)'},{...inPhoto,opacity:1,offset:.8},{...inPhoto,opacity:0}],
-      {duration:up?920:460});
-    return ()=>run.cancel();
+      ?[{...(turn??inPhoto),opacity:1,easing:'cubic-bezier(.3,.6,.25,1)'},{...settled,opacity:1}]
+      :[{...(turn??settled),opacity:1,easing:'cubic-bezier(.3,.6,.25,1)'},{...inPhoto,opacity:1,offset:.8},{...inPhoto,opacity:0}],
+      {duration:up?560:380,delay:up&&!turn?90:0,fill:'backwards'});
+    return ()=>{
+      // Turning back halfway continues from where the garment is now, not from either end.
+      const now=run.playState==='running'?getComputedStyle(to):null;
+      midway.current=now&&{translate:now.translate==='none'?'0px 0px':now.translate,scale:now.scale==='none'?'1':now.scale};
+      run.cancel();
+    };
   },[ready,up,frame]);
   return <div className="formPreview photo-lift" data-working={working||undefined} data-lifted={up||undefined}>
     {photoUrl?<img ref={base} className="lift-photo" src={photoUrl} alt={up?'':'등록할 의류'}/>:null}

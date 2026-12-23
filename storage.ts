@@ -33,7 +33,7 @@ function storageIssue(error: unknown): Error {
     );
   return new WardrobeError(
     'STORAGE',
-    '기기 저장소를 이용할 수 없어요. 브라우저의 저장 설정을 확인하고 다시 시도해 주세요.',
+    '기기 저장소를 이용할 수 없어요. 개인정보 보호 브라우징이라면 일반 탭에서 열고, 아니라면 브라우저의 저장 설정을 확인해 주세요.',
   );
 }
 

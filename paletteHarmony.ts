@@ -198,7 +198,7 @@ export function paletteMatches<T extends {id:string;category:string;color:string
     // Hue counts most: a close lightness never makes an olive jacket a match for dusty rose.
     const target=hexToOklab(hex);
     const best=items.filter(g=>g.id!==base.id&&!taken.has(g.category)).map(item=>({item,gap:fabricDistance(hexToOklab(item.color),target)})).sort((a,b)=>a.gap-b.gap)[0];
-    if(!best||best.gap>.1)return {hex};
+    if(!best||best.gap>.08)return {hex};
     taken.add(best.item.category);
     return {hex,...best};
   });
