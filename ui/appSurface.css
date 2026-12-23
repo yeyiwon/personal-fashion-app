@@ -459,3 +459,9 @@
   margin-bottom:calc(var(--content-floor) - 8px);
   padding-bottom:12px;scroll-padding-bottom:12px;
 }
+
+/* Wide screens: page content keeps the same left and right edge as the header. */
+@media(min-width:760px) {
+  #root.bello-app-shell .route-layer>main.page-frame:not(.page-account,.page-wear,.page-saved,.page-travel) {padding-inline:max(var(--shell-gutter),calc((100% - var(--shell-width)) / 2 + var(--shell-gutter)))}
+  #root.bello-app-shell .settings-view {max-width:640px}
+}

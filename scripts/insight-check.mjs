@@ -18,6 +18,7 @@ try{
   const dark=sceneLight(photo([88,88,87],[12,16,31]));assert.equal(dark.kind,'dark');
   const lifted=parseInt(relight('#0c101f',dark).slice(5),16);assert.ok(lifted>60&&lifted<110,'navy in the dark reads as navy');
   assert.equal(sceneLight(photo([245,205,130],[120,90,40])).kind,'warm');
+  assert.equal(sceneLight(photo([170,110,60],[60,62,64])),null,'a wooden table is not yellow light');
   assert.equal(sceneLight(photo([0,0,0],[2,2,2])),null);
 
   const {paletteMatches}=await load('/paletteHarmony.ts');

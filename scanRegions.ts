@@ -1,6 +1,6 @@
 import {prepareImage} from './images'
 import {subjectMask} from './subjectMask'
-import {plainMask,regions,type Box} from './inference/regions'
+import {backdrop,joinPairs,plainMask,regions,standouts,type Box} from './inference/regions'
 
 export async function detect(file:File,signal:AbortSignal){
   const {preview}=await prepareImage(file)
@@ -26,18 +26,21 @@ export async function detect(file:File,signal:AbortSignal){
   const colors=ctx.getImageData(0,0,w,h).data
   const mask=plainMask(colors,w,h)
   let boxes=mask?regions(mask,w,h,silhouette,colors):[]
-  if(boxes.length<2&&!signal.aborted){
+  const bg=backdrop(colors,w,h)
+  if((boxes.length<2||!bg.even)&&!signal.aborted){
     const task=new AbortController(),cancel=()=>task.abort()
     signal.addEventListener('abort',cancel)
     const timeout=setTimeout(cancel,8500)
     try{
-      const next=regions(await subjectMask(canvas,task.signal,{key:'multi-scan'}),w,h,silhouette,colors)
-      if(next.length>boxes.length)boxes=next
+      const model=await subjectMask(canvas,task.signal,{key:'multi-scan'})
+      const seen=regions(model,w,h,silhouette,colors)
+      // Creases of a bedspread pass the backdrop test but not the model; the model in turn skips quieter garments.
+      boxes=[...seen,...standouts(boxes,seen,bg.tone)].sort((a,b)=>a.y-b.y||a.x-b.x)
     }catch{ /* Keep manual selection available offline. */ }
     finally{clearTimeout(timeout);signal.removeEventListener('abort',cancel)}
   }
   signal.throwIfAborted()
-  return {preview,boxes}
+  return {preview,boxes:joinPairs(boxes)}
 }
 
 export async function crops(photo:Blob,boxes:Box[],signal:AbortSignal){

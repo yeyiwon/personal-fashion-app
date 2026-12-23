@@ -143,7 +143,7 @@
 .inline-measures .body-profile{width:100%;padding-inline:0;margin-top:10px}
 
 /* Account overview and its inline editors share a single reading column. */
-#root.bello-app-shell .page-account:has(.my-account){max-width:584px;padding-inline:20px}
+#root.bello-app-shell .page-account:has(.my-account){max-width:584px;padding-inline:var(--shell-gutter)}
 #root.bello-app-shell .personal-profile.my-account{
   display:flex;flex-direction:column;gap:24px;padding:12px 0 24px;min-width:0;
   --my-divider:color-mix(in srgb,var(--atlas-ink) 7%,transparent);

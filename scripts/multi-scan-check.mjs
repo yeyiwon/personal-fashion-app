@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {plainMask,regions,joinBoxes,splitBox} from '../inference/regions.ts'
+import {backdrop,joinPairs,plainMask,regions,joinBoxes,splitBox,standouts} from '../inference/regions.ts'
 const pixels=new Uint8ClampedArray(40000).fill(255)
 const find=()=>regions(plainMask(pixels,100,100),100,100)
 function paint(x,y,w,h){
@@ -26,3 +26,15 @@ pixels.fill(255)
 for(let y=20;y<70;y++)for(let x=10;x<50;x++)pixels[4*(y*100+x)]=y<30?201:240
 assert.equal(find().length,1)
 assert.equal(find()[0].h,.5)
+
+// A pair of shoes is one item; two tops or two different colors side by side are two.
+const shoe=(x,tone=[60,60,60],w=.15)=>({x,y:.2,w,h:.4,tone})
+assert.equal(joinPairs([shoe(.1),shoe(.28)]).length,1)
+assert.equal(joinPairs([shoe(.1),shoe(.28,[160,60,60])]).length,2)
+assert.equal(joinPairs([shoe(.1),shoe(.45)]).length,2)
+assert.equal(joinPairs([shoe(.02),shoe(.2),shoe(.55),shoe(.73)]).length,2)
+assert.equal(standouts([shoe(.1),shoe(.6,[225,225,225])],[],[235,235,235]).length,1)
+assert.equal(standouts([shoe(.1)],[shoe(.12)],[235,235,235]).length,0)
+pixels.fill(255);assert.equal(backdrop(pixels,100,100).even,true)
+for(let i=0;i<100;i++)for(const c of [0,1,2])for(let y=0;y<100;y++)if(i%7<2)pixels[4*(y*100+i)+c]=230
+assert.equal(backdrop(pixels,100,100).even,false)

@@ -37,11 +37,11 @@
 #root .magnetic-canvas .styling-rail .stack-piece{background:transparent;border:0;box-shadow:none}
 /* Save is the one primary action of the canvas: a small ink pill that closes into a circle while saving and
    opens to "저장됨" once the canvas matches what was saved. Fixed width, so the header never shifts. */
-#root .magnetic-canvas .canvas-header-actions button.canvas-save{min-width:78px;height:36px;min-height:36px;padding:0 14px;border-radius:18px;
+#root .magnetic-canvas .canvas-header-actions button.canvas-save{min-width:78px;height:44px;min-height:44px;padding:0 18px;border-radius:22px;
   font:var(--type-button);font-size:14px;font-weight:600;letter-spacing:-.01em;display:inline-flex;justify-content:center;gap:4px;margin-left:4px}
 #root .magnetic-canvas .canvas-header-actions button.canvas-save .morph-label{display:inline-flex;align-items:center;gap:4px}
 #root .magnetic-canvas .canvas-header-actions button.canvas-save svg{width:15px;height:15px}
-#root .magnetic-canvas .canvas-header-actions button.canvas-save[aria-busy=true]{clip-path:inset(0 calc(50% - 18px) round 18px)}
+#root .magnetic-canvas .canvas-header-actions button.canvas-save[aria-busy=true]{clip-path:inset(0 calc(50% - 22px) round 22px)}
 #root .magnetic-canvas .canvas-header-actions button.canvas-save[data-saved]{background:var(--brand-pearl);color:var(--brand-ink);box-shadow:inset 0 0 0 1px rgb(36 38 40 / .16)}
 #root .magnetic-canvas .canvas-header-actions button.canvas-save{transition:clip-path .34s cubic-bezier(.22,1,.36,1),background-color var(--motion-state),color var(--motion-state),box-shadow var(--motion-state)}
 /* What changed arrives, what stayed does not move: a swapped-in piece (shuffle, replace, add) fades up in order. */

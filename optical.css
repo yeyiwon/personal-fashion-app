@@ -9,7 +9,7 @@
   --edge: inset 0 0 0 1px rgb(50 70 85 / 12%), inset 0 1px 0 rgb(255 255 255 / 85%);
   --float: 0 5px 18px -10px rgb(33 48 65 / 25%);
   --cloth: #a8b4c0;
-  --page-gutter: clamp(18px, 4.5vw, 58px);
+  --page-gutter: var(--shell-gutter);
 }
 body:has(.page-frame) {
   background: radial-gradient(ellipse at 82% 4%, #e9eff3 0%, transparent 47%), linear-gradient(151deg, #fff 10%, #f5f7f8 73%, #edf0f3);

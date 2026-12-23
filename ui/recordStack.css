@@ -73,7 +73,7 @@
 #root .journey-period{display:flex;gap:4px}.journey-period button[aria-pressed=true]{background:var(--brand-ink);color:var(--brand-pearl)}
 .wear-sequence{display:flex;gap:4px;overflow-x:auto}.wear-sequence button[aria-pressed=true]{background:var(--brand-ink);color:var(--brand-pearl)}
 /* The neighbouring look is cut by the screen edge, not by an invisible line 18px inside it. */
-#root .page-frame .collection .record-stack{margin-inline:-18px;width:calc(100% + 36px);padding-inline:18px}
+#root .page-frame .collection .record-stack{margin-inline:-20px;width:calc(100% + 40px);padding-inline:20px}
 
 #root .collection .record-deck .record-card.record-layer{
   background:linear-gradient(145deg,#fff,#faf9fc 65%,#f3f1f6);

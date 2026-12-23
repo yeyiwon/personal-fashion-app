@@ -44,7 +44,8 @@ body:has(.intake-dialog) .bottom-navigation{visibility:hidden}
 .intake-panel .sheet-cancel{margin-left:auto;min-width:48px;min-height:44px;border:0;background:transparent;font:var(--type-button)}
 .sheet-access-close:not(:focus-visible){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);border:0}
 .sheet-access-close:focus-visible{min-height:44px}
-.intake-panel .intake-handle{min-height:33px}
+.intake-panel .intake-handle{position:relative;min-height:33px}
+.intake-panel .intake-handle::after{content:'';position:absolute;inset:-2px -20px -9px}
 
 
 .intake-secondary{display:flex;justify-content:center;gap:18px}.intake-secondary button{border:none;background:none;font:var(--type-caption);min-height:44px;display:inline-flex;align-items:center;gap:6px}.intake-secondary button[aria-pressed=true]{color:var(--brand-ink);font-weight:650}
@@ -85,6 +86,9 @@ body:has(.intake-dialog) .bottom-navigation{visibility:hidden}
 
 .intake-panel .smart-photo-sources {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 6px}
 .intake-dialog .smart-photo-sources button {display:grid;justify-items:center;align-content:center;gap:9px;min-height:86px;border:0;border-radius:18px;background:color-mix(in srgb,var(--brand-opal) 48%,transparent);color:var(--brand-ink);box-shadow:none;font:var(--type-button)}
+:is(#root,.intake-dialog) .smart-photo-sources.smart-photo-sources button[data-ui][data-ui] {display:grid;grid-auto-flow:row;gap:7px;min-height:78px;border-radius:20px;background:rgb(255 255 255 / .62)}
+/* Two everyday ways side by side; the rarer third runs the full width on one line. */
+:is(#root,.intake-dialog) .smart-photo-sources.smart-photo-sources button[data-ui][data-ui]:nth-of-type(n+3) {grid-column:1/-1;grid-auto-flow:column;justify-content:center;min-height:48px}
 .smart-photo-sources svg {width:23px;height:23px}
 .intake-dialog .smart-manual {display:block;margin:10px auto 0;min-height:44px;background:none;border:0;box-shadow:none;color:var(--pearl-muted);font:var(--type-caption)}
 .order-capture {display:grid;gap:12px;padding-block:12px}

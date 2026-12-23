@@ -1,9 +1,12 @@
 .flat-pages,.flat-pin,.flat-check{display:none}
 #root.bello-app-shell .space[data-flat-home]{
   background:none!important;
-  --home-gutter:16px;
+  --home-gutter:16px; /* the ask box and rail share this edge; the text above uses the page edge */
   >canvas:first-of-type,.home-look-surface::before,.home-look-surface::after{visibility:hidden}
-  .home-climate.product-weather{inset-inline:22px;width:auto}
+  .home-climate.product-weather.weather-summary{inset-inline:var(--shell-gutter) calc(var(--shell-gutter) - 7px);width:auto;max-width:none}
+  .home-wordmark.home-wordmark{left:var(--shell-gutter);top:calc(env(safe-area-inset-top) + 5px)}
+  .home-profile.home-profile{right:calc(var(--shell-gutter) - 7px);top:calc(env(safe-area-inset-top) + 5px)}
+  .climate-place button{display:inline-flex;align-items:center;gap:5px}
   .climate-group{display:flex;align-items:center;gap:7px;width:100%;color:#252527}
   .climate-place{display:contents}
   .climate-place time{margin-right:auto;color:#242426;font-weight:500;white-space:nowrap}

@@ -260,3 +260,6 @@
     transition: none;
   }
 }
+/* The same control keeps one height and shape whether or not something is chosen yet. */
+#root .settings-choices > .ui-segments{flex-wrap:nowrap;padding:3px;border-radius:26px}
+#root .settings-choices > .ui-segments button{min-height:44px;padding-block:0}

@@ -3,7 +3,7 @@
 #root:has(.personal-profile,.journal-month,.page-saved){background:linear-gradient(140deg,#f6f2f0,#fbf9f7 55%,#f2eeed);color:var(--journal-ink)}
 #root:has(.personal-profile,.journal-month,.page-saved) .masthead{background:transparent;box-shadow:none;border:0}
 #root:has(.personal-profile,.journal-month,.page-saved) .wordmark.bello-mark{font:400 33px/.96 var(--journal-serif);letter-spacing:-.06em}
-#root :is(.page-account,.page-wear,.page-saved){max-width:560px;margin-inline:auto;padding-inline:clamp(16px,4.6vw,24px)}
+#root :is(.page-account,.page-wear,.page-saved){max-width:560px;margin-inline:auto;padding-inline:clamp(20px,4vw,24px)}
 #root :is(.journal-title,.ui-record-heading){margin:8px 0 16px}
 #root :is(.journal-title,.ui-record-heading) h1{font:650 clamp(24px,6.1vw,30px)/1.25 var(--journal-serif);letter-spacing:-.06em}
 #root :is(.journal-title,.ui-record-heading) p{margin:6px 0 0;color:var(--journal-muted);font-size:12px;line-height:1.5;word-break:keep-all}

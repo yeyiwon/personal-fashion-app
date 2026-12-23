@@ -10,12 +10,15 @@ function percentile(hist: Uint32Array, total: number, share: number) {
 }
 export function measureLight(data: Uint8ClampedArray) {
   const h = Array.from({ length: 4 }, () => new Uint32Array(256));
-  let n = 0;
+  // Blue against red, pixel by pixel. Yellow light tints everything; a wooden table leaves the garment neutral.
+  const cool = new Uint32Array(256);
+  let n = 0, lit = 0;
   for (let i = 0; i < data.length; i += 20) {
     for (let c = 0; c < 3; c++) h[c]![data[i + c]!]!++;
     h[3]![Math.max(data[i]!, data[i + 1]!, data[i + 2]!)]!++; n++;
+    if (data[i]! > 34 && data[i + 1]! > 34) { cool[Math.min(255, Math.round(LINEAR[data[i + 2]!]! / LINEAR[data[i]!]! * 100))]!++; lit++; }
   }
-  return { white: [0, 1, 2].map(c => LINEAR[percentile(h[c]!, n, .985)]!), peak: LINEAR[percentile(h[3]!, n, .985)]! };
+  return { white: [0, 1, 2].map(c => LINEAR[percentile(h[c]!, n, .985)]!), peak: LINEAR[percentile(h[3]!, n, .985)]!, coolest: lit ? percentile(cool, lit, .95) / 100 : 0 };
 }
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
@@ -25,9 +28,9 @@ const clamp = (v: number) => Math.max(0, Math.min(1, v));
  * the form always shows the uncorrected color next to it. Thresholds: docs/qa/phase2-verification.md.
  */
 export function sceneLight(data: Uint8ClampedArray): SceneLight | null {
-  const { white: [r, g, b], peak } = measureLight(data) as { white: [number, number, number]; peak: number };
+  const { white: [r, g, b], peak, coolest } = measureLight(data) as { white: [number, number, number]; peak: number; coolest: number };
   if (peak < .004) return null; // nothing readable at all
-  const warm = r > 2.3 * b && r >= g * .95 && g > b, dark = peak < .25;
+  const warm = r > 2.3 * b && r >= g * .95 && g > b && coolest < .7, dark = peak < .25;
   if (!warm && !dark) return null;
   const tone = Math.sqrt(1.3), lift = dark ? .8 / peak : 1;
   return { kind: dark ? 'dark' : 'warm', gain: warm ? [lift * g * tone / r, lift, lift * g / tone / Math.max(b, 1e-3)] : [lift, lift, lift] };
