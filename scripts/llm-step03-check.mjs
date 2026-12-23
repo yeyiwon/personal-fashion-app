@@ -94,6 +94,12 @@ try{
     const r2=await runAgent({adapter:s,ctx:ctx({saveOutfit:async()=>{throw new Error('must not save');}}),request:'저장',signal:sig()});
     assert.match(r2.text,/저장은 아직/);
   });
+  await ok('a model may not claim an edit or a count it never looked up',async()=>{
+    const say=async t=>(await runAgent({adapter:scripted([[text(t),done]]),ctx:ctx(),request:'니트 없애줘',signal:sig()})).text;
+    assert.match(await say('알겠어! 니트는 없애고 셔츠로 마무리했어.'),/아직 코디를 바꾸지 않았어요/);
+    assert.match(await say('옷장에 있는 스커트는 3벌이야.'),/확인하지 못했어요/);
+    assert.equal(await say('오늘은 푹 쉬어. 내일은 편하게 입자.'),'오늘은 푹 쉬어. 내일은 편하게 입자.');
+  });
   await ok('weather unknown is reported as unknown',async()=>{
     const a=scripted([[tool('get_weather',{}),{type:'done',finish:'tool_calls'}],[text('확인한 날씨가 없어요.'),done]]);
     const r=await runAgent({adapter:a,ctx:ctx({weather:null}),request:'비 와?',signal:sig()});
@@ -112,12 +118,13 @@ try{
     assert.equal(await a.available(sig()),false);assert.deepEqual(seen[0],['/api/llm/models','external']);
   });
   await ok('server proxy: off without config, consent required, key stays server-side',async()=>{
-    const {default:handler}=await import('../api/llm/[...route].js');
+    const {default:handler}=await import('../server/llmProxy.js');
     const call=async(method,url,headers={},body='')=>{let status=0,out='';const h={};
       const req={method,url,headers,async *[Symbol.asyncIterator](){if(body)yield Buffer.from(body);}};
       const dec=new TextDecoder();const str=c=>typeof c==="string"?c:dec.decode(c,{stream:true});const res={set statusCode(v){status=v;},get statusCode(){return status;},setHeader:(k,v)=>{h[k]=v;},write:c=>{out+=str(c);},end:c=>{if(c)out+=str(c);}};
       await handler(req,res);return {status,out,h};};
     for(const k of ['LLM_BASE_URL','LLM_API_KEY','LLM_MODEL'])delete process.env[k];
+    for(const route of ['models','chat/completions'])assert.equal((await import('../api/llm/'+route+'.js')).default,handler,'Vercel route');
     assert.deepEqual(JSON.parse((await call('GET','/api/llm/models')).out),{available:false});
     assert.equal((await call('POST','/api/llm/chat/completions',{'x-bello-consent':'external'},'{}')).status,503);
     Object.assign(process.env,{LLM_BASE_URL:'https://upstream.test/v1',LLM_API_KEY:'secret-key',LLM_MODEL:'free-model'});
@@ -130,7 +137,17 @@ try{
       assert.equal(r.status,200);assert.match(r.out,/안녕/);assert.equal(JSON.parse(sent.init.body).model,'free-model','server decides the model');
       assert.equal(sent.init.headers.Authorization,'Bearer secret-key');
       globalThis.fetch=async()=>new Response('nope',{status:429});
-      assert.equal((await call('POST','/api/llm/chat/completions',{'x-bello-consent':'external'},'{"messages":[]}')).status,502,'no retry, no paid fallback');
+      assert.equal((await call('POST','/api/llm/chat/completions',{'x-bello-consent':'external'},'{"messages":[{"role":"user","content":"hi"}]}')).status,429,'no retry, no paid fallback');
+      const ask=(h={})=>call('POST','/api/llm/chat/completions',{'x-bello-consent':'external',...h},'{"messages":[{"role":"user","content":"hi"}]}');
+      assert.equal((await ask({'sec-fetch-site':'cross-site'})).status,403,'other sites cannot spend the quota');
+      assert.equal((await call('POST','/api/llm/chat/completions',{'x-bello-consent':'external'},'{"messages":[]}')).status,400);
+      // The deployment identity token opens the gateway and is never sent anywhere else.
+      globalThis.fetch=async(url,init)=>{sent={url,init};return new Response('data: [DONE]\n\n');};
+      delete process.env.LLM_API_KEY;assert.equal((await ask({'x-vercel-oidc-token':'oidc'})).status,503);
+      delete process.env.LLM_BASE_URL;assert.equal((await ask({'x-vercel-oidc-token':'oidc'})).status,200);
+      assert.match(sent.url,/^https:\/\/ai-gateway\.vercel\.sh\/v1\//);assert.equal(sent.init.headers.Authorization,'Bearer oidc');
+      const body=JSON.parse(sent.init.body);assert.equal(body.providerOptions.gateway.disallowPromptTraining,true);assert.ok(body.max_tokens<=1200);
+      let last;for(let i=0;i<40;i++)last=(await ask({'x-vercel-oidc-token':'oidc'})).status;assert.equal(last,429,'per-minute cap');
     }finally{globalThis.fetch=real;for(const k of ['LLM_BASE_URL','LLM_API_KEY','LLM_MODEL'])delete process.env[k];}
   });
   console.log(`\n${passed} STEP 03 checks passed`);

@@ -107,7 +107,13 @@ export function rankedGarmentColors<T extends Pick<Garment,'name'|'material'|'co
 }
 
 // Prefer the more specific name in phrases such as 멜란지 그레이.
-export function namedOutfitColor(question:string) {
+const everyday:[RegExp,string][]=[[/검은색?|검정색?|까만색?/g,'블랙'],[/하얀색?|흰색?/g,'화이트'],[/회색/g,'그레이'],[/남색/g,'네이비'],[/갈색/g,'브라운'],
+  [/빨간색?|빨강색?/g,'레드'],[/파란색?|파랑색?/g,'블루'],[/초록색?/g,'그린'],[/노란색?|노랑색?/g,'옐로'],[/분홍색?/g,'핑크'],[/보라색?/g,'퍼플'],[/주황색?/g,'오렌지']];
+/** 검정, 빨간색… written with the color names the wardrobe uses. */
+export const everydayColors=(text:string)=>everyday.reduce((s,[word,name])=>s.replace(word,name),text);
+
+export function namedOutfitColor(text:string) {
+  const question=everydayColors(text);
   return swatches.reduce<(typeof swatches)[number] | undefined>((best,swatch)=>
     question.includes(swatch.name) && (!best || swatch.name.length>best.name.length)?swatch:best,undefined);
 }

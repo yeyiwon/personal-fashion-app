@@ -39,6 +39,13 @@ import { matchReference } from '../atelierData';
 import './agentHome.css';
 import Composer from './Composer';
 import {usePersonalContext} from './usePersonalContext';
+import {useModelRouter} from './useModelRouter';
+import {buildAgentContext,historyFrom} from './llm/contextBuilder';
+import {modelTurn,type TurnStatus} from './llm/agentTurn';
+import {plan,ruleAdapter,ruleReply,asksDeletion,DELETION_REPLY} from './llm/adapters';
+import {runAgent,type AgentRun} from './llm/runAgent';
+import {RULE_SOURCE} from './conversationAgent';
+import {validateBlocks} from './uiBlocks';
 import {useTasteModel} from '../useStyleMemory';
 import {useVoiceInput} from './useVoiceInput';
 
@@ -64,12 +71,13 @@ export default function AgentBrief({ editor,choices,currentChoice,directSlot,exp
   const recordContext=useRef<import("./homeSelection").RecordContext|undefined>(undefined);
   const reportWear=useWearToday();
   const [exchanges,setExchanges]=useScopedState<Exchange[]>('agent.conversation',[]);
-  const [pending,setPending]=useState(''),[partial,setPartial]=useState('');
+  const [pending,setPending]=useState(''),[partial,setPartial]=useState(''),[status,setStatus]=useState<TurnStatus|''>('');
   const journal=useOutfitHistory();
   const returnToCanvas=useRef(false);
   const [omitted]=useScopedState<string[]>('agent.omittedMemories',[]);
   const [notes]=useScopedState<string[]>('agent.notes',[]);
-  const {memoryCommand,personalize:personalizing}=usePersonalContext();
+  const {memoryCommand,personalize:personalizing,personal}=usePersonalContext();
+  const router=useModelRouter();
   const {points:tastePoints}=useTasteModel(personalizing);
   const [plans,setPlans]=useScopedState<OutfitPlan[]>('look.plans',[]);
   const [explicitPrefs]=useScopedState<{color?:string;style?:string}>('look.preferences',{});
@@ -180,10 +188,29 @@ export default function AgentBrief({ editor,choices,currentChoice,directSlot,exp
       }
       return true;
     }
+    // What the rules above cannot read goes to a language model when one is usable; false means nobody answered.
+    const usableNow=stylingGarments.filter(canWear);
+    const agentContext=()=>buildAgentContext({work:{kind:'home',label:'홈',outfit:{ids:currentIds,pinned:pins,origin:'draft'},revision:'home',
+        actions:{undo:()=>{if(!journal.undo)return {ok:false,message:'되돌릴 변경이 없어요.'};journal.restore('past');return {ok:true,message:'이전 코디로 되돌렸어요.'};}}},garments:usableNow,outfits,wear:history,conditions,
+        approvals:new Set(),request:question,personal,preferences:personalize?{style:explicitPrefs.style,color:explicitPrefs.color,tastes:activeNotes}:null});
+    // Edits land on home like the ones the rules make: undoable, pins and wardrobe checked again by commit().
+    function settle({proposal,text:said,blocks:found}:AgentRun,source:string,streamed:boolean){
+      if(proposal&&!commit(proposal.ids,proposal.pins))return;
+      const blocks=validateBlocks(found,usableNow,outfits).filter(b=>!proposal||b.type!=='outfit');
+      respond(question,said||'답을 만들지 못했어요. 다시 요청해 주세요.',{source,streamed,blocks:blocks.length?blocks:undefined,...(proposal?{kind:'outfit' as const,ids:proposal.ids}:{})});
+    }
+    async function askModel(){
+      let streamed='';
+      const turn=await modelTurn({router,ctx:agentContext(),request:question,history:historyFrom(exchanges.slice(-6)),signal:run.signal,onStatus:setStatus,onText:d=>{streamed+=d;setPartial(streamed);}});
+      run.signal.throwIfAborted();
+      if(!turn||!('run' in turn))return false;
+      settle(turn.run,turn.source,true);
+      return true;
+    }
     const question = text.trim() || (base ? '이 옷으로 ' : '') + occasion + ' 코디를 추천해 줘';
     activeRequest.current?.abort();
     const run = new AbortController(); activeRequest.current = run;
-    setQuery('');setPartial('');setBusy(true); setPending(question);setExpanded(true);setNotice('');setMissing('');
+    setQuery('');setPartial('');setStatus('');setBusy(true); setPending(question);setExpanded(true);setNotice('');setMissing('');
     try {
       const record=recordContext.current;
       if(record?.source==='wear'&&!/지난|저번|이번|어제|오늘|최근/.test(question)&&/입었던|입은 코디|착장.*보여/.test(question)){
@@ -274,8 +301,21 @@ export default function AgentBrief({ editor,choices,currentChoice,directSlot,exp
         if(!commit(edit.ids,edit.pins))return;
         respond(question,edit.message,{kind:'outfit',ids:edit.ids,source:'옷장 추천 엔진'});return;
       }
+      if(asksDeletion(question)){respond(question,DELETION_REPLY,{source:RULE_SOURCE});return;}
+      // Edits, records and lookups the shared planner reads work here exactly as they do on every other screen.
+      const ctx=agentContext(),planned=requestedColor||base?[]:plan(question,ctx);
+      if(planned.length&&!planned.some(c=>['recommend_outfit','get_weather','find_products'].includes(c.name))){
+        settle(await runAgent({adapter:ruleAdapter(ctx),ctx,request:question,signal:run.signal}),RULE_SOURCE,false);return;
+      }
+      const unread=(ask:string)=>ruleReply(question,ctx)??(/빼|없애|바꿔|바꾸|추가|더해|걸쳐|넣어/.test(question)?'옷장이나 지금 코디에서 그 옷을 찾지 못했어요. 옷 이름을 다시 알려 주세요.':ask);
+      // Talk that only mentions clothes ("요즘 옷 입는 게 재미가 없어") is not an order for a look.
+      const asking=/줘|주세요|추천|골라|보여|찾아|알려|바꿔|바꾸|빼|넣|뭐|무슨|어떤|어때|어떻게|코디|입지|까요?[?.!]*$|[?？]/.test(question);
+      if(!requestedColor&&!base&&!asking&&await askModel())return;
+      setPartial('');
       if(!requestedColor && !/상품|코디|입[을고기지어는었혀]|차림|복장|걸칠|출근|미팅|회의|여행|데이트|소개팅|옷장|팔레트|배색|색|컬러|포멀|캐주얼|어울|스타일|밝[게은]|바꿔|다르게|날씨|기온|비가|눈이|가격|쇼핑|피팅|패킹|짐싸|^추천(?:해|해줘|해 줘|해 주세요)?[.!?]?$|원피스|코트|재킷|셔츠|바지|니트|입을까/i.test(question)){
-        respond(question,'어떤 옷이나 상황을 생각하고 있어요? 함께 입을 옷이나 입고 갈 곳을 알려주세요.');return;
+        if(await askModel())return;
+        setPartial('');
+        respond(question,unread('어떤 옷이나 상황을 생각하고 있어요? 함께 입을 옷이나 입고 갈 곳을 알려주세요.'));return;
       }
       const later = /내일|모레|다음\s*주|주말/.test(question);
       const live = !later && weather && Math.abs(Date.now() - weather.at) < 90 * 60000 ? weather : null;
@@ -327,7 +367,9 @@ export default function AgentBrief({ editor,choices,currentChoice,directSlot,exp
         respond(question,products.length?'판매처에서 찾은 상품이에요.':'해당 이름으로 확인된 상품이 없어요.',{products});return;
       }
       if (!choice.tools.includes('outfit') && !requestedColor) {
-        respond(question,'입을 상황이나 함께 입고 싶은 옷을 알려주세요.'); return;
+        if(await askModel())return;
+        setPartial('');
+        respond(question,unread('입을 상황이나 함께 입고 싶은 옷을 알려주세요.')); return;
       }
       const stated = /비\s*오|비가|눈\s*오|눈이|장마|춥|추운|한파|쌀쌀|덥|더운|폭염|따뜻|선선/.test(question);
       // Inferred taste: weighted, decaying taste model (tasteModel.ts), same as every other screen.
@@ -446,7 +488,7 @@ export default function AgentBrief({ editor,choices,currentChoice,directSlot,exp
   const chat=<FocusChat typing={!!query} open={expanded} close={closeChat} suggestions={!exchanges.length&&!pending&&<ChatSuggestions prompts={questions.map(q=>q.text)} choose={chooseQuestion}/>} composer={<><div className="flat-input-slot" inert={!!editor}><Composer photoField={albumField} field={input} text={query} change={setQuery} expanded={expanded} open={()=>setExpanded(true)} busy={busy} reading={readingPhoto} listening={listening}
       submit={()=>sendQuery(query)} cancel={cancel} voice={speech?()=>{setExpanded(true);if(localVoice.current||listening)dictate();else setSheet('voice');}:undefined}
       pickLink={()=>setSheet('link')} attach={f=>void fromPhoto(f)} hasGarments={!!usable.length} pickGarment={()=>setSheet('anchor')} preview={photoPreview}
-      attachment={(attached?((attached.ownership==='candidate'?'위시리스트 · ':attached.ownership==='temporary'?'임시 · ':'')+attached.name):'')||(photoBlob?'첨부한 상품 사진':'')} remove={()=>{setAttachedId('');setPhotoBlob(null);}}/></div>{editor}</>}><Conversation openShoppingCanvas={()=>{window.history.replaceState({...window.history.state,belloFocus:undefined},'');returnToCanvas.current=false;recordContext.current=undefined;setChatOpen(false);navigate('direct');}} navigate={navigate} rows={exchanges} pending={pending} partial={partial} busy={busy} close={closeChat} apply={applyExchange} ask={q=>void recommend(q)}
+      attachment={(attached?((attached.ownership==='candidate'?'위시리스트 · ':attached.ownership==='temporary'?'임시 · ':'')+attached.name):'')||(photoBlob?'첨부한 상품 사진':'')} remove={()=>{setAttachedId('');setPhotoBlob(null);}}/></div>{editor}</>}><Conversation openShoppingCanvas={()=>{window.history.replaceState({...window.history.state,belloFocus:undefined},'');returnToCanvas.current=false;recordContext.current=undefined;setChatOpen(false);navigate('direct');}} navigate={navigate} rows={exchanges} pending={pending} partial={partial} status={status||undefined} busy={busy} close={closeChat} apply={applyExchange} ask={q=>void recommend(q)}
       update={(id,patch)=>{if(patch.ids&&!applyExchange(patch.ids))return;setExchanges(prev=>prev.map(row=>row.id===id?{...row,...patch}:row));}}/></FocusChat>;
   return <section className="agent-brief" aria-label="오늘의 스타일링" data-chat-open={expanded||undefined} ref={panel} data-hud>
 

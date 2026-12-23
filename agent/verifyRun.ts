@@ -4,6 +4,11 @@
 import { validateResult, claimsWithoutAction, type Issue } from '../core/agent/executor';
 import type { AgentContext, Executed, Proposal, ToolBlock } from './llm/tools';
 
+/** Says the look on screen was changed. */
+const DONE_EDIT = /(바꿨|바꿔\s*(뒀|놨)|뺐|빼\s*(뒀|놨)|없앴|없애고|더했|추가했|고정했|걸쳤|돌려\s*(놨|놓았|뒀)|되돌려\s*(놨|뒀)|마무리했|완성했|(교체해|바꿔|적용해|넣어)\s*드릴게)/;
+/** Says how many pieces the wardrobe holds. */
+const COUNTED = /(옷장|갖고|가지고|보유).{0,16}\d+\s*[벌개]/;
+
 export interface RunView { text: string; proposal: Proposal | null; blocks: ToolBlock[]; actions: Executed[] }
 
 export function verifyRun(run: RunView, ctx: AgentContext) {
@@ -31,6 +36,8 @@ export function verifyRun(run: RunView, ctx: AgentContext) {
     (r: RunView): Issue[] => claimsWithoutAction(r.text, [
       { pattern: /저장(?:했|해\s*뒀|해\s*두었|되었|됐|완료)/, done: ok('save_outfit'), message: '저장하지 않았는데 저장했다고 말함' },
       { pattern: /(?:날짜에|일차에|여행에)\s*\S*\s*적용(?:했|됐|되었|완료)/, done: ok('apply_outfit_to_trip'), message: '적용하지 않았는데 적용했다고 말함' },
+      { pattern: DONE_EDIT, done: !!r.proposal || ok('undo_action'), message: '코디를 바꾸지 않았는데 바꿨다고 말함' },
+      { pattern: COUNTED, done: r.actions.some(a => a.result.ok), message: '옷장을 확인하지 않고 수를 말함' },
       { pattern: /되돌렸|원래대로\s*돌렸/, done: ok('undo_action'), message: '되돌리지 않았는데 되돌렸다고 말함' },
       { pattern: /(?:삭제|지웠)/, done: false, message: '삭제는 에이전트가 하지 않음' },
     ]),
@@ -45,6 +52,8 @@ export function verifyRun(run: RunView, ctx: AgentContext) {
     if (!ok('save_outfit') && /저장(?:했|해\s*뒀|해\s*두었|되었|됐|완료)/.test(text)) text = '저장은 아직 하지 않았어요. 화면에서 저장을 눌러 주세요.';
     else if (/삭제|지웠/.test(text) && !/하지 않|않아요|못/.test(text)) text = '삭제는 대화로 하지 않아요. 해당 화면에서 직접 해 주세요.';
     else if (!ok('apply_outfit_to_trip') && /적용(?:했|됐|되었|완료)/.test(text)) text = '여행 날짜에는 아직 적용하지 않았어요. 아래 버튼으로 확인해 주세요.';
+    else if (!proposal && !ok('undo_action') && DONE_EDIT.test(text)) text = '아직 코디를 바꾸지 않았어요. 바꿀 옷 이름을 넣어서 다시 말해 주세요.';
+    else if (!run.actions.some(a => a.result.ok) && COUNTED.test(text)) text = '옷장을 확인하지 못했어요. 찾는 옷을 다시 말해 주세요.';
     else if (!ok('undo_action')) text = text.replace(/되돌렸[^.!?\n]*[.!?]?/g, '').trim() || '아직 되돌리지 않았어요.';
   }
   return { text: text.trim(), proposal, blocks, issues: result.issues };

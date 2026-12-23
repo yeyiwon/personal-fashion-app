@@ -1,6 +1,6 @@
 import type {Garment} from '../domain'
 import type {WearEntry} from '../styleJournal'
-import {matchesGarment} from '../fashionColors'
+import {everydayColors,matchesGarment} from '../fashionColors'
 import {shiftDate} from '../lookEngine'
 import {canWear} from '../availability'
 
@@ -49,10 +49,9 @@ export function wardrobeSearch(question:string,items:Garment[],wear:WearEntry[],
   if(!ask&&!(range&&past)&&!q.includes("착장기록"))return
   if(range&&!past&&!/지난|저번|어제/.test(q))return
   if(!past&&/코디|착장/.test(q))return
-  const term=question.replace(/지난번|저번에|(?:지난|저번|이번)\s*(?:달|주)|최근\s*\d{1,3}\s*일|어제|오늘/g,' ')
+  const term=everydayColors(question).replace(/지난번|저번에|(?:지난|저번|이번)\s*(?:달|주)|최근\s*\d{1,3}\s*일|어제|오늘/g,' ')
     .replace(/(?:내\s*)?옷장(?:에서|에|에는)?|입었던|입었(?:어요|어|지|나요|더라)?|입은|신었던|신은|착용한|착장\s*기록|찾아|찾기|검색|보여/g,' ')
     .replace(/(?:해)?\s*(?:주세요|줄래요|줄래|줘요|줘)|[?.!,]/g,' ')
-    .replace(/검은색?|검정색?|까만색?/g,'블랙 ').replace(/하얀색?|흰색?/g,'화이트 ').replace(/남색/g,'네이비 ')
     .trim().split(/\s+/).map(s=>s.replace(/(?:들을|들|을|를)$/,''))
     .filter(s=>s&&!/^(에|에는|동안|내|좀|있는|옷|의류|뭐|뭘|착장|코디|해|다|전부|전체|지금|가능한)$/.test(s))
   const owned=items.filter(g=>!g.ownership||g.ownership==='owned')

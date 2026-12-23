@@ -41,14 +41,14 @@ export async function modelTurn(o: {
     });
     log({ at: Date.now(), model: profile.adapter.label, kind: profile.kind, ms: Math.round(now() - started), firstTextMs: firstText === null ? null : Math.round(firstText),
       inputTokens: estimateTokens(o.request) + o.history.reduce((n, m) => n + estimateTokens(m.content), 0), outputTokens: estimateTokens(run.text), tools, ok: true,
-      costUSD: profile.cost === 'free' ? 0 : null });
+      costUSD: profile.external ? null : 0 });
     return { run, source: profile.adapter.label, kind: profile.kind };
   } catch (error) {
     if (o.signal.aborted) throw new AgentError('cancelled', '요청을 취소했어요.');
     const e = error instanceof AgentError ? error : new AgentError('unavailable', String(error));
     o.router.markFailed(profile.adapter.id);
     log({ at: Date.now(), model: profile.adapter.label, kind: profile.kind, ms: Math.round(now() - started), firstTextMs: firstText, inputTokens: estimateTokens(o.request),
-      outputTokens: estimateTokens(output), tools, ok: false, error: e.code, costUSD: profile.cost === 'free' ? 0 : null });
+      outputTokens: estimateTokens(output), tools, ok: false, error: e.code, costUSD: profile.external ? null : 0 });
     return { failed: profile.adapter.label, reason: e.code };
   }
 }

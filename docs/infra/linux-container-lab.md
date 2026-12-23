@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 웹 앱(React/Vite) | Vercel 정적 배포 | 그대로. 컨테이너에서는 nginx가 같은 빌드를 서빙(로컬·EC2 실습용) |
 | 날씨·상품·쇼핑 API | Vercel Functions(`api/*.js`, Node `(req,res)`) | **코드 그대로** API 컨테이너에 연결 |
-| 동의 기반 LLM 프록시 | `api/llm/[...route].js` (SSE) | 그대로 연결, nginx 무버퍼 경로 |
+| 동의 기반 LLM 프록시 | `server/llmProxy.js` (SSE) | 그대로 연결, nginx 무버퍼 경로 |
 | 동기화 | `core/sync` + Lambda 핸들러(DynamoDB 어댑터), 메모리 스토어 | **같은 핸들러**에 Postgres 어댑터(`server/runtime/db.ts`)만 추가 |
 | 에이전트 | 기기 안 TypeScript(`agent/outfitAgent.ts`) | **같은 코드**를 워커 작업(`agent.outfit`)으로 실행 |
 | 비전·랭킹 학습·LLM 추론 | 기기(WASM/WebGPU/Vision/Core ML, Mac 로컬 모델) | 컨테이너로 옮기지 않음(§6) |

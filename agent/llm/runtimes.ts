@@ -2,7 +2,7 @@
 // 1. device-native  Apple Foundation Models in the iOS shell: not in this build (needs the native plugin method)
 // 2. mac-local      Mac Foundation Models via the dev server, or an OpenAI-compatible local server
 //                   (Ollama · MLX LM · llama.cpp). Loopback only, so only on the Mac itself.
-// 3. external       BELLO's server proxy (api/llm/[...route].js), only with the person's consent and server config
+// 3. external       BELLO's server proxy (server/llmProxy.js), only with the person's consent and server config
 // otherwise null → the limited rule mode, labelled as such.
 import { foundationModelsAdapter, openAICompatibleAdapter } from './adapters';
 import { ModelRouter, type ModelProfile } from './router';

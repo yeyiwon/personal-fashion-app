@@ -138,7 +138,7 @@ export async function interpret(
     classification.label !== 'other' && related
       ? classification.label
       : previous.occasion;
-  const occasion = occasions.find((o) => question.includes(o)) ?? modelOccasion ?? (/포멀|오피스|면접|회의/.test(question)?'출근':inferred);
+  const occasion = occasions.find((o) => question.includes(o)) ?? modelOccasion ?? (/포멀|오피스|면접|회의|회사|직장/.test(question)?'출근':inferred);
   let weather = previous.weather;
   if (/비\s*오|비가|눈\s*오|눈이|장마/.test(question)) weather = '비·눈';
   else if (/춥|추운|한파|쌀쌀/.test(question)) weather = '추움';

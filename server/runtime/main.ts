@@ -12,7 +12,7 @@ import { makeHandler } from '../../infra/lambda/sync/handler';
 import weather from '../../api/weather.js';
 import product from '../../api/product.js';
 import shopping from '../../api/shopping.js';
-import llm from '../../api/llm/[...route].js';
+import llm from '../llmProxy.js';
 
 const env = (k: string, d?: string) => {
   const f = process.env[k + '_FILE'];
@@ -79,7 +79,7 @@ async function main() {
           const w = await db.query(`SELECT count(*)::int AS n, coalesce(sum(running),0)::int AS busy FROM workers WHERE seen > now() - interval '10 seconds'`);
           out.workers = w.rows[0];
         } catch { out.database = 'down'; }
-        out.llm = process.env.LLM_BASE_URL ? 'configured' : 'off';
+        out.llm = process.env.LLM_MODEL ? 'configured' : 'off';
         return send(res, 200, out);
       }
       if (path.startsWith('/sync/')) {

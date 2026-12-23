@@ -2,7 +2,7 @@ import {walkingRequest} from '../wearComfort.ts';
 import {canWear,unavailable} from "../availability.ts";
 import type { StyleMemory } from '../outfitHarmony';
 import type { Garment } from '../domain';
-import { matchesGarment, namedOutfitColor, swatches } from '../fashionColors';
+import { everydayColors, matchesGarment, namedOutfitColor, swatches } from '../fashionColors';
 import { arrange, lab, lookShortfall, type Conditions } from '../lookEngine';
 
 export type ToolCall = {
@@ -56,7 +56,8 @@ const equivalents: Record<string, string[]> = {
   가방: ['가방', '백팩'],
 };
 export type Term = { value: string; exclude: boolean; color?: string };
-export function garmentTerms(question: string, garments: Garment[]): Term[] {
+export function garmentTerms(text: string, garments: Garment[]): Term[] {
+  const question = everydayColors(text);
   const words = [
     ...garments
       .filter((g) => g.name.trim().length > 1 && question.includes(g.name))
@@ -86,7 +87,7 @@ export function garmentTerms(question: string, garments: Garment[]): Term[] {
       /^\s*(?:은|는|을|를|이|가)?\s*(?:빼|제외|말고|없이|싫)/.test(after);
     const joined = /^\s*(?:랑|이랑|과|와|하고|,|및)\s*$/.test(after);
     const prefix = question.slice(0, h.start).trimEnd();
-    const color = swatches.find((s) => prefix.endsWith(s.name))?.name;
+    const color = swatches.find((s) => prefix.endsWith(s.name))?.name ?? swatches.find((s) => prefix.endsWith(s.group))?.group;
     result.unshift({
       value: h.value,
       color,

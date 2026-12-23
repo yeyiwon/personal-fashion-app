@@ -6,6 +6,7 @@ import { localAgent } from './server/local-agent.mjs';
 import weather from './api/weather.js';
 import product from './api/product.js';
 import shopping from './api/shopping.js';
+import llm from './server/llmProxy.js';
 
 function attach(server) {
   server.middlewares.use((req, res, next) => {
@@ -19,6 +20,7 @@ function attach(server) {
     if (path === '/api/weather') return weather(req, res);
     if (path === '/api/product') return product(req, res);
     if (path === '/api/shopping') return shopping(req, res);
+    if (path.startsWith('/api/llm/')) return llm(req, res);
     next();
   });
 }

@@ -12,7 +12,7 @@ import {canWear,forJourney} from "../availability.ts";
 // peek  → the composer and the latest answer over the screen; the screen stays usable
 // full  → the existing FocusChat thread (shared with home through agent.conversation)
 // Closing returns to the screen exactly as it was; the draft and the thread are kept.
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
 import {PiArrowsOutSimple,PiX} from 'react-icons/pi';
 import {useScopedState,useStudio} from '../studio';
@@ -30,7 +30,7 @@ import {classifyTurn,respond,ruleSource} from './conversationAgent';
 import {AnswerSource,FoundRow} from './Conversation';
 import {OPEN_EVENT,useCurrentWorkContext,useWorkContext,revisionOf,type ContextSnapshot,type WorkContext} from './workContext';
 import {validateBlocks,type UIBlock} from './uiBlocks';
-import {browserRouter,type LocalModelSetting} from './llm/runtimes';
+import {useModelRouter} from './useModelRouter';
 import {buildAgentContext,historyFrom} from './llm/contextBuilder';
 import {modelTurn,type TurnStatus} from './llm/agentTurn';
 import {AgentError} from './llm/contract';
@@ -94,9 +94,7 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
   const tasks=useAgentTasks();
   const [partial,setPartial]=useState('');
   const {personal,memoryCommand,log:logTaste}=usePersonalContext();
-  const [localModel]=useScopedState<LocalModelSetting>('agent.localModel',null);
-  const [externalConsent]=useScopedState('agent.externalConsent',false);
-  const router=useMemo(()=>browserRouter({localModel,externalConsent}),[localModel,externalConsent]);
+  const router=useModelRouter();
   // The latest published work, read when a slow answer arrives: a look that changed meanwhile is never overwritten.
   const workNow=useRef(work);workNow.current=work;
   const run=useRef<AbortController|null>(null);

@@ -8,6 +8,7 @@ import LookThumbnail from '../LookThumbnail';
 import {WardrobeGrid} from '../WardrobeGrid';
 import {PiDotsThree} from 'react-icons/pi';
 import {useTasteModel} from '../useStyleMemory';
+import {CLOUD_CONSENT,useCloudModel} from './useModelRouter';
 import {inferredTastes,tasteStatement,tasteBasis} from '../tasteModel';
 import type {NoteMeta} from '../memoryRecords';
 import './agentHome.css';
@@ -16,6 +17,7 @@ export default function FlowLinks({page}:PageProps){
   const {garments}=useStudio();
   const [personalize,setPersonalize]=useScopedState('agent.personalize',true);
   const [learn,setLearn]=useScopedState('agent.learnEdits',false);
+  const [cloud,setCloud]=useScopedState(CLOUD_CONSENT,false),cloudReady=useCloudModel(page==='memory');
   const [manual,setManual]=useScopedState<Record<string,number>>('agent.manual',{});
   const [favorites,setFavorites]=useScopedState<string[][]>('agent.favorites',[]);
   const [notes,setNotes]=useScopedState<string[]>('agent.notes',[]);
@@ -40,6 +42,7 @@ export default function FlowLinks({page}:PageProps){
   return <section className="memory-space"><h1>BELLO AI 기억</h1>
     <div className="memory-setting"><span><strong>코디 개인화</strong><small>기억한 취향과 착장 기록을 다음 코디에 반영해요.</small></span><Switch checked={personalize} change={setPersonalize} label="코디 개인화"/></div>
     <div className="memory-setting" hidden={!personalize}><span><strong>옷 선택을 취향에 반영</strong><small>직접 교체한 옷을 다음 추천에 참고해요.</small></span><Switch checked={learn} change={setLearn} label="옷 선택을 취향에 반영"/></div>
+    {(cloudReady||cloud)&&<div className="memory-setting"><span><strong>클라우드 AI 답변</strong><small>{cloudReady===false?'지금은 서버에 연결된 AI가 없어 기본 답변만 해요.':'기본 답변으로 읽지 못한 요청만 외부 AI에 보내요. 요청과 최근 대화, 화면의 코디, 답에 필요한 옷·착장·여행·취향 기록이 전달돼요. 사진은 보내지 않아요.'}</small></span><Switch checked={cloud} change={setCloud} label="클라우드 AI 답변"/></div>}
     {!notes.length&&!favorites.length&&!signals.length&&<EmptyState title="아직 기억한 취향이 없어요.">대화에서 기억해 달라고 한 내용이 여기에 모여요.</EmptyState>}
     {groups.map(label=>{const rows=notes.filter(n=>group(n)===label);return !!rows.length&&<section key={label}><h2>{label}</h2>{rows.map(n=><article key={n}>
       <div className="memory-row"><small>{meta[n]?.source==='conversation'?'대화에서 말한 취향':'직접 알려준 내용'}{meta[n]?.createdAt?' · '+when(meta[n]!.createdAt):''}{muted.includes(n)?' · 추천 제외':''}</small>

@@ -65,8 +65,8 @@ function wardrobeHit(text: string, ctx: AgentContext) {
 export function ruleReply(text: string, ctx: AgentContext): string | null {
   const t = text.replace(/\s+/g, ' ').trim();
   if (asksDeletion(t)) return DELETION_REPLY;
-  if (garmentTerms(t, ctx.garments).length || /코디|입|옷|날씨|여행|저장|고정|추천|골라|짜|스타일|취향|선호|바꿔|빼|추가|위시|사도|살까|되돌|아이템|비\s*와|눈\s*와|추워|더워|복\b|복\s*(있|찾)|웨어|소재|색\s*(분석|파악|정리)|컬러/.test(t) || wardrobeHit(t, ctx)) return null;
-  if (/피곤|힘들|지쳐|정신이 없|바빠|우울/.test(t)) return '고생 많았어요. 오늘은 조금 느슨하게 쉬어도 괜찮아요. 내일 입을 옷이 필요하면 편한 쪽으로 같이 골라 볼게요.';
+  if (garmentTerms(t, ctx.garments).length || /코디|입|옷|날씨|여행|저장|고정|추천|골라|짜|스타일|취향|선호|바꿔|빼|추가|위시|사도|살까|되돌|아이템|비\s*와|눈\s*와|추워|더워|복\b|복\s*(있|찾)|웨어|소재|색\s*(분석|파악|정리)|컬러/.test(t) || (!/피곤|힘들|지[치쳐친]/.test(t) && wardrobeHit(t, ctx))) return null;
+  if (/피곤|힘들|지[치쳐친]|정신이 없|바빠|우울/.test(t)) return '고생 많았어요. 오늘은 조금 느슨하게 쉬어도 괜찮아요. 내일 입을 옷이 필요하면 편한 쪽으로 같이 골라 볼게요.';
   if (/고마|감사|덕분/.test(t)) return '도움이 됐다니 좋아요. 또 필요한 거 있으면 말해 주세요.';
   if (/안녕|하이|반가/.test(t)) return '안녕하세요. 옷 고르기든 그냥 이야기든 편하게 말 걸어 주세요.';
   if (/좋아해|취미|뭐 하면|주말/.test(t)) return '저는 대화로만 함께해서 직접 고를 순 없지만, 이야기는 언제든 좋아요. 요즘 하고 싶은 게 있어요?';
@@ -88,12 +88,12 @@ export function plan(text: string, ctx: AgentContext): ToolCall[] {
     return undefined;
   };
   if (ruleReply(text, ctx) !== null) return [];
-  if (/되돌|원래대로|실행\s*취소|방금.*(취소|되돌)/.test(text)) return [call('undo_action', {})];
+  if (/되돌|원래대로|실행\s*취소|방금.*(취소|되돌)|(아까|이전|전)\s*(상태|걸|거)?\s*(으)?로\s*(돌려|바꿔)/.test(text)) return [call('undo_action', {})];
   if (/저장/.test(text) && !/저장한|저장된/.test(text)) {
     const name = text.match(/(.+?)(?:이라는|라는)\s*이름/)?.[1]?.trim().slice(-20) || '대화로 고른 코디';
     return current.length ? [call('save_outfit', { name, garment_ids: current })] : [];
   }
-  if (/저장한|저장된/.test(text)) {
+  if (/저장한|저장된|즐겨\s*찾기/.test(text)) {
     const [g] = named(text, ctx, all);
     return [call('get_saved_outfits', g ? { query: g.name.split(' ').at(-1) } : {})];
   }
@@ -144,17 +144,17 @@ export function plan(text: string, ctx: AgentContext): ToolCall[] {
     return g ? [call('get_garment_details', { garment_id: g.id })] : [call('get_wishlist', {})];
   }
   if (/지금\s*코디|현재\s*코디|뭐로\s*되어/.test(text)) return [call('get_current_outfit', {})];
-  if (/비교|중에\s*(뭐|어느)|어느\s*게/.test(text)) {
+  if (/비교|차이|중에\s*(뭐|어느)|어느\s*게/.test(text)) {
     const pieces = named(text, ctx, all);
     return pieces.length >= 2 ? [call('compare_garments', { garment_ids: pieces.slice(0, 3).map(g => g.id) })] : [call('search_wardrobe', { query: text.slice(0, 120) })];
   }
-  if (/착용\s*(기록|횟수|빈도|이력)|많이\s*입은|자주\s*입|입었는지|안\s*입은|뭐\s*입었/.test(text)) return [call('get_wear_history', {})];
+  if (/착용\s*(기록|횟수|빈도|이력)|많이\s*입은|자주\s*입|입었는지|안\s*입은|뭐\s*입었|최근에?\s*입은/.test(text)) return [call('get_wear_history', {})];
   const raw = text.match(/sample-[a-z0-9-]+|g-[a-z0-9-]+/)?.[0];
-  if (/빼/.test(text) && !/빼고\s*(추천|골라|코디|짜)/.test(text) && current.length) {
+  if (/빼|없애|벗겨|벗을/.test(text) && !/빼고\s*(추천|골라|코디|짜)/.test(text) && current.length) {
     const [target] = named(text, ctx, current, true);
     if (target) return [call('remove_garment_from_outfit', { garment_id: target.id })];
   }
-  if (/추가|더해|하나\s*더|넣어/.test(text) && current.length) {
+  if (/추가|더해|하나\s*더|넣어|걸쳐|둘러/.test(text) && current.length) {
     if (raw) return [call('add_garment', { garment_id: raw })];
     const [g] = named(text, ctx, all.filter(id => !current.includes(id)));
     if (g) return [call('add_garment', { garment_id: g.id })];
@@ -163,13 +163,13 @@ export function plan(text: string, ctx: AgentContext): ToolCall[] {
   // "keep the pinned ones, change the rest" is a new recommendation that keeps the pins.
   if (/그대로|유지|두고/.test(text) && /나머지|다른|바꿔|바꾸|골라/.test(text) && current.length && !named(text, ctx, current).filter(g => !/고정/.test(text) || !ctx.pins.includes(g.id)).length)
     return [call('recommend_outfit', { request: text.slice(0, 280) })];
-  if (/고정/.test(text) && current.length) {
+  if ((/고정/.test(text) || /그대로\s*(둬|두자|놔|유지)/.test(text)) && current.length) {
     const unpin = /해제|풀어|풀기/.test(text);
     const targets = named(text, ctx, current);
     return targets.slice(0, 3).map(g => call('set_pin', { garment_id: g.id, pinned: !unpin }));
   }
-  if (/바꿔|바꾸|교체|다른\s*걸로/.test(text) && current.length) {
-    const [target] = named(text, ctx, current);
+  if ((/바꿔|바꾸|교체|다른\s*걸로/.test(text) || (/말고\s*(다른|딴)/.test(text) && !/코디|추천|골라/.test(text))) && current.length) {
+    const [target] = named(text, ctx, current, /말고/.test(text));
     if (target) {
       const [replacement] = named(text.replace(/^.*?만\s*/, ''), ctx, all.filter(id => !current.includes(id) && ctx.garments.find(g => g.id === id)?.category === target.category));
       return [call('replace_garment', { target_id: target.id, ...(replacement ? { replacement_id: replacement.id } : {}) })];
@@ -181,7 +181,7 @@ export function plan(text: string, ctx: AgentContext): ToolCall[] {
   if (/날씨|비\s*와|비와|눈\s*와/.test(text) && !/입|코디|골라|추천/.test(text)) return [call('get_weather', {})];
   const asksOutfit = /코디|입을까|입지|입을\s*옷|골라|추천|차림|룩|짜줘|입고|입혀|입어|어울/.test(text);
   if (asksOutfit && deictic && selected) return [call('recommend_outfit', { request: text.slice(0, 280), keep_ids: [selected] })];
-  if (!asksOutfit && /있어|있었|있나|있니|찾아|보여|몇\s*벌|어디|뭐\s*있/.test(text) && (garmentTerms(text, ctx.garments).length || /옷|아이템|복|웨어|소재/.test(text) || wardrobeHit(text, ctx))) return [call('search_wardrobe', { query: text.slice(0, 120) })];
+  if (!asksOutfit && /있어|있었|있나|있니|찾아|보여|몇\s*[벌개]|어디|뭐\s*있/.test(text) && (garmentTerms(text, ctx.garments).length || /옷|아이템|복|웨어|소재/.test(text) || wardrobeHit(text, ctx))) return [call('search_wardrobe', { query: text.slice(0, 120) })];
   if (/소재|브랜드|언제\s*샀/.test(text)) { const [g] = named(text, ctx, all); if (g) return [call('get_garment_details', { garment_id: g.id })]; }
   const tools = readLocalIntent(text);
   if (tools.includes('outfit') || asksOutfit) return [call('recommend_outfit', { request: text.slice(0, 280), ...(selected && deictic ? { keep_ids: [selected] } : {}) })];
@@ -196,6 +196,7 @@ function josa(word: string, pair: '을를' | '이가' | '은는') {
   return word + (batchim ? pair[0] : pair[1]);
 }
 
+const into = (word: string) => { const c = word.trim().at(-1)?.charCodeAt(0) ?? 0, last = c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 : 0; return word + (last && last !== 8 ? '으로' : '로'); };
 const copula = (word: string) => { const c = word.trim().at(-1)?.charCodeAt(0) ?? 0; return word + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0 ? '이에요' : '예요'); };
 
 function summarize(results: ChatMessage[]) {
@@ -205,7 +206,7 @@ function summarize(results: ChatMessage[]) {
     const parsed = swaps.map(m => { try { return JSON.parse(m.content); } catch { return null; } });
     const done = parsed.filter(r => r?.ok).map(r => `${r.data.replaced.name} → ${r.data.with.name}`);
     const refused = parsed.filter(r => r && !r.ok).length;
-    return (done.length ? done.join(', ') + '로 바꿨어요. 나머지는 그대로예요.' : '바꾸지 못했어요.') + (refused ? ` 고정한 옷 ${refused}벌은 그대로 뒀어요.` : '');
+    return (done.length ? into(done.join(', ')) + ' 바꿨어요. 나머지는 그대로예요.' : '바꾸지 못했어요.') + (refused ? ` 고정한 옷 ${refused}벌은 그대로 뒀어요.` : '');
   }
   const last = results.at(-1)!;
   let r: { ok: boolean; error?: string; code?: string; data?: Record<string, unknown> };
@@ -238,7 +239,7 @@ function summarize(results: ChatMessage[]) {
     }
     case 'add_purchase_to_wardrobe': return `${(d.added as { name: string }).name}을(를) 옷장에 추가했어요.`;
     case 'get_packing_list': return `여행 코디에 들어간 옷은 ${d.count}벌이에요. 같은 옷은 한 번만 셌어요.`;
-    case 'replace_garment': return `${(d.replaced as { name: string }).name} 대신 ${(d.with as { name: string }).name}로 바꿨어요.`;
+    case 'replace_garment': return `${(d.replaced as { name: string }).name} 대신 ${into((d.with as { name: string }).name)} 바꿨어요.`;
     case 'set_pin': return d.pinned ? `${josa((d.garment as { name: string }).name, '을를')} 고정했어요.` : `${(d.garment as { name: string }).name}의 고정을 풀었어요.`;
     case 'save_outfit': return '코디를 저장했어요.';
     case 'search_wardrobe': return d.count ? `${d.count}벌 찾았어요. ${names(d.garments)}` : '옷장에서 찾지 못했어요.';

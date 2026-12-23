@@ -1,3 +1,4 @@
+import {CLOUD_CONSENT,useCloudModel} from './agent/useModelRouter';
 import {deviceStylistAvailable} from './stylistActions';
 import {resetRanker} from './learning/apply';
 import PersonalRanking from './ui/PersonalRanking';
@@ -247,6 +248,7 @@ function Account({go}:Pick<PageProps,'go'>){
     <section className="my-settings-list" aria-label="설정">
       <SettingSection title="연결 서비스 및 권한" icon={<PiPlugsConnected aria-hidden="true"/>} onOpen={()=>void deviceStylistAvailable().then(setDeviceModel)}>
         <p role="status">기기 언어 모델 · {deviceModel===null?'확인 중':deviceModel?'사용 가능':'이 브라우저에서 사용 불가'}</p>
+        <CloudModelStatus/>
         <p>옷 사진의 배경은 이 기기에서 분리해요. 현재 위치 날씨를 선택하면 브라우저의 위치 권한을 사용해요.</p>
         <p>Google 로그인 · 미연결<br/>Calendar 일정 읽기 · 미연결<br/>Gmail 구매 메일 읽기 · 미연결</p>
         <HapticSetting/>
@@ -268,6 +270,10 @@ function Account({go}:Pick<PageProps,'go'>){
     </form></BottomSheet>}
   </section>;
 }
+function CloudModelStatus() {
+  const ready=useCloudModel(),[on]=useScopedState(CLOUD_CONSENT,false);
+  return <p role="status">클라우드 AI · {ready===null?'확인 중':!ready?'연결 안 됨':on?'켜짐':'꺼짐 · BELLO AI 기억에서 켤 수 있어요'}</p>;
+}
 function Privacy({ inline = false }: { inline?: boolean }) {
   return (
     <section className="settings-view">
@@ -283,6 +289,11 @@ function Privacy({ inline = false }: { inline?: boolean }) {
         <dd>
           사진의 대표색과 미리보기는 기기에서 계산해요. 의류 인식·AI 모델
           생성·가상 피팅 제공처로 사진을 보내는 단계는 연동 전이에요.
+        </dd>
+        <dt>클라우드 AI 답변</dt>
+        <dd>
+          BELLO AI 기억에서 직접 켠 경우에만 요청과 최근 대화, 화면의 코디, 답에
+          필요한 옷·착장·여행·취향 기록을 외부 AI로 보내요. 사진은 보내지 않아요.
         </dd>
         <dt>날씨와 쇼핑</dt>
         <dd>
