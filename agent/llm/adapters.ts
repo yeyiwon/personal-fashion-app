@@ -148,7 +148,7 @@ export function plan(text: string, ctx: AgentContext): ToolCall[] {
     const pieces = named(text, ctx, all);
     return pieces.length >= 2 ? [call('compare_garments', { garment_ids: pieces.slice(0, 3).map(g => g.id) })] : [call('search_wardrobe', { query: text.slice(0, 120) })];
   }
-  if (/많이\s*입은|자주\s*입|입었는지|안\s*입은|뭐\s*입었/.test(text)) return [call('get_wear_history', {})];
+  if (/착용\s*(기록|횟수|빈도|이력)|많이\s*입은|자주\s*입|입었는지|안\s*입은|뭐\s*입었/.test(text)) return [call('get_wear_history', {})];
   const raw = text.match(/sample-[a-z0-9-]+|g-[a-z0-9-]+/)?.[0];
   if (/빼/.test(text) && !/빼고\s*(추천|골라|코디|짜)/.test(text) && current.length) {
     const [target] = named(text, ctx, current, true);
@@ -267,20 +267,30 @@ function summarize(results: ChatMessage[]) {
 // ---------------------------------------------------------------- local OpenAI-compatible (Ollama, llama.cpp, LM Studio)
 /** Qwen and other open models served on this machine through an OpenAI-compatible endpoint. */
 export function openAICompatibleAdapter(options: { base: string; model: string; label?: string; fetch?: typeof fetch;
+  /** other models to use when `model` is not installed on this local server, best first */
+  alternatives?: string[];
   /** the consented external route: only BELLO's own server proxy, never a provider URL in the client */
   consentedProxy?: boolean }): ModelAdapter {
   if (options.consentedProxy) { if (!/^\/api\/llm(\/|$)/.test(options.base)) throw new AgentError('not_local', '외부 모델은 BELLO 서버를 거쳐서만 사용할 수 있어요.'); }
   else assertLocal(options.base);
   const f = options.fetch ?? fetch;
   const base = options.base.replace(/\/$/, '');
+  let model = options.model;
   return {
     id: (options.consentedProxy ? 'external:' : 'openai-compatible:') + options.model,
-    label: options.label ?? `기기 언어 모델 · ${options.model}`,
+    get label() { return options.label ?? `Mac 로컬 모델 · ${model}`; },
     locality: options.consentedProxy ? 'external' : 'device',
     async available(signal) {
       try {
         const r = await f(base + '/models', { signal: AbortSignal.any([signal, AbortSignal.timeout(2500)]), headers: options.consentedProxy ? { 'X-Bello-Consent': 'external' } : undefined });
-        return r.ok && (!options.consentedProxy || (await r.json()).available === true);
+        if (!r.ok) return false;
+        const list = await r.json();
+        if (options.consentedProxy) return list.available === true;
+        // A running server is not enough: asking for a model that was never pulled answers 404 on every request.
+        const installed = new Set((Array.isArray(list.data) ? list.data : []).map((m: { id?: string }) => m.id));
+        const found = [options.model, ...(options.alternatives ?? [])].find(name => installed.has(name));
+        if (found) model = found;
+        return !!found;
       } catch { return false; }
     },
     async *run(req, signal) {
@@ -290,7 +300,9 @@ export function openAICompatibleAdapter(options: { base: string; model: string; 
           : { role: m.role, content: m.content })];
       const response = await f(base + '/chat/completions', {
         method: 'POST', signal, headers: { 'Content-Type': 'application/json', ...(options.consentedProxy ? { 'X-Bello-Consent': 'external' } : {}) },
-        body: JSON.stringify({ model: options.model, stream: true, stream_options: { include_usage: true }, temperature: 0.2, messages,
+        body: JSON.stringify({ model, stream: true, stream_options: { include_usage: true }, temperature: 0.2, messages,
+          // Hybrid models (Qwen 3) otherwise spend the whole 20 s turn on hidden reasoning before the first word.
+          ...(options.consentedProxy ? {} : { reasoning_effort: 'none' }),
           tools: req.tools.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } })) }),
       });
       if (!response.ok || !response.body) throw new AgentError('unavailable', `모델 서버 응답 ${response.status}`);

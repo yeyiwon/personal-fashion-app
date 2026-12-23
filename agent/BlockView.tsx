@@ -1,4 +1,3 @@
-import type {CSSProperties} from 'react';
 // Component registry for answer blocks (agent/uiBlocks.ts). Each block type renders with an
 // existing BELLO component; actions go back to the screen through its published WorkActions.
 import {useState} from 'react';
@@ -7,13 +6,12 @@ import {updateGarment} from '../storage';
 import {useOpenShopping} from './openShopping';
 import {GarmentPhoto} from '../presentation';
 import LookThumbnail from '../LookThumbnail';
-import {fashionColor} from '../fashionColors';
 import {dayParts} from '../lookEngine';
+import {LookEditor,PaletteBlock,WardrobeMapBlock,WearBlock,pieces} from './InsightBlocks';
 import type {UIBlock} from './uiBlocks';
 import type {WorkContext,ApplyResult} from './workContext';
 
 type Props={block:UIBlock;work:WorkContext|null;applied:(result:ApplyResult,ids?:string[])=>void};
-const pieces=(ids:string[],all:StudioGarment[])=>ids.flatMap(id=>all.find(g=>g.id===id)??[]);
 
 function Apply({label,block,work,ids,applied}:{label:string;block:{revision:string;date?:string;period?:'day'|'night'};work:WorkContext|null;ids:string[];applied:Props['applied']}){
   // A trip date other than the one on screen goes through the trip's own apply (the tap is the approval).
@@ -28,11 +26,11 @@ function Apply({label,block,work,ids,applied}:{label:string;block:{revision:stri
 
 function OutfitBlock({block,work,applied}:Props&{block:Extract<UIBlock,{type:'outfit'|'trip-day'}>}){
   const {stylingGarments}=useStudio();
-  const items=pieces(block.ids,stylingGarments);
+  const [ids,setIds]=useState(block.ids);
   return <figure className="answer-block block-outfit">
-    <LookThumbnail items={items}/>
-    <figcaption>{block.type==='trip-day'&&<strong>{Number(block.date.slice(5,7))}월 {Number(block.date.slice(8))}일{block.period==='night'?' 저녁':''} · </strong>}{items.map(g=>g.name).join(' · ')}</figcaption>
-    <Apply label={block.type==='trip-day'?'이 날짜에 적용':'작업 공간에 적용'} block={block} work={work} ids={block.ids} applied={applied}/>
+    <LookEditor ids={ids} change={setIds} pinned={block.type==='outfit'?block.pinned:undefined}/>
+    <figcaption>{block.type==='trip-day'&&<strong>{Number(block.date.slice(5,7))}월 {Number(block.date.slice(8))}일{block.period==='night'?' 저녁':''} · </strong>}{pieces(ids,stylingGarments).map(g=>g.name).join(' · ')}</figcaption>
+    <Apply label={block.type==='trip-day'?'이 날짜에 적용':'이 코디 입어 보기'} block={block} work={work} ids={ids} applied={applied}/>
   </figure>;
 }
 function CandidatesBlock({block,work,applied}:Props&{block:Extract<UIBlock,{type:'candidates'}>}){
@@ -54,13 +52,6 @@ function CompareBlock({block}:Props&{block:Extract<UIBlock,{type:'compare'}>}){
     {pieces(block.ids,stylingGarments).map(g=><div key={g.id}><GarmentPhoto item={g} cutout/><b>{g.name}</b><small>{block.notes[g.id]}</small></div>)}
   </div>;
 }
-function PaletteBlock({block}:Props&{block:Extract<UIBlock,{type:'palette'}>}){
-  const {stylingGarments}=useStudio();
-  return <div className="answer-block block-palette">
-    <div className="palette-strip" aria-label={block.method+' 배색'}>{block.colors.map(c=><i key={c} style={{background:c}} title={fashionColor(c).name}/>)}</div>
-    {!!block.matches.length&&<div className="block-row">{pieces(block.matches,stylingGarments).map(g=><span key={g.id}><GarmentPhoto item={g} cutout/><span>{g.name}</span></span>)}</div>}
-  </div>;
-}
 function PurchaseBlock({block,work,applied}:Props&{block:Extract<UIBlock,{type:'purchase-fit'}>}){
   const {stylingGarments}=useStudio();
   return <div className="answer-block block-purchase">
@@ -80,22 +71,13 @@ function SavedLooksBlock({block,work,applied}:Props&{block:Extract<UIBlock,{type
     </figure>)}
   </div>;
 }
-function WearBlock({block}:Props&{block:Extract<UIBlock,{type:'wear-summary'}>}){
-  const {stylingGarments}=useStudio();
-  return <div className="answer-block block-wear"><p>기록한 {block.days}일 중 자주 입은 옷</p>
-    {/* Frequency is read from the counts themselves: most worn first, and a bar scaled to the most worn piece. */}
-    <div className="block-row">{(()=>{const rows=Object.entries(block.counts).sort((a,b)=>b[1]-a[1]),max=Math.max(1,...rows.map(r=>r[1]));
-      return rows.flatMap(([id,n])=>{const g=stylingGarments.find(x=>x.id===id);return g?[<span key={id}><GarmentPhoto item={g} cutout/><span>{g.name}</span><small>{n}번</small>
-        <i className="wear-bar" aria-hidden="true" style={{'--share':n/max} as CSSProperties}/></span>]:[];});})()}</div>
-  </div>;
-}
-
-/** A whole-trip draft: days in a row, the packing list under it, one tap applies the open days. */
+/** A whole-trip draft: pick a day, change its look, and the packing list under it follows. */
 function TripPlanBlock({block,work,applied}:Props&{block:Extract<UIBlock,{type:'trip-plan'}>}){
   const {stylingGarments}=useStudio();
-  const [done,setDone]=useState(false);
-  const open=block.days.filter(d=>!d.locked);
+  const [done,setDone]=useState(false),[days,setDays]=useState(block.days),[at,setAt]=useState(0);
+  const open=days.filter(d=>!d.locked),day=days[at]!;
   const can=!!work?.actions?.applyToTrip&&work.trip?.id===block.tripId;
+  const packing=[...new Set(days.flatMap(d=>d.ids))].map(id=>({id,days:days.filter(d=>d.ids.includes(id)).map(d=>d.date)}));
   function applyAll(){
     // The tap is the approval for exactly these dates and pieces; each date is applied and checked by the trip screen.
     const results=open.map(d=>work!.actions!.applyToTrip!(d.date,'day',d.ids));
@@ -104,10 +86,12 @@ function TripPlanBlock({block,work,applied}:Props&{block:Extract<UIBlock,{type:'
     applied(failed.length?{ok:false,message:failed[0]!.message}:{ok:true,message:open.length+'일 코디를 적용했어요.'},open.flatMap(d=>d.ids));
   }
   return <div className="answer-block block-trip-plan">
-    <ol className="trip-plan-days" aria-label="날짜별 코디 초안">{block.days.map((d,i)=>{const p=dayParts(d.date);return <li key={d.date} data-locked={d.locked||undefined}>
+    <div className="trip-plan-days" role="tablist" aria-label="날짜별 코디 초안">{days.map((d,i)=>{const p=dayParts(d.date);return <button key={d.date} type="button" role="tab" aria-selected={i===at} data-locked={d.locked||undefined} onClick={()=>setAt(i)}>
       <span className="trip-plan-date"><b>{i+1}일차</b><small>{p.date.replace(/^\d+월 /,"")} {p.short}</small></span>
-      <LookThumbnail items={pieces(d.ids,stylingGarments)}/>{d.locked&&<small className="trip-plan-lock">잠긴 날짜 · 그대로</small>}</li>;})}</ol>
-    <PackingRows items={block.packing} all={stylingGarments}/>
+      <LookThumbnail items={pieces(d.ids,stylingGarments)}/></button>;})}</div>
+    {day.locked?<figure className="trip-plan-fixed"><LookThumbnail items={pieces(day.ids,stylingGarments)}/><figcaption>잠근 날짜라 그대로 둬요.</figcaption></figure>
+      :<LookEditor key={day.date} ids={day.ids} change={ids=>{setDone(false);setDays(prev=>prev.map((d,i)=>i===at?{...d,ids}:d));}}/>}
+    <PackingRows items={packing} all={stylingGarments}/>
     <div className="block-actions"><button type="button" disabled={!can||done||!open.length} onClick={applyAll}>
       {!can?'여행 화면에서 적용할 수 있어요':done?'적용했어요':open.length+'일에 적용'}</button></div>
   </div>;
@@ -188,6 +172,7 @@ export function BlockView(props:Props){
   if(b.type==='purchase-fit')return <PurchaseBlock {...props} block={b}/>;
   if(b.type==='saved-looks')return <SavedLooksBlock {...props} block={b}/>;
   if(b.type==='wear-summary')return <WearBlock {...props} block={b}/>;
+  if(b.type==='wardrobe-map')return <WardrobeMapBlock {...props} block={b}/>;
   if(b.type==='trip-plan')return <TripPlanBlock {...props} block={b}/>;
   if(b.type==='packing')return <PackingBlock {...props} block={b}/>;
   if(b.type==='profile')return <ProfileBlock {...props} block={b}/>;

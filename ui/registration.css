@@ -101,7 +101,7 @@ body:has(.intake-dialog) .bottom-navigation{visibility:hidden}
 .intake-form .intake-palette small{flex-basis:100%;color:var(--secondary);font:var(--type-caption)}
 .intake-form .intake-palette-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 4px 4px 9px;border-radius:999px;background:rgb(255 255 255 / .62);box-shadow:inset 0 0 0 1px rgb(36 38 40 / .08);font:var(--type-caption)}
 .intake-form .intake-palette-chip i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px #0001}
-.intake-form .intake-palette-chip button{width:22px;height:22px;border:0;border-radius:50%;background:transparent;color:var(--secondary);cursor:pointer}
+.intake-form .intake-palette-chip button{position:relative;width:22px;height:22px;border:0;border-radius:50%;background:transparent;color:var(--secondary);cursor:pointer}
 /* The three save actions otherwise cover the fields while editing on short screens. */
 .intake-form:has(.product-fields[open]) .actions{position:static}
 .intake-form .intake-kinds{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
@@ -143,3 +143,12 @@ body:has(.intake-dialog) .bottom-navigation{visibility:hidden}
 .intake-dialog .intake-form .mask-row .mask-confirm{width:auto;flex:0 1 auto;gap:8px;letter-spacing:-.02em}
 .intake-form .mask-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:8px}
 .intake-dialog .intake-panel .intake-form .mask-row button[data-ui]{min-height:44px;padding-inline:0!important;color:var(--secondary);white-space:nowrap}
+.intake-form .intake-palette-chip button::after{content:'';position:absolute;inset:-11px}
+/* A color read in poor light is an estimate: both readings side by side, one tap to correct. */
+.intake-form .light-choice{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0;padding:0;border:0;min-width:0}
+.intake-form .light-choice legend{padding:0 0 8px;color:var(--secondary);font:var(--type-caption)}
+.intake-form .light-choice button{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 12px;border:0;border-radius:14px;background:rgb(255 255 255 / .62);box-shadow:inset 0 0 0 1px rgb(36 38 40 / .08);color:inherit;text-align:left;font:var(--type-button)}
+.intake-form .light-choice button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--brand-ink)}
+.intake-form .light-choice i{width:26px;height:26px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1px #0001}
+.intake-form .light-choice span{display:grid;gap:2px}
+.intake-form .light-choice small{color:var(--secondary);font:var(--type-caption)}

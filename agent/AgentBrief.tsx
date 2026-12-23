@@ -18,7 +18,7 @@ import { Button, IconButton, Disclosure } from "../ui/controls";
 import {Conversation,type Exchange} from './Conversation';
 import type {WearEntry,OutfitPlan} from '../styleJournal';
 import {fashionColor,namedOutfitColor,swatches} from '../fashionColors';
-import {harmony,methods,matchLook} from '../paletteHarmony';
+import {harmony,methods,matchLook,paletteMatches} from '../paletteHarmony';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useScopedState, useStudio, testWardrobe } from '../studio';
 import { localDate, shiftDate, firstConditions, matchesOccasion, type Conditions } from '../lookEngine';
@@ -250,7 +250,7 @@ export default function AgentBrief({ editor,choices,currentChoice,directSlot,exp
         {locked:start.pins,useWeather:!!climateNow,...explicitPrefs,memory:personalize?buildStyleMemory({notes,omitted,wear:history,today}):undefined},personalize);
       if(usage){
         if(usage.kind==='outfit'&&usage.ids&&!commit(usage.ids))return;
-        respond(question,usage.answer,{kind:usage.kind,ids:usage.ids,source:'내 옷장'});return;
+        respond(question,usage.answer,{kind:usage.kind,ids:usage.ids,blocks:usage.blocks,source:'내 옷장'});return;
       }
       const found=wardrobeTurn(question,exchanges.at(-1),stylingGarments,history);
       if(found){respond(question,found.answer,{kind:'wardrobe',ids:found.ids,pairRequest:found.pairRequest,pair:found.pair,source:'내 옷장'});return;}
@@ -305,7 +305,13 @@ export default function AgentBrief({ editor,choices,currentChoice,directSlot,exp
           const ids=matchLook(garments,owned,colors,[...pins,base?.id??anchorId],.55).map(g=>g.id);
           const label=named?.name??fashionColor(target).name;
           if(!commit(ids))return;
-          respond(question,label+' 기준 '+method+' 배색에 가까운 내 옷을 골랐어요.',{kind:'outfit',ids,method,colors});return;
+          respond(question,label+' 기준 '+method+' 배색에 가까운 내 옷을 골랐어요.',{kind:'outfit',ids,method,colors,blocks:[{type:'palette',baseId:reference.id,base:reference.color,method,colors,matches:ids.filter(id=>id!==reference.id)}]});return;
+        }
+        const start=garments.find(g=>(g.ownership??'owned')==='owned'&&g.category==='상의'&&canWear(g))??garments.find(g=>(g.ownership??'owned')==='owned');
+        if(start){
+          const method=methods.find(m=>question.includes(m))??'톤온톤',pairs=paletteMatches(start,method,garments);
+          respond(question,start.name+' 기준 '+method+' 배색이에요. 방식을 바꾸거나 쓰고 싶은 색만 골라 보세요.',{source:'내 옷장',
+            blocks:[{type:'palette',baseId:start.id,base:start.color,method,colors:pairs.map(p=>p.hex),matches:pairs.flatMap(p=>p.item?.id??[])}]});return;
         }
       }
       if (!choice.tools.includes('outfit') && choice.tools.includes('weather')) {

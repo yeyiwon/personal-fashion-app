@@ -5,7 +5,8 @@ import {canWear} from "../availability.ts";
 import type {Garment,Outfit} from '../domain';
 import {arrange,matchesOccasion,type Conditions} from '../lookEngine';
 import {fashionColor} from '../fashionColors';
-import {harmony,methods,perceptual,distance,type Method} from '../paletteHarmony';
+import {methods,paletteMatches,type Method} from '../paletteHarmony';
+import {garmentTerms,match} from './outfitAgent';
 import type {WearEntry} from '../styleJournal';
 import type {ModelAdapter} from './llm/contract';
 import {revisionOf,snapshotForModel,type ContextSnapshot,type TurnScope,type WorkContext} from './workContext';
@@ -25,7 +26,9 @@ export interface ConversationDeps{
   /** a connected model for wording only; blocks always come from the engines */
   adapter?:ModelAdapter|null;
 }
-export const RULE_SOURCE='제한된 규칙 모드 · AI 미연결';
+export const RULE_SOURCE='규칙으로 계산한 답 · AI 아님';
+/** The same label with the reason a connected model did not answer. */
+export const ruleSource=(failure?:string)=>failure?RULE_SOURCE+' ('+(failure==='timeout'?'AI가 제시간에 답하지 못함':'AI 연결 오류')+')':RULE_SOURCE;
 
 const fashion=/옷|코디|입[을고기어었는혀]|어울|매치|같이|추천|색|컬러|배색|팔레트|바꿔|교체|대신|다른|비교|나아|살까|사도|구매|살지|소재|정보|몇 번|언제|저장|다시 입|신발|바지|하의|상의|아우터|가방|니트|셔츠|코트|재킷|원피스|스커트|여행|이날|날짜|날씨/;
 const words:Record<string,RegExp>={상의:/상의|셔츠|니트|티셔츠|블라우스|탑/,하의:/하의|바지|팬츠|진|스커트|치마|슬랙스/,아우터:/아우터|코트|재킷|자켓|트렌치|패딩|겉옷/,원피스:/원피스|드레스/,신발:/신발|구두|스니커|로퍼|부츠|샌들/,가방:/가방|백|토트|숄더/};
@@ -102,20 +105,15 @@ async function* rules(text:string,snapshot:ContextSnapshot,work:WorkContext|null
       yield {type:'block',block:{type:'outfit',ids,pinned:[],revision,title:'다시 입기'}};return;
     }
     case 'palette':{
-      const base=selected??outfit.find(g=>['상의','원피스'].includes(g.category))??outfit[0];
+      const named=garmentTerms(text,deps.garments).filter(t=>!t.exclude);
+      const mine=deps.garments.filter(owned);
+      const base=selected??(named.length?mine.find(g=>named.every(t=>match(g,t))):undefined)??outfit.find(g=>['상의','원피스'].includes(g.category))??outfit[0]??mine.find(g=>g.category==='상의')??mine[0];
       if(!base){yield say('기준이 될 옷을 먼저 골라 주세요.');return;}
       const method=(methods.find(m=>text.includes(m))??'톤온톤') as Method;
-      const colors=harmony(base.color,method).slice(0,5);
-      const used=new Set([base.id]);
-      const matches=colors.flatMap(hex=>{
-        const target=perceptual(hex);
-        const best=deps.garments.filter(g=>owned(g)&&!used.has(g.id)&&g.category!==base.category)
-          .map(g=>({g,d:distance(perceptual(g.color),target)})).sort((a,b)=>a.d-b.d)[0];
-        if(!best||best.d>.09)return [];
-        used.add(best.g.id);return [best.g.id];
-      });
+      const pairs=paletteMatches(base,method,mine);
+      const colors=pairs.map(p=>p.hex),matches=pairs.flatMap(p=>p.item?[p.item.id]:[]);
       yield say(particle(base.name,'를을')+' 기준으로 '+method+' 배색을 만들었어요.'+(matches.length?' 옷장에서 가까운 옷 '+matches.length+'벌을 찾았어요.':' 옷장에 가까운 색의 옷은 없어요.'));
-      yield {type:'block',block:{type:'palette',base:base.color,method,colors,matches}};return;
+      yield {type:'block',block:{type:'palette',baseId:base.id,base:base.color,method,colors,matches}};return;
     }
     case 'alternatives':{
       const category=Object.entries(words).find(([,rx])=>rx.test(text))?.[0];

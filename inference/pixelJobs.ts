@@ -4,6 +4,7 @@ import {photoTraits} from './photoTraits';
 import { refineMatte, cleanTransparentMatte } from '../alphaMatte';
 import { garmentPalette } from '../colorAnalysis';
 import { representativeColor } from '../images';
+import { relight, sceneLight, type SceneLight } from './sceneLight';
 
 type Px = { width: number; height: number; data: Uint8ClampedArray };
 
@@ -32,18 +33,21 @@ export function prepareMatte({ width, height, data, openings }: PrepareIn): Prep
   return { transparent: false, plain: plain.data, plainOk };
 }
 
-export type FinishIn = Px & { openings: boolean; transparent: boolean; plain?: Uint8ClampedArray; plainOk?: boolean; guide?: Uint8ClampedArray };
+export type FinishIn = Px & { openings: boolean; transparent: boolean; plain?: Uint8ClampedArray; plainOk?: boolean; guide?: Uint8ClampedArray; agreed?: boolean };
 export type FinishOut =
   | { ok: false; reason: 'no-boundary' | 'unclear' }
   | { ok: true; data: Uint8ClampedArray; needsReview: boolean; usedFallback: boolean; box: { left: number; top: number; right: number; bottom: number };
-      traits:ReturnType<typeof photoTraits>; palette: ReturnType<typeof garmentPalette>['colors']; color: string };
+      traits:ReturnType<typeof photoTraits>; palette: ReturnType<typeof garmentPalette>['colors']; color: string;
+      /** set when the colors were corrected for the light; `measured` is the primary color as photographed */
+      light?: { kind: SceneLight['kind']; measured: string } };
 /** Model guide (if any) → refined matte, review flag, bounds and palette. */
 export function finishMatte(input: FinishIn): FinishOut {
-  const { width, height, data, openings, transparent, plain, plainOk, guide } = input;
+  const { width, height, data, openings, transparent, plain, plainOk, guide, agreed } = input;
+  const light = transparent ? null : sceneLight(data);
   let needsReview = false, usedFallback = false;
   if (!transparent) {
     if (guide && refineMatte({ width, height, data }, guide, openings) && usable(data)) {
-      needsReview = !(plainOk && plain && agreement(plain, guide) >= .9);
+      needsReview = !agreed;
     } else if (plainOk && plain) {
       data.set(plain); needsReview = true; usedFallback = true;
     } else return { ok: false, reason: 'no-boundary' };
@@ -57,9 +61,13 @@ export function finishMatte(input: FinishIn): FinishOut {
   }
   const area = width * height;
   if (outside < area * .035 || solid < area * .012 || right <= left || bottom <= top) return { ok: false, reason: 'unclear' };
+  // Two readings can agree on a printed patch of a shirt; a garment photo is never that empty.
+  if (!transparent && solid < area * .06) needsReview = true;
   // STEP 05: palette from garment pixels only; its primary becomes the stored color.
   const palette = garmentPalette(data, width, height).colors;
-  const color = palette[0]?.hex ?? representativeColor(data, width, height, true);
+  const measured = palette[0]?.hex ?? representativeColor(data, width, height, true);
+  const color = light ? relight(measured, light) : measured;
+  if (light) for (const c of palette) c.hex = relight(c.hex, light);
   const box={left,top,right,bottom};
-  return { ok:true, data, needsReview, usedFallback, box, palette, color, traits:photoTraits(data,width,box) };
+  return { ok:true, data, needsReview, usedFallback, box, palette, color, traits:photoTraits(data,width,box), ...(light ? { light: { kind: light.kind, measured } } : {}) };
 }

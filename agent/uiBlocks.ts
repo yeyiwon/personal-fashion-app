@@ -11,7 +11,7 @@ export type UIBlock=
   |{type:'candidates';targetId:string;ids:string[];revision:string}
   /** pieces side by side with one fact each */
   |{type:'compare';ids:string[];notes:Record<string,string>}
-  |{type:'palette';base:string;method:string;colors:string[];matches:string[]}
+  |{type:'palette';baseId?:string;base:string;method:string;colors:string[];matches:string[]}
   |{type:'trip-day';tripId:string;date:string;period:Period;ids:string[];revision:string}
   /** wishlist piece checked against owned clothes */
   |{type:'purchase-fit';candidateId:string;looks:string[][];pairs:number;categories:string[];notes?:string[]}
@@ -19,6 +19,8 @@ export type UIBlock=
   |{type:'saved-looks';outfitIds:string[]}
   /** most worn pieces from the wear records */
   |{type:'wear-summary';counts:Record<string,number>;days:number}
+  /** the wardrobe as a map: use in the last 30 days and which pieces were worn or saved together */
+  |{type:'wardrobe-map';idle:boolean}
   /** a draft of the whole trip: one look per date and the packing list built from it */
   |{type:'trip-plan';tripId:string;days:{date:string;ids:string[];locked:boolean}[];packing:{id:string;days:string[]}[];revision:string}
   /** what the person packs for the trip's planned looks */
@@ -32,7 +34,7 @@ export type UIBlock=
   /** a wishlist piece waiting for the person's tap to move into the wardrobe */
   |{type:'purchase-add';candidateId:string;date:string};
 
-export const BLOCK_TYPES=['outfit','candidates','compare','palette','trip-day','purchase-fit','saved-looks','wear-summary','trip-plan','packing','profile','products','prices','purchase-add'] as const;
+export const BLOCK_TYPES=['outfit','candidates','compare','palette','trip-day','purchase-fit','saved-looks','wear-summary','wardrobe-map','trip-plan','packing','profile','products','prices','purchase-add'] as const;
 const HEX=/^#[0-9a-f]{6}$/i,DATE=/^\d{4}-\d{2}-\d{2}$/;
 const MAX=12;
 
@@ -76,7 +78,8 @@ export function validateBlock(block:unknown,garments:readonly Pick<Garment,'id'|
       const base=str(b.base,7),method=str(b.method,20),colors=Array.isArray(b.colors)?b.colors:null;
       if(!base||!HEX.test(base)||!method||!colors||colors.length<2||colors.length>6||!colors.every(c=>typeof c==='string'&&HEX.test(c)))return null;
       const matches=Array.isArray(b.matches)?b.matches.filter((x):x is string=>typeof x==='string'&&known.has(x)).slice(0,MAX):[];
-      return {type:'palette',base,method,colors:colors as string[],matches};
+      const baseId=str(b.baseId,80);
+      return {type:'palette',...(baseId&&known.has(baseId)?{baseId}:{}),base,method,colors:colors as string[],matches};
     }
     case 'trip-day':{
       const trip=str(b.tripId,200),date=str(b.date,10),list=ids(b.ids),rev=str(b.revision,4000);
@@ -101,6 +104,7 @@ export function validateBlock(block:unknown,garments:readonly Pick<Garment,'id'|
       const counts=Object.fromEntries(Object.entries(b.counts as Record<string,unknown>).filter(([k,v])=>known.has(k)&&typeof v==='number'&&v>0&&v<10000).slice(0,6)) as Record<string,number>;
       return Object.keys(counts).length?{type:'wear-summary',counts,days:Math.max(0,Math.floor(b.days))}:null;
     }
+    case 'wardrobe-map':return garments.length?{type:'wardrobe-map',idle:b.idle===true}:null;
     case 'trip-plan':{
       const trip=str(b.tripId,200),rev=str(b.revision,4000);
       if(!trip||rev===null||!Array.isArray(b.days)||!b.days.length||b.days.length>14)return null;

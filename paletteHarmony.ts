@@ -1,4 +1,5 @@
 import {canWear} from "./availability.ts";
+import {fabricDistance,hexToOklab} from './colorAnalysis.ts';
 // OKLab distances use linear sRGB. Reduce chroma at the sRGB boundary without changing a requested hue.
 export type Tone = { l: number; a: number; b: number };
 export const methods = [
@@ -185,5 +186,20 @@ export function matchLook<T extends Piece>(
     const best = ranked[0]?.g ?? item;
     used.add(best.id);
     return best;
+  });
+}
+
+/** The harmony's colors, each with the closest piece from another category (every category once). */
+export function paletteMatches<T extends {id:string;category:string;color:string}>(base:T,method:Method,items:readonly T[]):{hex:string;item?:T;gap?:number}[]{
+  const taken=new Set([base.category]);
+  if(base.category==='원피스'){taken.add('상의');taken.add('하의');}else if(base.category==='상의'||base.category==='하의')taken.add('원피스');
+  // The base garment already wears its own color; the rest of the harmony looks for company.
+  return harmony(base.color,method).filter(hex=>distance(perceptual(hex),perceptual(base.color))>.02).slice(0,4).map(hex=>{
+    // Hue counts most: a close lightness never makes an olive jacket a match for dusty rose.
+    const target=hexToOklab(hex);
+    const best=items.filter(g=>g.id!==base.id&&!taken.has(g.category)).map(item=>({item,gap:fabricDistance(hexToOklab(item.color),target)})).sort((a,b)=>a.gap-b.gap)[0];
+    if(!best||best.gap>.1)return {hex};
+    taken.add(best.item.category);
+    return {hex,...best};
   });
 }

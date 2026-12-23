@@ -10,7 +10,7 @@ const kind=arg('adapter')??'rules';
 const vite=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false},appType:'custom',logLevel:'error'});
 try{
   const {runAgent}=await vite.ssrLoadModule('/agent/llm/runAgent.ts');
-  const {ruleAdapter,openAICompatibleAdapter,foundationModelsAdapter}=await vite.ssrLoadModule('/agent/llm/adapters.ts');
+  const {plan,ruleAdapter,openAICompatibleAdapter,foundationModelsAdapter}=await vite.ssrLoadModule('/agent/llm/adapters.ts');
   const {validateBlocks}=await vite.ssrLoadModule('/agent/uiBlocks.ts');
   const {sampleGarments}=await vite.ssrLoadModule('/sample.ts');
   const S=s=>'sample-'+s;
@@ -119,7 +119,7 @@ try{
       work:{kind:q.travel?'travel':'closet',label:q.travel?'여행 · 제주':'옷장',selectionId:q.selection,revision:'r'+q.id},
       trip:q.travel?{id:'trip',destination:'제주',start:tripDays[0],end:tripDays[2],date:tripDays[0],period:'day',days:tripDays,locked:q.locked??[],lookOn}:undefined,
       applyToTrip:(d,p,ids)=>{applied.push(d);return {ok:true,message:'ok'};},saveOutfit:async(n,ids)=>{saved.push(ids);return {id:'s'};}};
-    const adapter=kind==='rules'?ruleAdapter(ctx):kind==='apple'?foundationModelsAdapter({base:arg('base')}):openAICompatibleAdapter({base:arg('base')??'http://127.0.0.1:11434/v1',model:arg('model')??'qwen3.5:4b'});
+    const adapter=kind==='rules'||kind==='hybrid'&&plan(q.text,ctx).length?ruleAdapter(ctx):kind==='apple'?foundationModelsAdapter({base:arg('base')}):openAICompatibleAdapter({base:arg('base')??'http://127.0.0.1:11434/v1',model:arg('model')??'qwen3.5:4b'});
     const t0=performance.now();let run,error='';
     try{run=await runAgent({adapter,ctx,request:q.text,signal:new AbortController().signal,turnTimeoutMs:30000});}catch(e){error=e.code??String(e);}
     const ms=performance.now()-t0;heapPeak=Math.max(heapPeak,process.memoryUsage().heapUsed);

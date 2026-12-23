@@ -85,6 +85,8 @@ export function revisePair(question:string,last:Turn|undefined,items:Garment[],w
 
 export function wardrobeTurn(question:string,last:Turn|undefined,items:Garment[],wear:WearEntry[],today=localDate())
   : {answer:string;ids:string[];pair?:PairState;pairRequest?:string}|undefined {
+  // A color combination is composed (agent/conversationAgent.ts), not searched for.
+  if(/배색|팔레트|(?:색|컬러)\s*조합|톤온톤|톤인톤/.test(question))return undefined;
   return revisePair(question,last,items,wear,today)
     ??wardrobeFollowup(question,last,items)
     ??wardrobeSearch(question,items,wear,today)

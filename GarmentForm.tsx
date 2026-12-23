@@ -68,7 +68,7 @@ export function GarmentForm({
   const [download,setDownload]=useState<{loaded:number;total:number}|null>(null);
   useEffect(()=>onModelProgress(p=>setDownload(p)),[]);
   const preCutoutColor = useRef<string|undefined>(undefined);
-  const [cutout, setCutout] = useState<{ preview: Blob; frame:CutoutFrame; color: string; needsReview:boolean; fallback?:boolean; traits:ReturnType<typeof photoTraits>; palette?:GarmentPaletteColor[] } | null>(
+  const [cutout, setCutout] = useState<{ preview: Blob; frame:CutoutFrame; color: string; needsReview:boolean; fallback?:boolean; traits:ReturnType<typeof photoTraits>; palette?:GarmentPaletteColor[]; light?:{kind:'dark'|'warm';measured:string} } | null>(
     null,
   );
   const [useCutout, setUseCutout] = useState(false);
@@ -387,6 +387,9 @@ export function GarmentForm({
         {cutout?.needsReview && <div className="mask-row"><label className="mask-confirm"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/>사람이나 주변 물체 없이 옷만 남았어요</label>
           <Button type="button" onClick={()=>{setCutout(null);setUseCutout(false);setMaskFailed(true);if(!touchedColor.current)setDraft(d=>{const {palette:_drop,...rest}=d;return {...rest,color:preCutoutColor.current??d.color};});
 setAnalysis(touchedColor.current?'원본만 보관해요. 코디에 사용할 사진은 나중에 다시 선택할 수 있어요.':'원본만 보관해요. 분리 결과에서 읽은 색은 지웠으니 대표색을 직접 골라 주세요.');}}>원본만 보관하기</Button></div>}
+        {cutout?.light&&<fieldset className="light-choice"><legend>{cutout.light.kind==='dark'?'사진이 어두워서 옷 색을 밝게 추정했어요.':'조명이 노래서 옷 색을 보정해 추정했어요.'} 실제와 가까운 쪽을 골라 주세요.</legend>
+          {([['추정한 색',cutout.color],['사진 그대로',cutout.light.measured]] as const).map(([label,hex])=><button key={label} type="button" aria-pressed={draft.color===hex} onClick={()=>setDraft(d=>({...d,color:hex,
+            ...(d.palette?.length?{palette:[{...d.palette[0]!,hex},...d.palette.slice(1)]}:{})}))}><i aria-hidden="true" style={{background:hex}}/><span>{fashionColor(hex).name}<small>{label}</small></span></button>)}</fieldset>}
         {!duplicate&&!edit&&lookalikes.length>0&&<p className="wc-form-note" role="status">비슷한 옷이 이미 있어요: {lookalikes.map(g=>g.name).join(', ')}. 같은 옷이면 새로 등록하지 않아도 돼요.</p>}
         {duplicate && (
           <div className="wc-duplicate">

@@ -48,7 +48,9 @@ button.context-chip[aria-pressed=true]::before { background: linear-gradient(135
 #root .route-layer:has(.context-chat:not([data-stage=full]) .context-dock) > .focus-layer[data-open=false] .agent-composer.agent-composer {
   background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0 0 26px 26px; }
 
-.answer-source { display: block; margin-top: 4px; color: rgb(36 38 40 / .5); font: var(--type-caption, 11px/1.3 sans-serif); }
+.answer-source::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1.2px currentColor; }
+.answer-source[data-ai]::before { background: currentColor; }
+.answer-source { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: rgb(36 38 40 / .62); font: var(--type-caption, 11px/1.3 sans-serif); }
 .context-shift { margin: 18px 0 6px; text-align: center; color: rgb(36 38 40 / .5); font: var(--type-caption, 12px/1.3 sans-serif); }
 
 /* Answer blocks: existing pieces on thin optical cards. */
@@ -65,9 +67,6 @@ button.context-chip[aria-pressed=true]::before { background: linear-gradient(135
 .block-compare img { width: 72px; height: 72px; object-fit: contain; }
 .block-compare b { font: var(--type-button, 600 13px/1.3 sans-serif); }
 .block-compare small { color: rgb(36 38 40 / .6); font: var(--type-caption, 11px/1.3 sans-serif); }
-.palette-strip { display: flex; height: 34px; border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 .6px rgb(0 0 0 / .08); }
-.palette-strip i { flex: 1; }
-.block-palette .block-row { margin-top: 8px; }
 .block-purchase p { margin: 0 0 6px; font: var(--type-caption, 12px/1.4 sans-serif); color: rgb(36 38 40 / .7); }
 .block-purchase figure { margin: 0; display: grid; gap: 4px; }
 .block-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 8px; }
@@ -88,8 +87,6 @@ button.context-chip[aria-pressed=true]::before { background: linear-gradient(135
 .block-saved .look-thumbnail { height: 110px; }
 .block-saved figcaption { font: var(--type-caption, 12px/1.3 sans-serif); color: rgb(36 38 40 / .7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .block-saved button { min-height: 36px; border: 0; border-radius: 12px; background: rgb(36 38 40 / .08); font: var(--type-button, 600 12px/1 sans-serif); color: inherit; }
-.block-wear p { margin: 0 0 6px; font: var(--type-caption, 12px/1.4 sans-serif); color: rgb(36 38 40 / .7); }
-.block-wear small { color: rgb(36 38 40 / .55); }
 
 /* STEP 04: reasons stay folded until asked for */
 .block-why { margin: 2px 0 8px; font: var(--type-caption, 12px/1.45 sans-serif); color: rgb(36 38 40 / .72); }
@@ -113,10 +110,6 @@ button.context-chip[aria-pressed=true]::before { background: linear-gradient(135
 .context-chat .task-resume span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:rgb(36 38 40 / .7)}
 .context-chat .task-resume button{border:0;background:none;font:inherit;font-weight:600;color:var(--brand-ink,#242628);padding:4px 6px}
 /* Trip plan block: day columns, then the packing list. */
-.answer-block.block-trip-plan .trip-plan-days{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(104px,1fr);gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 0 10px;padding:0;list-style:none}
-.answer-block.block-trip-plan .trip-plan-days li{scroll-snap-align:start;display:grid;gap:4px;padding:8px;border-radius:14px;background:rgb(255 255 255 / .55);box-shadow:0 0 0 .5px rgb(44 36 64 / .08)}
-.answer-block.block-trip-plan .trip-plan-days li[data-locked]{background:rgb(255 255 255 / .3)}
-.answer-block.block-trip-plan .trip-plan-days .look-thumbnail,.answer-block.block-trip-plan .trip-plan-days li>:nth-child(2){height:110px}
 .answer-block.block-trip-plan .trip-plan-date{display:flex;align-items:baseline;gap:6px}
 .answer-block.block-trip-plan .trip-plan-date b{font-size:13px}
 .answer-block.block-trip-plan .trip-plan-date small,.answer-block.block-trip-plan .trip-plan-lock{font-size:11.5px;color:rgb(36 38 40 / .5)}
@@ -185,14 +178,113 @@ body #root#root .context-chat .context-peek[data-has-answer]{background-color:#f
   [data-arrive] :is(.block-row,.block-compare,.trip-plan-days,.trip-plan-packing ul,.products-strip,.block-prices ul,.block-profile ul,.block-saved)>:nth-child(2){--n:1}
   [data-arrive] :is(.block-row,.block-compare,.trip-plan-days,.trip-plan-packing ul,.products-strip,.block-prices ul,.block-profile ul,.block-saved)>:nth-child(3){--n:2}
   [data-arrive] :is(.block-row,.block-compare,.trip-plan-days,.trip-plan-packing ul,.products-strip,.block-prices ul,.block-profile ul,.block-saved)>:nth-child(4){--n:3}
-  [data-arrive] .palette-strip i{animation:pigment-pour .52s cubic-bezier(.22,1,.36,1) both;transform-origin:50% 0}
-  [data-arrive] .palette-strip i:nth-child(2){animation-delay:60ms}
-  [data-arrive] .palette-strip i:nth-child(3){animation-delay:120ms}
-  [data-arrive] .palette-strip i:nth-child(n+4){animation-delay:180ms}
+  [data-arrive] .palette-pairs li>button>i{animation:pigment-pour .4s cubic-bezier(.22,1,.36,1) both}
+  [data-arrive] .palette-pairs li:nth-child(2)>button>i{animation-delay:30ms}
+  [data-arrive] .palette-pairs li:nth-child(3)>button>i{animation-delay:60ms}
+  [data-arrive] .palette-pairs li:nth-child(n+4)>button>i{animation-delay:90ms}
+  .map-rows path{animation:thread-draw .42s cubic-bezier(.22,1,.36,1) both}
+  .look-editor-swap,.wear-look,.map-focus{animation:block-rise .22s cubic-bezier(.22,1,.36,1) both}
   [data-arrive] .block-wear .wear-bar::after{animation:bar-grow .6s cubic-bezier(.22,1,.36,1) .22s both;transform-origin:0 50%}
 }
 @keyframes block-open{from{opacity:0;translate:0 8px}}
 @keyframes block-rise{from{opacity:0;translate:0 10px}}
 @keyframes piece-join{from{opacity:0;translate:var(--from,0 20px);scale:.86}}
-@keyframes pigment-pour{from{transform:scaleY(0)}}
+@keyframes pigment-pour{from{scale:0}}
+@keyframes thread-draw{from{stroke-dashoffset:1}}
 @keyframes bar-grow{from{transform:scaleX(0)}}
+
+/* ---- Answers to work on (agent/InsightBlocks.tsx). One quiet surface, 44px targets, ink for state. */
+.answer-block :is(.look-editor,.look-editor-swap,.block-map header,.block-wear header){min-width:0}
+.answer-block :where(.look-editor-undo,.look-editor-swap button,.palette-methods button,.palette-pairs button,.wear-days button,.wear-ranks button,.block-wear header button,.map-row button,.map-focus button,.block-map header button,.trip-plan-days button){border:0;padding:0;background:transparent;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.look-editor{position:relative}
+.look-editor .look-thumbnail>button{border-radius:14px;transition:box-shadow var(--motion-state)}
+.look-editor .look-thumbnail>button[aria-pressed=true]{box-shadow:0 0 0 1.5px var(--brand-ink)}
+.answer-block .look-editor-undo{position:absolute;right:0;top:0;z-index:20;display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 8px;font:var(--type-caption);color:rgb(36 38 40 / .72)}
+.look-editor-hint{margin:8px 2px 0;font:var(--type-caption);color:rgb(36 38 40 / .62)}
+.context-latest .look-editor-swap{scroll-margin-bottom:64px}
+.look-editor-swap p{display:flex;align-items:center;gap:8px;min-height:44px;margin:4px 2px 0;font:var(--type-caption)}
+.look-editor-swap p b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--type-button)}
+.look-editor-swap p span{display:inline-flex;align-items:center;gap:4px;color:rgb(36 38 40 / .62)}
+.look-editor-swap p button{width:44px;height:44px;margin-left:auto;display:grid;place-items:center;font-size:18px}
+.look-editor-rail{display:flex;gap:4px;margin:0 -10px;padding:0 10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none}
+.look-editor-rail::-webkit-scrollbar,.palette-methods::-webkit-scrollbar,.trip-plan-days::-webkit-scrollbar{display:none}
+.answer-block .look-editor-rail button{flex:0 0 64px;height:72px;scroll-snap-align:start;border-radius:14px;transition:transform var(--motion-press)}
+.look-editor-rail button:active{transform:scale(.94)}
+.look-editor-rail img{width:100%;height:100%;object-fit:contain}
+
+.palette-base{display:flex;align-items:center;gap:12px}
+.palette-base>span{width:52px;height:60px;flex:none}
+.palette-base img,.palette-piece img,.wear-piece img,.map-row img{width:100%;height:100%;object-fit:contain}
+.palette-base p{display:grid;gap:2px;margin:0}
+.palette-base b{font:var(--type-button)}
+.palette-base small{font:var(--type-caption);color:rgb(36 38 40 / .62)}
+.palette-methods{display:flex;gap:2px;margin:6px -10px 8px;padding:0 6px;overflow-x:auto;scrollbar-width:none}
+.answer-block .palette-methods button{position:relative;flex:none;min-height:44px;padding:0 9px;font:var(--type-caption);color:rgb(36 38 40 / .62)}
+.palette-methods button[aria-checked=true]{color:var(--brand-ink);font-weight:650}
+.palette-methods button[aria-checked=true]::after{content:'';position:absolute;left:9px;right:9px;bottom:8px;height:1.5px;border-radius:1px;background:currentColor}
+.palette-pairs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin:0;padding:0;list-style:none}
+.answer-block .palette-pairs button{display:grid;justify-items:center;gap:6px;width:100%;text-align:center}
+.palette-pairs button>i{position:relative;width:min(100%,56px);aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 .6px rgb(0 0 0 / .12)}
+/* The garment's own color sits inside the target, so the difference is what the eye reads. */
+.palette-pairs button>i>i{position:absolute;inset:30%;border-radius:50%;transition:scale var(--motion-state)}
+.palette-pairs button[aria-pressed=false]>i>i{scale:0}
+.palette-piece{display:block;width:100%;height:64px;overflow:hidden;transition:opacity var(--motion-state)}
+.palette-pairs button[aria-pressed=false] .palette-piece{opacity:.32}
+.palette-pairs small{max-width:100%;font:var(--type-caption);font-size:11px;color:rgb(36 38 40 / .66);word-break:keep-all}
+
+.block-wear header,.block-map header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.block-wear header b{padding-left:2px;font:var(--type-button);font-variant-numeric:tabular-nums}
+.answer-block.block-wear header button{width:44px;height:44px;font-size:20px}
+.answer-block header button:disabled{opacity:.25}
+.wear-days{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center}
+.wear-days small{font:var(--type-caption);font-size:11px;color:rgb(36 38 40 / .55)}
+.answer-block .wear-days button{width:100%;height:44px;display:grid;place-items:center}
+.wear-days button span{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;font-size:12px;font-variant-numeric:tabular-nums;color:rgb(36 38 40 / .5);transition:scale var(--motion-state)}
+/* The day wears the color of its look. */
+.wear-days button:not(:disabled) span{color:var(--on-worn);background:var(--worn);box-shadow:inset 0 0 0 .6px rgb(0 0 0 / .14)}
+.wear-days button[aria-pressed=true] span{box-shadow:0 0 0 2px #fafbfc,0 0 0 3.5px var(--brand-ink)}
+.wear-days button[data-dim] span{scale:.42}
+.wear-days button[data-today]:disabled span{box-shadow:inset 0 0 0 1px rgb(36 38 40 / .3);color:inherit}
+.wear-look{margin:6px 0 0}
+.wear-look .look-thumbnail{height:150px}
+.wear-look figcaption{display:grid;gap:2px;margin-top:4px;font:var(--type-caption);color:rgb(36 38 40 / .66)}
+.wear-look figcaption b{color:var(--brand-ink);font:var(--type-button)}
+.wear-ranks{display:grid;margin:8px 0 0;padding:0;list-style:none}
+.answer-block .wear-ranks button{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:52px;text-align:left;font:var(--type-caption)}
+.wear-piece{width:36px;height:42px}
+.wear-ranks button[aria-pressed=true]>span:nth-child(2){font-weight:650}
+.wear-ranks small{font:var(--type-caption);font-variant-numeric:tabular-nums}
+
+.block-map header p{display:flex;align-items:center;gap:12px;margin:0;font:var(--type-caption);color:rgb(36 38 40 / .66)}
+.block-map header strong{font-size:34px;font-weight:600;line-height:1;letter-spacing:-.03em;color:var(--brand-ink);font-variant-numeric:tabular-nums}
+.block-map header strong small{font-size:16px;margin-left:1px}
+.answer-block.block-map header button,.answer-block .map-focus button{min-height:44px;padding:0 14px;border-radius:14px;font:var(--type-button);background:rgb(36 38 40 / .06)}
+.answer-block.block-map header button[aria-pressed=true],.answer-block .map-focus button{background:var(--brand-ink);color:var(--brand-pearl)}
+.map-rows{position:relative;display:grid;gap:4px;margin-top:10px}
+.map-rows svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.map-rows path{fill:none;stroke:rgb(36 38 40 / .42);stroke-linecap:round;stroke-dasharray:1}
+.map-row{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:start}
+.map-row>small{padding-top:17px;font:var(--type-caption);font-size:11px;color:rgb(36 38 40 / .6);word-break:keep-all}
+.map-row>div{position:relative;z-index:1;display:flex;flex-wrap:wrap}
+.answer-block .map-row button{position:relative;width:46px;height:52px;padding:3px;transition:opacity var(--motion-state),transform var(--motion-press)}
+.map-row button:active{transform:scale(.94)}
+.map-row button i{position:absolute;right:1px;bottom:1px;min-width:16px;height:16px;padding:0 4px;display:grid;place-items:center;border-radius:8px;background:var(--brand-ink);color:var(--brand-pearl);font:600 10px/1 var(--font-sans,sans-serif);font-style:normal;font-variant-numeric:tabular-nums}
+.map-rows[data-focus] button:not([aria-pressed=true],[data-linked]){opacity:.22}
+.map-focus{display:flex;align-items:center;gap:12px;margin-top:10px}
+/* In the panel the next step stays in reach while the answer scrolls under it. */
+.context-latest .answer-block :is(.map-focus,.block-actions:last-child){position:sticky;bottom:-12px;z-index:25;margin-inline:-10px;padding:8px 10px;background:linear-gradient(rgb(250 251 252 / 0),#fafbfc 14px)}
+.context-latest .answer-block{padding:2px 0 0;background:none;box-shadow:none;border-radius:0}
+.context-dock:has(.context-peek[data-has-answer])::before{content:'';position:fixed;inset:0;z-index:-1;background:rgb(247 247 250 / .72);pointer-events:none}
+.map-focus p{flex:1;min-width:0;display:grid;gap:2px;margin:0}
+.map-focus b{font:var(--type-button)}
+.map-focus small{font:var(--type-caption);color:rgb(36 38 40 / .66)}
+
+.trip-plan-days{display:flex;gap:4px;margin:0 -10px 6px;padding:0 10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}
+.answer-block .trip-plan-days button{flex:1 0 76px;scroll-snap-align:start;display:grid;gap:2px;padding:6px 4px;border-radius:14px;transition:background var(--motion-state)}
+.trip-plan-days button[aria-selected=true]{background:rgb(36 38 40 / .07)}
+.trip-plan-days .look-thumbnail{height:64px;pointer-events:none}
+.answer-block.block-trip-plan .trip-plan-date{justify-content:center}
+.trip-plan-fixed{margin:0}
+.trip-plan-fixed figcaption{font:var(--type-caption);color:rgb(36 38 40 / .62)}
+.answer-block :is(.look-editor,.trip-plan-fixed)>.look-thumbnail{height:clamp(170px,26dvh,250px)}
+@media(prefers-reduced-motion:reduce){.look-editor-rail button:active,.map-row button:active{transform:none}}

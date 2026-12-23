@@ -88,6 +88,17 @@ function OutfitResult({row,items,update,apply,close,busy,navigate}:Actions & {ro
       <IconButton aria-label={saved?'저장됨':'코디 저장'} aria-pressed={saved} disabled={saved||saving||!complete} onClick={()=>void save()}><Icon name={saved?'saved-mark':'save'}/></IconButton></div>
   </div>;
 }
+export function FoundRow({ids}:{ids:string[]}){
+  const {stylingGarments}=useStudio();
+  const items=ids.flatMap(id=>stylingGarments.find(g=>g.id===id)??[]);
+  return items.length?<div className="dialogue-found">{items.map(g=><figure key={g.id}><GarmentPhoto item={g}/><figcaption>{g.name}</figcaption></figure>)}</div>:null;
+}
+/** Who produced the answer: a language model (filled dot) or a calculation (ring). */
+export function AnswerSource({row}:{row:Exchange}){
+  const ai=/모델|Foundation/.test(row.source??'');
+  const rule=row.source?.startsWith('규칙')?row.source:/^(내 옷장|착용 기록|옷장)/.test(row.source??'')?RULE_SOURCE:'';
+  return ai||rule?<small className="answer-source" data-ai={ai||undefined}>{ai?'AI 답변 · '+row.source:rule}</small>:null;
+}
 export function Conversation({rows,pending,partial,status,close,update,apply,ask,busy,navigate,openShoppingCanvas}:Actions & {rows:Exchange[];pending:string;partial:string;status?:string}) {
   const activity='chat:'+useId();
   const working=!!pending&&(busy||!!partial);
@@ -98,10 +109,13 @@ export function Conversation({rows,pending,partial,status,close,update,apply,ask
   const {stylingGarments:garments}=useStudio();const reduced=useReducedMotion();
   const last=rows.at(-1)?.id;
   const historyOnEntry=useRef(new Set(rows.map(row=>row.id)));
-  const work=useCurrentWorkContext();
+  const published=useCurrentWorkContext();
+  const homeLook=useOutfitHistory('home');
+  // Home has no published work of its own: its look is the one being worn, applied through the chat's own check.
+  const work=published??{kind:'home' as const,label:'홈',outfit:{ids:homeLook.capture().ids,pinned:homeLook.capture().pins,origin:'draft' as const},revision:'home',
+    actions:{applyOutfit:(ids:string[])=>apply(ids)?{ok:true as const,message:'홈 코디에 적용했어요.'}:{ok:false as const,message:'고정한 옷이 있어 적용하지 못했어요.'}}};
   const {notify}=useStudio();
   return <>
-    {rows.at(-1)?.source==='옷장 추천 엔진'&&<small className="focus-status">AI에 연결되지 않아 내 옷장 정보로 추천했어요.</small>}
     {rows.map((row,index)=>{const items=(row.ids??[]).flatMap(id=>garments.find(g=>g.id===id)??[]);
       // Mark only real moves: the previous turn that carried a screen context was elsewhere.
       const moved=row.context&&rows.slice(0,index).reverse().find(r=>r.context)?.context?.label!==row.context.label;
@@ -115,9 +129,9 @@ export function Conversation({rows,pending,partial,status,close,update,apply,ask
       {row.retry && <Button disabled={busy} onClick={()=>ask(row.question)}>다시 요청</Button>}
       {row.weather && <p className="dialogue-weather"><PiSunHorizon/>{row.weather}</p>}
       {row.kind==='outfit'&&items.length>0 && <OutfitResult row={row} items={items} {...{close,update,apply,ask,busy,navigate}}/>}
-      {row.source===RULE_SOURCE&&<small className="answer-source">{RULE_SOURCE}</small>}
+      <AnswerSource row={row}/>
       {row.blocks?.map((block,i)=><BlockView key={i} block={block} work={work} applied={result=>{notify(result.message);if(result.ok)close();}}/>)}
-      {row.kind==='wardrobe'&&items.length>0 && <div className="dialogue-found">{items.map(g=><figure key={g.id}><GarmentPhoto item={g}/><figcaption>{g.name}</figcaption></figure>)}</div>}
+      {row.kind==='wardrobe'&&!row.blocks?.length&&<FoundRow ids={row.ids??[]}/>}
     </motion.article>;})}
     {pending && <article data-turn><UserMessage text={pending}/><div className="dialogue-answer" aria-busy={busy}><LivingSignature moment="thinking" small/><SignatureResponse identity={'pending:'+rows.length+pending} phase={partial?'streaming':busy?'thinking':'idle'} text={partial||status||'옷장을 확인하고 있어요…'}/></div></article>}</>;
 }

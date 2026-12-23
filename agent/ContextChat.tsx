@@ -26,7 +26,8 @@ import {Conversation,type Exchange} from './Conversation';
 import {useComposerDraft} from './useComposerDraft';
 import {stylingMemories} from './declaredTaste';
 import {BlockView} from './BlockView';
-import {classifyTurn,respond,RULE_SOURCE} from './conversationAgent';
+import {classifyTurn,respond,ruleSource} from './conversationAgent';
+import {AnswerSource,FoundRow} from './Conversation';
 import {OPEN_EVENT,useCurrentWorkContext,useWorkContext,revisionOf,type ContextSnapshot,type WorkContext} from './workContext';
 import {validateBlocks,type UIBlock} from './uiBlocks';
 import {browserRouter,type LocalModelSetting} from './llm/runtimes';
@@ -162,7 +163,7 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
       {locked:home.pins,useWeather:false,...prefs,memory:personalize?buildStyleMemory({notes,omitted,wear,today:localDate()}):undefined},personalize);
     if(usage){
       change({text:''});
-      setExchanges(prev=>[...prev.slice(-59),{id:crypto.randomUUID(),question,...usage,source:'내 옷장',scope:'task'}]);
+      setExchanges(prev=>[...prev.slice(-59),{id:crypto.randomUUID(),question,...usage,...(usage.kind==='outfit'&&usage.ids?{kind:undefined,blocks:[{type:'outfit' as const,ids:usage.ids,pinned:[],revision:work?.revision??''}]}:{}),source:'내 옷장',scope:'task'}]);
       return;
     }
     const found=wardrobeTurn(question,exchanges.at(-1),stylingGarments,wear);
@@ -209,12 +210,15 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
         finishRow({answer,source,streamed,blocks:blocks.length?blocks:undefined,taskId});
         tasks.finish(taskId,'completed');
       };
-      const turn=await modelTurn({router,ctx,request:question,history:historyFrom(exchanges.slice(-6)),signal:controller.signal,
+      // Requests the planner recognizes are computed: exact and instant, where the local models answered fewer
+      // of them correctly and took seconds (docs/ai/llm-step03.md). A model gets what the rules cannot read.
+      const turn=plan(question,ctx).length||asksDeletion(question)?null:await modelTurn({router,ctx,request:question,history:historyFrom(exchanges.slice(-6)),signal:controller.signal,
         onStatus:setStatus,onTool,onText:d=>{buffer+=d;if(!frame)frame=requestAnimationFrame(flush);}});
       if(turn&&'run' in turn){settle(turn.run,turn.source,true);return;}
       // Rule mode. Requests the STEP 03 tools cover (edits, records, trip, wishlist) run through the same
       // verified tool registry with the rule planner; the rest keep the STEP 02 rule answers.
-      if(asksDeletion(question)){finishRow({answer:DELETION_REPLY,source:RULE_SOURCE,streamed:false});tasks.finish(taskId,'completed');return;}
+      const ruled=ruleSource(turn&&'failed' in turn?turn.reason:undefined);
+      if(asksDeletion(question)){finishRow({answer:DELETION_REPLY,source:ruled,streamed:false});tasks.finish(taskId,'completed');return;}
       // A request the planner maps to a tool is a wardrobe task even when the screen classified it as talk.
       const plannedCalls=plan(question,ctx),planned=plannedCalls.map(c=>c.name);
       // Requests that need the registry's own rules (recent-wear exclusion, several replacements at once) go through it too.
@@ -226,14 +230,13 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
         const ruleCtx=taskWork===shared?ctx:buildAgentContext({work:taskWork,garments:usable,outfits,wear,conditions,approvals:new Set(),request:question,personal,
           preferences:personalize?{style:prefs.style,color:prefs.color,tastes:notes.filter(n=>!omitted.includes(n))}:null});
         const r=await runAgent({adapter:ruleAdapter(ruleCtx),ctx:ruleCtx,request:question,signal:controller.signal,onEvent:e=>{if(e.type==='tool')onTool(e.name,e.ok,e.code);}});
-        settle({...r,text:(turn&&'failed' in turn?`${turn.failed} 응답에 실패해서 규칙으로 답했어요.\n`:'')+r.text},RULE_SOURCE,false);return;
+        settle(r,ruled,false);return;
       }
       // No usable model, or it failed: the limited rule mode, labelled as such.
-      let answer='',source=RULE_SOURCE;const blocks:UIBlock[]=[];
+      let answer='',source=ruled;const blocks:UIBlock[]=[];
       for await(const e of respond(question,snapshot,shared,{garments:usable,outfits,wear,conditions},controller.signal)){
-        if(e.type==='text')answer+=e.delta;else if(e.type==='block')blocks.push(e.block);else source=e.source;
+        if(e.type==='text')answer+=e.delta;else if(e.type==='block')blocks.push(e.block);else if(e.model)source=e.source;
       }
-      if(turn&&'failed' in turn)answer=`${turn.failed} 응답에 실패해서 규칙으로 답했어요.\n`+answer;
       finishRow({answer,source,streamed:false,blocks:blocks.length?blocks:undefined,taskId});
       tasks.finish(taskId,'completed');
     }catch(error){
@@ -285,8 +288,8 @@ export function ContextChat({page,go}:{page:string;go:(page:string)=>void}){
           {pending?(partial?<SignatureResponse identity={'pending:'+pending} text={partial} phase="streaming" streamed/>:<p className="context-pending"><TypingDots/>{status&&<span>{status}</span>}</p>):latest&&<>
             <TaskTrail task={tasks.tasks.find(t=>t.id===latest.taskId)} done/>
             <SignatureResponse identity={latest.id} text={latest.answer} phase="complete" streamed={latest.streamed}/>
-            {latest.source===RULE_SOURCE&&<small className="answer-source">{RULE_SOURCE}</small>}
-            {latest.blocks?.slice(0,1).map((b,i)=><BlockView key={i} block={b} work={work} applied={applied}/>)}
+            <AnswerSource row={latest}/>
+            {latest.blocks?.length?latest.blocks.slice(0,1).map((b,i)=><BlockView key={i} block={b} work={work} applied={applied}/>):latest.kind==='wardrobe'&&<FoundRow ids={latest.ids??[]}/>}
           </>}
         </div>}
         {!pending&&!latest&&(()=>{const cut=[...tasks.tasks].reverse().find(t=>t.interrupted&&t.state==="failed");return cut?<div className="task-resume" role="status">

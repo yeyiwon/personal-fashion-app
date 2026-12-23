@@ -13,7 +13,7 @@ const kind=arg('adapter')??'rules';
 const vite=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false},appType:'custom',logLevel:'error'});
 try{
   const {runAgent}=await vite.ssrLoadModule('/agent/llm/runAgent.ts');
-  const {ruleAdapter,openAICompatibleAdapter,foundationModelsAdapter}=await vite.ssrLoadModule('/agent/llm/adapters.ts');
+  const {plan,ruleAdapter,openAICompatibleAdapter,foundationModelsAdapter}=await vite.ssrLoadModule('/agent/llm/adapters.ts');
   const {approvalKey}=await vite.ssrLoadModule('/agent/llm/tools.ts');
   const {sampleGarments}=await vite.ssrLoadModule('/sample.ts');
   const suiteName=arg('suite')??'base';
@@ -33,7 +33,7 @@ try{
       trip:travel?{id:'t1',destination:'교토',start:tripDays[0],end:tripDays[2],date:tripDays[0],period:'day',days:tripDays,locked:[],lookOn:()=>current}:undefined,
       weather:null,applyToTrip:(d,p,ids)=>{tripApplied.push({d,p,ids});return {ok:true,message:'ok'};},undo:()=>{undone.push(1);return {ok:true,message:'ok'};},current,pins,conditions:{occasion:'일상',weather:'선선함'},memory:{style:'미니멀',color:'#839aad',fit:'레귤러핏',signals:{'sample-merino':6,'sample-trouser':4}},
       tastes:['미니멀한 스타일을 좋아해'],approvals:new Set(q.approve?[approvalKey('save_outfit',current)]:[]),saveOutfit:async(n,ids)=>{saved.push(ids);return {id:'saved'};}};
-    const adapter=kind==='rules'?ruleAdapter(ctx):kind==='apple'?foundationModelsAdapter({base:arg('base')??'http://127.0.0.1:5188'}):openAICompatibleAdapter({base:arg('base')??'http://127.0.0.1:11434/v1',model:arg('model')??'qwen2.5:3b-instruct'});
+    const adapter=kind==='rules'||kind==='hybrid'&&plan(q.text,ctx).length?ruleAdapter(ctx):kind==='apple'?foundationModelsAdapter({base:arg('base')??'http://127.0.0.1:5188'}):openAICompatibleAdapter({base:arg('base')??'http://127.0.0.1:11434/v1',model:arg('model')??'qwen2.5:3b-instruct'});
     const t0=performance.now();let run,error='';let first=null;
     try{run=await runAgent({adapter,ctx,request:q.text,signal:new AbortController().signal,turnTimeoutMs:Number(arg('turn')??30000),onEvent:e=>{if(e.type==='text'&&first===null)first=performance.now()-t0;}});}
     catch(e){error=e.code??String(e);}

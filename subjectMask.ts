@@ -140,14 +140,20 @@ function schedule(rgb:Uint8ClampedArray,signal:AbortSignal,priority:Priority,key
 export const schedulerState=()=>({waiting:waiting.length,busy,interactiveWaiting:waiting.filter(w=>w.priority==='interactive').length,...deferStats});
 
 /** Alpha guide at the canvas size (RGBA, alpha channel used). Run offline after the first download. */
-export async function subjectMask(canvas:HTMLCanvasElement,signal:AbortSignal,options:{priority?:Priority;key?:string}={}){
+export async function subjectMask(canvas:HTMLCanvasElement,signal:AbortSignal,options:{priority?:Priority;key?:string;mirror?:boolean}={}){
   signal.throwIfAborted();
   const job=crypto.randomUUID?.()??String(Date.now()+Math.random()),t0=performance.now(),frames=watchFrames();
   const sample=document.createElement('canvas');
   sample.width=sample.height=SIZE;
   const ctx=sample.getContext('2d',{willReadFrequently:true});
   if(!ctx)throw Error('사진을 읽을 수 없어요.');
-  ctx.drawImage(canvas,0,0,SIZE,SIZE);
+  // A mirrored run is a second opinion on the same photo; the result is mirrored back.
+  const draw=(c:CanvasRenderingContext2D,source:HTMLCanvasElement,width:number,height:number)=>{
+    if(options.mirror)c.setTransform(-1,0,0,1,width,0);
+    c.drawImage(source,0,0,width,height);
+    if(options.mirror)c.setTransform(1,0,0,1,0,0);
+  };
+  draw(ctx,canvas,SIZE,SIZE);
   const prepared=performance.now();
   // Only work the person is waiting for lights the interface; background repairs stay quiet.
   const visible=(options.priority??'interactive')==='interactive';
@@ -168,7 +174,7 @@ export async function subjectMask(canvas:HTMLCanvasElement,signal:AbortSignal,op
   for(let i=0;i<mask.length;i++)pixels.data[i*4+3]=mask[i]!;
   ctx.putImageData(pixels,0,0);
   const full=document.createElement('canvas');full.width=canvas.width;full.height=canvas.height;
-  const out=full.getContext('2d')!;out.drawImage(sample,0,0,full.width,full.height);
+  const out=full.getContext('2d')!;draw(out,sample,full.width,full.height);
   const data=out.getImageData(0,0,full.width,full.height).data;
   const done=performance.now(),f=frames();
   recordInference({job,at:Date.now(),task:'subject-mask',model:info?.model??'u2netp',modelVersion:info?.version??'u2netp-ort1.17.3',modelBytes:info?.modelBytes??null,backend:info?.backend??'wasm',

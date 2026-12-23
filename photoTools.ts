@@ -3,6 +3,7 @@ import {maskBackend,reportMaskFailure} from './inference/vision';
 import {recordInference} from './inference/profiler';
 import { analyseGarment, visionAvailable } from './localVision';
 import { prepareInWorker, finishInWorker } from './inference/pixels';
+import { agreement } from './inference/pixelJobs';
 
 async function canvasFor(blob: Blob, edge=720) {
   const bitmap = await createImageBitmap(blob);
@@ -64,7 +65,7 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false, 
   // STEP 09: the pixel loops (≈260ms per photo at 1x, in 85–190ms blocks) run in a worker.
   const prepared=await prepareInWorker({width:pixels.width,height:pixels.height,data:pixels.data,openings});
   signal.throwIfAborted();
-  let guide:Uint8ClampedArray|undefined;
+  let guide:Uint8ClampedArray|undefined,agreed=false;
   const plainOk=!prepared.transparent&&prepared.plainOk;
   if(!prepared.transparent){
     // Two independent estimates. The backdrop heuristic alone accepted dark-on-dark and
@@ -102,8 +103,17 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false, 
       if(!backend&&!plainOk)throw Error('이 기기에서는 지금 사진 분리 모델을 쓸 수 없어요. 원본만 보관하고 나중에 다시 시도해 주세요.');
     }
   }
+  // Ask the person to check only when two readings of the photo disagree: the backdrop estimate first,
+  // then the model itself on the mirrored photo (a boundary it is unsure of moves).
+  if(guide&&!prepared.transparent){
+    agreed=plainOk&&agreement(prepared.plain,guide)>=.9;
+    if(!agreed&&!native?.cutout){
+      const mirror=await subjectMask(canvas,signal,{...schedule,mirror:true}).catch(error=>{if(signal.aborted)throw error;return null;});
+      agreed=!!mirror&&agreement(guide,mirror)>=.95;
+    }
+  }
   const finished=await finishInWorker({width:pixels.width,height:pixels.height,data:prepared.transparent?prepared.data:pixels.data,openings,
-    transparent:prepared.transparent,plain:prepared.transparent?undefined:prepared.plain,plainOk,guide});
+    transparent:prepared.transparent,plain:prepared.transparent?undefined:prepared.plain,plainOk,guide,agreed});
   signal.throwIfAborted();
   if(!finished.ok){
     if(finished.reason==='no-boundary')throw Error('옷의 경계를 확인할 수 없어요.');
@@ -127,7 +137,7 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false, 
     ),
   );
   return {
-    preview,frame,needsReview,fallback:usedFallback,traits:finished.traits,
+    preview,frame,needsReview,fallback:usedFallback,traits:finished.traits,light:finished.light,
     color,palette,
     category,
   };
