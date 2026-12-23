@@ -104,16 +104,17 @@ export function GarmentForm({
   }
   const [approved,setApproved]=useState(false);
   const [maskFailed,setMaskFailed]=useState(false);
-  async function removeBackground(source=prepared, fresh=false) {
+  const [other,setOther]=useState(false);
+  async function removeBackground(source=prepared, other=false) {
     if (!source || masking.current) return;
     const request = new AbortController();
     masking.current = request;
 
-    setSeparating(true);setMaskFailed(false);setApproved(false);setCutout(null);setUseCutout(false);
+    setSeparating(true);setOther(other);setMaskFailed(false);setApproved(false);setCutout(null);setUseCutout(false);
     try {
       const bag = /가방|핸드백|bag|tote|purse/i.test(file?.name??edit?.name??"") || draft.category==="가방";
       // Same File as the capture step → reuse that run or its result (photoTools.separatePhotoOnce).
-      const result = file ? await separatePhotoOnce(file, source.original, request.signal, bag, {key:'garment-form'}, fresh) : await separatePhoto(source.original, request.signal, bag, {key:'garment-form'});
+      const result = file ? await separatePhotoOnce(file, source.original, request.signal, bag, {key:'garment-form'}, other) : await separatePhoto(source.original, request.signal, bag, {key:'garment-form'}, other);
       if (request.signal.aborted) return;
       setCutout(result);
       setUseCutout(true);
@@ -384,9 +385,9 @@ export function GarmentForm({
                 type="button"
                 className="plain"
                 busy={separating}
-                onClick={() => {void removeBackground(prepared, true);}}
+                onClick={() => {void removeBackground(prepared, !!cutout&&!other);}}
               >
-                {separating ? (download&&download.loaded<download.total?`분리 모델 받는 중 ${Math.round(download.loaded/download.total*100)}%`:'배경 분리 중…') : edit?'사진·이름으로 다시 분석':cutout?'배경 다시 분리':'배경 분리'}
+                {separating ? (download&&download.loaded<download.total?`분리 모델 받는 중 ${Math.round(download.loaded/download.total*100)}%`:'배경 분리 중…') : edit&&!cutout?'사진·이름으로 다시 분석':cutout?(other?'처음 분리로 돌아가기':'다르게 분리하기'):'배경 분리'}
               </Button>
           </div>
         )}

@@ -37,7 +37,7 @@ ContextChat ─ send()
 ```
 
 - **런타임 목록** `agent/llm/runtimes.ts`: Mac Foundation Models(dev 서버) → Mac 로컬 OpenAI 호환(기본 `127.0.0.1:11434`, 설치된 순서대로 `qwen3-vl:8b-instruct` → `qwen3:8b` → `qwen3:4b`. 셋 다 없으면 연결 안 됨으로 처리) → 외부 프록시(동의 시). 설정 키 `agent.localModel`, `agent.externalConsent`(기본 false).
-- **서버 프록시** `api/llm/[...route].js`: `LLM_BASE_URL`·`LLM_API_KEY`·`LLM_MODEL` 환경변수가 모두 있을 때만 켜진다. 키는 서버에만 있고, 요청에 `X-Bello-Consent: external` 헤더가 없으면 403. 모델은 서버가 정한다(클라이언트가 보낸 모델명 무시). 재시도·다른 공급자 폴백 없음. 본문은 로그에 남기지 않고 크기·시간만 남긴다. 클라이언트 어댑터는 `/api/llm` 외의 외부 URL을 거부한다.
+- **서버 프록시** `server/llmProxy.js`(경로 `api/llm/models.js`, `api/llm/chat/completions.js`): `LLM_MODEL`이 있을 때만 켜진다. `LLM_BASE_URL`이 없으면 Vercel AI Gateway를 배포 자체의 OIDC 토큰으로 호출하고, 다른 주소를 쓰면 `LLM_API_KEY`가 필요하다. 사용자는 기억 화면의 "클라우드 AI 답변" 스위치로 켠다. 사용자 인증이 없으므로 운영에 켜기 전에 인증과 공용 한도가 필요하다. 키는 서버에만 있고, 요청에 `X-Bello-Consent: external` 헤더가 없으면 403. 모델은 서버가 정한다(클라이언트가 보낸 모델명 무시). 재시도·다른 공급자 폴백 없음. 본문은 로그에 남기지 않고 크기·시간만 남긴다. 클라이언트 어댑터는 `/api/llm` 외의 외부 URL을 거부한다.
 - **컨텍스트 길이**: 모델에는 짧은 브리프(화면·선택한 옷·현재 코디·고정·여행 날짜·날씨 출처)만 보낸다. 옷장 전체는 보내지 않고 도구로 필요한 만큼 읽는다. 이전 대화는 토큰 추정치 1,200 안에서 최근 것부터.
 - **요청 ID·Revision**: 요청마다 ID와 시작 시점 revision을 잡는다. 답이 왔을 때 화면 revision이 달라졌으면 적용하지 않고 그렇게 말한다.
 - **자동 적용**: 작업 공간(초안)만 `autoApply`. 모델 제안이 바로 반영되고 기존 되돌리기 기록에 들어간다. 저장·여행 날짜 적용은 항상 화면 버튼(사람의 탭이 승인).

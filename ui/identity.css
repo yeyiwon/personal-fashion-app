@@ -176,7 +176,7 @@
 .my-twins>button{transition:box-shadow .24s ease,background-color .24s ease}
 .my-twins>button[aria-expanded=true]{background:var(--field-fill-active,#fdfdfc);box-shadow:inset 0 1px 0 #fff,0 0 0 1px var(--field-line-active,#a49cb4b8),0 0 0 4px #dcd1df4d,0 10px 22px -16px #3f364f4d}
 .my-twins>button>svg:first-child,.my-section-title>svg{flex:none;width:20px;height:20px}
-.my-panel{display:grid;gap:12px;padding:16px 2px 4px}
+.my-panel{display:grid;gap:12px;padding:16px 0 4px}
 .my-panel h3{margin:0;font:550 15px/1.4 var(--ui-font)}
 .my-panel p,.my-setting-content>p{margin:0;font:400 14px/1.6 var(--ui-font);color:var(--atlas-muted);overflow-wrap:anywhere}
 .my-inline-action,.my-switch-mode{display:inline-flex;align-items:center;gap:8px;justify-self:start;min-height:44px;color:inherit;border:0;background:none;padding:0;font:500 14px/1.4 var(--ui-font)}

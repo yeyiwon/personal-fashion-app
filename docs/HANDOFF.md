@@ -2,7 +2,7 @@
 
 새 세션은 이 파일부터 읽는다. 작업이 끝날 때마다 **현재 상태** 표를 갱신하고 **작업 기록** 맨 위에 항목을 추가한다.
 
-## 현재 상태 · 2026-12-23
+## 현재 상태 · 2026-12-24
 
 | 항목 | 값 |
 | --- | --- |
@@ -12,7 +12,7 @@
 | 운영 배포 | `dpl_2aA53Low7D6QsKsZK9YLQqcp6NLe` → `main` `f3beb3d` (2026-12-15 품질 수정 3건 + 채팅 점·페이지 도트·당겨서 새로고침) |
 | 롤백 지점 | `dpl_5Q9bdrmwasGQGLxxyAsqkLESYapQ` → `54554a6` (f3beb3d 직전 운영) |
 | Preview 대기 | `codex/bello-scan`: 모션 레퍼런스(`fb3817b`) + 스타일링 대표 화면(아래 12-17 기록). 운영 반영은 사용자 승인 후 |
-| Preview 대기 | `polish/release-readiness`(`codex/bello-scan` 기반, Preview 검수 대기): 카메라·사진 등록 흐름·가로 화면·종류 추천·완성도 2단계. 운영 반영은 사용자 승인 후. 아래 12-23 기록 |
+| Preview 대기 | `polish/release-readiness`(`codex/bello-scan` 기반, Preview 검수 대기): 카메라·사진 등록 흐름·가로 화면·종류 추천·완성도 2단계·출시 준비(iPhone AI 연결, 데이터 정합성, 다르게 분리하기). 운영 반영은 사용자 승인 후. 아래 12-23 기록 |
 | main | `feature/on-device-vision-runtime`와 같음 (… → STEP 04 → STEP 05) |
 | 운영 미반영 브랜치 | `poc/native-capacitor` `5d20747`(네이티브 PoC). STEP 05 Preview 브랜치 `feature/on-device-vision-runtime`은 iPhone 검증용으로 유지 |
 | 미커밋 | `docs/qa/spatial-product/step06/destination.jpg`(사용자 결정 전까지 그대로), `ios/`(네이티브 PoC 빌드 산출물, 커밋하지 않음) |
@@ -45,6 +45,16 @@
 5. 비전 후속: 실사진 정답 세트, WebGPU 실기기 측정, Mac 로컬 FashionSigLIP 일괄 임베딩, OCR을 런타임 라우터·프로파일러에 연결.
 
 ## 작업 기록
+
+### 2026-12-24 · 출시 준비 (`polish/release-readiness`, Preview 검수 대기)
+- 목적: iPhone에서도 실제 AI를 쓸 수 있는 구조, 분리 정확도, 삭제·교체·중복·백업 정합성, 전 화면 마무리. 수치와 조건은 `docs/qa/launch-verification.md`.
+- AI: 서버 경유 답변(`server/llmProxy.js`, `api/llm/`), 동의 스위치(`agent/FlowLinks.tsx`), 홈 대화 연결(`agent/AgentBrief.tsx`, `agent/useModelRouter.ts`). `LLM_MODEL`이 없어 Preview에서는 아직 꺼져 있다. 적게 입은 옷 질문은 착용 기록으로 답한다(`agent/llm/tools.ts`, `adapters.ts`).
+- 데이터: 여러 벌 삭제(`Closet.tsx`, `storage.ts`), 중복 사진 즉시 안내(`GarmentForm.tsx`), 사진 교체 시 색·이름 갱신, 사진을 한 장씩 읽고 쓰는 백업(`backup.ts`, `personalBackup.ts`).
+- 분리: 일부만 남은 결과를 확인 대상으로 표시, 조각 제거, "다르게 분리하기"(`inference/pixelJobs.ts`, `photoTools.ts`).
+- 디자인: 여행 날짜 칸·편집 버튼, 기록·설정 제목 기준선, 본문 줄바꿈(`ui/travel.css`, `ui/archive.css`, `ui/identity.css`, `ui/reactive.css`, `settings.css`, `style.css`).
+- 테스트: lint, typecheck, `npm test`, build:alpha, `scripts/wardrobe-data-check.mjs`, Chrome 화면 시험, 이 Mac의 WebKit.
+- 미해결: 서버 AI 활성화(사용자 결정), 운영에 켜기 전 인증·공용 한도, 같은 색 천 위의 옷, 실제 iPhone 전 항목 미검증.
+- 현재 커밋: 이 항목이 포함된 커밋. 다음 작업: AI Gateway 결정, iPhone 확인, 운영 반영 여부 결정.
 
 ### 2026-12-23 · 완성도 2단계 (`polish/release-readiness`, Preview 검수 대기)
 - 목적: 디자인 정밀도, 의도별 생성형 UI, 의류 인식 검증, 모션 재평가. 수치와 측정 조건은 모두 `docs/qa/phase2-verification.md`.

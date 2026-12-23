@@ -3,7 +3,7 @@ import {maskBackend,reportMaskFailure} from './inference/vision';
 import {recordInference} from './inference/profiler';
 import { analyseGarment, visionAvailable } from './localVision';
 import { prepareInWorker, finishInWorker } from './inference/pixels';
-import { agreement } from './inference/pixelJobs';
+import { agreement, partOnly } from './inference/pixelJobs';
 
 async function canvasFor(blob: Blob, edge=720) {
   const bitmap = await createImageBitmap(blob);
@@ -53,7 +53,7 @@ export async function photoClassification(blob:Blob,signal:AbortSignal) {
   return result;
 }
 const MODEL_BUDGET_MS=12000;
-export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false, schedule:{priority?:'interactive'|'background';key?:string}={}) {
+export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false, schedule:{priority?:'interactive'|'background';key?:string}={}, other=false) {
   const {canvas,ctx}=await canvasFor(blob,1280);
   const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
   signal.throwIfAborted();
@@ -71,7 +71,7 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false, 
     // Two independent estimates. The backdrop heuristic alone accepted dark-on-dark and
     // textured-floor photos with most of the garment cut away, so the model leads whenever it
     // runs, and the heuristic decides only whether the result still needs the user's check.
-    if(native?.cutout){
+    if(native?.cutout&&!other){
       const layer=await createImageBitmap(await (await fetch(native.cutout,{signal})).blob());
       try{
         if(Math.abs(layer.width/layer.height - canvas.width/canvas.height)<.015){
@@ -85,10 +85,12 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false, 
         }
       }finally{layer.close();}
     }
+    // The person asked for another reading of a photo the first one got wrong.
+    if(other)guide=plainOk?undefined:await subjectMask(canvas,signal,{...schedule,mirror:true});
     // Without the model (offline before the first download, no worker), keep the heuristic as before.
     // When the heuristic already has an answer, a slow first download must not cost the photo.
     // The download keeps going in the worker, so the next photo gets the model.
-    if(!guide){
+    if(!guide&&!other){
       const budget=new AbortController(),follow=()=>budget.abort(signal.reason);
       signal.addEventListener('abort',follow,{once:true});
       const timer=plainOk?setTimeout(()=>budget.abort(Error('model budget')),MODEL_BUDGET_MS):undefined;
@@ -105,13 +107,14 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false, 
   }
   // Ask the person to check only when two readings of the photo disagree: the backdrop estimate first,
   // then the model itself on the mirrored photo (a boundary it is unsure of moves).
-  if(guide&&!prepared.transparent){
+  if(guide&&!prepared.transparent&&!other){
     agreed=plainOk&&agreement(prepared.plain,guide)>=.9;
     if(!agreed){
       // On this Mac the first reading may come from Apple Vision; then the small model itself is the second one.
-      const other=await subjectMask(canvas,signal,{...schedule,mirror:!native?.cutout}).catch(error=>{if(signal.aborted)throw error;return null;});
-      agreed=!!other&&agreement(guide,other)>=(native?.cutout?.9:.95);
+      const second=await subjectMask(canvas,signal,{...schedule,mirror:!native?.cutout}).catch(error=>{if(signal.aborted)throw error;return null;});
+      agreed=!!second&&agreement(guide,second)>=(native?.cutout?.9:.95);
     }
+    if(agreed&&plainOk&&partOnly(prepared.plain,guide))agreed=false;
   }
   const finished=await finishInWorker({width:pixels.width,height:pixels.height,data:prepared.transparent?prepared.data:pixels.data,openings,
     transparent:prepared.transparent,plain:prepared.transparent?undefined:prepared.plain,plainOk,guide,agreed});
@@ -121,7 +124,7 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false, 
     throw Error('분리된 의류가 불분명해요. 다른 사진을 선택하거나 원본만 보관해 주세요.');
   }
   const {needsReview,usedFallback,palette,color,box:{left,top,right,bottom}}=finished;
-  if(usedFallback)
+  if(usedFallback&&!other)
     // The backdrop heuristic alone was wrong on dark-on-dark and textured floors (docs/qa/on-device-vision),
     // so without the model the person confirms the cutout before it is used.
     recordInference({job:'fallback-'+Date.now(),at:Date.now(),task:'subject-mask',model:'heuristic',modelVersion:'alphaMatte',modelBytes:null,backend:'main-thread',quantization:'n/a',
@@ -138,7 +141,7 @@ export async function separatePhoto(blob: Blob, signal: AbortSignal, bag=false, 
     ),
   );
   return {
-    preview,frame,needsReview,fallback:usedFallback,traits:finished.traits,light:finished.light,
+    preview,frame,needsReview,fallback:usedFallback&&!other,traits:finished.traits,light:finished.light,
     color,palette,
     category,
   };
@@ -171,17 +174,17 @@ const separations=new WeakMap<Blob,Map<string,SharedSeparation>>();
  * looks at product candidates, then opens the form for the same File; both ask here and share one run
  * (and its finished result) instead of the form cancelling and repeating the inference.
  * A run stops only when every caller has let go (with a short grace for the hand-off between screens).
- * `fresh` is for "배경 다시 분리": it drops the stored result and runs again.
+ * `other` is "다르게 분리하기": the second reading, kept in its own slot so going back is instant.
  */
-export function separatePhotoOnce(source:Blob,input:Blob,signal:AbortSignal,bag=false,schedule:{priority?:'interactive'|'background';key?:string}={},fresh=false):Promise<Separated>{
+export function separatePhotoOnce(source:Blob,input:Blob,signal:AbortSignal,bag=false,schedule:{priority?:'interactive'|'background';key?:string}={},other=false):Promise<Separated>{
   signal.throwIfAborted();
   let byOption=separations.get(source);
   if(!byOption){byOption=new Map();separations.set(source,byOption);}
-  const slot=String(bag);
-  let entry=fresh?undefined:byOption.get(slot);
+  const slot=bag+'/'+other;
+  let entry=byOption.get(slot);
   if(!entry){
     const controller=new AbortController();
-    const created:SharedSeparation={controller,holders:0,done:false,promise:separatePhoto(input,controller.signal,bag,schedule)};
+    const created:SharedSeparation={controller,holders:0,done:false,promise:separatePhoto(input,controller.signal,bag,schedule,other)};
     created.promise.then(()=>{created.done=true;},()=>{if(byOption!.get(slot)===created)byOption!.delete(slot);});
     byOption.set(slot,created);
     entry=created;

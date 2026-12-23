@@ -38,6 +38,9 @@ h3,
 p {
   word-break: keep-all;
 }
+p {
+  text-wrap: pretty; /* no single syllable left alone on the last line */
+}
 button,
 a,
 input,

@@ -238,8 +238,9 @@
 
 #root .journey-day-card{display:grid;grid-template-columns:minmax(0,1fr);padding:6px 0;gap:12px}
 #root .journey-day-card .journey-day-detail{padding:0;border:0}
-#root .journey-day-card .journey-outfit-actions{flex-wrap:wrap;justify-content:space-between;margin:0}
-#root .journey-day-card .journey-outfit-actions>[data-ui=button]:not([data-icon-button]){padding-inline:2px;font-size:13px}
+#root .journey-day-card .journey-outfit-actions{flex-wrap:wrap;justify-content:flex-start;margin:0}
+#root .journey-day-card .journey-outfit-actions>:first-child{margin-right:auto}
+#root .journey-day-card .journey-outfit-actions>[data-ui=button]:not([data-icon-button]){padding-inline:0;font-size:13px}
 #root .journey-day-card .journey-day-detail header{flex-wrap:wrap}
 #root .journey-day-card>.signature-response{font:var(--type-caption);margin:0}
 
@@ -302,4 +303,4 @@
   #root .journey-stage .look-thumbnail .look-pin{animation:none}
 }
 
-#root .journey-detail .journey-days[data-bare] button[data-segment]{height:48px;grid-template-rows:18px}
+#root .journey-detail .journey-days[data-bare] button[data-segment]{height:44px;min-height:44px;grid-template-rows:18px}

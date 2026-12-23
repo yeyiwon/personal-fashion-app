@@ -73,6 +73,10 @@ export function ruleReply(text: string, ctx: AgentContext): string | null {
   return '그렇군요. 더 이야기해 주세요. 옷이나 코디가 필요하면 바로 같이 볼게요.';
 }
 
+const KIND_WORDS: [RegExp, string][] = [[/상의|셔츠|니트|티|블라우스|탑/, '상의'], [/하의|바지|팬츠|스커트|치마|슬랙스|청바지/, '하의'], [/신발|구두|로퍼|스니커|운동화|부츠/, '신발'], [/아우터|재킷|자켓|코트|점퍼/, '아우터'], [/가방|백/, '가방']];
+/** "제일 손이 안 가는 신발": asks which owned pieces are worn least. */
+const LEAST_WORN = /손이\s*(잘\s*)?안\s*가|(제일|가장|거의)\s*(안|덜)\s*(입|신|드|쓰)/;
+
 export function plan(text: string, ctx: AgentContext): ToolCall[] {
   const call = (name: string, args: object): ToolCall => ({ id: callId(), name, arguments: JSON.stringify(args) });
   const current = ctx.current;
@@ -105,12 +109,15 @@ export function plan(text: string, ctx: AgentContext): ToolCall[] {
     const days = /한\s*달|30일|지난\s*달/.test(text) ? '30' : /일주일|7일|이번\s*주|지난\s*주/.test(text) ? '7' : '14';
     return [call('recommend_outfit', { request: text.slice(0, 280), exclude_recent_days: days })];
   }
+  if (LEAST_WORN.test(text) && !/골라|짜줘|추천|코디/.test(text)) {
+    const kind = KIND_WORDS.find(([re]) => re.test(text))?.[1];
+    return [call('get_wear_history', { rank: 'least', ...(kind ? { category: kind } : {}) })];
+  }
   // B: "keep X, change only Y and Z" — each named category in the current look is replaced; the rest stays.
   if (current.length && /그대로|두고|유지|놔두고/.test(text) && /만\s*(바꿔|교체|다른)/.test(text)) {
     const tail = text.split(/그대로|두고|유지|놔두고/).at(-1) ?? text;
     const cats = new Set<string>();
-    const words: [RegExp, string][] = [[/상의|셔츠|니트|티|블라우스|탑/, '상의'], [/하의|바지|팬츠|스커트|치마|슬랙스|청바지/, '하의'], [/신발|구두|로퍼|스니커|운동화|부츠/, '신발'], [/아우터|재킷|자켓|코트|점퍼/, '아우터'], [/가방|백/, '가방']];
-    for (const [re, cat] of words) if (re.test(tail)) cats.add(cat);
+    for (const [re, cat] of KIND_WORDS) if (re.test(tail)) cats.add(cat);
     const targets = current.filter(id => { const g = ctx.garments.find(x => x.id === id); return g && cats.has(g.category); });
     if (targets.length) return targets.slice(0, 3).map(id => call('replace_garment', { target_id: id }));
   }
@@ -251,7 +258,8 @@ function summarize(results: ChatMessage[]) {
     case 'get_garment_details': { const g = d as { name: string; material?: string | null; worn_count?: number }; return `${g.name}${g.material ? ` · 소재 ${g.material}` : ' · 소재 정보 없음'} · ${g.worn_count ?? 0}번 입었어요. 가격 정보는 없어요.`; }
     case 'compare_garments': return '나란히 놓고 봤어요. ' + names(d.garments);
     case 'get_saved_outfits': return d.count ? `저장한 코디 ${d.count}개를 찾았어요.` : '조건에 맞는 저장한 코디가 없어요.';
-    case 'get_wear_history': return Array.isArray(d.most_worn) && d.most_worn.length ? '가장 자주 입은 옷은 ' + copula(names(d.most_worn)) + '.' : '아직 착용 기록이 없어요.';
+    case 'get_wear_history': if (d.rank === 'least') { const l = (d.least_worn ?? []) as { name: string; times: number }[]; return l.length ? '착용 기록이 가장 적은 옷은 ' + l.slice(0, 3).map(g => `${g.name}(${g.times}번)`).join(', ') + '이에요. 기록하지 않은 착용은 빠져 있어요.' : '아직 비교할 착용 기록이 없어요.'; }
+      return Array.isArray(d.most_worn) && d.most_worn.length ? '가장 자주 입은 옷은 ' + copula(names(d.most_worn)) + '.' : '아직 착용 기록이 없어요.';
     case 'get_weather': return d.known ? `${d.label} 기준으로 볼게요.` : '확인한 날씨 정보가 없어요. 날씨를 알려 주시면 맞춰 볼게요.';
     case 'get_trip_context': return `${d.destination} 여행은 ${d.start}부터 ${d.end}까지예요.`;
     case 'get_wishlist': return d.count ? `위시리스트에 ${d.count}개가 있어요. ${names(d.items)}` : '위시리스트가 비어 있어요.';

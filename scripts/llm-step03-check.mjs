@@ -43,6 +43,12 @@ try{
       garments:sampleGarments,outfits:[],wear:[],conditions:{occasion:'일상',weather:'선선함'},preferences:null,approvals:new Set()});
     assert.equal(c.trip.days.length,3);assert.match(c.weather.label,/여행지 예보/);assert.deepEqual(c.memory.signals,{});
   });
+  await ok('least worn: the record answers, by kind, and never names the most worn',async()=>{
+    const {ruleAdapter}=await vite.ssrLoadModule('/agent/llm/adapters.ts');const shoes=sampleGarments.filter(g=>g.category==='신발'&&(g.ownership??'owned')==='owned');
+    const wear=['2026-12-01','2026-12-02'].map(date=>({date,garmentIds:shoes.slice(1).map(g=>g.id)})),c=ctx({wear});
+    const r=await modelTurn({router:new ModelRouter([profile(ruleAdapter(c))],{externalConsent:false}),ctx:c,request:'내가 가진 신발 중에 제일 손이 안 가는 거 뭐야?',history:[],signal:sig(),onStatus:quiet,onText:quiet,log:quiet});
+    assert.match(r.run.text,new RegExp('가장 적은 옷은 '+shoes[0].name+'\\(0번\\)'));
+  });
   await ok('streaming: text arrives in order and real status labels follow events',async()=>{
     const a=scripted([[tool('search_wardrobe',{query:'니트'}),{type:'done',finish:'tool_calls'}],[text('네이비 '),text('니트가 있어요.'),done]]);
     const statuses=[],deltas=[];const log=[];

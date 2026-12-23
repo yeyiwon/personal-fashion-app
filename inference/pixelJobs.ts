@@ -21,6 +21,40 @@ export function agreement(a: Uint8ClampedArray, b: Uint8ClampedArray) {
   return union ? inter / union : 0;
 }
 
+/** The model kept only a part of what stands out from the backdrop (dark sleeves on an olive body). */
+export function partOnly(plain: Uint8ClampedArray, guide: Uint8ClampedArray) {
+  let both = 0, whole = 0, part = 0;
+  for (let i = 3; i < plain.length; i += 4) { const P = plain[i]! > 127, G = guide[i]! > 127; if (P) whole++; if (G) part++; if (P && G) both++; }
+  return part > 0 && both >= part * .93 && both < whole * .72;
+}
+
+/** Drops floor specks and board seams the backdrop estimate leaves: keeps the main piece(s), read on a coarse grid. */
+export function keepMain({ width, height, data }: Px) {
+  const B = Math.max(2, Math.round(Math.max(width, height) / 160)), w = Math.ceil(width / B), h = Math.ceil(height / B);
+  const full = new Uint8Array(w * h), label = new Int32Array(w * h), sizes = [0], stack: number[] = [];
+  for (let by = 0; by < h; by++) for (let bx = 0; bx < w; bx++) {
+    let on = 0, n = 0;
+    for (let y = by * B; y < Math.min(height, by * B + B); y++) for (let x = bx * B; x < Math.min(width, bx * B + B); x++) { n++; if (data[(y * width + x) * 4 + 3]! > 127) on++; }
+    full[by * w + bx] = on >= n * .8 ? 1 : 0;
+  }
+  for (let i = 0; i < full.length; i++) if (full[i] && !label[i]) {
+    const id = sizes.length; let size = 0; label[i] = id; stack.push(i);
+    while (stack.length) {
+      const q = stack.pop()!, x = q % w; size++;
+      for (const j of [x ? q - 1 : -1, x < w - 1 ? q + 1 : -1, q - w, q + w]) if (j >= 0 && j < full.length && full[j] && !label[j]) { label[j] = id; stack.push(j); }
+    }
+    sizes.push(size);
+  }
+  const floor = Math.max(...sizes) * .2; // the second shoe stays
+  if (!floor) return;
+  const near = (bx: number, by: number) => {
+    for (let y = Math.max(0, by - 1); y <= Math.min(h - 1, by + 1); y++) for (let x = Math.max(0, bx - 1); x <= Math.min(w - 1, bx + 1); x++) if (sizes[label[y * w + x]!]! >= floor) return true;
+    return false;
+  };
+  for (let by = 0; by < h; by++) for (let bx = 0; bx < w; bx++) if (!near(bx, by))
+    for (let y = by * B; y < Math.min(height, by * B + B); y++) for (let x = bx * B; x < Math.min(width, bx * B + B); x++) data[(y * width + x) * 4 + 3] = 0;
+}
+
 export type PrepareIn = Px & { openings: boolean };
 export type PrepareOut = { transparent: true; data: Uint8ClampedArray } | { transparent: false; plain: Uint8ClampedArray; plainOk: boolean };
 /** A photo that already has a clear backdrop is cleaned; otherwise the backdrop heuristic's own estimate. */
@@ -29,7 +63,9 @@ export function prepareMatte({ width, height, data, openings }: PrepareIn): Prep
   for (let i = 3; i < data.length; i += 4) if (data[i]! < 8) clear++;
   if (clear > width * height * .04) { cleanTransparentMatte({ width, height, data }, openings); return { transparent: true, data }; }
   const plain = { width, height, data: new Uint8ClampedArray(data) };
-  const plainOk = refineMatte(plain, undefined, openings) && usable(plain.data);
+  const found = refineMatte(plain, undefined, openings);
+  if (found) keepMain(plain);
+  const plainOk = found && usable(plain.data);
   return { transparent: false, plain: plain.data, plainOk };
 }
 

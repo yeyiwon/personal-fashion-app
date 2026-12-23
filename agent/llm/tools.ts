@@ -166,8 +166,8 @@ export const toolSpecs: ToolSpec[] = [
   {
     name: 'get_wear_history',
     kind: 'read',
-    description: '착장 기록을 읽는다. garment_id를 주면 그 옷의 기록만, 없으면 최근 기록과 자주 입은 옷을 돌려준다.',
-    parameters: { type: 'object', properties: { garment_id: id('옷 id'), limit: { type: 'string', enum: ['5', '10', '30'] } } },
+    description: '착장 기록을 읽는다. garment_id를 주면 그 옷의 기록만, 없으면 최근 기록과 자주 입은 옷(most_worn), 가장 적게 입은 옷(least_worn)을 돌려준다. 한 종류만 물으면 category를, 적게 입은 옷을 물으면 rank=least를 준다.',
+    parameters: { type: 'object', properties: { garment_id: id('옷 id'), rank: { type: 'string', enum: ['most', 'least'] }, category: { type: 'string', enum: ['상의', '하의', '아우터', '원피스', '신발', '가방', '기타'] }, limit: { type: 'string', enum: ['5', '10', '30'] } } },
   },
   {
     name: 'get_weather',
@@ -470,11 +470,13 @@ export class ToolRegistry {
         if (a.garment_id && !this.byId.has(String(a.garment_id))) return this.reject('unknown_garment', `옷장에 없는 id: ${a.garment_id}`);
         const counts = new Map<string, number>();
         for (const w of c.wear ?? []) for (const x of w.garmentIds) if (this.byId.has(x)) counts.set(x, (counts.get(x) ?? 0) + 1);
-        const often = [...counts].sort((x, y) => y[1] - x[1]).slice(0, 5);
-        if (often.length) this.blocks.push({ type: 'wear-summary', counts: Object.fromEntries(often), days: (c.wear ?? []).length });
+        const asked = (g: Garment) => !a.category || g.category === a.category;
+        const often = [...counts].filter(([x]) => asked(this.byId.get(x)!)).sort((x, y) => y[1] - x[1]).slice(0, 5);
+        const least = counts.size ? c.garments.filter(g => (g.ownership ?? 'owned') === 'owned' && asked(g)).map(g => ({ ...brief(g), times: counts.get(g.id) ?? 0 })).sort((x, y) => x.times - y.times).slice(0, 5) : [];
+        if (often.length && a.rank !== 'least') this.blocks.push({ type: 'wear-summary', counts: Object.fromEntries(often), days: (c.wear ?? []).length });
         return { ok: true, data: { total_days: (c.wear ?? []).length,
           recent: rows.slice(0, limit).map(w => ({ date: w.date, garments: w.garmentIds.flatMap(x => this.byId.get(x)?.name ?? []) })),
-          most_worn: often.map(([x, n]) => ({ ...brief(this.byId.get(x)!), times: n })) } };
+          most_worn: often.map(([x, n]) => ({ ...brief(this.byId.get(x)!), times: n })), rank: a.rank === 'least' ? 'least' : 'most', least_worn: least } };
       }
       case 'get_weather':
         return { ok: true, data: c.weather ? { known: true, label: c.weather.label, climate: c.weather.climate } : { known: false, note: '확인한 날씨가 없다. 날씨를 추측하지 말 것.' } };

@@ -35,7 +35,7 @@
 #root .wardrobe-ledger dt{font-size:12px;color:rgb(36 38 40 / .58)}
 #root .wardrobe-ledger dd{margin:2px 0 0;font-size:26px;font-weight:500;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--brand-ink)}
 #root .wardrobe-ledger dd small{font-size:12px;font-weight:450;margin-left:2px;color:rgb(36 38 40 / .5)}
-#root .wardrobe-ledger h3{margin:6px 2px 0;font-size:13.5px;font-weight:650;color:var(--brand-ink)}
+#root .wardrobe-ledger h3{margin:6px 0 0;font-size:13.5px;font-weight:650;color:var(--brand-ink)}
 #root .wardrobe-ledger .ledger-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 #root .wardrobe-ledger .ledger-piece{border:0;background:none;padding:0;display:grid;gap:3px;text-align:left;font:inherit;color:var(--brand-ink);min-width:0}
 #root .wardrobe-ledger .ledger-photo{display:grid;place-items:center;aspect-ratio:1;border-radius:14px;background:rgb(255 255 255 / .5);padding:8%}
