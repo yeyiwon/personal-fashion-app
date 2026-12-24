@@ -34,7 +34,7 @@
     "@headlessui/react": "^2.2.10",
     "@tesseract.js-data/eng": "^1.0.0",
     "@tesseract.js-data/kor": "^1.0.0",
-    "htmlparser2": "^10.1.0",
+    "htmlparser2": "^12.0.0",
     "lucide-react": "0.562.0",
     "motion": "12.43.0",
     "pg": "8.23.1",
