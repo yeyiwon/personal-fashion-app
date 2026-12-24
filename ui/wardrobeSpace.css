@@ -53,9 +53,9 @@
 .analysis-heading {margin-bottom:16px}
 .analysis-heading small,.color-caption span,.analysis-rail small {color:#4a5c5d;font-size:12px}
 .color-tiles {display:flex;flex-wrap:wrap;gap:5px;padding:5px 2px;scrollbar-width:thin}
-.color-tiles button {border:1px solid #263e3d22;position:relative;flex-basis:0;min-width:46px;height:52px;border-radius:12px;cursor:pointer}
+.color-tiles button {border:1px solid #263e3d22;position:relative;flex-basis:0;min-width:min-content;display:grid;align-items:end;padding:0 5px 6px;height:52px;border-radius:12px;cursor:pointer}
 .color-tiles button[aria-pressed=true] {min-width:72px;box-shadow:0 0 0 2px #f7f9f5,0 0 0 3px #45605c}
-.color-tiles button span {position:absolute;bottom:6px;left:50%;transform:translateX(-50%);padding:2px;color:inherit;font-size:11px;font-weight:570;white-space:nowrap}
+.color-tiles button span {padding:2px;color:inherit;font-size:11px;font-weight:570;white-space:nowrap}
 .color-caption {justify-content:flex-start;margin:12px 0}
 .color-garments,.analysis-rail {display:grid;grid-auto-flow:column;grid-auto-columns:clamp(94px,24vw,135px);overflow-x:auto;gap:12px;padding:4px 2px 14px;scrollbar-width:thin}
 .color-garments button {display:grid;grid-template-rows:96px auto;gap:7px;align-items:center;background:transparent;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
