@@ -1,0 +1,15 @@
+const $=s=>document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const until=async(f,ms=60000)=>{const t=Date.now();for(;;){const r=await f();if(r)return r;if(Date.now()-t>ms)throw Error('timeout '+f.toString().slice(0,120)+' | '+document.body.innerText.replace(/\s+/g,' ').slice(0,160));await sleep(60)}};
+const btn=n=>[...document.querySelectorAll('button')].find(b=>b.offsetWidth&&((b.getAttribute('aria-label')??'')===n||b.textContent.replace(/\s+/g,' ').trim()===n));
+const tap=async n=>{(await until(()=>{const b=btn(n);return b&&!b.disabled?b:null},15000)).click();await sleep(600)};
+const text=async n=>{(await until(()=>[...document.querySelectorAll('button,[role=menuitem]')].find(b=>b.offsetWidth&&b.textContent.includes(n)),15000)).click();await sleep(600)};
+const file=async(label,f)=>{const i=await until(()=>$(`input[aria-label="${label}"]`));const d=new DataTransfer();d.items.add(f);i.files=d.files;i.dispatchEvent(new Event('change',{bubbles:true}))};
+const pick=d=>file('앨범 사진 파일',new File([Uint8Array.from(atob(d),c=>c.charCodeAt(0))],'p.webp',{type:'image/webp'}));
+const reg=async()=>{await until(()=>btn('첫 옷 등록하기')||btn('옷장 도구'));if(btn('첫 옷 등록하기'))await tap('첫 옷 등록하기');else{await tap('옷장 도구');await tap('새로운 옷 등록')}};
+const lifted=()=>until(()=>$('.photo-lift[data-lifted]'));
+const kind=async k=>{[...document.querySelectorAll('.intake-kinds button')].find(b=>b.textContent.trim().startsWith(k)).click();await sleep(400);const m=$('.mask-confirm input');if(m&&!m.checked)m.click();await sleep(300);await tap('내 옷장에 추가');await until(()=>!$('.intake-dialog'))};
+const idb=()=>new Promise(r=>{const q=indexedDB.open('personal-fashion-wardrobe');q.onsuccess=()=>r(q.result)});
+const db=async()=>{const d=await idb(),t=d.transaction(['garments','images']);const g=t.objectStore('garments').getAll(),i=t.objectStore('images').getAll();return new Promise(r=>t.oncomplete=()=>{d.close();r({g:g.result.sort((a,b)=>a.createdAt.localeCompare(b.createdAt)).map(x=>({id:x.id,name:x.name,ownership:x.ownership})),i:i.result.map(x=>x.garmentId).sort()})})};
+const clear=async()=>{const d=await idb(),n=[...d.objectStoreNames],t=d.transaction(n,'readwrite');n.forEach(x=>t.objectStore(x).clear());return new Promise(r=>t.oncomplete=()=>{d.close();r()})};
+const set=(k,v)=>localStorage.setItem('wardrobe.studio.v2.personal.'+k,JSON.stringify(v));
+const ask=async q=>{(await until(()=>$('.context-entry'))).click();const f=await until(()=>[...document.querySelectorAll('textarea')].find(x=>x.offsetWidth));Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(f,q);f.dispatchEvent(new Event('input',{bubbles:true}));await sleep(400);f.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}))};
