@@ -9,10 +9,9 @@
 | 로컬 기능 | 옷장 사진으로 개별 해제 및 전체 해제, 캘린더 선택일 표시, 여행 의류 도구 분리, 의류별 카드, 여행 하루 한 코디와 날씨 지표, 기록 카드 드래그, 여행 일자별 카드와 선택형 준비물, 홈 정적 플랫레이 및 선택 편집 바, 자동 연속 촬영(노출 변동 보정), 유사 컷 억제, 여러 벌 찾기(실사진 검증 대기), 착용 가능 상태 반영, 오늘의 코디 비교(상의·하의·원피스 다양성 우선), 개인화 추천과 초기화, 구매 전 대체 코디 비교, 촬영 중 보유 옷 비교, 밝기·각도 보정과 부분 겹침 분리, 등록 자동 분류, 사진 기반 형태·패턴 제안, 기간별 옷 검색, 검색 후 짝 추천과 연속 교체, 선택 조합 홈 적용, 대화로 오늘 착용 기록, 상황별 착용감 반영, 30일 옷장 활용도 분석, 구매 전 대체 가능 조합 집계, 추천 제외 사유 확인, 백업 착용 기록 연결 복구 · docs/BELLO-ROADMAP.md |
 | 저장소 | [yeyiwon/personal-fashion-app](https://github.com/yeyiwon/personal-fashion-app) (public) |
 | 운영 | [personal-fashion-app.vercel.app](https://personal-fashion-app.vercel.app) · Vercel 프로젝트 `personal-fashion-app` (team `yeyiwons-projects`) · Vercel Authentication 켜짐(all) |
-| 운영 배포 | `dpl_2aA53Low7D6QsKsZK9YLQqcp6NLe` → `main` `f3beb3d` (2026-12-15 품질 수정 3건 + 채팅 점·페이지 도트·당겨서 새로고침) |
-| 롤백 지점 | `dpl_5Q9bdrmwasGQGLxxyAsqkLESYapQ` → `54554a6` (f3beb3d 직전 운영) |
-| Preview 대기 | `codex/bello-scan`: 모션 레퍼런스(`fb3817b`) + 스타일링 대표 화면(아래 12-17 기록). 운영 반영은 사용자 승인 후 |
-| Preview 대기 | `polish/release-readiness`(`codex/bello-scan` 기반, Preview 검수 대기): 카메라·사진 등록 흐름·가로 화면·종류 추천·완성도 2단계·출시 준비(iPhone AI 연결, 데이터 정합성, 다르게 분리하기)·최종 감사·**v1.0 출시 후보**(`docs/release/v1.0.md`). 운영 반영은 사용자 승인 후. 아래 12-23 기록 |
+| 운영 배포 | **v1.0.0** `dpl_7cp3TduzExGaUQwRSwhFTpPtTrJr` → `main` `c5427fd`, 태그 `v1.0.0` (2026-12-24) |
+| 롤백 지점 | `dpl_2aA53Low7D6QsKsZK9YLQqcp6NLe` → `f3beb3d`, 태그 `rollback/pre-v1.0.0`. `main`에 다시 push하면 즉시 롤백이 안 된다(`docs/release/v1.0.md`) |
+| 개발 상태 | v1.0.0 배포로 개발 종료(사용자 결정). 포트폴리오 작업은 별도 프로젝트에서 한다. `codex/bello-scan`과 `polish/release-readiness`는 v1.0.0에 포함됐다 |
 | main | `feature/on-device-vision-runtime`와 같음 (… → STEP 04 → STEP 05) |
 | 운영 미반영 브랜치 | `poc/native-capacitor` `5d20747`(네이티브 PoC). STEP 05 Preview 브랜치 `feature/on-device-vision-runtime`은 iPhone 검증용으로 유지 |
 | 미커밋 | `docs/qa/spatial-product/step06/destination.jpg`(사용자 결정 전까지 그대로), `ios/`(네이티브 PoC 빌드 산출물, 커밋하지 않음) |
@@ -45,6 +44,16 @@
 5. 비전 후속: 실사진 정답 세트, WebGPU 실기기 측정, Mac 로컬 FashionSigLIP 일괄 임베딩, OCR을 런타임 라우터·프로파일러에 연결.
 
 ## 작업 기록
+
+### 2026-12-24 · v1.0.0 운영 배포 (개발 종료)
+- 목적: 확정한 출시 후보를 사용자 승인으로 기존 운영 주소에 배포.
+- 변경 파일: `package.json`·`package-lock.json`(버전 1.0.0), `docs/release/v1.0.md`. 앱 코드는 `17d8a80`과 같다.
+- 배포 전: lint(경고만), typecheck, `npm test`, `build:alpha`, Chrome 흐름 8개 통과. `main`은 fast-forward 한 번.
+- 배포 후(운영 주소, 빈 시험 프로필): 주소 → 배포 ID → 커밋 일치, 화면 9개를 샘플·개인 모드로 열어 오류와 가로 넘침 없음, 흐름 8개 통과(촬영, 등록, 수정, 삭제, 백업·복원, 답변, 오프라인), 상품 조회 정상, `/api/llm/models`는 `available:false`(외부 AI 꺼짐).
+- 백업: 코드는 태그 두 개로 보존. 사용자의 옷장 사진과 기록은 각 기기 브라우저에만 있어 배포가 건드리지 않으며, 내보내기는 사용자만 할 수 있다(실행 여부 미확인).
+- **미검증**: 실제 iPhone 전 항목(`docs/release/iphone-checklist.md` 31개), 실제 옷장 데이터.
+- 알려진 한계: 영수증 등록 화면이 앱에서 열리지 않음, 저장 순간 긴 프레임, 개발 도구 `tar` 경고.
+- 현재 커밋: 운영 `c5427fd`. 이 기록은 작업 브랜치에만 있다. 다음 작업: 없음. 실기기에서 치명적 결함이 나오면 수정 또는 롤백.
 
 ### 2026-12-24 · 최종 엔지니어링 감사 (`polish/release-readiness`, 실기기 검수 대기)
 - 목적: 새 기능 없이 코드 정리, 보안·안정성 감사, 회귀 시험으로 v1.0 출시 후보를 확정. 수치·조건·남은 후보는 `docs/qa/launch-verification.md` 7절.
