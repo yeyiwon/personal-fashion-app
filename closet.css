@@ -165,6 +165,7 @@
 }
 .wc-piece-photo {
   aspect-ratio: 4/4.6;
+  justify-self: stretch; /* Safari shrinks a grid item with an aspect ratio to its content, here 0 */
   border-radius: 3px;
 }
 .wc-piece-photo img,
