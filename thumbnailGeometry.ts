@@ -35,6 +35,7 @@ export function photoOutline(image: HTMLImageElement): PhotoOutline {
         const top=y/canvas.height, bottom=(y+1)/canvas.height;
         edges.push([left,top],[right,top],[left,bottom],[right,bottom]);
       }
+      if (!edges.length) return {aspect,points}; // Blank: not decoded yet, so not remembered.
       points=edges;
     }
   } catch { /* An opaque cross-origin image retains its natural frame. */ }

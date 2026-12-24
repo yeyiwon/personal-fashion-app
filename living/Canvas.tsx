@@ -10,7 +10,7 @@ import { GarmentPhoto } from '../presentation';
 import LookThumbnail from '../LookThumbnail';
 import { useDock, type ToolSeg } from './dock';
 import { haptic } from '../ui/haptics';
-import { composeBest, silhouette, type Pose, type Silhouette } from '../outfitLayout';
+import { composeBest, readPhoto, silhouette, type Pose, type Silhouette } from '../outfitLayout';
 import { project } from '../core/interaction/physics';
 import { rankReplacements } from '../replacementRanking';
 import { josa } from '../outfitHarmony';
@@ -178,7 +178,7 @@ export default function Canvas({ look, setLook }: { look: string[]; setLook: (v:
           initial={false} animate={{ left: p.x + (d?.dx ?? 0), top: p.y + (d?.dy ?? 0), scale: d ? 1.04 : 1, rotate: p.angle }}
           transition={d ? { duration: 0 } : spring}
           onPointerDown={e => down(e, g.id)} onPointerMove={moveP} onPointerUp={up} onPointerCancel={() => { track.current = null; setDrag(null); }}
-          onLoadCapture={e => { const img = e.target as HTMLImageElement; if (img.naturalWidth) { const s = silhouette(img); setShapes(o => (o[g.id] ? o : { ...o, [g.id]: s })); } }}>
+          onLoadCapture={e => { const img = e.target as HTMLImageElement; if (img.naturalWidth) { readPhoto(img, () => { const s = silhouette(img); setShapes(o => (o[g.id] === s ? o : { ...o, [g.id]: s })); }); } }}>
           <GarmentPhoto item={g} cutout />
           {pinned && <span className="lv-pin" aria-hidden="true"><PiPushPinFill /></span>}
         </motion.button>;

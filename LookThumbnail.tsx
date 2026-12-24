@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { composeLayout, fullShape } from './outfitLayout';
+import { composeLayout, fullShape, readPhoto } from './outfitLayout';
 import { centerThumbnail, photoOutline, type PhotoOutline } from './thumbnailGeometry';
 import { GarmentPhoto } from './presentation';
 import type { StudioGarment } from './studio';
@@ -39,8 +39,10 @@ export default function LookThumbnail({ items, layout, portrait=false, shared=fa
       const img=e.target;if(!(img instanceof HTMLImageElement)||!img.naturalHeight)return;
       const id=img.closest<HTMLElement>('[data-piece-id]')?.dataset.pieceId;
       if(!id)return;
-      const outline=photoOutline(img);
-      setOutlines(old=>old[id]===outline?old:{...old,[id]:outline});
+      readPhoto(img,()=>{
+        const outline=photoOutline(img);
+        setOutlines(old=>old[id]===outline?old:{...old,[id]:outline});
+      });
     }} className="look-thumbnail" data-portrait={portrait||undefined}
       role={select?"group":"img"} aria-label={items.map(g=>g.name).join(' · ')}>
       {items.map(g=>{

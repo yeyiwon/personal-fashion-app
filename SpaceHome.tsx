@@ -27,6 +27,7 @@ import {
   type Mode,
   type Slot,
 } from './spaceEngine';
+import { readPhoto } from './outfitLayout';
 import HomeCommandsView from './HomeCommandsView';
 import SearchField from './ui/SearchField';
 import { matchesGarment } from './fashionColors';
@@ -671,10 +672,10 @@ export default function SpaceHome({ go, paletteOpen=false, active=true, directSl
           onLoadCapture={(e) => {
             const img = e.target as HTMLImageElement;
             if (img.naturalWidth)
-              engine.current?.setAspect(
+              readPhoto(img, () => engine.current?.setAspect(
                 g.id,
                 img.naturalWidth / img.naturalHeight,
-              );
+              ));
             hud.current?.kick();
           }}
         >

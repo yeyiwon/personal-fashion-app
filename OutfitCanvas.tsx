@@ -17,7 +17,7 @@ import {PiCardsThree,PiSquaresFour,PiSortAscending,PiDotsThree,PiArrowCounterClo
 import { Button, TextField } from "./ui/controls";
 import { BottomSheet, DropdownMenu } from './ui/choices';
 import LookThumbnail from './LookThumbnail';
-import { composeBest, silhouette, type Silhouette } from './outfitLayout';
+import { composeBest, readPhoto, silhouette, type Silhouette } from './outfitLayout';
 import { design } from './design/runtime';
 import {
   useEffect,
@@ -582,10 +582,12 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
                       if(replacement)return;
                       const img = e.target as HTMLImageElement;
                       if (img.naturalWidth) {
-                        const shape = silhouette(img);
-                        setShapes((old) =>
-                          old[g.id] === shape ? old : { ...old, [g.id]: shape },
-                        );
+                        readPhoto(img, () => {
+                          const shape = silhouette(img);
+                          setShapes((old) =>
+                            old[g.id] === shape ? old : { ...old, [g.id]: shape },
+                          );
+                        });
                       }
                     }}
                     onPointerDown={(e) => pointerDown(e, g.id, spot)}

@@ -5,7 +5,7 @@
 // on the box floor. A bangle still reads smaller than a coat (WEIGHT), but by intent, not by file accident.
 import { memo, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { GarmentPhoto } from '../presentation';
-import { silhouette, type Silhouette } from '../outfitLayout';
+import { readPhoto, silhouette, type Silhouette } from '../outfitLayout';
 import type { StudioGarment } from '../studio';
 
 export const WEIGHT: Record<string, number> = { 아우터: .96, 원피스: .96, 하의: .92, 상의: .86, 가방: .66, 신발: .58, 기타: .46 };
@@ -17,7 +17,8 @@ export const Weighted = memo(function Weighted({ g, floor = .04, hang }: { g: St
   const k = WEIGHT[g.category] ?? .82;
   const measure = (img: HTMLImageElement | null) => {
     const el = box.current; if (!img || !el || !img.naturalWidth) return;
-    const s = cache.get(g.id + img.currentSrc) ?? silhouette(img); cache.set(g.id + img.currentSrc, s);
+    const s = cache.get(g.id + img.currentSrc) ?? silhouette(img);
+    if (s.width < 1 || s.height < 1) cache.set(g.id + img.currentSrc, s); // a full frame may be a photo not decoded yet
     const W = el.clientWidth, H = el.clientHeight; if (!W || !H) return;
     const nw = img.naturalWidth, nh = img.naturalHeight, s0 = Math.min(W / nw, H / nh);
     const vw = s.width * nw * s0, vh = s.height * nh * s0;
@@ -28,9 +29,9 @@ export const Weighted = memo(function Weighted({ g, floor = .04, hang }: { g: St
     setFit(f => (f?.transform === t ? f : { transform: t }));
   };
   // measure once per piece (and when its photo loads); never on every render — that would thrash layout
-  useLayoutEffect(() => { const img = box.current?.querySelector('img'); if (img?.complete) measure(img); }, [g.id, g.image, hang]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { const img = box.current?.querySelector('img'); if (img?.complete) readPhoto(img, () => measure(img)); }, [g.id, g.image, hang]); // eslint-disable-line react-hooks/exhaustive-deps
   return <span className="lv-w" ref={box} data-fit={fit ? '' : undefined} style={fit ? ({ '--fit': fit.transform } as CSSProperties) : undefined}
-    onLoadCapture={e => measure(e.target as HTMLImageElement)}>
+    onLoadCapture={e => { const img = e.target as HTMLImageElement; readPhoto(img, () => measure(img)); }}>
     <GarmentPhoto item={g} cutout />
   </span>;
 });

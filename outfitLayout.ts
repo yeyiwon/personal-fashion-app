@@ -41,6 +41,11 @@ const shapes = new WeakMap<
   HTMLImageElement,
   { url: string; shape: Silhouette }
 >();
+/** Safari fires load before a decoding="async" photo is decoded, and a canvas read is then blank: read again once decoded. */
+export function readPhoto(img: HTMLImageElement, read: () => void) {
+  read();
+  void img.decode().then(read, () => {});
+}
 export function silhouette(img: HTMLImageElement): Silhouette {
   const known = shapes.get(img);
   if (known?.url === img.currentSrc) return known.shape;
@@ -67,13 +72,13 @@ export function silhouette(img: HTMLImageElement): Silhouette {
             t = Math.min(t, y);
             b = Math.max(b, y);
           }
-      if (r >= l && b >= t)
-        Object.assign(shape, {
-          left: l / c.width,
-          top: t / c.height,
-          width: (r - l + 1) / c.width,
-          height: (b - t + 1) / c.height,
-        });
+      if (r < l || b < t) return shape; // Blank: not decoded yet, so not remembered.
+      Object.assign(shape, {
+        left: l / c.width,
+        top: t / c.height,
+        width: (r - l + 1) / c.width,
+        height: (b - t + 1) / c.height,
+      });
     }
   } catch {
     /* Cross-origin photos still have a usable aspect ratio. */
