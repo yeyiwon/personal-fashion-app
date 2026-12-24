@@ -35,9 +35,9 @@ try{
   const {wardrobeUsage}=await load('/agent/wardrobeUsage.ts');
   const wear=[{date:'2026-12-01',garmentIds:['knit','jean']},{date:'2026-12-02',garmentIds:['knit','shoe']}];
   const ask=q=>wardrobeUsage(q,items,wear,'2026-12-10',[],{occasion:'일상',weather:'선선함'},{},true);
-  for(const q of ['착용 기록 보여줘','내 착장 기록'])assert.equal(ask(q).blocks[0].type,'wear-summary',q);
+  for(const q of ['착용 기록 보여줘','내 착장 기록','요즘 자주 입은 옷 보여줘','가장 많이 입는 옷 알려줘'])assert.equal(ask(q).blocks[0].type,'wear-summary',q);
   for(const q of ['옷장 분석해줘','내 옷장 활용도 보여줘','옷장 활용률'])assert.equal(ask(q).blocks[0].type,'wardrobe-map',q);
-  for(const q of ['옷장 보여줘','옷장 정리해줘','오늘 코디 추천해줘'])assert.equal(ask(q),undefined,q);
+  for(const q of ['옷장 보여줘','옷장 정리해줘','오늘 코디 추천해줘','자주 입은 옷으로 코디해줘'])assert.equal(ask(q),undefined,q);
   assert.equal(ask('착용 기록 보여줘').blocks[0].counts.knit,2);
 
   const {wardrobeLinks}=await load('/agent/wardrobeLinks.ts');
