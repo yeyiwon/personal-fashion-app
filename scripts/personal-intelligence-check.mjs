@@ -154,8 +154,12 @@ try{
   await ok('no model: everything above ran without a language model; performance within budget',async()=>{
     const big=Array.from({length:6},(_,k)=>G.map(g=>({...g,id:g.id+'-'+k}))).flat();
     const ev=Array.from({length:200},(_,i)=>({kind:['saved','worn','swapped_in','rejected'][i%4],ids:[big[i%big.length].id,big[(i*7)%big.length].id],at:'2026-11-'+String(1+i%28).padStart(2,'0')}));
-    let t=performance.now();const m=T.buildTaste(ev,big,{today});const pts=T.inferredPoints(m,big);const build=performance.now()-t;
-    t=performance.now();recommendLooks(big,cond,{memory:{inferred:pts}},3);const rec=performance.now()-t;
+    // Best of five: a busy machine slows single runs, a real regression slows all of them.
+    let build=Infinity,rec=Infinity;
+    for(let i=0;i<5;i++){
+      let t=performance.now();const pts=T.inferredPoints(T.buildTaste(ev,big,{today}),big);build=Math.min(build,performance.now()-t);
+      t=performance.now();recommendLooks(big,cond,{memory:{inferred:pts}},3);rec=Math.min(rec,performance.now()-t);
+    }
     console.log(`  taste model ${big.length} pieces · 200 events ${build.toFixed(1)}ms · recommend ${rec.toFixed(1)}ms`);
     assert.ok(build<50&&rec<80);
   });
