@@ -150,6 +150,13 @@ try{
     assert.ok(!store.has('p.personal.body.fitProfile'),'body measurements are not restored from this section');
     assert.ok(changed.includes('agent.notes'));
     assert.deepEqual(Object.keys(collectPersonal('p.','personal',st)).sort(),['agent.memoryMeta','agent.notes']);
+    // A damaged section used to restore and then blank every screen; now nothing is written.
+    const before=JSON.stringify([...store]);
+    const trip={id:'a',destination:'b',start:'2026-12-01',end:'2026-12-02',defaults:[],looks:{},packed:[],extra:[],excluded:[],messages:[]};
+    for(const bad of [{'look.journeys':[null]},{'look.journeys':[{...trip,packed:null}]},{'agent.notes':[null]},{'look.plans':[{}]},{'look.feedback':[{kind:'rejected'}]},{'taste.events':{}},{'purchase.candidates':[{id:1}]},{'look-layouts':{draft:5}},{'agent.manual':[]},{laundry:{}}])
+      assert.throws(()=>restorePersonal(bad,'p.','personal',st),/취소/,JSON.stringify(bad));
+    assert.equal(JSON.stringify([...store]),before);
+    assert.deepEqual(restorePersonal({'look.journeys':[trip],'look.plans':null},'p.','personal',st),['look.journeys']);
   });
   await ok('no model: everything above ran without a language model; performance within budget',async()=>{
     const big=Array.from({length:6},(_,k)=>G.map(g=>({...g,id:g.id+'-'+k}))).flat();
