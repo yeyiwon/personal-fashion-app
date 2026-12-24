@@ -672,7 +672,7 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
                 <button style={{'--i':2} as CSSProperties} disabled={pinned||!alternatives.length} aria-label="같은 분류로 교체" onClick={()=>{setReplacement({target:focused.id,candidate:rankedItems[0]!.id});setToolAnchor(null);setDrawer(false);}}><PiArrowsClockwise/><small>교체</small></button>
                 <button style={{'--i':3} as CSSProperties} disabled={pinned} aria-label="코디에서 빼기" onClick={()=>{tactile('lightImpact');toggle(focused.id);setToolAnchor(null);setActive('');}}><PiMinus/><small>빼기</small></button>
                 <button style={{'--i':4} as CSSProperties} disabled={pinned} aria-label="크기와 회전 조절" onClick={()=>setAdjusting(true)}><PiSlidersHorizontal/><small>조절</small></button>
-                {focused.ownership&&focused.ownership!=='owned'
+                {focused.ownership&&focused.ownership!=='owned'&&focused.ownership!=='archived'
                   ?<button style={{'--i':5} as CSSProperties} aria-label="구매 판단" onClick={()=>{setToolAnchor(null);shop(focused.id);}}><PiShoppingBagOpen/><small>구매</small></button>
                   :<button style={{'--i':5} as CSSProperties} aria-label={pinned||!rankedItems.length?'AI에게 나머지 수정 요청':'AI 교체 제안'} onClick={()=>{
                     // Unpinned piece with candidates: the AI works here, in the workspace. Otherwise (pinned piece,

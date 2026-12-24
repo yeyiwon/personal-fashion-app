@@ -99,7 +99,7 @@ export function ShoppingReview({subject,question,change,openCanvas,weather}:Prop
       setDemoItems(list=>[...list.filter(g=>g.id!==id),row]);
     }else{
       const prev=(await listGarments()).find(g=>g.purchase?.sourceKey===sourceKey);
-      if(prev){if(destination==='candidate'&&prev.ownership==='temporary')await updateGarment(prev.id,{...prev,ownership:'candidate'});setLinks(old=>({...old,[key]:prev.id}));await refresh();return prev.id;}
+      if(prev){if(prev.ownership==='archived'||(destination==='candidate'&&prev.ownership==='temporary'))await updateGarment(prev.id,{...prev,ownership:destination});setLinks(old=>({...old,[key]:prev.id}));await refresh();return prev.id;}
       const draft={...candidate,ownership:destination,purchase:{url:attachment.url||'',shop:attachment.url?new URL(attachment.url).hostname:'',purchasedAt:'',sourceKey}};
       const asset=licensedProduct(attachment.url);
       let blob=attachment.photoKey?await storedPhoto(attachment.photoKey):null;

@@ -1,7 +1,7 @@
 import MultiScan from './MultiScanEditor';
 import ProductCapture from './ProductCapture';
 import type {Garment,GarmentDraft} from './domain';
-import {destinations} from './productEvidence';
+import {placements} from './productEvidence';
 import {useRef,useState} from 'react';
 import {PiCamera,PiImages,PiLink} from 'react-icons/pi';
 import {motion,useReducedMotion} from 'motion/react';
@@ -54,7 +54,7 @@ export default function RegistrationSheet({onClose,go,camera=false,initialMethod
     if(saved.current===1)void navigator.storage?.persist?.().catch(()=>{});
     if(mode==='personal')void refresh();
     try{sessionStorage.setItem('bello.intake.arrival',g.id);}catch{/* optional motion */}
-    notify(destinations[g.ownership??'owned']+'에 저장했어요 · '+g.name);
+    notify(placements[g.ownership??'owned']+'에 저장했어요 · '+g.name);
   }
   function openPhoto(items:File[],index:number){
     setPosition(index);

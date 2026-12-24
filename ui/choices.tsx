@@ -130,6 +130,13 @@ function DragSheet({title,children,onClose,onBack,registration,dismissible=true,
     window.addEventListener('resize',resize);vv?.addEventListener('resize',resize);vv?.addEventListener('scroll',resize);
     return ()=>{window.removeEventListener('resize',resize);vv?.removeEventListener('resize',resize);vv?.removeEventListener('scroll',resize);};
   },[]);
+  // The keyboard shortened the sheet: bring the field being typed in back into view once it has settled.
+  useEffect(()=>{
+    const field=document.activeElement;
+    if(!panel?.contains(field)||!field?.matches('input,textarea'))return;
+    const timer=window.setTimeout(()=>field.scrollIntoView({block:'center'}),260);
+    return ()=>window.clearTimeout(timer);
+  },[panel,viewport.height]);
   const full=manual||requested!==null;
   const maxHeight=Math.max(100,viewport.height-24);
   const compactHeight=Math.min(maxHeight,Math.max(395,Math.min(465,viewport.height*.58)));

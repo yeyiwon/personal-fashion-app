@@ -208,6 +208,13 @@ export function GarmentForm({
     if (pos + 1 < files.length) setPos((i) => i + 1);
     else onClose();
   };
+  /** The same photo is already here, out of the wardrobe: bring that piece back with its history. */
+  async function restore(old: Garment) {
+    setBusy(true);
+    try { onSaved(await updateGarment(old.id, {...old, ownership:'owned'})); next(); }
+    catch (e) { setError(message(e)); }
+    finally { setBusy(false); }
+  }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (lock.current || separating || needsReferenceColor || needsApproval || !hasCategory || (!edit && (manual ? !draft.color : (!prepared || (!cutout && (!maskFailed || !draft.color)))))) return;
@@ -346,7 +353,7 @@ export function GarmentForm({
           ))}
         </Disclosure>
   </>;
-  const blocked=duplicate?'같은 사진으로 등록한 옷이 이미 있어요.':separating?'':needsApproval?'옷만 남았는지 확인하면 저장할 수 있어요.':!hasCategory?'종류를 골라 주세요.'
+  const blocked=duplicate?duplicate.ownership==='archived'?'다시 넣으면 예전 정보와 기록이 그대로 이어져요.':'같은 사진으로 등록한 옷이 이미 있어요.':separating?'':needsApproval?'옷만 남았는지 확인하면 저장할 수 있어요.':!hasCategory?'종류를 골라 주세요.'
     :needsReferenceColor||((manual||maskFailed)&&!draft.color)?'대표색을 골라 주세요.':!draft.name.trim()?'이름을 적어 주세요.':'';
   const cannotSave=separating || !!duplicate || needsReferenceColor || needsApproval || !hasCategory || !draft.name.trim() || (!edit && (manual ? !draft.color : (!prepared || (!cutout && (!maskFailed || !draft.color)))));
   const content = <>
@@ -400,10 +407,11 @@ setAnalysis(touchedColor.current?'원본만 보관해요. 코디에 사용할 �
           <div className="wc-duplicate">
             <GarmentPhoto item={duplicate} />
             <div>
-              <strong>이미 옷장에 있는 사진</strong>
+              <strong>{duplicate.ownership==='archived'?'옷장에서 뺀 옷의 사진':'이미 옷장에 있는 사진'}</strong>
               <p>
                 {duplicate.name} · {categoryLabel(duplicate.category)}
               </p>
+              {duplicate.ownership==='archived'&&<Button type="button" disabled={busy} onClick={()=>void restore(duplicate)}>옷장에 다시 넣기</Button>}
             </div>
           </div>
         )}

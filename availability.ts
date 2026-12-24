@@ -1,6 +1,7 @@
-type State={condition?:string; washing?:boolean; packedFor?:string[]}
+type State={ownership?:string; condition?:string; washing?:boolean; packedFor?:string[]}
 type Bag={id:string;end:string;packed:string[]}
 export function unavailable(g:State){
+  if(g.ownership==='archived')return '옷장에서 뺀 옷'
   if(g.condition==='수선 필요'||g.condition==='보관 중')return g.condition
   if(g.washing)return '세탁 중'
   if(g.packedFor?.length)return '여행 가방에 있음'

@@ -425,22 +425,33 @@ export async function replaceGarmentPhoto(id:string,{palette,...image}:PreparedI
     await result(garments.put(updated));
   });
 }
-/** Deletes pieces in one transaction. Pieces still used by a saved look are kept and returned. */
-export async function deleteGarments(ids: readonly string[]): Promise<{ deleted: string[]; kept: string[] }> {
+/** Takes pieces out of the wardrobe in one transaction. A piece that a saved look or a personal record
+ *  still shows is archived (photo and details stay for that history); the rest are erased. */
+export async function removeGarments(ids: readonly string[], recorded: (id: string) => boolean): Promise<{ deleted: string[]; archived: string[] }> {
   return transaction(['garments', 'images', 'outfits'], 'readwrite', async (tx) => {
     const members = tx.objectStore('outfits').index('member');
     const used = await Promise.all(ids.map((id) => result(members.count(id))));
-    const deleted = ids.filter((_, i) => !used[i]);
+    const archived = ids.filter((id, i) => used[i] || recorded(id)), deleted = ids.filter((id) => !archived.includes(id));
+    const garments = tx.objectStore('garments'), updatedAt = new Date().toISOString();
+    for (const id of archived) {
+      const garment = await result<Garment | undefined>(garments.get(id));
+      if (garment) await result(garments.put({ ...garment, ownership: 'archived', updatedAt }));
+    }
     await Promise.all(deleted.flatMap((id) => [
-      result(tx.objectStore('garments').delete(id)),
+      result(garments.delete(id)),
       result(tx.objectStore('images').delete(id)),
     ]));
-    return { deleted, kept: ids.filter((_, i) => used[i]) };
+    return { deleted, archived };
   });
 }
+/** Erases a piece for good. A saved look must let go of it first, so no look points at nothing. */
 export async function deleteGarment(id: string): Promise<void> {
-  if ((await deleteGarments([id])).kept.length)
-    throw new WardrobeError('IN_USE', '저장한 코디에서 이 옷을 먼저 빼 주세요.');
+  await transaction(['garments', 'images', 'outfits'], 'readwrite', async (tx) => {
+    if (await result(tx.objectStore('outfits').index('member').count(id)))
+      throw new WardrobeError('IN_USE', '저장한 코디에서 이 옷을 먼저 빼 주세요.');
+    await result(tx.objectStore('garments').delete(id));
+    await result(tx.objectStore('images').delete(id));
+  });
 }
 
 /** Existence check and outfit write are serialized with garment deletion, including other tabs. */

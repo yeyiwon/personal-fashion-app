@@ -12,7 +12,7 @@
 | 운영 배포 | `dpl_2aA53Low7D6QsKsZK9YLQqcp6NLe` → `main` `f3beb3d` (2026-12-15 품질 수정 3건 + 채팅 점·페이지 도트·당겨서 새로고침) |
 | 롤백 지점 | `dpl_5Q9bdrmwasGQGLxxyAsqkLESYapQ` → `54554a6` (f3beb3d 직전 운영) |
 | Preview 대기 | `codex/bello-scan`: 모션 레퍼런스(`fb3817b`) + 스타일링 대표 화면(아래 12-17 기록). 운영 반영은 사용자 승인 후 |
-| Preview 대기 | `polish/release-readiness`(`codex/bello-scan` 기반, Preview 검수 대기): 카메라·사진 등록 흐름·가로 화면·종류 추천·완성도 2단계·출시 준비(iPhone AI 연결, 데이터 정합성, 다르게 분리하기). 운영 반영은 사용자 승인 후. 아래 12-23 기록 |
+| Preview 대기 | `polish/release-readiness`(`codex/bello-scan` 기반, Preview 검수 대기): 카메라·사진 등록 흐름·가로 화면·종류 추천·완성도 2단계·출시 준비(iPhone AI 연결, 데이터 정합성, 다르게 분리하기)·**v1.0 출시 후보**(`docs/release/v1.0.md`). 운영 반영은 사용자 승인 후. 아래 12-23 기록 |
 | main | `feature/on-device-vision-runtime`와 같음 (… → STEP 04 → STEP 05) |
 | 운영 미반영 브랜치 | `poc/native-capacitor` `5d20747`(네이티브 PoC). STEP 05 Preview 브랜치 `feature/on-device-vision-runtime`은 iPhone 검증용으로 유지 |
 | 미커밋 | `docs/qa/spatial-product/step06/destination.jpg`(사용자 결정 전까지 그대로), `ios/`(네이티브 PoC 빌드 산출물, 커밋하지 않음) |
@@ -45,6 +45,15 @@
 5. 비전 후속: 실사진 정답 세트, WebGPU 실기기 측정, Mac 로컬 FashionSigLIP 일괄 임베딩, OCR을 런타임 라우터·프로파일러에 연결.
 
 ## 작업 기록
+
+### 2026-12-24 · v1.0 출시 후보 (`polish/release-readiness`, 실기기 검수 대기)
+- 목적: 기능 추가 없이 마지막 결함 수정, 코디에 쓰인 옷 삭제, AI 실행 구조 비교, 실기기 검수표, 백업·롤백 준비.
+- 변경 파일: `productEvidence.ts`(`placements`, `archived`), `storage.ts`(`removeGarments`), `availability.ts`, `useRecordedGarments.ts`, `Closet.tsx`, `GarmentDetail.tsx`, `GarmentForm.tsx`, `LookDiary.tsx`, `TripWorkspace.tsx`, `agent/ShoppingReview.tsx`, `ui/choices.tsx`, `main.tsx`, `agent/contextChat.css`, `inference/pixels.ts`, `ui/focused.css`, `ui/registration.css`, `scripts/wardrobe-data-check.mjs`.
+- 구현: 기록에 쓰인 옷은 옷장에서만 빠지고 기록에는 남음, 다시 넣기, 모의 키보드에서 가려지던 입력칸 3곳, 배경 분리가 끝없이 기다리던 경우, 가로 화면 겹침, 버튼·스위치 모양.
+- 테스트 결과: lint(경고만), typecheck, `npm test`, `build:alpha`, `wardrobe-data-check`, 화면 시험 320·390·1280px, 운영 버전으로 되돌리기 시험 통과. 조건은 `docs/qa/launch-verification.md` 6절.
+- 미해결: 실제 iPhone 전부 미검증(`docs/release/iphone-checklist.md`), 저장 순간 긴 프레임, 성능 재측정, 외부 AI 품질. 대화에서 지난 착용을 물으면 뺀 옷 이름은 나오지 않는다(달력에는 보인다). Hobby 플랜은 바로 직전 배포로만 되돌릴 수 있다.
+- 현재 커밋: 이 항목을 담은 커밋.
+- 다음 작업: 사용자 실기기 검수 → AI 실행 구조 결정(`docs/ai/provider-comparison.md`) → 승인 뒤 `docs/release/v1.0.md` 절차로 운영 배포.
 
 ### 2026-12-24 · 출시 준비 (`polish/release-readiness`, Preview 검수 대기)
 - 목적: iPhone에서도 실제 AI를 쓸 수 있는 구조, 분리 정확도, 삭제·교체·중복·백업 정합성, 전 화면 마무리. 수치와 조건은 `docs/qa/launch-verification.md`.

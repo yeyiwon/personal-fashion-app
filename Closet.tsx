@@ -1,10 +1,12 @@
 import PurchaseCandidates,{useWishlistCollection} from './PurchaseCandidates';
 import { Button, Disclosure, SegmentedControl } from "./ui/controls";
 import { BottomSheet } from './ui/choices';
-import { deleteGarments } from './storage';
+import { removeGarments } from './storage';
+import { useRecordedGarments } from './useRecordedGarments';
 
 import WardrobeAnalysis from './WardrobeAnalysis';
 import WardrobeTools from './ui/WardrobeTools';
+import {WardrobeGrid} from './WardrobeGrid';
 import LivingWardrobe from './ui/LivingWardrobe';
 import RegistrationSheet from './RegistrationSheet';
 import { useEffect, useRef, useState } from 'react';
@@ -106,21 +108,22 @@ function Recognition({ page, go }: PageProps) {
 import {GarmentActions,GarmentInline} from './ui/GarmentActions';
 import type {StudioGarment} from './studio';
 function Shelf({ page, go }: PageProps) {
-  const { garments, stylingGarments, mode, setMode,setSelectedIds,setEditLookId,notify,outfits,refresh } = useStudio();
+  const { garments, stylingGarments, mode, setMode,setSelectedIds,setEditLookId,setActiveGarmentId,notify,outfits,refresh } = useStudio();
   const wishlist=useWishlistCollection();
   const [picked,setPicked]=useScopedState<string[]|null>('closet.composeSelection',null);
   // The same selection bar gathers pieces for a look or for deletion.
   const [clearing,setClearing]=useState(false),[confirming,setConfirming]=useState(false),[deleting,setDeleting]=useState(false),[failure,setFailure]=useState('');
   useEffect(()=>{if(!picked)setClearing(false);},[picked]);
-  const inLook=new Set(outfits.flatMap(o=>o.garmentIds)),keeping=(picked??[]).filter(id=>inLook.has(id)).length;
+  const recorded=useRecordedGarments(),inLook=new Set(outfits.flatMap(o=>o.garmentIds)),keeping=(picked??[]).filter(id=>inLook.has(id)||recorded(id)).length;
+  const [showArchived,setShowArchived]=useState(false),archived=stylingGarments.filter(g=>g.ownership==='archived');
   async function clear(){
     if(!picked||deleting)return;
     setDeleting(true);setFailure('');
-    try{const {deleted,kept}=await deleteGarments(picked);
-      setSelectedIds(ids=>ids.filter(id=>!deleted.includes(id)));
-      setWorkspace(old=>{const ids=old?.ids.filter(id=>!deleted.includes(id))??[];return old&&ids.length?{...old,ids}:null;});
+    try{const gone=picked,{archived:kept}=await removeGarments(gone,recorded);
+      setSelectedIds(ids=>ids.filter(id=>!gone.includes(id)));
+      setWorkspace(old=>{const ids=old?.ids.filter(id=>!gone.includes(id))??[];return old&&ids.length?{...old,ids}:null;});
       await refresh();setConfirming(false);setPicked(null);
-      notify(deleted.length+'벌을 삭제했어요.'+(kept.length?' 저장한 코디에 있는 '+kept.length+'벌은 남겨 뒀어요.':''));
+      notify(gone.length+'벌을 옷장에서 뺐어요.'+(kept.length?' 지난 코디와 착용 기록은 그대로예요.':''));
     }catch(e){setFailure(message(e));}finally{setDeleting(false);}
   }
   const [tools,setTools]=useState<{item:StudioGarment;anchor:HTMLButtonElement}|null>(null);
@@ -205,10 +208,11 @@ function Shelf({ page, go }: PageProps) {
             {mode==='sample'?'샘플 · ':''}{wish?wishlist.items.length:empty?0:garments.length}벌
           </p>
         </div>
-        <WardrobeTools hide={wish||empty||mode!=='personal'?['clear']:undefined} choose={key=>{
+        <WardrobeTools hide={[...(wish||empty||mode!=='personal'?['clear']:[]),...(wish||!archived.length?['archived']:[])]} choose={key=>{
           if(key==='register')setRegister(true);
           else if(key==='direct'&&(wish||!empty)){setClearing(false);setPicked(old=>old??[]);}
           else if(key==='clear'){setWorkspace(null);setPicked([]);setClearing(true);}
+          else if(key==='archived')setShowArchived(true);
           else go(key);
         }}/>
       </div>
@@ -272,9 +276,14 @@ function Shelf({ page, go }: PageProps) {
           ];}}/>
       </motion.div>}</AnimatePresence>,document.getElementById('root')??document.body)}
       {confirming&&picked&&<BottomSheet title={picked.length+'벌을 삭제할까요?'} dismissible={!deleting} onClose={()=>setConfirming(false)}>
-        <p>{keeping===picked.length?'고른 옷이 모두 저장한 코디에 들어 있어요. 코디에서 먼저 빼 주세요.':'사진과 정보가 이 기기에서 지워지고 되돌릴 수 없어요.'+(keeping?' 저장한 코디에 들어 있는 '+keeping+'벌은 남겨 둬요.':'')}</p>
+        <p>{keeping===picked.length?'코디나 착용 기록에 있는 옷이라 옷장과 추천에서만 빠지고, 지난 기록에는 그대로 보여요. 언제든 다시 넣을 수 있어요.'
+          :(keeping?picked.length-keeping+'벌은 ':'')+'사진과 정보가 이 기기에서 지워지고 되돌릴 수 없어요.'+(keeping?' 코디나 착용 기록에 있는 '+keeping+'벌은 옷장에서만 빠지고 지난 기록에는 그대로 보여요.':'')}</p>
         {failure&&<p role="alert">{failure}</p>}
-        <div className="photo-actions"><Button disabled={deleting} onClick={()=>setConfirming(false)}>취소</Button><Button variant="primary" disabled={deleting||keeping===picked.length} busy={deleting} onClick={()=>void clear()}>{keeping===picked.length?'삭제하기':picked.length-keeping+'벌 삭제하기'}</Button></div>
+        <div className="photo-actions"><Button disabled={deleting} onClick={()=>setConfirming(false)}>취소</Button><Button variant="primary" disabled={deleting} busy={deleting} onClick={()=>void clear()}>{picked.length}벌 삭제하기</Button></div>
+      </BottomSheet>}
+      {showArchived&&archived.length>0&&<BottomSheet title="옷장에서 뺀 옷" onClose={()=>setShowArchived(false)}>
+        <p>지난 코디와 착용 기록에만 보여요. 추천에는 나오지 않아요.</p>
+        <WardrobeGrid compact items={archived} onPick={g=>{setShowArchived(false);setActiveGarmentId(g.id);go('garment');}}/>
       </BottomSheet>}
       {(register || deepLink) && <RegistrationSheet destination={wish?'candidate':'owned'} go={go} initialMethod={page==='purchase-link'?'link':undefined} camera={page==="camera"} onClose={()=>{setRegister(false);if(deepLink)go("closet");}}/>}
     </div>

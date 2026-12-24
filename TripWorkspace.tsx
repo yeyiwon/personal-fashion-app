@@ -167,7 +167,7 @@ function JourneyDetail({trip,date,setDate,patch,active,go}:{go:(page:string)=>vo
    return ()=>controller.abort();
  },[placeKey,trip.start,trip.end,inRange,attempt]);
  const reading=weather?.day??weather?.night;
- const ids=outfitAt(trip,date,period),items=idsToItems(ids,garments),bag=idsToItems(packingIds(trip,['day']),garments);
+ const ids=outfitAt(trip,date,period),past=(day:string)=>day<localDate()?stylingGarments:garments,items=idsToItems(ids,past(date)),bag=idsToItems(packingIds(trip,['day']),past(trip.end));
  const editBar=useRef<HTMLDivElement>(null);
  const selected=items.find(item=>item.id===tool?.id);
  useEffect(()=>{

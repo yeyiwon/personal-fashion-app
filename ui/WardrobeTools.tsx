@@ -7,6 +7,7 @@ const actions = [
   ['direct', '직접 코디', 'closet'],
   ['wardrobe-analysis', '옷장 분석', 'grid'],
   ['clear', '여러 벌 삭제', 'delete'],
+  ['archived', '옷장에서 뺀 옷', 'closet'],
 ] as const;
 
 // One playhead for the outline, labels and the fixed-strength background blur.

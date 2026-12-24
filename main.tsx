@@ -174,7 +174,10 @@ function App() {
       const editing=document.activeElement?.matches('input:not([type=file]),textarea,[contenteditable=true]');
       const inset=editing && view.scale===1 ? Math.max(0,innerHeight-view.height-view.offsetTop) : 0;
       root.style.setProperty('--home-keyboard',inset+'px');
+      const opened=inset>70&&!root.hasAttribute('data-keyboard');
       root.toggleAttribute('data-keyboard',inset>70);
+      // The page just got shorter; a field low on it would stay out of sight.
+      if(opened)document.activeElement?.closest('main.page-frame')&&document.activeElement.scrollIntoView({block:'nearest'});
       root.querySelector('.space')?.toggleAttribute('data-keyboard',inset>70);
     };
     measure();

@@ -11,6 +11,8 @@
   -webkit-backdrop-filter: var(--soft-back) saturate(1.2); backdrop-filter: var(--soft-back) saturate(1.2);
   box-shadow: var(--glass-outline), 0 10px 22px -12px rgb(28 32 40 / .35);
 }
+/* On a short, wide screen the page column is narrow: stay in the margin beside it. */
+@media (orientation: landscape) and (max-height: 500px) { .context-entry { right: max(16px, env(safe-area-inset-right, 0px)); } }
 .context-entry svg { width: 26px; height: auto; }
 .context-entry:active { transform: scale(.97); }
 /* Inside the wardrobe workspace the surface itself offers the entry. */
@@ -24,6 +26,9 @@
 .context-dock > * { pointer-events: auto; }
 /* With the workspace in compose the navigation is hidden: sit at the bottom edge instead. */
 #root:has(.route-layer:not([hidden]) .wardrobe-workspace[data-stage=compose]) .context-dock { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+/* The on-screen keyboard hides the navigation: the card rides on top of it. */
+#root#root[data-keyboard] .context-dock { bottom: calc(var(--home-keyboard, 0px) + 8px); }
+#root[data-keyboard] .context-latest { max-height: min(40dvh, calc(100dvh - var(--home-keyboard, 0px) - 190px)); }
 .context-peek {
   display: flex; flex-direction: column; overflow: hidden; border-radius: 26px;
   color: var(--brand-ink, #242628);

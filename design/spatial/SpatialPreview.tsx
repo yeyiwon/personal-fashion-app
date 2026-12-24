@@ -3,7 +3,7 @@ import {ArrowLeft,ArrowRight,Camera,Check,Plus,SlidersHorizontal} from 'lucide-r
 import {BrandWordmark} from '../../ui/BrandWordmark';
 import {BelloSymbol} from '../../ui/BelloSymbol';
 import {sampleGarments,sampleOutfits} from '../../sample';
-import {destinations} from '../../productEvidence';
+import {placements} from '../../productEvidence';
 import {listGarments} from '../../storage';
 import type {StudioGarment} from '../../studio';
 import type {Sky} from '../../homeWeatherData';
@@ -121,7 +121,7 @@ export default function SpatialPreview(){
       }}/>
     </div>
     <FloatingChat show={scene==='home'&&!sheet&&!settings||chat} open={chat} change={changeChat} items={items}/>
-    {sheet&&<Intake close={closeSheet} saved={item=>{void refresh();setSample(false);setScene('home');setNotice(item?destinations[item.ownership??'owned']+'로 저장했어요.':'등록 내용을 저장했어요.');}}/>}
+    {sheet&&<Intake close={closeSheet} saved={item=>{void refresh();setSample(false);setScene('home');setNotice(item?placements[item.ownership??'owned']+'로 저장했어요.':'등록 내용을 저장했어요.');}}/>}
     {notice&&<div className="sp-notice" role="status"><Check size={14}/>{notice}</div>}
   </div>;
 }

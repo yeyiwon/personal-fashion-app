@@ -1,4 +1,4 @@
-import {destinations,type Ownership} from './productEvidence';
+import {destinations,placements,type Ownership} from './productEvidence';
 import {Spinner} from './ui/Spinner';
 import {DateRangePicker} from './ui/DateRangePicker';
 import { Select } from "./ui/choices";
@@ -121,7 +121,7 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
         : draft.purchase ? await addPurchaseGarment(draft) : await addGarmentWithoutPhoto(draft);
       await refresh();
       setActiveGarmentId(item.id);
-      notify(isLink&&ownership!=='owned'?destinations[ownership]+'로 저장했어요.':keptOriginal ? '배경을 분리하기 어려워 원본 사진과 구매 정보를 저장했어요.' : '구매 정보와 함께 내 옷장에 등록했어요.');
+      notify(isLink&&ownership!=='owned'?placements[ownership]+'로 저장했어요.':keptOriginal ? '배경을 분리하기 어려워 원본 사진과 구매 정보를 저장했어요.' : '구매 정보와 함께 내 옷장에 등록했어요.');
       if(onComplete)onComplete(item);else go('garment');
     } catch (err) {
       setError(message(err));
@@ -391,7 +391,7 @@ export default function PurchaseIntake({ page, go, embedded=false, autoAnalyze=t
           </div>
           {garmentPreview && <img className="wc-receipt" src={garmentPreview} alt="등록할 상품 사진" />}
           <Button variant="primary" className="wc-solid full" disabled={busy || !category || (!photo&&!color)}>
-            {busy ? '저장 중' : isLink && ownership!=='owned'?destinations[ownership]+'로 저장':'옷장에 추가하기'}
+            {busy ? '저장 중' : isLink && ownership!=='owned'?placements[ownership]+'로 저장':'옷장에 추가하기'}
           </Button></>}
           {error && <p className="wc-alert" role="alert">{error}</p>}
         </form>

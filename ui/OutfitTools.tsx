@@ -27,7 +27,7 @@ export function OutfitTools({item,anchor,pinned,choices,startReplace,pin,replace
     <><button className="tool-pin" aria-pressed={pinned} aria-label={pinned?'고정 해제':'이 옷 고정'} onClick={pin}>{pinned?<PiPushPinFill/>:<PiPushPin/>}<small>{pinned?'고정됨':'고정'}</small></button>
       <button disabled={pinned||!choices.length} aria-label="같은 분류로 교체" onClick={startReplace??(()=>{setPreview(choices[0]?.id??'');setChoosing(item.id);})}><PiArrowsClockwise/><small>교체</small></button>
       <button disabled={pinned} aria-label="코디에서 제거" onClick={remove}><PiMinusCircle/><small>제거</small></button>
-      {shop&&item.ownership&&item.ownership!=='owned'&&<button onClick={shop}>구매 판단</button>}
+      {shop&&item.ownership&&item.ownership!=='owned'&&item.ownership!=='archived'&&<button onClick={shop}>구매 판단</button>}
       <button aria-label="AI 수정 요청" onClick={ask}><PiSparkle/><small>AI 수정</small></button></>}
   </div>;
 }

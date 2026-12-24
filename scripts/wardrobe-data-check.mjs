@@ -32,8 +32,13 @@ const r = await p.evaluate(async ({ count, size }) => {
   await s.replaceGarmentPhoto(ids[1], await photo('#1f3fbf', 98));
   let rows = await s.listGarments(); const of = i => rows.find(g => g.id === ids[i]);
   out.renamed = of(0).name; out.kept = of(1).name;
-  out.bulk = await s.deleteGarments([ids[0], ids[2], ids[3]]); out.bulk = [out.bulk.deleted.length, out.bulk.kept.length];
-  out.single = await code(s.deleteGarment(ids[1]));
+  const member = (await s.listOutfits())[0].garmentIds; const inLook = [ids[0], ids[2], ids[3]].find(id => member.includes(id));
+  out.bulk = await s.removeGarments([ids[0], ids[2], ids[3]], () => false); out.bulk = [out.bulk.deleted.length, out.bulk.archived.length];
+  out.single = await code(s.deleteGarment(inLook));
+  // An archived piece keeps its photo and its place in the look, and leaves a backup readable.
+  rows = await s.listGarments(); out.archived = [rows.find(g => g.id === inLook).ownership, !!(await s.getImage(inLook)), (await s.listOutfits())[0].garmentIds.includes(inLook)];
+  await s.removeGarments([ids[4]], id => id === ids[4]); out.recorded = (await s.listGarments()).find(g => g.id === ids[4]).ownership;
+  const late = await s.exportData();
   // Restoring an older backup brings back what was deleted and leaves the changed photo alone.
   const first = await importWardrobe(new File([backup], 'b.json')); rows = await s.listGarments();
   out.older = [first.addedGarments, first.addedOutfits, rows.length, of(0).name];
@@ -48,6 +53,8 @@ const r = await p.evaluate(async ({ count, size }) => {
   const twin = await s.addGarment({ name: '쌍둥이', category: '상의', condition: '착용 중' }, await photo('#101010', 0));
   const moved = await importWardrobe(new File([backup], 'b.json')); out.follow = moved.personal['look.wear'][0].garmentIds[0] === twin.id;
   await s.clearData();
+  await importWardrobe(new File([late], 'b.json')); out.restored = (await s.listGarments()).filter(g => g.ownership === 'archived').length;
+  await s.clearData();
   out.cut = await code(importWardrobe(new File([backup.slice(0, backup.size - 400)], 'b.json'))); out.afterCut = (await s.listGarments()).length;
   return out;
 }, { count, size });
@@ -55,6 +62,7 @@ console.log(r);
 assert.equal(r.duplicate, 'DUPLICATE'); assert.equal(r.taken, 'DUPLICATE');
 assert.equal(r.renamed, '코발트 블루 상의'); assert.equal(r.kept, '옷 1');
 assert.deepEqual(r.bulk, [2, 1]); assert.equal(r.single, 'IN_USE');
+assert.deepEqual(r.archived, ['archived', true, true]); assert.equal(r.recorded, 'archived'); assert.equal(r.restored, 2);
 assert.deepEqual(r.older, [2, 0, count, r.renamed]);
 assert.deepEqual(r.fresh, [count, 1, count, '#101010', 3, 1]); assert.equal(r.photos, count); assert.equal(r.again, 0);
 assert.ok(r.follow); assert.match(r.cut, /손상/); assert.equal(r.afterCut, 0);

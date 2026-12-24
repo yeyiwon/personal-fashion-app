@@ -1,6 +1,8 @@
 import {validChart,type FitFields} from './fitEvidence.ts';
 export const destinations = {owned:'보유 의류',candidate:'위시리스트',temporary:'임시 코디 의류'} as const;
-export type Ownership = keyof typeof destinations;
+/** Where a piece can be, including out of the wardrobe but kept because past looks or wear records show it. */
+export const placements = {...destinations,archived:'옷장에서 뺀 옷'} as const;
+export type Ownership = keyof typeof placements;
 export interface ProductEvidence extends FitFields {
   match: 'confirmed'|'reference'|'unidentified';
   method:'photo'|'link';

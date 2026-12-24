@@ -50,7 +50,8 @@ function WearCollage({items,layout}:{items:StudioGarment[];layout?:Layout}){
 }
 type WearDraft={date:string;editingId?:string;ids:string[];name:string;note:string};
 function Wear({ go, editing, finish }: Pick<PageProps, 'go'> & {editing?:WearEvent; finish?:(day:string)=>void}) {
-  const { garments, outfits, selectedIds, notify, mode } = useStudio();
+  // Records show every piece they name, including ones taken out of the wardrobe since.
+  const { garments, stylingGarments: recorded, outfits, selectedIds, notify, mode } = useStudio();
   const [entries, setEntries] = useScopedState<WearEvent[]>('look.wear', []);
   const [selectedDay,setSelectedDay] = useScopedState('look.day', localDate());
   const day=editing?.date ?? selectedDay;
@@ -93,7 +94,7 @@ function Wear({ go, editing, finish }: Pick<PageProps, 'go'> & {editing?:WearEve
   const weather=stored ?? (fresh && observed && localDate(new Date(observed.at))===day ? observed : undefined);
   function save(event: FormEvent) {
     event.preventDefault();
-    const items = idsToItems(picked, garments);
+    const items = idsToItems(picked, recorded);
     if (!items.length || !day || day > localDate()) return;
     const row: WearEvent = {
       id: editing?.id ?? crypto.randomUUID(),
@@ -123,13 +124,13 @@ function Wear({ go, editing, finish }: Pick<PageProps, 'go'> & {editing?:WearEve
           {!finish && <h2>{dayTitle(day)}</h2>}
           {weather && <div className="wear-weather"><WeatherArt reading={weather}/>{weather.label} · {weather.degrees}° {weather.condition}</div>}
           <div className="wear-piece-heading"><b>입은 옷</b><small>{picked.length}벌</small></div>
-          <WearCollage items={idsToItems(picked,garments)}/>
+          <WearCollage items={idsToItems(picked,recorded)}/>
           <div className="wear-tools"><Button type="button" onClick={()=>setPicker(true)}>{picked.length?'의류 변경':'입은 옷 선택'}</Button>
             {!!wearable.length&&<Button type="button" onClick={()=>setChoosing(!choosing)}>저장한 코디 불러오기</Button>}
           </div>
           {choosing&&<Select aria-label="저장한 코디 선택" value="" onValueChange={id=>{chooseOutfit(id);setChoosing(false);}}><option value="" disabled>코디 선택</option>{wearable.map(o=><option key={o.id} value={o.id}>{lookTitle(o)}</option>)}</Select>}
           {memo ? <label className="lk-label">메모<textarea value={note} maxLength={300} onChange={e=>updateDraft(picked,name,e.target.value)} /></label> : <button className="wear-memo" type="button" onClick={()=>setMemo(true)}><PiNoteBlank/>메모 남기기</button>}
-          {picker && <BottomSheet title="입은 옷 변경" onClose={()=>setPicker(false)}><div className="wc wear-picker"><WardrobeGrid compact marked={picked} onPick={g=>updateDraft(picked.includes(g.id)?picked.filter(id=>id!==g.id):[...picked,g.id],name,note)}/></div><Button type="button" onClick={()=>setPicker(false)}>선택 완료</Button></BottomSheet>}
+          {picker && <BottomSheet title="입은 옷 변경" onClose={()=>setPicker(false)}><div className="wc wear-picker"><WardrobeGrid compact items={recorded.filter(g=>garments.includes(g)||editing?.garmentIds.includes(g.id))} marked={picked} onPick={g=>updateDraft(picked.includes(g.id)?picked.filter(id=>id!==g.id):[...picked,g.id],name,note)}/></div><Button type="button" onClick={()=>setPicker(false)}>선택 완료</Button></BottomSheet>}
           <footer className="wear-commit">{finish&&<Button type="button" onClick={cancel}>취소</Button>}<Button variant="primary"
             className="lk-main"
             disabled={!picked.length || !day || day > localDate()}
@@ -152,7 +153,7 @@ function Wear({ go, editing, finish }: Pick<PageProps, 'go'> & {editing?:WearEve
 
 function Calendar({ go }: Pick<PageProps, 'go'>) {
   const style=useGarmentStyling(go);
-  const { garments, outfits, notify, setSelectedIds, setEditLookId } = useStudio();
+  const { garments, stylingGarments: recorded, outfits, notify, setSelectedIds, setEditLookId } = useStudio();
   const [entries, setEntries] = useScopedState<WearEvent[]>('look.wear', []);
   const [selected, setSelected] = useScopedState('look.day', localDate());
   const {rows:journeys}=useJourneys();
@@ -166,7 +167,7 @@ function Calendar({ go }: Pick<PageProps, 'go'>) {
   useEffect(()=>{if(draftId)setEditor('new');},[draftId]);
   const [plans,setPlans]=useScopedState<OutfitPlan[]>('look.plans',[]);
   const [planning,setPlanning]=useState(false);
-  const days=useMemo(()=>wornDays(entries,garments),[entries,garments]);
+  const days=useMemo(()=>wornDays(entries,recorded),[entries,recorded]);
   const chosen=entries.filter(row=>row.date===active);
   const [wearId,setWearId]=useState('');
   const visibleWear=chosen.find(row=>row.id===wearId)??chosen.at(-1);
@@ -175,8 +176,8 @@ function Calendar({ go }: Pick<PageProps, 'go'>) {
   const dayTrips=journeys.filter(trip=>includesDay(trip,active));
   function select(date:string){setSelected(date);setEditor(null);setRemoving('');}
   const [layouts]=useScopedState<Layouts>('look-layouts',{});
-  function photos(ids:string[],layout?:Layout) {
-    return <WearCollage items={idsToItems(ids,garments)} layout={layout}/>;
+  function photos(ids:string[],layout?:Layout,pieces=recorded) {
+    return <WearCollage items={idsToItems(ids,pieces)} layout={layout}/>;
   }
   return <>
     <div className="journal-month"><CalendarGrid value={active} change={select} dayTitle={dayTitle} trips={journeys}
@@ -184,9 +185,9 @@ function Calendar({ go }: Pick<PageProps, 'go'>) {
       thumbForDay={date=>{
         // Worn first; a plan shows only when nothing was worn, and is drawn as a plan.
         const worn=entries.filter(row=>row.date===date).at(-1);
-        if(worn&&idsToItems(worn.garmentIds,garments).length)return {node:<LookThumbnail items={idsToItems(worn.garmentIds,garments)}/>,planned:false};
+        if(worn&&idsToItems(worn.garmentIds,recorded).length)return {node:<LookThumbnail items={idsToItems(worn.garmentIds,recorded)}/>,planned:false};
         const plan=plansForDate(date,plans,outfits)[0];
-        return plan?{node:<LookThumbnail items={idsToItems(plan.garmentIds,garments)} layout={layouts[plan.id]}/>,planned:true}:null;
+        return plan?{node:<LookThumbnail items={idsToItems(plan.garmentIds,recorded)} layout={layouts[plan.id]}/>,planned:true}:null;
       }}/></div>
     <section className="journal-day">
       <header><DayHeading date={active}/>{active<=localDate() && !editor &&
@@ -194,10 +195,10 @@ function Calendar({ go }: Pick<PageProps, 'go'>) {
       {editor ? <Wear key={editor==='new'?'new':editor.id} editing={editor==='new'?undefined:editor} go={go} finish={select}/> : <div className="journal-day-body">
         {wornColor&&<p className="journal-worn-color"><i aria-hidden="true" style={{backgroundColor:wornColor}}/>착장 대표색 · {fashionColor(wornColor).name}</p>}
         {dayTrips.map(trip=>{
-          const ids=outfitAt(trip,active,'day');
+          const ids=outfitAt(trip,active,'day'),pieces=active<localDate()?recorded:garments;
           return <div className="travel-day-preview" key={trip.id}>
             <button type="button" className="trip-return" onClick={()=>{setFocus(trip.id);setTravelDay(active);go('travel');}}><PiSuitcaseRolling/><span>{trip.destination} 여행<small>{trip.start.slice(5).replace('-','.')} – {trip.end.slice(5).replace('-','.')}</small></span><Icon name="right"/></button>
-            {idsToItems(ids,garments).length>0&&<><small>여행 추천 코디</small>{photos(ids)}</>}
+            {idsToItems(ids,pieces).length>0&&<><small>여행 추천 코디</small>{photos(ids,undefined,pieces)}</>}
           </div>;
         })}
         {chosen.length>1&&<nav className="wear-sequence" aria-label="이날의 착장">{chosen.map((entry,i)=><Button key={entry.id} aria-pressed={entry.id===visibleWear?.id} onClick={()=>setWearId(entry.id)}>착장 {i+1}</Button>)}</nav>}
@@ -220,7 +221,7 @@ function Calendar({ go }: Pick<PageProps, 'go'>) {
         {active>=localDate()&&outfits.length>0&&<Button className="journal-plan-add" onClick={()=>setPlanning(true)}><PiCalendarPlus/>{scheduled.length?'다른 코디도 계획하기':'이날 입을 코디 계획하기'}</Button>}
         {planning&&<BottomSheet title={dayTitle(active)+' 코디 계획'} onClose={()=>setPlanning(false)}>
           <div className="plan-picker">{outfits.filter(o=>!scheduled.some(s=>s.id===o.id)).map(o=><button type="button" key={o.id} onClick={()=>{setPlans(prev=>[...prev,{date:active,outfitId:o.id}]);setPlanning(false);notify(dayTitle(active)+'에 계획했어요.');}}>
-            <LookThumbnail items={idsToItems(o.garmentIds,garments)} layout={layouts[o.id]}/><span>{lookTitle(o)}</span></button>)}</div>
+            <LookThumbnail items={idsToItems(o.garmentIds,recorded)} layout={layouts[o.id]}/><span>{lookTitle(o)}</span></button>)}</div>
         </BottomSheet>}
         {!chosen.length && !scheduled.length && !dayTrips.length && <div className="journal-empty"><PiCalendarBlank/><p>{active>localDate()&&!dayTrips.length?(outfits.length?'예정된 코디가 없어요. 저장한 코디로 계획할 수 있어요.':'예정된 코디가 없어요. 코디를 저장하면 날짜에 계획할 수 있어요.'):'이날 남긴 착장이 없어요.'}</p></div>}
       </div>}
