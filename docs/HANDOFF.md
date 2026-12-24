@@ -51,7 +51,7 @@
 - 변경 파일: 삭제 24개와 CSS 36개 정리, `personalBackup.ts`, `agent/wardrobeUsage.ts`, `closet.css`, `outfitLayout.ts`(`readPhoto`), `thumbnailGeometry.ts`, `LookThumbnail.tsx`, `OutfitCanvas.tsx`, `SpaceHome.tsx`, `living/Canvas.tsx`, `living/Weighted.tsx`, `agent/contextChat.css`, `ui/wardrobeSpace.css`, `service-check.mjs`, `scripts/webkit-flow/`.
 - 구현: Safari 엔진에서 갤러리 옷 사진이 사라지고 저장한 코디가 잘리던 결함(운영에도 있음), 깨진 백업이 화면을 비우던 결함, 자주 입은 옷 질문, 가로 화면 겹침, 색 이름 넘침 수정. 화면에서 `<img>`를 캔버스로 읽을 때는 `readPhoto`를 쓴다(Safari는 `load` 뒤에도 사진이 비어 있을 수 있다).
 - 테스트 결과: lint(경고만), typecheck, `npm test`, `build:alpha`, `test:flow` 8개, `test:webkit` 22단계 통과.
-- 미해결: 실제 iPhone 전부 미검증, `htmlparser2` 12 갱신(다운로드 승인 필요), 저장 순간 긴 프레임. 외부 AI를 켜려면 인증과 공용 한도가 먼저다. `npm test`는 `docs/ai/eval-product-links.json`과 `research/ml02-learning-pipeline/fixtures/session_fixture.json`을 다시 쓰므로 커밋 전에 되돌린다.
+- 미해결: 실제 iPhone 전부 미검증, 저장 순간 긴 프레임, 영수증 등록 화면이 앱에서 열리지 않음(운영도 같음), 개발 도구 `tar` 경고. `htmlparser2` 12 갱신은 `17d8a80`에서 완료(`docs/qa/launch-verification.md` §7). 외부 AI를 켜려면 인증과 공용 한도가 먼저다. `npm test`는 `docs/ai/eval-product-links.json`과 `research/ml02-learning-pipeline/fixtures/session_fixture.json`을 다시 쓰므로 커밋 전에 되돌린다.
 - 현재 커밋: 이 항목을 담은 커밋. 다음 작업: 실기기 검수 → AI 실행 구조 결정 → 승인 뒤 `docs/release/v1.0.md`로 운영 배포.
 
 ### 2026-12-24 · v1.0 출시 후보 (`polish/release-readiness`, 실기기 검수 대기)
