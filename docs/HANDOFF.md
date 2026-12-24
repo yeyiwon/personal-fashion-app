@@ -49,7 +49,7 @@
 ### 2026-12-24 · v1.0 출시 후보 (`polish/release-readiness`, 실기기 검수 대기)
 - 목적: 기능 추가 없이 마지막 결함 수정, 코디에 쓰인 옷 삭제, AI 실행 구조 비교, 실기기 검수표, 백업·롤백 준비.
 - 변경 파일: `productEvidence.ts`(`placements`, `archived`), `storage.ts`(`removeGarments`), `availability.ts`, `useRecordedGarments.ts`, `Closet.tsx`, `GarmentDetail.tsx`, `GarmentForm.tsx`, `LookDiary.tsx`, `TripWorkspace.tsx`, `agent/ShoppingReview.tsx`, `ui/choices.tsx`, `main.tsx`, `agent/contextChat.css`, `inference/pixels.ts`, `ui/focused.css`, `ui/registration.css`, `scripts/wardrobe-data-check.mjs`.
-- 구현: 기록에 쓰인 옷은 옷장에서만 빠지고 기록에는 남음, 다시 넣기, 모의 키보드에서 가려지던 입력칸 3곳, 배경 분리가 끝없이 기다리던 경우, 가로 화면 겹침, 버튼·스위치 모양.
+- 구현: 기록에 쓰인 옷은 옷장에서만 빠지고 기록에는 남음, 다시 넣기, 모의 키보드에서 가려지던 입력칸 3곳, 배경 분리가 끝없이 기다리던 경우, 가로 화면 겹침, 버튼·스위치 모양, 옷장 코디 창의 저장 버튼 윗부분 4px 잘림(`ui/wardrobeWorkspace.css`).
 - 테스트 결과: lint(경고만), typecheck, `npm test`, `build:alpha`, `wardrobe-data-check`, 화면 시험 320·390·1280px, 운영 버전으로 되돌리기 시험 통과. 조건은 `docs/qa/launch-verification.md` 6절.
 - 미해결: 실제 iPhone 전부 미검증(`docs/release/iphone-checklist.md`), 저장 순간 긴 프레임, 성능 재측정, 외부 AI 품질. 대화에서 지난 착용을 물으면 뺀 옷 이름은 나오지 않는다(달력에는 보인다). Hobby 플랜은 바로 직전 배포로만 되돌릴 수 있다.
 - 현재 커밋: 이 항목을 담은 커밋.

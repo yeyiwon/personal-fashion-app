@@ -62,7 +62,7 @@
 
 .ws-compose { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 12px; }
 .ws-compose .embedded-canvas { padding: 0; }
-.ws-compose .embedded-canvas .wc-title { display: flex; justify-content: flex-end; margin: -4px 0 4px; padding: 0; min-height: 0; }
+.ws-compose .embedded-canvas .wc-title { display: flex; justify-content: flex-end; margin: 0; padding: 0; min-height: 0; }
 .ws-compose .embedded-canvas .wc-title > div:first-child { display: none; }
 .ws-compose .embedded-canvas .wc-title small { display: none; }
 #root .ws-compose .wc .composed-board[data-drawer=false] { height: clamp(300px, 48dvh, 500px); }
