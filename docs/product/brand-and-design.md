@@ -55,7 +55,7 @@
 
 | 디자인 용어 | 구현 위치 |
 | --- | --- |
-| Optical Surface / Input / Frame | `ui/appSurface.css`, `ui/fieldMaterial.css`, `ui/livingMaterial.ts`, `ui/materialTheme.ts`, `ui/system.css` |
+| Optical Surface / Input / Frame | `ui/appSurface.css`, `ui/fieldMaterial.css`, `ui/livingMaterial.ts`, `ui/system.css` |
 | Adaptive Dock | `.dock` 계층 (`ui/appSurface.css`, `ui/reactive.css`), 셸 `main.tsx`, `navigation.css` |
 | Optical Pocket | `.pocket-*` (`ui/adaptive.css`, `ui/appSurface.css`), `ui/WardrobeTools.tsx` |
 | Elastic Search / Expansion | `.elastic-*` (`ui/adaptive.css`, `ui/wardrobeSpace.css`), `ui/SearchField.tsx`, `ui/PlaceSearch.tsx` |

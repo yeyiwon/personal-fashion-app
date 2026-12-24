@@ -9,7 +9,7 @@
 | 항목 | 상태 |
 | --- | --- |
 | `glassSurfaces.ts` + `glass.css` | Chromium에서 `backdrop-filter:url(#bello-*)`(SDF 법선 맵 + feDisplacementMap)로 **실제 배경 굴절**을 이미 구현. WebKit은 diffusion 폴백. 단, Dock·Composer·의류 도구는 `appSurface.css`가 `--hybrid-back:blur(12px) saturate(.92)`로 덮어써서 이 굴절을 쓰지 않음 |
-| `DockLens.tsx` | 이전 Dock 굴절 시도. **어디에도 마운트되지 않은 죽은 코드** (이번에 건드리지 않음, 정리 대상) |
+| `DockLens.tsx` | 이전 Dock 굴절 시도. 마운트되지 않던 죽은 코드. 2026-12-24에 삭제 |
 | `PearlField.tsx` | 정적 저해상도 Canvas 광원. 루프 없음 — 유지 |
 | `AppAtmosphere.tsx` | 선택 의류 대표색 1개로 하단 광원. 의류 도구는 포털이라 `:has(.route-layer … .garment-tools)` 조건이 **한 번도 켜지지 않았음** (이번에 수정) |
 | Dock | 불투명도 .73 흰 필름 — 콘텐츠가 거의 비치지 않음, 눌림 반응 없음(탭 scale만) |
@@ -57,7 +57,6 @@
 - **iPhone Safari 실기기**: backdrop blur 비용, 터치 하이라이트, 가독성, 발열 — 미검증.
 - 저장 코디·여행 조작부, Optical Pocket, Frosted Focus Chat, 기본 스타일 버튼, 팝업 표면 — 승인 후 확장.
 - 사진 등록 시 `ProductCapture`가 먼저 분리를 시작했다가 "이 사진으로 등록"에서 취소하고 `GarmentForm`이 다시 분리함(중복 추론, STEP 05부터 존재). STEP 07 연속 작업 공간에서 결과를 넘겨받도록 정리.
-- `DockLens.tsx` 죽은 코드 정리.
 
 
 ## 5. Finalization (2026-12-08 오전)
@@ -96,7 +95,7 @@
 | 항목 | 결과 |
 | --- | --- |
 | lint·typecheck·test·build:alpha | 통과 |
-| `test:flow` (`service-check.mjs`) | **실패 — 기존 문제**: 없어진 `#/register` 경로와 이전 등록 흐름을 기대하는 오래된 테스트. 이번 변경과 무관, 갱신 필요 |
+| `test:flow` (`service-check.mjs`) | **실패 — 기존 문제**: 없어진 `#/register` 경로와 이전 등록 흐름을 기대하는 오래된 테스트. 이번 변경과 무관, 갱신 필요(2026-12-24에 새 화면 기준으로 다시 작성해 통과) |
 | 연속 터치(Dock 24회, 110ms 간격, 화면 3개 전환) | a/b 모두 프레임 중앙값 16.7ms, 50ms 초과 8~12개(화면 전환 렌더링, STEP 09 대상), 터치 상태 잔류 0 |
 | AI 추론 중(콜드 등록) | a: 긴 프레임 9·16, 최악 237·285ms / b: 7·9, 221·576ms — 차이는 측정 잡음 수준, 콜드 모델 로드가 지배 |
 | 한국어 IME | CDP 조합 입력(ㅇ→오→온→오느→오늘) 중 Enter(keyCode 229) → 전송 안 됨, 확정 후 Enter → "오늘 뭐 입을까" 전송 |

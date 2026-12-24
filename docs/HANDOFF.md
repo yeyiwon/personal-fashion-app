@@ -12,7 +12,7 @@
 | 운영 배포 | `dpl_2aA53Low7D6QsKsZK9YLQqcp6NLe` → `main` `f3beb3d` (2026-12-15 품질 수정 3건 + 채팅 점·페이지 도트·당겨서 새로고침) |
 | 롤백 지점 | `dpl_5Q9bdrmwasGQGLxxyAsqkLESYapQ` → `54554a6` (f3beb3d 직전 운영) |
 | Preview 대기 | `codex/bello-scan`: 모션 레퍼런스(`fb3817b`) + 스타일링 대표 화면(아래 12-17 기록). 운영 반영은 사용자 승인 후 |
-| Preview 대기 | `polish/release-readiness`(`codex/bello-scan` 기반, Preview 검수 대기): 카메라·사진 등록 흐름·가로 화면·종류 추천·완성도 2단계·출시 준비(iPhone AI 연결, 데이터 정합성, 다르게 분리하기)·**v1.0 출시 후보**(`docs/release/v1.0.md`). 운영 반영은 사용자 승인 후. 아래 12-23 기록 |
+| Preview 대기 | `polish/release-readiness`(`codex/bello-scan` 기반, Preview 검수 대기): 카메라·사진 등록 흐름·가로 화면·종류 추천·완성도 2단계·출시 준비(iPhone AI 연결, 데이터 정합성, 다르게 분리하기)·최종 감사·**v1.0 출시 후보**(`docs/release/v1.0.md`). 운영 반영은 사용자 승인 후. 아래 12-23 기록 |
 | main | `feature/on-device-vision-runtime`와 같음 (… → STEP 04 → STEP 05) |
 | 운영 미반영 브랜치 | `poc/native-capacitor` `5d20747`(네이티브 PoC). STEP 05 Preview 브랜치 `feature/on-device-vision-runtime`은 iPhone 검증용으로 유지 |
 | 미커밋 | `docs/qa/spatial-product/step06/destination.jpg`(사용자 결정 전까지 그대로), `ios/`(네이티브 PoC 빌드 산출물, 커밋하지 않음) |
@@ -45,6 +45,14 @@
 5. 비전 후속: 실사진 정답 세트, WebGPU 실기기 측정, Mac 로컬 FashionSigLIP 일괄 임베딩, OCR을 런타임 라우터·프로파일러에 연결.
 
 ## 작업 기록
+
+### 2026-12-24 · 최종 엔지니어링 감사 (`polish/release-readiness`, 실기기 검수 대기)
+- 목적: 새 기능 없이 코드 정리, 보안·안정성 감사, 회귀 시험으로 v1.0 출시 후보를 확정. 수치·조건·남은 후보는 `docs/qa/launch-verification.md` 7절.
+- 변경 파일: 삭제 24개와 CSS 36개 정리, `personalBackup.ts`, `agent/wardrobeUsage.ts`, `closet.css`, `outfitLayout.ts`(`readPhoto`), `thumbnailGeometry.ts`, `LookThumbnail.tsx`, `OutfitCanvas.tsx`, `SpaceHome.tsx`, `living/Canvas.tsx`, `living/Weighted.tsx`, `agent/contextChat.css`, `ui/wardrobeSpace.css`, `service-check.mjs`, `scripts/webkit-flow/`.
+- 구현: Safari 엔진에서 갤러리 옷 사진이 사라지고 저장한 코디가 잘리던 결함(운영에도 있음), 깨진 백업이 화면을 비우던 결함, 자주 입은 옷 질문, 가로 화면 겹침, 색 이름 넘침 수정. 화면에서 `<img>`를 캔버스로 읽을 때는 `readPhoto`를 쓴다(Safari는 `load` 뒤에도 사진이 비어 있을 수 있다).
+- 테스트 결과: lint(경고만), typecheck, `npm test`, `build:alpha`, `test:flow` 8개, `test:webkit` 22단계 통과.
+- 미해결: 실제 iPhone 전부 미검증, `htmlparser2` 12 갱신(다운로드 승인 필요), 저장 순간 긴 프레임. 외부 AI를 켜려면 인증과 공용 한도가 먼저다. `npm test`는 `docs/ai/eval-product-links.json`과 `research/ml02-learning-pipeline/fixtures/session_fixture.json`을 다시 쓰므로 커밋 전에 되돌린다.
+- 현재 커밋: 이 항목을 담은 커밋. 다음 작업: 실기기 검수 → AI 실행 구조 결정 → 승인 뒤 `docs/release/v1.0.md`로 운영 배포.
 
 ### 2026-12-24 · v1.0 출시 후보 (`polish/release-readiness`, 실기기 검수 대기)
 - 목적: 기능 추가 없이 마지막 결함 수정, 코디에 쓰인 옷 삭제, AI 실행 구조 비교, 실기기 검수표, 백업·롤백 준비.

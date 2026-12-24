@@ -17,11 +17,11 @@ npm run dev:local
 
 Vercel은 기존 personal-fashion-app 프로젝트에 연결한다. 루트는 저장소 최상위, 설치는 `npm ci`, 빌드는 `npm run build:alpha`, 결과는 `dist`다. 샘플 테스트는 명시적인 `?agent-preview=sample` 링크로 연다. 기본 주소는 개인 옷장을 연다. 페이지 링크는 `/#/home`, `/#/closet`, `/#/wear`, `/#/account` 형태다. 없는 주소는 동일한 UI의 404를 사용한다. Vercel 접근 보호를 유지한다. 내부 디자인 편집기는 개발 서버에서만 연다.
 
-검수 순서는 `npm run lint`, `npm test`, `npm run typecheck`, `npm run build:alpha`다. 개발 서버에서 `APP_TEST_URL=http://127.0.0.1:5188 npm run test:flow`로 새 브라우저 프로필에서 등록·저장·모드 격리를 검사한다. 샘플, 백업, 삭제 검수는 테스트 프로필에서만 한다. 배포는 기능 브랜치의 Preview를 먼저 확인하고 같은 소스를 main으로 올린다. 기존 디자인·기능 브랜치는 유지한다.
+검수 순서는 `npm run lint`, `npm test`, `npm run typecheck`, `npm run build:alpha`다. 화면 흐름은 `npm run preview:local`을 켠 뒤 `npm run test:flow`(Chrome, `CHROME_PATH` 지정 가능)와 `npm run test:webkit`(이 Mac의 Safari 엔진)으로 검사한다. 둘 다 새 프로필에서 촬영·등록·수정·삭제·백업·답변을 확인한다. 다른 주소는 `APP_TEST_URL`로 지정한다. 샘플, 백업, 삭제 검수는 테스트 프로필에서만 한다. 배포는 기능 브랜치의 Preview를 먼저 확인하고 같은 소스를 main으로 올린다. 기존 디자인·기능 브랜치는 유지한다.
 
 ## 데이터와 개인정보
 
-의류, 원본·미리보기 이미지, 코디 및 기기 프로필은 IndexedDB의 `personal-fashion-wardrobe`에 저장한다. 취향, 대화, 기억, 여행, 착용 기록 등은 모드별 localStorage에 저장한다. 기기·브라우저·origin이 다르면 저장소도 다르다. 5188, 5199 및 Vercel 사이에서 자동 이전하지 않는다. 샘플 링크의 변경은 별도 시험 DB와 키에만 기록한다. 이미지 포함 옷장 백업은 민감한 파일이며 전체 대화·여행까지 내보내는 기능은 아니다. 서버 계정·클라우드 동기화는 연결되지 않았다.
+의류, 원본·미리보기 이미지, 코디 및 기기 프로필은 IndexedDB의 `personal-fashion-wardrobe`에 저장한다. 취향, 대화, 기억, 여행, 착용 기록 등은 모드별 localStorage에 저장한다. 기기·브라우저·origin이 다르면 저장소도 다르다. 5188, 5199 및 Vercel 사이에서 자동 이전하지 않는다. 샘플 링크의 변경은 별도 시험 DB와 키에만 기록한다. 옷장 백업은 사진 원본과 취향·착용·여행 기록을 담는 민감한 파일이다. 신체 치수와 홈 대화는 들어가지 않는다. 서버 계정·클라우드 동기화는 연결되지 않았다.
 
 사진 등록은 이미지 헤더와 MIME 일치, 16 MiB, 3,200만 픽셀, 한 변 10,000픽셀 제한을 검사한다. 원본을 보존하고 SHA-256으로 중복을 검사한다. 상품 링크는 http/https만 허용한다. GPS 날씨는 위치 허용 시 반올림한 좌표를 Open-Meteo에 전송한다. 음성 인식에 브라우저 외부 서비스가 필요하면 사용 전에 동의를 받는다. 개인 프로필, 대화, 구매 내역과 옷 사진은 Git/Vercel 배포 입력에서 제외한다. 앱에 포함된 샘플 이미지의 출처는 [이미지 목록](./docs/sample-visuals.md)에 있다.
 
