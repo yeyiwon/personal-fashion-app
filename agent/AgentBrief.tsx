@@ -26,7 +26,6 @@ import { Icon, Sheet, message, usePhoto } from '../presentation';
 import { WardrobeGrid } from '../WardrobeGrid';
 import type { Reading } from '../HomeWeather';
 import { executeOutfit, reviseOutfit, garmentTerms, type ToolCall } from './outfitAgent';
-import {takeWardrobeColor} from './homeSelection';
 import { interpret, streamDescription } from './modelRouter';
 
 
@@ -127,7 +126,7 @@ export default function AgentBrief({ editor,choices,currentChoice,directSlot,exp
       if(prompt&&!activeRequest.current){
         const item=stylingGarments.find(g=>g.id===id.item);
         const shopping:ShoppingSubject|undefined=record.shopping?(record.legacyAttachment?{attachment:record.legacyAttachment}:{itemId:id.item}):undefined;
-        void runColorRequest.current(prompt,item,undefined,photoBlob?photoColor:undefined,shopping);
+        void runRequest.current(prompt,item,undefined,photoBlob?photoColor:undefined,shopping);
         if(record.tripId)changeDraft({photo:null,itemId:'',color:''});
       }
     }
@@ -473,18 +472,8 @@ export default function AgentBrief({ editor,choices,currentChoice,directSlot,exp
     (weather.high!=null && weather.low!=null && weather.high-weather.low>=9) ||
     (displayed.some(g=>g.category==='아우터') && (weather.feels??weather.degrees)<12));
   const completeLook=displayed.length>1 && (displayed.some(g=>g.category==='원피스')||['상의','하의'].every(category=>displayed.some(g=>g.category===category)));
-  const runColorRequest=useRef(recommend);
-  runColorRequest.current=recommend;
-  useEffect(()=>{
-    if(!garments.length)return;
-    const frame=requestAnimationFrame(()=>{
-      const request=takeWardrobeColor(mode);
-      if(!request)return;
-      const item=garments.find(g=>g.id===request.id);
-      if(item)void runColorRequest.current(request.name+' 옷을 중심으로 코디를 추천해 줘.',item,undefined,request.hex);
-    });
-    return ()=>cancelAnimationFrame(frame);
-  },[mode,garments]);
+  const runRequest=useRef(recommend);
+  runRequest.current=recommend;
   const chat=<FocusChat typing={!!query} open={expanded} close={closeChat} suggestions={!exchanges.length&&!pending&&<ChatSuggestions prompts={questions.map(q=>q.text)} choose={chooseQuestion}/>} composer={<><div className="flat-input-slot" inert={!!editor}><Composer photoField={albumField} field={input} text={query} change={setQuery} expanded={expanded} open={()=>setExpanded(true)} busy={busy} reading={readingPhoto} listening={listening}
       submit={()=>sendQuery(query)} cancel={cancel} voice={speech?()=>{setExpanded(true);if(localVoice.current||listening)dictate();else setSheet('voice');}:undefined}
       pickLink={()=>setSheet('link')} attach={f=>void fromPhoto(f)} hasGarments={!!usable.length} pickGarment={()=>setSheet('anchor')} preview={photoPreview}

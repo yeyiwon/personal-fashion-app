@@ -57,7 +57,7 @@
 | 모듈 | 분류 | 내용 | 테스트 |
 | --- | --- | --- | --- |
 | `physics.ts` | CORE | springStep/springKeyframes, rubberband, project/snapTo, arc | interaction-core-check |
-| `dom.ts` | CORE | fly·pulse·settleFlights, sharedTransition·sharedGroup·groupName, flipChildren | Playwright 흐름 영상(수동) |
+| `dom.ts` | CORE | fly·pulse·settleFlights, sharedGroup·groupName | Playwright 흐름 영상(수동) |
 
 ## Shape · Layout · ML Core (2026-12-09)
 

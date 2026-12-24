@@ -183,7 +183,6 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
     outfits,
     selectedIds: ids,
     setSelectedIds: setIds,
-    setActiveGarmentId,
     editLookId,
     setEditLookId,
     saveLook,
@@ -358,7 +357,6 @@ export default function OutfitCanvas({ go, embedded }: PageProps & { embedded?: 
     previousAuto.current = { w: W, h: H, spread: stage.spread, poses: { ...prev, ...r.layout }, shapes: { ...shapes } };
     const scaled = Object.fromEntries(Object.entries(r.layout).map(([id, q]) => [id, { ...q, x: stage.w / 2 + (q.x - W / 2) * k, y: stage.h / 2 + (q.y - H / 2) * k, width: q.width * k, height: q.height * k }]));
     compositionChoice.current = r.chosen;
-    if (typeof window !== 'undefined' && (window as unknown as { __belloDebug?: boolean }).__belloDebug) console.log('composition', r.chosen, stage.w, stage.h, JSON.stringify(Object.fromEntries(Object.entries(r.layout).map(([k, q]) => [k.slice(-6), [Math.round(q.x), Math.round(q.y), Math.round(q.width)]]))));
     return scaled;
   }, [members, shapes, stage, layout]);
   function arranged(id: string): Spot {

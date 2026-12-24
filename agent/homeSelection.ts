@@ -10,15 +10,6 @@ export function takeHomeSelection(mode: string) {
   return ids;
 }
 
-type ColorRequest={name:string;hex:string;id:string};
-const colorRequests=new Map<string,ColorRequest>();
-export function requestWardrobeColor(mode:string,request:ColorRequest){colorRequests.set(mode,request);}
-export function takeWardrobeColor(mode:string){
-  const request=colorRequests.get(mode);
-  colorRequests.delete(mode);
-  return request;
-}
-
 export type RecordContext={place?:string;tripId?:string;date?:string;wearId?:string;savedId?:string;source?:"wear"|"saved";prompt?:string;weather?:string;shopping?:boolean;legacyAttachment?:import('../shoppingAttachment').ShoppingAttachment;returnPage?:string};
 const chatRequests=new Map<string,{item:string;direct:boolean;record?:RecordContext}>();
 export function requestGarmentChat(mode:string,id:string,direct=false,record?:RecordContext){chatRequests.set(mode,{item:id,direct,record});}

@@ -111,18 +111,3 @@ export async function suggestCategory(image: Blob, signal: AbortSignal) {
   } finally { session.destroy(); }
 }
 
-export async function tripVariations(days: { date: string; weather: string; outfits: string[][] }[], signal: AbortSignal) {
-  const model = device();
-  if (!model || await model.availability(englishOptions) !== 'available') return null;
-  signal.throwIfAborted();
-  const session = await model.create({ ...englishOptions, signal });
-  try {
-    const prompt = 'Choose one outfit index (0 to 2) for each travel day. Keep the luggage light by reusing garments, adapt to the weather and vary the daily combinations. The outfit arrays contain item IDs, category codes and colors. Input: ' + JSON.stringify(days);
-    const result = JSON.parse(await session.prompt(prompt, { signal, responseConstraint: {
-      type: 'object', required: ['choices'], properties: { choices: {
-        type: 'array', minItems: days.length, maxItems: days.length, items: { type: 'integer', minimum: 0, maximum: 2 },
-      } },
-    } }));
-    return Array.isArray(result?.choices) && result.choices.length === days.length && result.choices.every((n: number) => Number.isInteger(n) && n >= 0 && n <= 2) ? result.choices as number[] : null;
-  } finally { session.destroy(); }
-}

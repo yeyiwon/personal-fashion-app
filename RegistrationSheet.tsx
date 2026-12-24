@@ -56,7 +56,7 @@ export default function RegistrationSheet({onClose,go,camera=false,initialMethod
     try{sessionStorage.setItem('bello.intake.arrival',g.id);}catch{/* optional motion */}
     notify(placements[g.ownership??'owned']+'에 저장했어요 · '+g.name);
   }
-  function openPhoto(items:File[],index:number){
+  function openPhoto(index:number){
     setPosition(index);
     setPhotoFields(unidentifiedPhoto);
     setManualPhoto(true);
@@ -64,14 +64,14 @@ export default function RegistrationSheet({onClose,go,camera=false,initialMethod
     setStage('등록 정보');
   }
   function advance(){
-    if(position+1<files.length)openPhoto(files,position+1);
+    if(position+1<files.length)openPhoto(position+1);
     else finish();
   }
   function review(items:File[]){
     if(!items.length)return;
     setOriginal(null);
     setBatch(i=>i+1);
-    openPhoto(items,0);
+    openPhoto(0);
     setMethod('album');
     setFiles(items);
   }

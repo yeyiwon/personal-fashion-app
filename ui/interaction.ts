@@ -13,4 +13,3 @@ function install() {
 install();
 /** ms until input has been quiet for QUIET_MS (0 = now). */
 export function quietIn(now = performance.now()) { return Math.max(0, lastInput + QUIET_MS - now); }
-export function markInputForTest(at: number) { lastInput = at; }

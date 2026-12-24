@@ -1,5 +1,4 @@
 import places from './destinations.json';
-import type { Climate } from './lookEngine';
 export const destinations = places;
 export type ForecastCity = keyof typeof destinations;
 export const forecastCities = Object.fromEntries(Object.entries(places).map(([id, place]) => [id, place.name])) as Record<ForecastCity, string>;
@@ -63,25 +62,4 @@ export async function getForecast(city: ForecastCity, signal?: AbortSignal) {
     temperature: current.temperature,
     condition: condition(current.symbol || ''),
   };
-}
-
-export interface TripWeather { low: number; high: number; climate: Climate }
-export async function tripForecast(city: ForecastCity, signal: AbortSignal) {
-  const data = await fetchPeriods(city, signal);
-  const localDay = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: destinations[city].zone, year: 'numeric', month: '2-digit', day: '2-digit',
-  });
-  const days: Record<string, TripWeather> = {};
-  for (const period of data.periods) {
-    const instant = Date.parse(period.time);
-    if (!Number.isFinite(instant) || !Number.isFinite(period.temperature)) continue;
-    const key = localDay.format(instant);
-    const temp = Math.round(period.temperature);
-    const previous = days[key];
-    const low = Math.min(temp, previous?.low ?? temp);
-    const high = Math.max(temp, previous?.high ?? temp);
-    const wet = previous?.climate === '비·눈' || /rain|snow|sleet|thunder/.test(period.symbol);
-    days[key] = { low, high, climate: wet ? '비·눈' : low < 8 ? '추움' : high >= 23 ? '따뜻함' : '선선함' };
-  }
-  return days;
 }
