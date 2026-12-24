@@ -46,7 +46,6 @@
 .fitting-output>svg{width:32px;height:32px;color:#736c67}.fitting-output strong{font-weight:500}.fitting-output img{max-height:48dvh}
 .fitting-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fitting-list button{display:grid;gap:6px}.fitting-list img{height:88px;max-width:100%;object-fit:contain}
 .photo-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.photo-review{height:clamp(110px,29dvh,260px);margin:8px auto}
-.climate-range{font:var(--type-caption);color:var(--secondary);text-align:center}
 #root .space[data-agent-home] .brief-footer .brief-heading{position:static;margin:0 0 6px;padding-inline:3px}
 #root .space[data-agent-home] .brief-footer h1.outfit-message{font-size:clamp(15px,4vw,17px);font-weight:450}
 #root .space[data-agent-home] .agent-brief{background:transparent}
@@ -57,10 +56,7 @@
 :is(#root,.ui-dialog) .organic-selection{position:absolute;inset:0 auto auto 0;pointer-events:none;border-radius:999px;z-index:0;display:block;background:linear-gradient(110deg,#373332,#242322 69%);box-shadow:inset 0 1px 1px #ffffff27;transform-origin:left center}
 :is(#root,.ui-dialog) .organic-selection[hidden]{display:none}
 #root .adaptive-dock .organic-selection{background:var(--pearl-charcoal);border:0;box-shadow:none}
-.organic-selection .selection-reflection{display:block;position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(var(--glint-angle,100deg),transparent 52%,var(--season-glaze) 76%,var(--season-glint));box-shadow:inset 0 0 0 1px var(--season-glint)}
 .organic-selection[data-direction=left]{--glint-angle:260deg}
-#root button.wardrobe-register{width:46px;height:46px;min-width:46px;min-height:46px;padding:0;border-radius:50%}
-#root .wardrobe-register svg{color:var(--season-mist)}
 #root .dialogue-actions [aria-pressed=true] svg{color:var(--season-deep)}
 :is(#root,.ui-dialog) .morphing-control>button,#root .adaptive-dock>a{z-index:1;background:transparent}
 :is(#root,.ui-dialog) .morphing-control>button{transition:color 120ms ease}

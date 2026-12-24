@@ -16,10 +16,6 @@
 }
 .garment-tools-position .garment-tools small {font:var(--type-meta,12px/1.25 sans-serif);white-space:nowrap}
 .garment-tools-position .garment-tools button[aria-pressed=true]:not(.stack-piece) {background:var(--brand-ink);color:var(--brand-pearl)}
-.garment-tools-position .tool-candidates {display:flex;max-width:min(290px,66vw);overflow-x:auto;overscroll-behavior:contain}
-.garment-tools-position .tool-candidates button {width:70px;flex:none}
-.tool-candidates img {width:42px;height:42px;object-fit:contain}
-.tool-candidates span {font:var(--type-meta);max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .garment-tools-position .tool-confirm {padding-inline:12px;font:var(--type-button)}
 [data-tool-target] img {transition:scale .26s cubic-bezier(.22,.78,.25,1),filter .26s}
 [data-tool-target][data-tools-open] img {scale:1.045;filter:drop-shadow(0 5px 5px #24262826)}
@@ -29,8 +25,6 @@
 #root .page-closet .density-grid .wc-piece {transition:opacity .3s var(--depth-ease),scale .3s var(--depth-ease),filter .3s}
 #root .page-closet .density-grid:has([data-tools-open]) .wc-piece:not([data-tools-open]) {opacity:.74;scale:.985;filter:saturate(.92)}
 @media(prefers-reduced-motion:reduce){[data-tool-target] img,#root .page-closet [data-tool-target] img,#root .page-closet .density-grid .wc-piece {transition:none}[data-tool-target][data-tools-open] img,#root .page-closet [data-tool-target][data-tools-open] img {scale:1;translate:none}}
-
-.tool-comparison {display:grid;gap:2px;padding-inline:8px;font:var(--type-button)}
 
 .garment-tools-position .tool-swap{display:grid;grid-template-columns:minmax(0,1fr) 80px;align-items:center;gap:4px;width:min(248px,calc(100vw - 44px));padding:2px}
 .tool-swap>.styling-stack,.tool-swap>div:first-child{min-width:0}
@@ -91,7 +85,6 @@
 #root.bello-app-shell .page-frame .wc-editor .object-bar>button:active{background:var(--state-pressed,rgb(36 38 40 / .06))}
 #root.bello-app-shell .page-frame .wc-editor .object-bar>button:disabled{opacity:.32}
 #root.bello-app-shell .page-frame .wc-editor .object-bar>button[aria-pressed=true] small{color:var(--brand-ink);font-weight:600}
-#root.bello-app-shell .page-frame .wc-editor .object-bar>.object-text{width:auto;padding:0 12px;font-size:14px;font-weight:500;flex:1 1 0}
 #root.bello-app-shell .page-frame .wc-editor .object-bar>.object-back{width:auto;padding:0 10px 0 2px;grid-auto-flow:column;gap:2px;font-size:14px;font-weight:600}
 #root.bello-app-shell .page-frame .wc-editor .object-bar>.object-back svg{width:16px;height:16px}
 /* The chosen piece stays fully present while the rest of the look steps back a little, so the bar's name

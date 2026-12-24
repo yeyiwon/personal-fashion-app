@@ -118,9 +118,6 @@
 #root :is(.sheet, .styling-sheet, dialog) {
   background-color: rgb(250 251 252 / calc(0.7 + var(--g-frosted-fill, 0.08)));
 }
-#root .studio-dock .dock-track b {
-  background-color: rgb(104 119 130 / 0.12);
-}
 #root .studio-dock.dock {
   background-color: rgb(251 253 253 / calc(0.27 + var(--g-frosted-fill, 0.08)));
 }
@@ -246,28 +243,11 @@
   color: #141b20;
   font-weight: 660;
 }
-#root .lk-dates .calendar-lens {
-  pointer-events: none;
-  position: absolute;
-  left: 0;
-  top: 0;
-  border-radius: 45%;
-  z-index: 0;
-  background-color: rgb(156 184 191 / 0.18);
-  transition:
-    transform 0.34s cubic-bezier(0.22, 0.9, 0.25, 1.05),
-    width 0.3s;
-}
 #root .lk-month button {
   min-width: 44px;
   min-height: 44px;
   border-radius: 50%;
   padding: 0 7px;
-}
-#root .lk-month .calendar-mode {
-  border-radius: 16px;
-  font-size: 12px;
-  font-weight: 520;
 }
 #root .lk-day {
   animation: record-appear 0.26s ease-out both;
@@ -280,7 +260,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #root .lk-dates .calendar-lens,
   #root .lk-day {
     animation: none;
     transition: none;
@@ -302,15 +281,6 @@
     color: #101518;
     background: #fff;
   }
-}
-
-#root .studio-dock .dock-track b {
-  --surface-back: var(--tabs-back);
-  --surface-fill: var(--tabs-fill);
-}
-#root .lk-dates .calendar-lens {
-  --surface-back: var(--calendar-back);
-  --surface-fill: var(--calendar-fill);
 }
 #root :is(.index-search, .wc-search, .tray-query) {
   --surface-back: var(--search-back);

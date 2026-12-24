@@ -163,16 +163,6 @@
 .space-menu.open .menu-key svg {
   transform: rotate(180deg);
 }
-.space-date {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 25px);
-  right: max(58px, calc(50% - 218px));
-  color: #585b59;
-  font-size: 12px;
-  font-weight: 480;
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
-}
 /* 판이 자란 만큼만 안의 글자가 드러난다. */
 .menu-panel {
   position: absolute;
@@ -217,118 +207,10 @@
   opacity: 0.5;
 }
 /* 가장 자주 하는 일 */
-.menu-main {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 44px;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.035em;
-}
-.menu-main svg {
-  width: 24px;
-  height: 24px;
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
 /* 지금 가진 것 */
-.menu-stat {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  height: 44px;
-  padding-top: 12px;
-  font-size: 15px;
-  font-weight: 550;
-  letter-spacing: -0.02em;
-}
-.menu-stat small {
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--slate);
-  font-variant-numeric: tabular-nums;
-}
 /* 덜 자주 가는 곳 */
-.menu-more {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 8px;
-  padding-top: 14px;
-  border-top: 1px solid rgb(16 21 32 / 0.12);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-.menu-more a {
-  display: block;
-  padding: 6px 0;
-  min-height: 44px;
-  min-width: 44px;
-  display: grid;
-  place-items: center;
-  font-size: 13px;
-  color: var(--slate) !important;
-}
 
 /* 줄과 구슬: 위에서 내려온 줄을 당기면 다시 조합한다. */
-.space-cord {
-  position: absolute;
-  inset: 0;
-  z-index: 16;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-  transition: opacity 0.2s ease;
-}
-.space-cord > path {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-}
-.space-cord g {
-  filter: drop-shadow(0 2px 2px rgb(16 21 32 / 0.2))
-    drop-shadow(0 9px 10px rgb(16 21 32 / 0.2));
-}
-.space-cord g circle {
-  fill: var(--ink);
-  transition: fill 0.14s ease;
-}
-.space-cord g path {
-  fill: none;
-  stroke: var(--ice);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: stroke 0.14s ease;
-}
-.space-cord g[data-state='armed'] circle {
-  fill: #91d5dd;
-}
-.space-cord g[data-state='armed'] path {
-  stroke: var(--ink);
-}
-.cord-key {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 17;
-  width: 60px;
-  height: 68px;
-  padding: 0;
-  border: 0;
-  border-radius: 30px;
-  background: none;
-  cursor: grab;
-  touch-action: none;
-}
-.cord-key:active {
-  cursor: grabbing;
-}
 
 /* 지금 일어나는 일을 한 줄로 말해 주는 자리. 아래 유리 막대 위, 왼쪽에 놓인다. */
 .space-line {
@@ -464,7 +346,6 @@
   opacity: var(--carry, 0);
 }
 .menu-key:focus-visible,
-.cord-key:focus-visible,
 .space .keep:focus-visible,
 .gdock:focus-visible,
 .space-menu nav a:focus-visible {
@@ -477,9 +358,6 @@
   border-radius: 10px;
 }
 /* 옷을 들고 있는 동안에는 다시 조합이 뒤로 물러난다. */
-.space.carrying .space-cord {
-  opacity: 0.25;
-}
 /* 유리를 그릴 수 없는 기기에서는 흰 판으로 대신한다. */
 .space.no-gl .gdock,
 .space.no-gl .keep,
@@ -549,22 +427,6 @@ body:has(.space) .toast {
 .space .g img {
   filter: drop-shadow(0 3px 3px #222b2720) drop-shadow(0 9px 10px #25292112);
 }
-.space-cord > path {
-  stroke: #9daba5;
-  stroke-width: 1;
-}
-.space-cord g {
-  filter: drop-shadow(0 2px 3px #323d362a);
-}
-.space-cord g circle {
-  fill: #ecf0ed;
-  stroke: #a5afa8;
-  stroke-width: 0.85;
-}
-.space-cord g path {
-  stroke: #414a44;
-  stroke-width: 1.4;
-}
 .space .keep {
   display: grid;
   place-items: center;
@@ -584,44 +446,9 @@ body:has(.space) .toast {
   border-radius: 14px;
   background: #fafbf8ee;
 }
-.drawer-find,
-.drawer-search,
 .drawer-empty {
   position: absolute;
   z-index: 20;
-}
-.drawer-find,
-.drawer-search {
-  left: max(22px, calc(50% - 212px));
-  bottom: calc(14px + env(safe-area-inset-bottom));
-  height: 44px;
-}
-.drawer-find,
-.drawer-search button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-}
-.drawer-search {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  width: min(calc(100% - 88px), 360px);
-  background: #f8f9f6;
-  border-radius: 22px;
-  padding-left: 12px;
-}
-.drawer-search input {
-  min-width: 0;
-  width: 100%;
-  font-size: 16px;
-  background: transparent;
-  border: 0;
-  outline-offset: 0;
-}
-.drawer-search button {
-  height: 44px;
-  flex-shrink: 0;
 }
 .drawer-empty {
   bottom: calc(92px + env(safe-area-inset-bottom));

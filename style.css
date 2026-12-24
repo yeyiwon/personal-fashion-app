@@ -146,55 +146,13 @@ a svg {
 .wordmark span {
   color: #47639a;
 }
-.head-actions,
-.top-tabs,
-.scope-button,
-.round-btn,
 .section-title,
 .text-action,
 .stylist-line,
 .home-title,
-.crumb,
 .home-links button {
   display: flex;
   align-items: center;
-}
-.head-actions {
-  gap: 6px;
-}
-.round-btn {
-  width: 40px;
-  height: 40px;
-  justify-content: center;
-  border-radius: 50%;
-}
-.round-btn:hover,
-.round-btn.current {
-  background: #e4e8ed;
-}
-.scope-button {
-  gap: 6px;
-  border: 1px solid #cfd5da;
-  min-height: 35px;
-  border-radius: 24px;
-  padding: 0 10px;
-  font-size: 12px;
-  font-weight: 600;
-  background: #fafbfc;
-}
-.scope-button i {
-  display: block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #4263a0;
-}
-.scope-button i.personal {
-  background: #31785b;
-}
-.user-button,
-.top-tabs {
-  display: none;
 }
 .dock {
   position: fixed;
@@ -234,22 +192,6 @@ a svg {
 }
 .page-frame:has(.at) > .at {
   padding-inline: 0;
-}
-.crumb {
-  gap: 7px;
-  color: var(--muted);
-  font-size: 12px;
-  margin: 0 0 4px;
-}
-.crumb button {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  min-height: 36px;
-  padding: 2px 0;
-}
-.crumb span {
-  opacity: 0.55;
 }
 .home-title,
 .section-title {
@@ -631,69 +573,11 @@ a svg {
   letter-spacing: -0.075em;
   margin: 10px 0 18px;
 }
-.menu-search {
-  border: 1px solid var(--line);
-  background: #fff;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  max-width: 580px;
-}
-.menu-search input {
-  border: 0;
-  background: none;
-  min-width: 0;
-  width: 100%;
-  font-size: 16px;
-}
-.directory-groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
-  gap: 20px 36px;
-}
-.directory-groups h2 {
-  font-size: 18px;
-  letter-spacing: -0.05em;
-  margin: 25px 0 8px;
-}
-.directory a,
-.state-list button,
-.mode-choice {
+.directory a {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-}
-.directory-groups a,
-.state-list button {
-  min-height: 43px;
-  font-size: 14px;
-  width: 100%;
-  border-bottom: 1px solid var(--line);
-}
-.state-list {
-  padding: 18px 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-.state-list summary {
-  cursor: pointer;
-  min-height: 36px;
-}
-.mode-choice {
-  width: 100%;
-  text-align: left;
-  padding: 14px 0;
-  border-top: 1px solid var(--line);
-}
-.mode-choice span {
-  display: grid;
-  gap: 5px;
-}
-.mode-choice small {
-  color: var(--muted);
 }
 .welcome {
   display: grid;
@@ -856,36 +740,8 @@ dialog::backdrop {
   .mast-inner {
     height: 74px;
   }
-  .top-tabs {
-    display: flex;
-    align-self: stretch;
-    gap: 25px;
-  }
-  .top-tabs a {
-    display: grid;
-    align-items: center;
-    position: relative;
-    padding: 0 3px;
-    font-size: 14px;
-    font-weight: 550;
-    color: var(--muted);
-  }
-  .top-tabs a[aria-current='page'] {
-    color: var(--ink);
-    font-weight: 700;
-  }
-  .top-tabs a[aria-current='page']:after {
-    content: '';
-    position: absolute;
-    inset: auto 3px 10px;
-    height: 2px;
-    background: var(--ink);
-  }
   .dock {
     display: none;
-  }
-  .user-button {
-    display: flex;
   }
   .home-title {
     margin: 22px 0;
@@ -960,9 +816,6 @@ dialog::backdrop {
   }
   .wordmark {
     font-size: 33px;
-  }
-  .head-actions {
-    gap: 0;
   }
   .home-title > span {
     font-size: 11px;
@@ -1069,14 +922,6 @@ dialog::backdrop {
 .entry-tile {
   width: 100%;
   min-width: 0;
-}
-.capability-list button {
-  text-align: left;
-}
-.capability-list small {
-  white-space: nowrap;
-  font-size: 11px;
-  color: var(--accent);
 }
 .today-recommend {
   display: flex;
@@ -1214,8 +1059,7 @@ dialog::backdrop {
   font-size: 13px;
   margin-right: auto;
 }
-.canvas-context button,
-.swap-choices button {
+.canvas-context button {
   border: 1px solid var(--line);
   border-radius: 16px;
   min-height: 36px;
@@ -1225,20 +1069,6 @@ dialog::backdrop {
 .canvas-context button[aria-pressed='true'] {
   color: white;
   background: var(--ink);
-}
-.swap-choices {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
-}
-.swap-choices button {
-  min-width: 0;
-  border-radius: 6px;
-}
-.swap-choices img {
-  height: 75px;
-  width: 100%;
-  object-fit: contain;
 }
 .connections {
   max-width: 800px;

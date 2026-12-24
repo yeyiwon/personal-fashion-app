@@ -16,9 +16,7 @@
 }
 .settings-heading p,
 .settings-data-block > p,
-.settings-mode p,
-.settings-hint,
-.settings-identity p {
+.settings-hint {
   color: var(--muted);
   font-size: 0.9rem;
 }
@@ -29,47 +27,16 @@
   letter-spacing: -0.035em;
   margin: 0 0 10px;
 }
-.settings-identity {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.settings-identity strong {
-  font-size: 1.35rem;
-}
-.settings-identity p,
-.settings-mode p {
-  margin: 2px 0;
-}
-.settings-monogram {
-  width: 64px;
-  height: 64px;
-  display: grid;
-  place-items: center;
-  background: #dce5f1;
-  color: #294f78;
-  border-radius: 44% 56% 49% 51%;
-  font-family: Georgia, serif;
-  font-style: italic;
-  font-size: 1.85rem;
-}
-.settings-name,
-.settings-mode {
-  margin: 24px 0;
-}
-.settings-name label,
 .settings-confirm label {
   font-size: 0.86rem;
   font-weight: 650;
   display: block;
 }
-.settings-name > div,
 .settings-confirm > div {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.settings-name input,
 .settings-confirm input {
   width: 100%;
   min-width: 0;
@@ -81,18 +48,12 @@
   background: var(--paper);
   color: var(--ink);
 }
-.settings-name button {
-  flex: none;
-}
-.settings-segment,
 .settings-choices > div {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-.settings-segment button,
-.settings-choices button:not(.color-pick),
-.settings-custom-color {
+.settings-choices button:not(.color-pick) {
   border: 1px solid var(--line);
   border-radius: 24px;
   padding: 8px 15px;
@@ -102,13 +63,11 @@
   color: var(--ink);
   background: transparent;
 }
-.settings-segment button[aria-pressed='true'],
 .settings-choices button[aria-pressed='true']:not(.color-pick) {
   background: var(--ink);
   color: var(--paper);
   border-color: var(--ink);
 }
-.settings-menu,
 .settings-data-block,
 .settings-choices {
   border: 0;
@@ -138,26 +97,6 @@
   font-size: 0.8rem;
   margin-top: 2px;
 }
-.settings-swatch {
-  height: 120px;
-  border-radius: 6px;
-  position: relative;
-  transition: background-color 0.25s ease;
-}
-.settings-swatch span {
-  background: var(--paper);
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  border-radius: 3px;
-  padding: 5px 10px;
-  color: var(--ink);
-  font-size: 0.84rem;
-}
-.settings-swatch small {
-  margin-left: 8px;
-  font-variant-numeric: tabular-nums;
-}
 .settings-choices {
   padding: 0;
   margin: 23px 0;
@@ -165,40 +104,6 @@
 }
 .settings-choices legend {
   padding: 0;
-}
-.settings-colors {
-  align-items: center;
-}
-.settings-choices .color-pick {
-  background: var(--swatch);
-  border: 4px solid var(--paper);
-  border-radius: 50%;
-  width: 44px;
-  height: 44px;
-  margin: 0;
-  box-shadow: inset 0 0 0 1px #0001;
-}
-.settings-choices .color-pick[aria-pressed='true'] {
-  outline: 2px solid var(--ink);
-  outline-offset: -2px;
-}
-.settings-custom-color {
-  display: flex;
-  align-items: center;
-  position: relative;
-  overflow: hidden;
-  cursor: pointer;
-}
-.settings-custom-color input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
-}
-.settings-custom-color:focus-within {
-  outline: 2px solid var(--accent);
 }
 .settings-data-block > button {
   margin: 4px 8px 2px 0;
@@ -250,14 +155,6 @@
 @media (min-width: 740px) {
   .settings-view {
     padding-top: 40px;
-  }
-  .settings-swatch {
-    height: 160px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .settings-swatch {
-    transition: none;
   }
 }
 /* The same control keeps one height and shape whether or not something is chosen yet. */

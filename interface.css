@@ -64,8 +64,7 @@ body:has(.page-frame) {
   z-index: 16;
   pointer-events: none;
 }
-.masthead .head-back,
-.masthead .head-actions .round-btn {
+.masthead .head-back {
   box-shadow: none;
   border: 0;
   min-width: 44px;
@@ -113,23 +112,6 @@ body:has(.page-frame) {
 }
 .profile-entry small span {
   margin: 0 6px;
-}
-.index-search {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-}
-.index-search input {
-  font: inherit;
-  font-size: 16px;
-  background: transparent;
-  border: 0;
-  min-width: 0;
-  width: 100%;
-  color: var(--ink);
 }
 .index-primary {
   display: grid;
@@ -210,14 +192,6 @@ html[data-bello-design] .space .space-menu {
   background: rgb(249 250 248 / 88%);
   box-shadow: var(--edge), var(--float);
 }
-.menu-panel .menu-scroll {
-  position: absolute;
-  inset: 46px 0 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
-  padding: 0 17px 12px;
-}
 .space .menu-panel nav {
   position: static;
   inset: auto;
@@ -230,26 +204,6 @@ html[data-bello-design] .space .space-menu {
 }
 .space .menu-panel .profile-entry {
   padding: 0 0 10px;
-}
-.space button.space-date {
-  right: calc(46px + var(--bd-dateX, 54) * 1px);
-  color: var(--muted);
-}
-.space .home-actions {
-  left: 18px;
-  top: calc(env(safe-area-inset-top) + 56px);
-  gap: 14px;
-}
-.space .home-actions button,
-.space .home-actions button:first-child,
-.space .home-actions button:nth-child(2) {
-  background: none;
-  box-shadow: none;
-  border: 0;
-  padding: 0;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 510;
 }
 .space .change-look,
 .space .drawer-pieces {
@@ -285,10 +239,6 @@ html[data-bello-design] .space .space-menu {
   align-items: center;
   justify-content: center;
 }
-.space .gdock .hanger-glyph {
-  width: 16px;
-  height: 16px;
-}
 .space .g img {
   filter: drop-shadow(0 3px 4px rgb(18 21 18 / 11%));
 }
@@ -298,16 +248,6 @@ html[data-bello-design] .space .space-menu {
 .space[data-looks] :is(.tray-tabs, .g[data-worn='0']) {
   visibility: hidden !important;
   pointer-events: none !important;
-}
-.space .drawer-search {
-  border-radius: 12px;
-  box-shadow: none;
-}
-.space .drawer-search:focus-within {
-  outline: 1px solid var(--ink);
-}
-.space .drawer-search input:focus {
-  outline: 0;
 }
 .space .look-strip {
   display: flex;
@@ -467,21 +407,9 @@ html[data-bello-design] .space .space-menu {
     width: calc(var(--bd-tabFont, 11) * 1px + 8px);
     height: calc(var(--bd-tabFont, 11) * 1px + 8px);
   }
-  #root .studio-dock .dock-track b {
-    background: rgb(80 85 80 / 11%);
-    border-radius: calc(var(--bd-tabRadius, 19) * 1px);
-  }
-  #root .studio-dock .dock-track i {
-    transition: transform calc(var(--bd-duration, 430) * 1ms)
-      var(
-        --bd-ease,
-        linear(0, 0.17, 0.49, 0.77, 0.96, 1.045, 1.055, 1.035, 1.01, 1)
-      );
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .space .nearby-picker,
-  #root .studio-dock .dock-track i {
+  .space .nearby-picker {
     animation: none;
     transition: none;
   }
@@ -503,12 +431,6 @@ html[data-bello-design] .space .space-menu {
   font: inherit;
   font-size: 14px;
   color: var(--ink);
-}
-.page-frame .wardrobe-find .wc-search {
-  background: #fff;
-  box-shadow: inset 0 -1px 0 var(--line);
-  border-radius: 4px;
-  min-height: 44px;
 }
 .garment-attributes summary,
 .cutout-actions button {
@@ -594,12 +516,10 @@ html[data-bello-design] .space .space-menu {
   background: none;
   font-variant-numeric: tabular-nums;
 }
-.wc .canvas-context,
-.wc .wc-subactions {
+.wc .canvas-context {
   flex-wrap: wrap;
 }
-.canvas-context button,
-.wc-subactions button {
+.canvas-context button {
   min-height: 44px;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -622,48 +542,14 @@ html[data-bello-design] .space .space-menu {
   box-shadow: none;
   pointer-events: none;
 }
-.space .space-date {
-  pointer-events: auto;
-}
 .space:has(.space-menu.open) {
   touch-action: pan-y;
 }
 .space .home-empty {
   top: calc(77px + env(safe-area-inset-top));
 }
-.wc .wc-filters {
-  isolation: isolate;
-  position: relative;
-}
-.wc .wc-filters button {
-  border: 0;
-  font-weight: 480;
-  transition: color 0.18s;
-}
-.wc .wc-filters button[aria-pressed='true'] {
-  color: var(--ink);
-  font-weight: 630;
-}
-.wc .filter-marker {
-  position: absolute;
-  top: 5px;
-  left: 0;
-  height: calc(100% - 10px);
-  border-radius: 10px;
-  z-index: -1;
-  background: #e5e8e5;
-  pointer-events: none;
-  transition:
-    transform 0.32s var(--bd-ease, ease-out),
-    width 0.32s;
-}
 .wc .wc-back {
   text-decoration: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .wc .filter-marker {
-    transition: none;
-  }
 }
 .reference-category {
   display: grid;

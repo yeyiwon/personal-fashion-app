@@ -117,7 +117,7 @@ button.context-chip[aria-pressed=true]::before { background: linear-gradient(135
 /* Trip plan block: day columns, then the packing list. */
 .answer-block.block-trip-plan .trip-plan-date{display:flex;align-items:baseline;gap:6px}
 .answer-block.block-trip-plan .trip-plan-date b{font-size:13px}
-.answer-block.block-trip-plan .trip-plan-date small,.answer-block.block-trip-plan .trip-plan-lock{font-size:11.5px;color:rgb(36 38 40 / .5)}
+.answer-block.block-trip-plan .trip-plan-date small{font-size:11.5px;color:rgb(36 38 40 / .5)}
 .answer-block.block-trip-plan .trip-plan-packing h4{margin:2px 0 6px;font-size:13px;display:flex;gap:6px;align-items:baseline}
 .answer-block.block-trip-plan .trip-plan-packing h4 small{font-weight:500;color:rgb(36 38 40 / .5)}
 .answer-block.block-trip-plan .trip-plan-packing ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin:0;padding:0;list-style:none}

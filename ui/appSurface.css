@@ -129,7 +129,6 @@
 @media(prefers-reduced-motion:reduce){.elastic-body,.elastic-select-options,.range-grid button,#root.bello-app-shell .journey-stage .look-thumbnail{transition:none}}
 
 #root .journey-title h2 {font:650 22px/1.25 var(--ui-font);letter-spacing:-.04em}
-#root .journey-detail .journey-weather-label:has(:only-child) {min-height:18px}
 
 /* Pearl is shared by controls in the app and by dialogs mounted outside the shell. */
 :is(#root,.ui-dialog) :is(.ui-select,[data-ui=field],.ui-combo input) {background:var(--pearl-surface);border-color:transparent;box-shadow:none}
@@ -168,7 +167,7 @@
 .product-weather .climate-reading {gap:10px}
 .product-weather .climate-reading b {font-size:clamp(30px,8vw,35px);font-weight:620}
 .product-weather .climate-reading>span {font-size:14px}
-.product-weather .climate-reading small,.product-weather .climate-range {font-size:12px;color:var(--ui-muted)}
+.product-weather .climate-reading small {font-size:12px;color:var(--ui-muted)}
 #root .space[data-agent-home] .brief-footer {row-gap:clamp(7px,1.15dvh,12px)}
 #root .space[data-agent-home] .brief-footer .brief-heading {margin:0 0 4px}
 #root .journey-detail {gap:clamp(8px,1.15dvh,12px)}
@@ -196,7 +195,7 @@
 #root .focus-thread>header {flex:none;min-height:54px}
 #root .focus-thread>header>div {display:grid;justify-items:center;gap:3px}
 .focus-thread header small,.focus-status {font:var(--type-caption);color:var(--ui-muted)}
-.focus-status,.focus-intro {display:block;padding:8px 4px}
+.focus-status {display:block;padding:8px 4px}
 #root .focus-thread .dialogue-scroll {flex:1;overflow:auto;overscroll-behavior:contain;min-height:0;touch-action:pan-y;padding:14px 0 20px}
 #root .focus-thread article>.signature-response {justify-self:start}
 #root .focus-thread article>button {justify-self:start;margin-left:33px}
@@ -285,8 +284,7 @@
   box-shadow:var(--hybrid-rim),var(--hybrid-shadow);
 }
 #root .chat-prompts button{max-width:100%;min-height:44px;padding:4px 8px;text-align:right;font:var(--type-button);color:var(--brand-ink);background:transparent;border:0;box-shadow:none;cursor:pointer;overflow-wrap:anywhere}
-#root .chat-idle-symbol{display:grid;place-items:center;height:48px}
-#root .chat-idle-symbol svg,#root .home-empty>.bello-pearl{width:50px;height:50px}
+#root .home-empty>.bello-pearl{width:50px;height:50px}
 .garment-tools-position{position:fixed;top:0;left:0;visibility:hidden;z-index:35}
 .garment-tools{display:flex;border-radius:999px;padding:3px}
 .garment-tools :is(button,a){display:grid;place-items:center;width:44px;height:44px;border:0;background:none;border-radius:50%;font-size:21px;color:#344143;cursor:pointer}
@@ -323,7 +321,6 @@
 #root.bello-app-shell :is(.adaptive-dock,.elastic-bar):focus-within,.garment-tools:focus-within{
   box-shadow:var(--hybrid-rim),0 0 0 1px #91adbb5c,var(--hybrid-shadow);
 }
-#root .identity-tool-art+span small{white-space:pre-line}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
   #root.bello-app-shell :is(.adaptive-dock,.agent-composer.agent-composer,.elastic-bar),.garment-tools{background:#fafaf8;backdrop-filter:none;-webkit-backdrop-filter:none}
 }
@@ -419,7 +416,7 @@
 .intake-dialog .place-field{min-width:0;font:var(--type-body)}
 .intake-dialog .place-search{border-radius:17px;background:var(--hybrid-film),var(--brand-pearl);box-shadow:var(--control-edge)}
 .intake-dialog .place-field label{display:block;font:var(--type-caption);margin-bottom:6px}
-.device-weather,.inline-measures summary{display:flex;align-items:center;gap:8px;min-height:44px;font:var(--type-button);color:var(--brand-ink);border:0;background:transparent;cursor:pointer}
+.device-weather{display:flex;align-items:center;gap:8px;min-height:44px;font:var(--type-button);color:var(--brand-ink);border:0;background:transparent;cursor:pointer}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
   #root.bello-app-shell .agent-composer.agent-composer,#root.bello-app-shell .bottom-navigation .studio-dock.dock.adaptive-dock,.garment-tools-position .garment-tools{background:var(--brand-pearl);backdrop-filter:none;-webkit-backdrop-filter:none}
 }

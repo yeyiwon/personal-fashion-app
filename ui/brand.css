@@ -104,9 +104,6 @@ body, #root {font-family:var(--type-family)}
 #root .space[data-agent-home] .brief-heading>p{color:#665f5a;line-height:1.5;text-wrap:pretty}
 #root :is(.brief-heading,.journal-title,.ui-record-heading)>p, #root .look-tone-names {font:var(--type-caption)}
 #root .dialogue-user,#root .dialogue-answer p {font:var(--type-dialogue);letter-spacing:var(--track-copy)}
-#root .weather-overview time {font:var(--type-date)}
-#root .weather-reading b {font:var(--type-temperature);letter-spacing:var(--track-number)}
-#root .personal-stats strong {font:var(--type-number)}
 #root :is(.weather-reading,.lk-dates,.lk-month,.personal-stats) {font-variant-numeric:tabular-nums}
 :is(#root,.ui-dialog) button[data-ui=button]:not([data-variant=custom]) {font:var(--type-button)}
 .bello-mark .brand-word {
@@ -133,7 +130,6 @@ body, #root {font-family:var(--type-family)}
 }
 #root .studio-dock.dock.adaptive-dock a[aria-current]{color:white}
 #root .adaptive-dock a svg{width:clamp(20px,calc(var(--bd-tabFont,11)*1px + 11px),24px);height:clamp(20px,calc(var(--bd-tabFont,11)*1px + 11px),24px);fill:currentColor}
-.adaptive-dock .dock-selection{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:linear-gradient(150deg,#fcfbfa,#edeae7);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 #bfbbb780}
 .adaptive-dock .dock-label{display:block;overflow:hidden;white-space:nowrap;font:var(--type-medium) calc(var(--bd-tabLabel,10)*1px + 3px)/1.3 var(--type-family)}
 .adaptive-dock .dock-label>span{display:block;padding-inline-start:calc(var(--bd-tabGap,3)*1px + 4px)}
 .adaptive-dock a[data-tab=home] .dock-label{letter-spacing:.15em}

@@ -19,20 +19,6 @@ html[data-bello-design]
   letter-spacing: calc(var(--bd-tracking) * 0.01em);
   color: var(--bd-ink);
 }
-html[data-bello-design] .space-date {
-  font-size: calc(var(--bd-dateSize) * 1px);
-  font-weight: var(--bd-dateWeight);
-  line-height: var(--bd-leading);
-  color: var(--bd-ink);
-  top: calc(
-    env(safe-area-inset-top) + (var(--bd-dateY) + var(--bd-topInset)) * 1px
-  );
-  right: max(calc(var(--bd-dateX) * 1px), calc(50% - 218px));
-}
-html[data-bello-design][data-date-align='left'] .space-date {
-  right: auto;
-  left: calc(env(safe-area-inset-left) + var(--bd-dateX) * 1px);
-}
 html[data-bello-design] .space-menu.open nav > * {
   transition-delay: calc(
     (var(--bd-delay) + var(--i) * var(--bd-stagger)) * 1ms
@@ -52,10 +38,6 @@ html[data-bello-design] .masthead :is(.head-back, .round-btn) {
   width: calc(var(--bd-buttonSize) * 1px);
   height: calc(var(--bd-buttonSize) * 1px);
 }
-html[data-bello-design] .dock-track i {
-  transition-duration: calc(var(--bd-duration) * 1ms);
-  transition-timing-function: var(--bd-ease);
-}
 @media (max-width: 729px) {
   html[data-bello-design] .studio-dock.dock {
     width: min(calc(var(--bd-tabWidth) * 1%), 480px);
@@ -64,27 +46,16 @@ html[data-bello-design] .dock-track i {
       env(safe-area-inset-bottom)
     );
   }
-  html[data-bello-design] .dock-track {
-    bottom: max(calc(var(--bd-tabBottom) * 1px), env(safe-area-inset-bottom));
-  }
   html[data-bello-design] .studio-dock.dock a {
     min-height: calc(var(--bd-tabHeight) * 1px);
     font-size: calc(var(--bd-tabFont) * 1px);
-  }
-  html[data-bello-design] .studio-dock .dock-track b {
-    border-radius: calc(var(--bd-tabRadius) * 1px);
   }
   html[data-bello-design][data-tab-style='inline'] .studio-dock.dock a {
     flex-direction: row;
     gap: 3px;
   }
-  html[data-bello-design][data-tab-style='inline'] .dock-track b {
-    height: 100%;
-    width: 96%;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  html[data-bello-design] .dock-track i,
   html[data-bello-design] .space-menu.open nav > * {
     transition: none;
   }
@@ -96,10 +67,6 @@ html[data-bello-design] .dock-track i {
 [data-studio-tool='pick'] *,
 [data-studio-tool='note'] * {
   cursor: crosshair !important;
-}
-[data-studio-tool='pick'] .space-date {
-  pointer-events: auto;
-  z-index: 23;
 }
 
 html[data-bello-design] .space {

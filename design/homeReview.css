@@ -53,8 +53,7 @@
   margin: 0 0 8px;
   color: #4b554e;
 }
-.hr-switch,
-.hr-families {
+.hr-switch {
   display: flex;
   gap: 3px;
 }
@@ -82,56 +81,6 @@
 .hr-switch button[aria-pressed='true'] {
   background: #26342b;
   color: #fff;
-}
-.hr-guide {
-  font-size: 13px;
-  color: #4f5952;
-  min-height: 39px;
-  margin: 11px 1px 26px;
-  word-break: keep-all;
-}
-.hr-families button {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border-bottom: 1px solid #bcc5bb;
-  border-radius: 0;
-}
-.hr-families button[aria-pressed='true'] {
-  border-bottom: 2px solid #243a2b;
-  font-weight: 680;
-}
-.hr-samples {
-  margin: 28px 0 0;
-  border-block: 1px solid #d0d6ce;
-  padding: 0;
-}
-.hr-samples summary {
-  cursor: pointer;
-  font-size: 13px;
-  padding: 12px 2px;
-}
-.hr-specimen {
-  display: flex;
-  gap: 18px;
-  align-items: center;
-  justify-content: center;
-  min-height: 83px;
-}
-.hr-states {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-.hr-states button {
-  font-size: 12px;
-  padding-inline: 5px;
-}
-.hr-states button[aria-pressed='true'] {
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 .hr-tools {
   display: flex;
@@ -164,17 +113,6 @@
     0 1px 2px #25362e1d,
     0 12px 40px -18px #24392e37;
 }
-.hr-return {
-  position: absolute;
-  bottom: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  border-radius: 20px !important;
-  background: #233128 !important;
-  color: white !important;
-  padding: 6px 14px;
-  white-space: nowrap;
-}
 @media (max-width: 690px) {
   .home-review {
     grid-template-columns: minmax(0, 1fr);
@@ -205,34 +143,11 @@
     font-size: 10px;
     margin: 0 0 2px;
   }
-  .hr-families button,
   .hr-switch button {
     font-size: 12px;
     min-height: 36px;
     padding: 3px 1px;
     gap: 2px;
-  }
-  .hr-families svg {
-    width: 17px;
-  }
-  .hr-guide {
-    grid-row: 3;
-    grid-column: 1/-1;
-    min-height: 0;
-    font-size: 11px;
-    margin: 0;
-  }
-  .hr-samples {
-    margin: 0;
-    border: none;
-    grid-column: 1;
-  }
-  .hr-samples summary {
-    font-size: 11px;
-    padding: 5px 1px;
-  }
-  .hr-samples[open] {
-    grid-column: 1/-1;
   }
   .hr-tools {
     margin: 0;

@@ -227,8 +227,7 @@ html:not([data-optics=a]) :is(#root,.ui-dialog) button[data-ui=button][data-vari
   box-shadow:none;
 }
 /* Secondary and suggestion chips: small Soft Opal pills with a precise edge. */
-html:not([data-optics=a]) :is(#root,.ui-dialog) button[data-ui=button][data-variant=secondary],
-html:not([data-optics=a]) .focus-layer .chat-suggestions button{
+html:not([data-optics=a]) :is(#root,.ui-dialog) button[data-ui=button][data-variant=secondary]{
   background:rgb(255 255 255 / .72);
   box-shadow:var(--elevation-control);
   border-color:transparent;

@@ -6,12 +6,12 @@
   min-width: 0;
 }
 
-.journey-title,.journey-title>div:last-child,.journey-outfit-actions,.journey-form-actions,.journey-weather-label {
+.journey-title,.journey-title>div:last-child,.journey-outfit-actions,.journey-form-actions {
   display: flex;
   align-items: center;
 }
 
-.journey-title,.journey-weather-label {
+.journey-title {
   justify-content: space-between;
   gap: 8px;
 }
@@ -22,7 +22,7 @@
   margin: 0;
 }
 
-.journey-title p,.journey-weather-label,.journey-outfit-actions>span {
+.journey-title p,.journey-outfit-actions>span {
   font-size: 13px;
   color: #546365;
 }
@@ -99,14 +99,6 @@
 .journey-days small {
   font-size: 11px;
   color: #4d5f60;
-}
-
-.journey-conditions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px 12px;
-  color: var(--brand-ink);
-  font-size: 12px;
 }
 
 .journey-stage {

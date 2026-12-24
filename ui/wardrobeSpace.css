@@ -1,9 +1,8 @@
 /* Product surfaces share one neutral light field. Swatches carry the garment colour. */
 #root .wc:has(.living-wardrobe,.candidates-page) > .ui-segments {margin-block:0 18px}
-.wish-toolbar,.analysis-heading,.color-caption,.wear-commit,.wear-tools,.outfit-options,.look-rename {
+.analysis-heading,.color-caption,.wear-commit,.wear-tools,.outfit-options,.look-rename {
   display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap
 }
-.wish-toolbar {margin-block:20px 14px;font:var(--type-caption)}
 #root .wc-grid .wc-piece-photo {aspect-ratio:4/5;background:transparent;border-radius:12px;box-shadow:none;overflow:hidden}
 #root .wc-grid .wc-piece-photo::before,#root .wc-grid .wc-piece-photo::after {content:none}
 #root .wc-grid .wc-piece-photo img {object-fit:contain;width:100%;height:100%;padding:8%;box-sizing:border-box;filter:none}
@@ -19,8 +18,7 @@
 .wear-tools button,.wear-commit button,.look-rename button {min-height:44px}
 .wear-commit {border-top:1px solid #38525224;padding-top:12px;justify-content:flex-end}
 #root .wear-commit .lk-main {width:auto;flex:1;max-width:260px;margin:0}
-.wear-memo,.capture-back {display:inline-flex;align-items:center;gap:7px;min-height:44px;justify-self:start;border:0;background:none;color:#354e50;font:var(--type-button)}
-#root .lk-diaryform .journal-photos {padding:12px;border-radius:18px;background:var(--shell-surface)}
+.wear-memo {display:inline-flex;align-items:center;gap:7px;min-height:44px;justify-self:start;border:0;background:none;color:#354e50;font:var(--type-button)}
 #root .journey-form {
   width:min(100%,680px);box-sizing:border-box;margin:clamp(24px,6vh,60px) auto;
   padding:0 clamp(4px,2vw,24px);display:grid;gap:30px;border:0;background:transparent;box-shadow:none
@@ -35,20 +33,8 @@
 }
 #root .journey-form .date-trigger {min-height:50px}
 #root .journey-form-actions {padding-top:4px}
-.registration-choices {display:grid;gap:3px}
-.registration-choices [data-method] {
-  display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:48px;
-  border:0;border-radius:14px;background:transparent;color:var(--brand-ink);font:var(--type-button);cursor:pointer
-}
-.registration-choices [data-method=photo] {background:color-mix(in srgb,var(--brand-pearl) 74%,transparent);box-shadow:inset 0 0 0 1px #ffffffa6}
-.registration-choices [data-method] svg {width:21px;height:21px;flex:none}
-.registration-choices [data-method=manual] {justify-content:center;color:var(--pearl-muted);font:var(--type-caption)}
-.photo-sources:not([hidden]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;padding:6px 12px}
-.photo-sources details {grid-column:1/-1;font:var(--type-caption);color:var(--pearl-muted)}
-.photo-sources summary {padding:8px 2px;cursor:pointer}
-.intake-dialog .photo-sources button:not([role=switch]) {min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--brand-pearl);color:var(--brand-ink);box-shadow:none}
-.registration-choices button,.color-tiles button {transition:transform .22s var(--soft-easing),flex-grow .4s var(--soft-easing),flex-basis .4s var(--soft-easing)}
-.registration-choices button:active,.color-tiles button:active {transform:scale(var(--shell-press))}
+.color-tiles button {transition:transform .22s var(--soft-easing),flex-grow .4s var(--soft-easing),flex-basis .4s var(--soft-easing)}
+.color-tiles button:active {transform:scale(var(--shell-press))}
 #root .wardrobe-story {max-width:900px;margin-inline:auto;display:block;color:#293f41}
 #root .wardrobe-story>section {margin:0;padding:clamp(22px,3.5vw,38px) 0;border-bottom:1px solid #27484b24}
 #root .wardrobe-story h1 {font:var(--type-title,var(--type-section));margin:0}
@@ -84,7 +70,7 @@
   #root .saved-gallery {grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
   #root .wardrobe-story>section {padding-inline:12px}
 }
-@media(prefers-reduced-motion:reduce){.registration-choices button,.color-tiles button{transition:none;transform:none}}
+@media(prefers-reduced-motion:reduce){.color-tiles button{transition:none;transform:none}}
 .wear-frequency {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:18px}
 .wear-frequency h3 {margin:8px 0;font:var(--type-button)}
 .wear-frequency button {width:100%;display:grid;align-items:center;grid-template-columns:44px 1fr auto;gap:12px;min-height:52px;background:none;border:0;text-align:left;color:inherit;font:inherit}
